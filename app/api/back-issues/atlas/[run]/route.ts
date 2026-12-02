@@ -6,14 +6,21 @@ import { fetchImage, IMMUTABLE } from '../../ia';
 export const maxDuration = 60;
 
 export async function GET(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ run: string }> },
 ) {
   const { run: slug } = await params;
   const run = getRun(slug);
   if (!run) return new Response('Unknown run', { status: 404 });
 
-  const { cols, cellW, cellH } = ATLAS;
+  const { cols } = ATLAS;
+  const asked = Number(new URL(request.url).searchParams.get('h'));
+  const scale =
+    asked === ATLAS.cellH * 2 || asked === ATLAS.cellH * 4
+      ? asked / ATLAS.cellH
+      : 1;
+  const cellW = ATLAS.cellW * scale;
+  const cellH = ATLAS.cellH * scale;
   const rows = Math.ceil(run.issues.length / cols);
   const cells: OverlayOptions[] = [];
   let next = 0;
@@ -25,10 +32,16 @@ export async function GET(
         const issue = run.issues[index];
         const left = (index % cols) * cellW;
         const top = Math.floor(index / cols) * cellH;
-        const image = await fetchImage(
-          'https://archive.org/services/img/' + issue.id,
-          10_000,
-        );
+        const thumb = 'https://archive.org/services/img/' + issue.id;
+        const image =
+          scale > 1
+            ? ((await fetchImage(
+                'https://archive.org/download/' +
+                  issue.id +
+                  '/page/cover_w400.jpg',
+                10_000,
+              )) ?? (await fetchImage(thumb, 10_000)))
+            : await fetchImage(thumb, 10_000);
         const input = image
           ? await sharp(image)
               .resize(cellW, cellH, { fit: 'cover', position: 'left' })
