@@ -1,0 +1,77 @@
+body:has(.bi-root) {
+  overflow: hidden;
+}
+
+.bi-root {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow-x: hidden;
+  overflow-y: auto;
+  background: #fff;
+  color: #0a0a0a;
+  font-family: var(--bi-sans), system-ui, sans-serif;
+  font-feature-settings: 'ss01';
+  -webkit-font-smoothing: antialiased;
+  overscroll-behavior: contain;
+}
+
+.bi-root h1,
+.bi-root h2,
+.bi-root h3 {
+  font-family: var(--bi-sans), system-ui, sans-serif;
+}
+
+.bi-mono {
+  font-family: var(--bi-mono), ui-monospace, monospace;
+  font-size: 11px;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.bi-display {
+  font-family: var(--bi-sans), system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.055em;
+  line-height: 0.86;
+}
+
+.bi-link {
+  text-decoration: none;
+  color: inherit;
+}
+
+.bi-link:hover,
+.bi-link[aria-current='true'] {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.bi-letter {
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: bottom;
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.bi-letter > span {
+  display: inline-block;
+  transform: translateY(105%);
+  animation: bi-letter-up 900ms cubic-bezier(0.2, 0.8, 0.1, 1) forwards;
+}
+
+@keyframes bi-letter-up {
+  to {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bi-letter > span {
+    animation: none;
+    transform: none;
+  }
+}

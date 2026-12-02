@@ -1,0 +1,28 @@
+import type { Metadata } from 'next';
+import { Geist, Geist_Mono } from 'next/font/google';
+
+import './back-issues.css';
+
+const geist = Geist({ subsets: ['latin', 'latin-ext'], variable: '--bi-sans' });
+const geistMono = Geist_Mono({
+  subsets: ['latin', 'latin-ext'],
+  variable: '--bi-mono',
+});
+
+export const metadata: Metadata = {
+  title: 'Back Issues (lab)',
+  description: 'Scanned magazines from the Internet Archive, run by run.',
+  robots: { index: false, follow: false, nocache: true },
+};
+
+export default function BackIssuesLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={'bi-root ' + geist.variable + ' ' + geistMono.variable}>
+      {children}
+    </div>
+  );
+}
