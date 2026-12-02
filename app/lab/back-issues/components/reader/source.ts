@@ -41,8 +41,23 @@ export const findSource = (request: OpenRequest): Source => {
       }
     }
   }
+  /**
+   * A spine in a strip that widens around the hover (the spines hero) is
+   * wider than its slot when clicked. Start from the slot instead: the strip's
+   * full width shared by its spines.
+   */
+  const natural = (r: DOMRect) => {
+    const strip = element?.parentElement;
+    if (request.source !== 'spine' || !strip) return r;
+    const buttons = [...strip.children].every((c) => c.tagName === 'BUTTON');
+    if (!buttons) return r;
+    const slot = strip.scrollWidth / strip.childElementCount;
+    if (!(slot > 0) || r.width <= slot * 1.25) return r;
+    return new DOMRect(r.left + (r.width - slot) / 2, r.top, slot, r.height);
+  };
   const fit = (r: DOMRect) => {
-    if (request.source !== 'cover' || element?.tagName === 'IMG') return r;
+    if (request.source === 'spine') return natural(r);
+    if (element?.tagName === 'IMG') return r;
     const a = request.issue.a;
     const h = Math.min(r.height, r.width / a);
     return new DOMRect(r.left + (r.width - h * a) / 2, r.top, h * a, h);
