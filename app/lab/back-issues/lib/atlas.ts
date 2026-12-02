@@ -20,7 +20,11 @@ export const atlasStyle = (
   const cellW = ATLAS.cellW * scale;
   const offset = Math.max(0, Math.min(cellW - width, cellW * sliceX));
   return {
-    backgroundImage: 'url(' + atlasUrl(run.slug) + ')',
+    backgroundImage:
+      'url(' +
+      atlasUrl(run.slug) +
+      (height > 100 ? '?h=' + ATLAS.cellH * 2 : '') +
+      ')',
     backgroundSize: ATLAS.cols * cellW + 'px auto',
     backgroundPosition:
       -(col * cellW + offset) + 'px ' + -(row * height) + 'px',

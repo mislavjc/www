@@ -46,7 +46,7 @@ const Row = ({ group }: { group: VariantGroup }) => {
 };
 
 export const Switcher = () => {
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'v' && !(event.target instanceof HTMLInputElement)) {
@@ -57,13 +57,13 @@ export const Switcher = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
-    <div className="bi-mono fixed bottom-4 left-4 z-[200] max-w-[calc(100vw-2rem)] bg-white/90 px-4 py-3 shadow-[0_0_0_1px_rgba(0,0,0,0.08)] backdrop-blur">
+    <div className="bi-mono fixed bottom-4 left-4 z-[110] max-w-[calc(100vw-2rem)] bg-white/90 px-4 py-3 shadow-[0_0_0_1px_rgba(0,0,0,0.08)] backdrop-blur">
       <button
         type="button"
         className="bi-link"
         onClick={() => setOpen((o) => !o)}
       >
-        Variants {open ? '−' : '+'}
+        Variants (v) {open ? '−' : '+'}
       </button>
       {open ? (
         <div className="mt-2 flex flex-col gap-1">

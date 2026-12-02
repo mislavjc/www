@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 
 /**
  * "Letter up": each glyph rises out of its own baseline mask, staggered.
@@ -20,22 +20,24 @@ export const Letters = ({
   return (
     <span aria-label={text}>
       {words.map((word, w) => (
-        <span key={w} aria-hidden style={{ whiteSpace: 'nowrap' }}>
-          {word.split('').map((char, c) => (
-            <span key={c} className="bi-letter">
-              <span
-                style={
-                  {
-                    animationDelay: delay + (starts[w] + c) * stagger + 'ms',
-                  } as CSSProperties
-                }
-              >
-                {char}
+        <Fragment key={w}>
+          <span aria-hidden style={{ whiteSpace: 'nowrap' }}>
+            {word.split('').map((char, c) => (
+              <span key={c} className="bi-letter">
+                <span
+                  style={
+                    {
+                      animationDelay: delay + (starts[w] + c) * stagger + 'ms',
+                    } as CSSProperties
+                  }
+                >
+                  {char}
+                </span>
               </span>
-            </span>
-          ))}
+            ))}
+          </span>
           {w < words.length - 1 ? ' ' : null}
-        </span>
+        </Fragment>
       ))}
     </span>
   );
