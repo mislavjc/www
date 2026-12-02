@@ -1,12 +1,9 @@
 import type { Metadata } from 'next';
 import PlausibleProvider from 'next-plausible';
-import { Instrument_Serif } from 'next/font/google';
+import { Archivo, Instrument_Serif } from 'next/font/google';
 import localFont from 'next/font/local';
 
-import { Footer } from 'components/footer';
-import { Navigation } from 'components/navigation';
 import { Providers } from 'components/providers';
-import { SpotifyIsland } from 'components/spotify-island';
 
 import { SAME_AS, siteJsonLd } from 'lib/json-ld';
 import {
@@ -25,6 +22,13 @@ const instrumentSerif = Instrument_Serif({
   weight: '400',
   display: 'swap',
   variable: '--font-serif',
+});
+
+const archivo = Archivo({
+  subsets: ['latin', 'latin-ext'],
+  axes: ['wdth'],
+  display: 'swap',
+  variable: '--font-v2',
 });
 
 const craftworkSans = localFont({
@@ -110,12 +114,13 @@ export default function RootLayout({
       lang="en"
       className={cn(
         instrumentSerif.variable,
+        archivo.variable,
         craftworkSans.variable,
         craftworkGrotesk.variable,
       )}
     >
       <PlausibleProvider>
-        <body className="bg-stone-50 font-sans text-stone-900 antialiased">
+        <body className="antialiased">
           <Providers>
             <a
               href="#main"
@@ -133,10 +138,7 @@ export default function RootLayout({
             {SAME_AS.map((url) => (
               <link key={url} rel="me" href={url} />
             ))}
-            <Navigation />
             {children}
-            <Footer />
-            <SpotifyIsland />
           </Providers>
         </body>
       </PlausibleProvider>

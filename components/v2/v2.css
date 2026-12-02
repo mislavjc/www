@@ -1,0 +1,137 @@
+.v2 {
+  --ikb: #002fa7;
+  --ink: #000;
+  --mute: #6b6b6b;
+  --hair: #e6e6e6;
+  --paper: #fff;
+  --fs: 13px;
+  --lh: 18px;
+  min-height: 100vh;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-v2), system-ui, sans-serif;
+  font-size: var(--fs);
+  line-height: var(--lh);
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+.v2 h1,
+.v2 h2,
+.v2 h3 {
+  font-family: inherit;
+  font-size: inherit;
+  line-height: inherit;
+  margin: 0;
+}
+
+.v2 a {
+  color: inherit;
+}
+
+.v2 :focus-visible {
+  outline: 2px solid var(--ikb);
+  outline-offset: 2px;
+}
+
+.v2-label {
+  font-stretch: 75%;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--mute);
+}
+
+.v2-strong {
+  font-weight: 650;
+  font-stretch: 125%;
+}
+
+.v2-mute {
+  color: var(--mute);
+}
+
+.v2-header {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: 24px;
+  padding: 20px 40px;
+  background: color-mix(in srgb, var(--paper) 86%, transparent);
+  backdrop-filter: blur(10px);
+}
+
+.v2-header nav {
+  display: flex;
+  gap: 24px;
+}
+
+.v2-header nav a {
+  text-decoration: none;
+}
+
+.v2-header nav a:hover {
+  text-decoration: underline 1px;
+  text-underline-offset: 3px;
+}
+
+.v2-header-end {
+  text-align: right;
+}
+
+.v2-section {
+  padding: 0 40px 120px;
+  scroll-margin-top: 64px;
+}
+
+.v2-section-head {
+  display: grid;
+  grid-template-columns: 56px 1fr auto;
+  align-items: baseline;
+  gap: 0 16px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid var(--ink);
+  margin-bottom: 40px;
+}
+
+.v2-section-head h2 {
+  font-weight: 650;
+  font-stretch: 125%;
+}
+
+.v2-section-head .v2-note {
+  text-align: right;
+}
+
+.v2-placeholder {
+  display: grid;
+  place-items: center;
+  min-height: 420px;
+  border: 1px dashed var(--mute);
+  color: var(--mute);
+}
+
+@media (max-width: 760px) {
+  .v2-header {
+    grid-template-columns: 1fr auto;
+    padding: 14px 20px;
+  }
+
+  .v2-header nav {
+    display: none;
+  }
+
+  .v2-section {
+    padding: 0 20px 88px;
+  }
+
+  .v2-section-head {
+    grid-template-columns: 36px 1fr;
+  }
+
+  .v2-section-head .v2-note {
+    grid-column: 2;
+    text-align: left;
+  }
+}
