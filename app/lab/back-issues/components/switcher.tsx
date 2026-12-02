@@ -57,7 +57,7 @@ export const Switcher = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
-    <div className="bi-mono fixed bottom-4 right-4 z-[200] max-w-[calc(100vw-2rem)] bg-white/90 px-4 py-3 shadow-[0_0_0_1px_rgba(0,0,0,0.08)] backdrop-blur">
+    <div className="bi-mono fixed bottom-4 left-4 z-[200] max-w-[calc(100vw-2rem)] bg-white/90 px-4 py-3 shadow-[0_0_0_1px_rgba(0,0,0,0.08)] backdrop-blur">
       <button
         type="button"
         className="bi-link"
