@@ -34,7 +34,7 @@ export async function GET(
         const top = Math.floor(index / cols) * cellH;
         const thumb = 'https://archive.org/services/img/' + issue.id;
         const image =
-          scale > 1
+          scale > 2
             ? ((await fetchImage(
                 'https://archive.org/download/' +
                   issue.id +
