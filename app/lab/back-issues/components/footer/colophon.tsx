@@ -10,7 +10,7 @@ const Column = ({
   children: React.ReactNode;
 }) => (
   <div>
-    <h3 className="bi-mono mb-3 text-neutral-400">{title}</h3>
+    <h3 className="bi-mono mb-3 text-neutral-500">{title}</h3>
     <div className="bi-mono flex flex-col gap-1 normal-case">{children}</div>
   </div>
 );
@@ -83,7 +83,7 @@ export const ColophonFooter = () => (
         </a>
       </Column>
     </div>
-    <div className="bi-mono mt-16 flex justify-between text-neutral-400">
+    <div className="bi-mono mt-16 flex justify-between text-neutral-500">
       <span>A lab prototype · mislavjc.com</span>
       <span>
         {span.from}–{span.to}

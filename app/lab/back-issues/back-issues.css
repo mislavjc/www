@@ -24,7 +24,7 @@ body:has(.bi-root) {
 
 .bi-mono {
   font-family: var(--bi-mono), ui-monospace, monospace;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   letter-spacing: 0.04em;
   text-transform: uppercase;

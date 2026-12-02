@@ -47,13 +47,13 @@ export const SpinesHero = () => {
           <Letters text="in order." delay={260} />
         </h1>
         <dl className="bi-mono hidden grid-cols-[auto_auto] gap-x-4 gap-y-1 md:grid">
-          <dt className="text-neutral-400">Run</dt>
+          <dt className="text-neutral-500">Run</dt>
           <dd>{run.name}</dd>
-          <dt className="text-neutral-400">Place</dt>
+          <dt className="text-neutral-500">Place</dt>
           <dd>{run.place}</dd>
-          <dt className="text-neutral-400">Issues</dt>
+          <dt className="text-neutral-500">Issues</dt>
           <dd>{n}</dd>
-          <dt className="text-neutral-400">Years</dt>
+          <dt className="text-neutral-500">Years</dt>
           <dd>
             {run.from}–{run.to}
           </dd>
@@ -116,7 +116,7 @@ export const SpinesHero = () => {
       </div>
       <div className="bi-mono mt-4 flex items-baseline justify-between px-6 md:px-12">
         <span>{run.from}</span>
-        <span className={current ? '' : 'text-neutral-400'}>
+        <span className={current ? '' : 'text-neutral-500'}>
           {current
             ? current.label + ' · No. ' + (active! + 1) + ' of ' + n
             : box.width > 640

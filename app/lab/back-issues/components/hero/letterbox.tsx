@@ -103,13 +103,13 @@ export const LetterboxHero = () => {
             one cover each.
           </h1>
           <dl className="bi-mono hidden shrink-0 grid-cols-[auto_auto] gap-x-4 gap-y-1 md:grid">
-            <dt className="text-neutral-400">Years</dt>
+            <dt className="text-neutral-500">Years</dt>
             <dd>
               {span.from}–{span.to}
             </dd>
-            <dt className="text-neutral-400">Runs</dt>
+            <dt className="text-neutral-500">Runs</dt>
             <dd>{runs.length}</dd>
-            <dt className="text-neutral-400">Now</dt>
+            <dt className="text-neutral-500">Now</dt>
             <dd>
               {current.issue.label}, {current.run.name}
             </dd>
@@ -160,7 +160,7 @@ export const LetterboxHero = () => {
                 </button>
                 <figcaption className="bi-mono mt-3 flex justify-between gap-4">
                   <span className="truncate">{run.name}</span>
-                  <span className="text-neutral-400">{issue.y}</span>
+                  <span className="text-neutral-500">{issue.y}</span>
                 </figcaption>
               </figure>
             ))}
@@ -184,9 +184,9 @@ export const LetterboxHero = () => {
             </button>
           </span>
           <span className="tabular-nums">
-            {span.from} <span className="text-neutral-400">[</span>
+            {span.from} <span className="text-neutral-500">[</span>
             {current.issue.y}
-            <span className="text-neutral-400">]</span> {span.to}
+            <span className="text-neutral-500">]</span> {span.to}
           </span>
           <a href="#browse" className="bi-link">
             All titles

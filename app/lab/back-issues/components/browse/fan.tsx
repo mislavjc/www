@@ -112,7 +112,7 @@ export const FanBrowse = () => {
                 </button>
               ))}
             </span>
-            <span className="text-neutral-400">
+            <span className="text-neutral-500">
               {n} issues · <span ref={label}>Face out</span>
             </span>
           </div>
@@ -192,7 +192,7 @@ export const FanBrowse = () => {
         </div>
         <div
           ref={ticks}
-          className="bi-mono relative mt-4 h-4 text-neutral-400 opacity-0"
+          className="bi-mono relative mt-4 h-4 text-neutral-500 opacity-0"
         >
           {width
             ? run.issues
@@ -212,7 +212,7 @@ export const FanBrowse = () => {
                 ))
             : null}
         </div>
-        <p className="bi-mono mt-8 text-neutral-400">Scroll to close the fan</p>
+        <p className="bi-mono mt-8 text-neutral-500">Scroll to close the fan</p>
       </div>
     </section>
   );

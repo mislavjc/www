@@ -52,7 +52,7 @@ export const ShelfLogoNav = ({ current }: { current?: string }) => {
           })}
         </div>
         <div className="flex flex-col">
-          <span className="bi-mono h-[15px] text-neutral-400">
+          <span className="bi-mono h-[15px] text-neutral-500">
             {named ? named.name + ' · ' + named.from + '–' + named.to : ''}
           </span>
           <Link

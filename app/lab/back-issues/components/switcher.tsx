@@ -25,7 +25,7 @@ const Row = ({ group }: { group: VariantGroup }) => {
   const current = useVariant(group.key, group.options);
   return (
     <div className="flex items-baseline gap-3">
-      <span className="w-14 text-neutral-400">{group.label}</span>
+      <span className="w-14 text-neutral-500">{group.label}</span>
       {Object.entries(group.options).map(([key, option]) => (
         <button
           key={key}
@@ -38,7 +38,7 @@ const Row = ({ group }: { group: VariantGroup }) => {
           {key}
         </button>
       ))}
-      <span className="hidden truncate text-neutral-400 normal-case md:inline">
+      <span className="hidden truncate text-neutral-500 normal-case md:inline">
         {group.options[current]?.label}
       </span>
     </div>

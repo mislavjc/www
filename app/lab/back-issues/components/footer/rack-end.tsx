@@ -37,7 +37,7 @@ export const RackEndFooter = () => {
     <footer className="mt-32 px-6 pb-10 md:px-12">
       <div className="bi-mono mb-6 flex justify-between">
         <span>Back of the rack</span>
-        <span className="text-neutral-400">The last issue of every run</span>
+        <span className="text-neutral-500">The last issue of every run</span>
       </div>
       <div className="grid grid-cols-3 items-end gap-x-4 gap-y-8 rounded-[14px] bg-[#F3F3F3] p-5 md:p-10 lg:grid-cols-6 lg:gap-x-8">
         {runs.map((run) => {
@@ -64,7 +64,7 @@ export const RackEndFooter = () => {
                 className="w-full shadow-[0_16px_30px_-16px_rgba(0,0,0,0.45)] transition-transform duration-500 ease-out group-hover:-translate-y-1 motion-reduce:transition-none"
               />
               <div className="bi-mono mt-3 leading-snug">
-                <span className="text-neutral-400">End of run</span>
+                <span className="text-neutral-500">End of run</span>
                 <br />
                 {run.name}
                 <br />
@@ -76,7 +76,7 @@ export const RackEndFooter = () => {
       </div>
       <div className="mt-24 grid items-end gap-10 md:grid-cols-[1fr_auto]">
         <div>
-          <p className="bi-mono mb-6 text-neutral-400">
+          <p className="bi-mono mb-6 text-neutral-500">
             {hook.off === 0
               ? targetLabel + ' · on the rack exactly'
               : 'Nearest to ' + targetLabel + ' · ' + hook.off + ' months off'}

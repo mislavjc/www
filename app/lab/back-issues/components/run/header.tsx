@@ -79,7 +79,7 @@ export const RunHeader = ({ run }: { run: Run }) => {
       <dl className="bi-mono mt-10 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-neutral-200 pt-3 md:mt-14 md:grid-cols-5">
         {stats.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-neutral-400">{label}</dt>
+            <dt className="text-neutral-500">{label}</dt>
             <dd className="mt-1">{value}</dd>
           </div>
         ))}

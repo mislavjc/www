@@ -77,7 +77,7 @@ export const BandsHero = () => {
     <section ref={section} className="pt-10 md:pt-14">
       <div className="bi-mono flex items-baseline justify-between px-6 pb-5 md:px-12">
         <span>Six runs, start to finish</span>
-        <span className="hidden text-neutral-400 md:inline">
+        <span className="hidden text-neutral-500 md:inline">
           {hovered
             ? runs[hover.run].name + ' · ' + hovered.label
             : 'Move the pointer, scroll the page'}

@@ -408,7 +408,7 @@ export const ShelfHero = () => {
             </button>
           ))}
         </nav>
-        <span className="bi-mono hidden text-neutral-400 md:inline">
+        <span className="bi-mono hidden text-neutral-500 md:inline">
           1,456 issues · hover to pull one out · click to open
         </span>
       </div>

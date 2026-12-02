@@ -93,7 +93,7 @@ export const MapRun = ({ run }: { run: Run }) => {
               ? all.map((y) => (
                   <span
                     key={y}
-                    className="bi-mono absolute left-0 text-neutral-400 tabular-nums transition-[transform,opacity] duration-[900ms] motion-reduce:transition-none"
+                    className="bi-mono absolute left-0 text-neutral-500 tabular-nums transition-[transform,opacity] duration-[900ms] motion-reduce:transition-none"
                     style={{
                       transform: isMap
                         ? 'translate(0,' +
@@ -121,7 +121,7 @@ export const MapRun = ({ run }: { run: Run }) => {
               ? MONTHS.map((month, m) => (
                   <span
                     key={month}
-                    className="bi-mono absolute top-0 text-neutral-400 transition-opacity duration-500 motion-reduce:transition-none"
+                    className="bi-mono absolute top-0 text-neutral-500 transition-opacity duration-500 motion-reduce:transition-none"
                     style={{
                       left: label + m * (cw + gap),
                       opacity: isMap ? 1 : 0,
@@ -232,7 +232,7 @@ export const MapRun = ({ run }: { run: Run }) => {
               </button>
               <div className="bi-mono mt-3 flex justify-between">
                 <span>{focus.label}</span>
-                <span className="text-neutral-400">
+                <span className="text-neutral-500">
                   {isReadable(focus) ? 'Read here' : 'archive.org'}
                 </span>
               </div>

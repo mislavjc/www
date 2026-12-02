@@ -107,7 +107,7 @@ export const ScrubberNav = ({ current }: { current?: string }) => {
         >
           Back Issues
         </Link>
-        <span className="hidden text-neutral-400 md:inline">
+        <span className="hidden text-neutral-500 md:inline">
           {current
             ? shown[0].name + ' · ' + shown[0].from + '–' + shown[0].to
             : 'Every run, start to finish · click the bar to jump'}

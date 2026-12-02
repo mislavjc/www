@@ -68,15 +68,15 @@ export const WallBrowse = () => {
           </span>
         </h2>
         <dl className="bi-mono grid shrink-0 grid-cols-[auto_auto] gap-x-5 gap-y-1">
-          <dt className="text-neutral-400">Issues</dt>
+          <dt className="text-neutral-500">Issues</dt>
           <dd>{n}</dd>
-          <dt className="text-neutral-400">Place</dt>
+          <dt className="text-neutral-500">Place</dt>
           <dd>{run.place}</dd>
-          <dt className="text-neutral-400">Showing</dt>
+          <dt className="text-neutral-500">Showing</dt>
           <dd>
             {shown[0]?.label} – {shown.at(-1)?.label}
           </dd>
-          <dt className="text-neutral-400">View</dt>
+          <dt className="text-neutral-500">View</dt>
           <dd className="flex gap-3">
             {(['wall', 'shelf'] as const).map((key) => (
               <button
@@ -132,7 +132,7 @@ export const WallBrowse = () => {
                 }}
               >
                 <span className="truncate">{run.name}</span>
-                <span className="shrink-0 text-neutral-400">{issue.label}</span>
+                <span className="shrink-0 text-neutral-500">{issue.label}</span>
               </div>
             ))}
 
@@ -274,7 +274,7 @@ export const WallBrowse = () => {
             })}
 
             <div
-              className="bi-mono absolute left-0 right-0 flex justify-between text-neutral-400 transition-opacity duration-500"
+              className="bi-mono absolute left-0 right-0 flex justify-between text-neutral-500 transition-opacity duration-500"
               style={{
                 top: shelfTop + shelfH + 10,
                 opacity: isWall ? 0 : 1,
@@ -324,7 +324,7 @@ export const WallBrowse = () => {
           >
             Next
           </button>
-          <span className="text-neutral-400 tabular-nums">
+          <span className="text-neutral-500 tabular-nums">
             {first + 1}–{first + shown.length} / {n}
           </span>
         </div>

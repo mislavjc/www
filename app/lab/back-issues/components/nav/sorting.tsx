@@ -62,7 +62,7 @@ export const SortingNav = ({ current }: { current?: string }) => {
           >
             Back Issues
           </span>
-          <span className="bi-mono mt-1 text-[10px] text-neutral-400">
+          <span className="bi-mono mt-1 text-[10px] text-neutral-500">
             {sorted ? 'Sorted by colour' : 'Sorted by date'}
           </span>
         </span>

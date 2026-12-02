@@ -127,11 +127,11 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
               {issue.y}
             </p>
             <dl className="bi-mono grid grid-cols-[auto_1fr] gap-x-5 gap-y-1">
-              <dt className="text-neutral-400">Issue</dt>
+              <dt className="text-neutral-500">Issue</dt>
               <dd className="tabular-nums">
                 {index + 1} of {n}
               </dd>
-              <dt className="text-neutral-400">Opens</dt>
+              <dt className="text-neutral-500">Opens</dt>
               <dd>
                 {isReadable(issue) ? 'Here, page by page' : 'On archive.org'}
               </dd>
@@ -220,7 +220,7 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
             }}
           />
         </div>
-        <div className="bi-mono mt-4 flex justify-between text-neutral-400">
+        <div className="bi-mono mt-4 flex justify-between text-neutral-500">
           <span>{run.from}</span>
           <span className="hidden md:inline">
             Drag the run, ← → to step, space to play

@@ -173,7 +173,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
           style={{ opacity: visible ? 1 : 0 }}
         >
           <span>
-            {run.name} <span className="text-neutral-400">· {issue.label}</span>
+            {run.name} <span className="text-neutral-500">· {issue.label}</span>
           </span>
           <span className="flex gap-6">
             {readable ? (
@@ -201,7 +201,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
               {visible ? (
                 <>
                   <Letters text={run.name} />
-                  <span className="text-neutral-400">
+                  <span className="text-neutral-500">
                     <Letters text={longDate(issue)} delay={120} />
                   </span>
                 </>
@@ -360,7 +360,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
                   <>
                     <Letters text={run.name} />
                     <br />
-                    <span className="text-neutral-400">
+                    <span className="text-neutral-500">
                       <Letters text={longDate(issue)} delay={160} />
                     </span>
                   </>

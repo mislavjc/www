@@ -120,7 +120,7 @@ export const RackBrowse = () => {
           <br />
           <span className="text-neutral-300">one shelf at a time.</span>
         </h2>
-        <p className="bi-mono max-w-[38ch] text-neutral-400">
+        <p className="bi-mono max-w-[38ch] text-neutral-500">
           Six runs, every issue. Hover or tap a shelf to pull it open, move
           along it to turn its covers face out.
         </p>
@@ -138,7 +138,7 @@ export const RackBrowse = () => {
                   >
                     {run.name}
                   </button>
-                  <span className="flex gap-4 text-neutral-400">
+                  <span className="flex gap-4 text-neutral-500">
                     <span>
                       {run.from}–{run.to} · {run.issues.length}
                     </span>

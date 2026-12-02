@@ -619,7 +619,7 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
         style={{ opacity: landed ? 1 : 0 }}
       >
         <span>
-          {run.name} <span className="text-neutral-400">· {issue.label}</span>
+          {run.name} <span className="text-neutral-500">· {issue.label}</span>
         </span>
         <span className="pointer-events-auto flex gap-6">
           {readable ? (
@@ -656,7 +656,7 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
           </div>
           <div className="mt-3 flex justify-between">
             <span>{progressLabel(turned, leaves)}</span>
-            <span className="hidden text-neutral-400 lg:inline">
+            <span className="hidden text-neutral-500 lg:inline">
               Drag a page, or use ← →
             </span>
             <button

@@ -218,7 +218,7 @@ export const FieldHero = () => {
             <div className="bi-mono mt-2 leading-tight">
               {entry.run.name}
               <br />
-              <span className="text-neutral-400">{entry.issue.label}</span>
+              <span className="text-neutral-500">{entry.issue.label}</span>
             </div>
           </div>
         ) : null}

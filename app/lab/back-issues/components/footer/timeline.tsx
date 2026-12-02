@@ -63,7 +63,7 @@ export const TimelineFooter = () => {
       >
         {runs.map((run) => (
           <div key={run.slug} className="mb-3">
-            <div className="bi-mono relative mb-1 h-4 text-[10px] text-neutral-400">
+            <div className="bi-mono relative mb-1 h-4 text-[10px] text-neutral-500">
               <span
                 className="absolute whitespace-nowrap"
                 style={{ left: pct(run.from * 12) }}
@@ -92,7 +92,7 @@ export const TimelineFooter = () => {
             </div>
           </div>
         ))}
-        <div className="bi-mono relative mt-4 h-4 text-[10px] text-neutral-400">
+        <div className="bi-mono relative mt-4 h-4 text-[10px] text-neutral-500">
           {DECADES.map((d) => (
             <span
               key={d}
@@ -138,12 +138,12 @@ export const TimelineFooter = () => {
               <div className="bi-mono mt-2 truncate text-[10px] leading-snug">
                 {run.name}
                 <br />
-                <span className="text-neutral-400">{issue.label}</span>
+                <span className="text-neutral-500">{issue.label}</span>
               </div>
             </button>
           ))
         ) : (
-          <span className="bi-mono text-neutral-400">
+          <span className="bi-mono text-neutral-500">
             {month === null
               ? 'Hover the bars to see what was on the rack that month'
               : 'Nothing on the rack this month'}

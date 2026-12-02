@@ -80,7 +80,7 @@ export const StripRun = ({ run }: { run: Run }) => {
       <section className="pt-16 md:pt-20">
         <div className="bi-mono flex justify-between px-6 md:px-12">
           <span>The run, month by month</span>
-          <span className="hidden text-neutral-400 md:inline">
+          <span className="hidden text-neutral-500 md:inline">
             {hovered ? hovered.label : 'Drag or use ← → to scrub'}
           </span>
         </div>
@@ -167,7 +167,7 @@ export const StripRun = ({ run }: { run: Run }) => {
                   key={y}
                   className={
                     'bi-mono absolute top-0 tabular-nums transition-colors ' +
-                    (y === year ? 'text-neutral-900' : 'text-neutral-400') +
+                    (y === year ? 'text-neutral-900' : 'text-neutral-500') +
                     ((y - run.from) % 2 && all.length > 26
                       ? ' hidden xl:inline'
                       : '')
@@ -191,9 +191,9 @@ export const StripRun = ({ run }: { run: Run }) => {
             {counter}
           </motion.p>
           <dl className="bi-mono mb-3 grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-1 whitespace-nowrap md:gap-x-5">
-            <dt className="text-neutral-400">Issues</dt>
+            <dt className="text-neutral-500">Issues</dt>
             <dd>{issues.length} of 12</dd>
-            <dt className="text-neutral-400">Missing</dt>
+            <dt className="text-neutral-500">Missing</dt>
             <dd>
               {12 - issues.length
                 ? MONTHS.filter((_, m) => !byMonth.has(m + 1)).length > 4
@@ -243,7 +243,7 @@ export const StripRun = ({ run }: { run: Run }) => {
                 <span
                   className={
                     'bi-mono mt-2 ' +
-                    (issue ? 'text-neutral-900' : 'text-neutral-400')
+                    (issue ? 'text-neutral-900' : 'text-neutral-500')
                   }
                 >
                   {month}

@@ -29,7 +29,7 @@ export const WordmarkFooter = () => {
     <footer className="mt-40 overflow-hidden pb-8">
       <div className="bi-mono flex justify-between px-6 pb-4 md:px-12">
         <span>Fin.</span>
-        <span className="text-neutral-400">
+        <span className="text-neutral-500">
           {issueCount} spines, {span.from}–{span.to}
         </span>
       </div>

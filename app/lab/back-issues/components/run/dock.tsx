@@ -159,7 +159,7 @@ export const DockRun = ({ run }: { run: Run }) => {
       <section className="pb-24 pt-16 md:pt-20">
         <div className="bi-mono flex justify-between px-6 md:px-12">
           <span>The shelf, under a magnifier</span>
-          <span className="text-neutral-400">
+          <span className="text-neutral-500">
             <span className="hidden md:inline">
               Move along the shelf, click to open
             </span>
@@ -224,7 +224,7 @@ export const DockRun = ({ run }: { run: Run }) => {
                   (y === issue.y
                     ? 'border-neutral-900 text-neutral-900'
                     : y % 5 === 0
-                      ? 'border-neutral-300 text-neutral-400'
+                      ? 'border-neutral-300 text-neutral-500'
                       : 'border-neutral-200 text-transparent')
                 }
               >
@@ -238,11 +238,11 @@ export const DockRun = ({ run }: { run: Run }) => {
             {issue.label}
           </p>
           <dl className="bi-mono mb-3 grid grid-cols-[auto_auto] gap-x-5 gap-y-1">
-            <dt className="text-neutral-400">Issue</dt>
+            <dt className="text-neutral-500">Issue</dt>
             <dd>
               {focus + 1} of {n}
             </dd>
-            <dt className="text-neutral-400">Opens</dt>
+            <dt className="text-neutral-500">Opens</dt>
             <dd>
               {isReadable(issue) ? 'Here, page by page' : 'On archive.org'}
             </dd>

@@ -153,7 +153,7 @@ export const InfiniteBrowse = () => {
           <br />
           <span className="text-neutral-300">no end to the rack.</span>
         </h2>
-        <p className="bi-mono text-neutral-400">
+        <p className="bi-mono text-neutral-500">
           Drag in any direction · Click a cover to open it
         </p>
       </div>
@@ -213,7 +213,7 @@ export const InfiniteBrowse = () => {
                   </span>
                   <span className="bi-mono mt-2.5 flex w-full justify-between gap-2 text-left">
                     <span className="truncate">{run.name}</span>
-                    <span className="shrink-0 text-neutral-400">
+                    <span className="shrink-0 text-neutral-500">
                       {issue.label}
                     </span>
                   </span>

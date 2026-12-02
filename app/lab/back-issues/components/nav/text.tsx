@@ -11,7 +11,7 @@ export const TextNav = ({ current }: { current?: string }) => (
     >
       Back Issues
     </Link>
-    <span className="hidden text-neutral-400 lg:block">
+    <span className="hidden text-neutral-500 lg:block">
       Scanned magazines from the Internet Archive
     </span>
     <nav className="flex gap-5">
