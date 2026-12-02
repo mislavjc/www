@@ -1,0 +1,129 @@
+'use client';
+
+import { useMemo, useRef, useState } from 'react';
+import { Text } from '@react-three/drei';
+import { useFrame, useThree } from '@react-three/fiber';
+import { MeshBasicMaterial, Plane, Vector3, type Mesh } from 'three';
+
+export const GEIST = '/lab/back-issues/fonts/Geist-SemiBold.ttf';
+export const GEIST_MONO = '/lab/back-issues/fonts/GeistMono-Regular.ttf';
+
+type Shown = { current: number };
+
+/**
+ * "Letter up" in the scene: crisp SDF glyphs (troika) laid out once as a whole
+ * line for real kerning, then drawn one mesh per letter so each can rise out
+ * of a clipping plane at the baseline, staggered.
+ */
+export const LetterLine = ({
+  text,
+  x,
+  y,
+  size,
+  color = '#0a0a0a',
+  align = 'left',
+  font = GEIST,
+  tracking = -0.04,
+  delay = 0,
+  stagger = 0.028,
+  shown,
+}: {
+  text: string;
+  /** Anchor point in world px (y up), on the baseline. */
+  x: number;
+  y: number;
+  size: number;
+  color?: string;
+  align?: 'left' | 'right';
+  font?: string;
+  tracking?: number;
+  delay?: number;
+  stagger?: number;
+  /** 0 hidden, 1 shown; letters chase it with their own stagger. */
+  shown: Shown;
+}) => {
+  const invalidate = useThree((s) => s.invalidate);
+  const [carets, setCarets] = useState<Float32Array | null>(null);
+  const meshes = useRef<(Mesh | null)[]>([]);
+  const clock = useRef({ value: 0, last: -1 });
+
+  const material = useMemo(() => {
+    const plane = new Plane(new Vector3(0, 1, 0), -(y - size * 0.28));
+    return new MeshBasicMaterial({
+      color,
+      transparent: true,
+      clippingPlanes: [plane],
+      depthWrite: false,
+    });
+  }, [color, y, size]);
+
+  const width = carets ? carets[(text.length - 1) * 4 + 1] : 0;
+  const offset = align === 'right' ? -width : 0;
+  const total = delay + stagger * text.length + 0.9;
+
+  useFrame((_, dt) => {
+    if (!carets || meshes.current.length === 0) return;
+    const c = clock.current;
+    const target = shown.current > 0.5 ? total : 0;
+    if (c.value === target && c.last === target) return;
+    const speed = target > c.value ? 1 : 2.2;
+    c.value =
+      target > c.value
+        ? Math.min(target, c.value + dt * speed)
+        : Math.max(target, c.value - dt * speed);
+    c.last = c.value;
+    const leaving = target === 0;
+    meshes.current.forEach((mesh, i) => {
+      if (!mesh) return;
+      const local = leaving
+        ? (c.value - (text.length - i) * stagger * 0.3) / 0.9
+        : (c.value - delay - i * stagger) / 0.9;
+      const p = Math.min(1, Math.max(0, local));
+      const eased = 1 - Math.pow(1 - p, 4);
+      mesh.position.y = y - (1 - eased) * size * 1.05;
+    });
+    invalidate();
+  });
+
+  return (
+    <group>
+      <Text
+        font={font}
+        fontSize={size}
+        letterSpacing={tracking}
+        anchorX="left"
+        anchorY="top-baseline"
+        visible={false}
+        onSync={(t: { textRenderInfo?: { caretPositions?: Float32Array } }) => {
+          const next = t.textRenderInfo?.caretPositions;
+          if (next) {
+            setCarets(next.slice());
+            invalidate();
+          }
+        }}
+      >
+        {text}
+      </Text>
+      {carets
+        ? text.split('').map((char, i) =>
+            char === ' ' ? null : (
+              <Text
+                key={i}
+                ref={(mesh: Mesh | null) => {
+                  meshes.current[i] = mesh;
+                }}
+                font={font}
+                fontSize={size}
+                anchorX="left"
+                anchorY="top-baseline"
+                material={material}
+                position={[x + offset + carets[i * 4], y - size * 1.05, 0]}
+              >
+                {char}
+              </Text>
+            ),
+          )
+        : null}
+    </group>
+  );
+};

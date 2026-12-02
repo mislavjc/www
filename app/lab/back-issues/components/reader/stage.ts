@@ -1,0 +1,70 @@
+import { isReadable, type Issue } from '../../lib/data';
+
+export type ReaderLayout = {
+  readable: boolean;
+  /** Landed size of one page (or the cover), CSS px. */
+  w: number;
+  h: number;
+  /** Thickness of the closed magazine, CSS px. */
+  thick: number;
+  /** Sheets: physical leaves, two printed pages each. */
+  sheets: number;
+  /** Where the spine sits once the magazine is open (readable) or the cover centre. */
+  cx: number;
+  cy: number;
+  /** Text column (non-readable) or headline baseline (readable). */
+  textX: number;
+  textRight: number;
+  textY: number;
+  titleSize: number;
+};
+
+export const sheetsOf = (issue: Issue) => Math.ceil((issue.leaves ?? 1) / 2);
+
+export const readerLayout = (
+  W: number,
+  H: number,
+  issue: Issue,
+  title: string,
+): ReaderLayout => {
+  const readable = isReadable(issue);
+  if (readable) {
+    const aspect = issue.pageAspect ?? issue.a;
+    const h = Math.round(Math.min(H - 250, (W * 0.84) / 2 / aspect, 1000));
+    const w = Math.round(h * aspect);
+    const sheets = sheetsOf(issue);
+    const top = (H - h) / 2 + 12;
+    return {
+      readable,
+      w,
+      h,
+      thick: Math.round(w * 0.014 + sheets * 0.08),
+      sheets,
+      cx: W / 2,
+      cy: top + h / 2,
+      textX: W / 2 - w,
+      textRight: W / 2 + w,
+      textY: top - 26,
+      titleSize: Math.round(Math.min(46, h * 0.07)),
+    };
+  }
+  const col = Math.min(560, W * 0.36);
+  const h = Math.round(Math.min(H * 0.66, (W * 0.38) / issue.a));
+  const w = Math.round(h * issue.a);
+  const gap = Math.max(48, W * 0.05);
+  const start = (W - (w + gap + col)) / 2;
+  const longest = Math.max(title.length, 10);
+  return {
+    readable,
+    w,
+    h,
+    thick: Math.round(w * 0.022),
+    sheets: 1,
+    cx: start + w / 2,
+    cy: H / 2,
+    textX: start + w + gap,
+    textRight: start + w + gap + col,
+    textY: H / 2 - h / 2,
+    titleSize: Math.round(Math.min(104, col / (longest * 0.56))),
+  };
+};
