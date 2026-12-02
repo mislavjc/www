@@ -1,0 +1,1348 @@
+/* Music section: flyer 4a, ticket sheet v2, gear receipt A (WWW-4). */
+
+.music {
+  --ground: var(--paper, #fff);
+  --holo:
+    repeating-linear-gradient(
+      115deg,
+      rgb(255 255 255 / 0.35) 0,
+      rgb(255 255 255 / 0) 2px,
+      rgb(255 255 255 / 0) 4px
+    ),
+    linear-gradient(
+      100deg,
+      #b9c2cc 0%,
+      #f2c6e2 14%,
+      #c7e6ff 28%,
+      #d9ffe8 42%,
+      #fff3bf 56%,
+      #e5d0ff 70%,
+      #bff0ff 84%,
+      #c2c8d0 100%
+    );
+  --mono: var(--m-mono), ui-monospace, monospace;
+  display: flex;
+  flex-direction: column;
+  gap: 64px;
+}
+
+.music p {
+  margin: 0;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) minmax(0, 1fr);
+  gap: 40px;
+  align-items: start;
+  padding-bottom: 40px;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+
+.caption {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lh);
+  max-width: 34em;
+}
+
+.flyerSlot {
+  max-width: 592px;
+}
+
+.flyerFallback {
+  aspect-ratio: 592 / 840;
+}
+
+.receiptSlot {
+  max-width: 300px;
+}
+
+@media (max-width: 759px) {
+  .music {
+    gap: 40px;
+  }
+
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding-bottom: 24px;
+  }
+}
+
+/* Fixed-size objects scale down to their container as a whole. */
+
+.fit {
+  position: relative;
+  container-type: inline-size;
+  width: 100%;
+  max-width: calc(var(--w) * 1px);
+  aspect-ratio: var(--w) / var(--h);
+}
+
+.fitInner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(var(--w) * 1px);
+  height: calc(var(--h) * 1px);
+  transform-origin: 0 0;
+  transform: scale(tan(atan2(100cqw, calc(var(--w) * 1px))));
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.relative {
+  position: relative;
+}
+
+.spread {
+  display: flex;
+  justify-content: space-between;
+}
+
+.alignEnd {
+  align-items: end;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+}
+
+.mono8,
+.mono9,
+.mono10,
+.mono9strong,
+.mono8center {
+  font-family: var(--mono);
+  white-space: pre-wrap;
+}
+
+.mono8 {
+  font-size: 8px;
+  line-height: 11px;
+}
+
+.mono8center {
+  font-size: 8px;
+  line-height: 10px;
+  text-align: center;
+}
+
+.mono9 {
+  font-size: 9px;
+  line-height: 12px;
+}
+
+.mono9strong {
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 12px;
+}
+
+.mono10 {
+  font-size: 10px;
+  line-height: 13px;
+}
+
+/* Flyer 4a: photocopy, IKB on white. */
+
+.flyer {
+  position: relative;
+  width: 592px;
+  height: 840px;
+  overflow: clip;
+  background: #f5f5f2;
+  color: #0b2fa0;
+  -webkit-font-smoothing: antialiased;
+}
+
+.flyerColumn {
+  position: absolute;
+  top: 28px;
+  left: 32px;
+  width: 528px;
+  height: 784px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  rotate: 0.5deg;
+  transform-origin: 0 0;
+  text-transform: uppercase;
+  white-space: pre;
+}
+
+.flyerHeading {
+  font-family: var(--font-v2);
+  font-size: 33px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.flyerLine {
+  line-height: 0.92;
+}
+
+.flyerMasthead {
+  text-shadow: 5px 4px 0 #aeb8e2;
+}
+
+.flyerStroke {
+  -webkit-text-stroke: 0.5px #0b2fa0;
+}
+
+.flyerBar {
+  display: flex;
+  justify-content: center;
+  width: 552px;
+  padding: 8px 0 5px;
+  background-color: #0b2fa0;
+  background-image:
+    linear-gradient(
+      180deg,
+      #ffffff12 0%,
+      #ffffff21 18%,
+      #ffffff03 40%,
+      #ffffff17 63%,
+      #ffffff00 100%
+    ),
+    linear-gradient(
+      90deg,
+      #ffffff0d 0%,
+      #ffffff00 30%,
+      #ffffff0f 70%,
+      #ffffff00 100%
+    );
+}
+
+.flyerBarText {
+  color: #f5f5f2;
+  line-height: 0.95;
+}
+
+.flyerGenres {
+  line-height: 1.2;
+}
+
+.flyerPill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 420px;
+  height: 46px;
+  border-radius: 50%;
+  background: #0b2fa0;
+  color: #f5f5f2;
+  font-family: var(--font-v2);
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  line-height: 24px;
+}
+
+.anton {
+  font-family: var(--m-anton), Impact, sans-serif;
+  font-weight: 400;
+}
+
+.oswald {
+  font-family: var(--m-oswald), Impact, sans-serif;
+  font-weight: 600;
+}
+
+.sixCaps {
+  font-family: var(--m-sixcaps), Impact, sans-serif;
+  font-weight: 400;
+}
+
+.archivoWide,
+.archivoCondensed,
+.archivoHeavy {
+  font-family: var(--font-v2), sans-serif;
+}
+
+.archivoWide {
+  font-weight: 900;
+  font-stretch: 125%;
+}
+
+.archivoCondensed {
+  font-weight: 900;
+  font-stretch: 62.5%;
+}
+
+.archivoHeavy {
+  font-weight: 800;
+  font-stretch: 100%;
+}
+
+.flyerSpeckle {
+  position: absolute;
+  inset: 0;
+  background: url('/v2/music/flyer-speckle.svg') 0 0 / 592px 840px no-repeat;
+}
+
+.flyerLidLeft {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 22px;
+  height: 840px;
+  background: linear-gradient(
+    90deg,
+    #14141457 0%,
+    #1414141a 25%,
+    #14141405 60%,
+    #14141400 100%
+  );
+}
+
+.flyerLidTop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 592px;
+  height: 12px;
+  background: linear-gradient(
+    180deg,
+    #14141442 0%,
+    #1414140d 50%,
+    #14141400 100%
+  );
+}
+
+.flyerCrease {
+  position: absolute;
+  top: 446px;
+  left: 0;
+  width: 592px;
+  height: 5px;
+  rotate: -0.3deg;
+  transform-origin: 0 0;
+  background: linear-gradient(
+    180deg,
+    #ffffffa6 0%,
+    #14141424 45%,
+    #1414140a 75%,
+    #14141400 100%
+  );
+}
+
+/* Ticket sheet v2. */
+
+.stubs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 48px 56px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stub {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 100%;
+}
+
+.stubCaption {
+  font-variant-numeric: tabular-nums;
+}
+
+.stubNumber {
+  font-weight: 700;
+  margin-right: 0.6em;
+}
+
+@media (max-width: 759px) {
+  .stubs {
+    flex-direction: column;
+    gap: 32px;
+  }
+}
+
+.ticket {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: clip;
+  box-shadow:
+    0 1px 2px #00000033,
+    0 8px 18px #00000017;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Tyvek wristband. */
+
+.wristband {
+  display: flex;
+  align-items: center;
+  border-radius: 3px;
+}
+
+.tyvek-orange {
+  background: #ff6b1a;
+}
+
+.tyvek-green {
+  background: #2fb36b;
+}
+
+.tyvek-white {
+  background: #f4f6f7;
+}
+
+.tyvekFibre {
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  mask: url('/v2/music/tyvek-fibre.svg') 0 0 / 520px 46px no-repeat;
+}
+
+.tyvek-white .tyvekFibre {
+  background: #9aa3aa;
+}
+
+.tyvekBand {
+  position: absolute;
+  left: 72px;
+  width: 418px;
+  height: 8px;
+  background: #2f5fd0;
+}
+
+.tyvekTab {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 72px;
+  height: 46px;
+  background: #ffffff29;
+  border-right: 1px dashed #00000059;
+}
+
+.tyvekTab span {
+  width: 2px;
+  height: 16px;
+  background: #00000059;
+}
+
+.tyvekBody {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 14px;
+  opacity: 0.9;
+}
+
+.tyvekArtist,
+.tyvekDay {
+  font-family: var(--m-anton), Impact, sans-serif;
+  font-size: 21px;
+  line-height: 1;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.tyvekDate {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  line-height: 11px;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.tyvekCode {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1px;
+  font-family: var(--mono);
+  font-size: 7px;
+  line-height: 10px;
+}
+
+.tyvekLiner {
+  position: relative;
+  flex-shrink: 0;
+  width: 30px;
+  height: 46px;
+  border-left: 1px solid #0000002e;
+  background:
+    repeating-linear-gradient(
+      135deg,
+      rgb(0 0 0 / 0.1) 0,
+      rgb(0 0 0 / 0.1) 1px,
+      rgb(0 0 0 / 0) 1px,
+      rgb(0 0 0 / 0) 4px
+    ),
+    linear-gradient(90deg, rgb(255 255 255 / 0.5), rgb(255 255 255 / 0.2));
+}
+
+/* Holo day ticket. */
+
+.holo {
+  display: flex;
+  background: #fff;
+  border-radius: 4px;
+  color: #111;
+}
+
+.guillocheHolo,
+.guillocheFiscal {
+  position: absolute;
+  inset: 0;
+}
+
+.guillocheHolo {
+  mask: url('/v2/music/guilloche-holo.svg') 0 0 / 320px 130px no-repeat;
+}
+
+.holoStrip {
+  position: relative;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 130px;
+  background: var(--holo);
+}
+
+.holoStrip span {
+  font-family: var(--mono);
+  font-size: 6px;
+  letter-spacing: 0.25em;
+  line-height: 8px;
+  color: #00000059;
+  white-space: pre;
+  rotate: -90deg;
+}
+
+.kinegram {
+  position: absolute;
+  top: 30px;
+  right: 16px;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: var(--holo);
+  box-shadow: inset 0 0 0 0.5px #00000033;
+}
+
+.holoBody {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+  padding: 12px 14px;
+}
+
+.holoHeader {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 12px;
+}
+
+.holoTitle {
+  font-family: var(--font-v2), sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 23px;
+  text-transform: uppercase;
+  white-space: pre-wrap;
+}
+
+.microtext {
+  overflow: hidden;
+  font-family: var(--mono);
+  font-size: 5px;
+  letter-spacing: 0.05em;
+  line-height: 6px;
+  color: #00000073;
+  white-space: pre;
+}
+
+.redSerial {
+  font-family: var(--m-courier), 'Courier New', monospace;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 14px;
+  color: #c21f3a;
+}
+
+/* RFID cards. */
+
+.rfid {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14px 16px;
+  border-radius: 10px;
+  color: #141414;
+}
+
+.rfid-grey {
+  background: #ecedef;
+}
+
+.rfid-clear {
+  background: #d6e4ea99;
+  border: 1px solid #00000026;
+}
+
+.rfid-black {
+  padding: 30px 14px 14px;
+  background: #121214;
+  color: #ededed;
+}
+
+.rfidChip {
+  position: absolute;
+  top: 58px;
+  left: 22px;
+  width: 30px;
+  height: 24px;
+  border-radius: 4px;
+  background-image: linear-gradient(135deg, #ffffff59 0%, #0000000f 100%);
+  box-shadow:
+    inset 0 0 0 1px #00000024,
+    0 1px 0 #ffffff66;
+}
+
+.rfid-clear .rfidChip {
+  left: 186px;
+  background-color: #3a2a1a;
+  box-shadow:
+    inset 0 0 0 1px #00000066,
+    0 1px 0 #ffffff66;
+}
+
+.rfid-black .rfidChip {
+  top: 150px;
+  left: 60px;
+}
+
+.rfidSheen {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    125deg,
+    #ffffff47 0%,
+    #ffffff00 35%,
+    #ffffff00 70%,
+    #ffffff1f 100%
+  );
+}
+
+.rfidSlot {
+  position: absolute;
+  top: 8px;
+  left: 104px;
+  width: 32px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--ground);
+  box-shadow: inset 0 1px 2px #00000059;
+}
+
+.rfid-black .rfidSlot {
+  left: 60px;
+}
+
+.rfidTop {
+  position: relative;
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  padding-top: 8px;
+}
+
+.rfid-black .rfidTop {
+  padding-top: 0;
+}
+
+.rfidHeader {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 12px;
+}
+
+.rfidTitle {
+  position: relative;
+  padding-left: 40px;
+  font-family: var(--font-v2), sans-serif;
+  font-size: 30px;
+  font-weight: 900;
+  font-stretch: 62.5%;
+  line-height: 28px;
+  text-transform: uppercase;
+  white-space: pre-wrap;
+}
+
+.rfid-clear .rfidTitle {
+  padding-left: 0;
+  font-size: 32px;
+  line-height: 30px;
+}
+
+.rfid-black .rfidTitle {
+  padding-left: 0;
+  font-size: 36px;
+  line-height: 34px;
+}
+
+.rfidHolo {
+  flex-shrink: 0;
+  width: 42px;
+  height: 16px;
+  border-radius: 2px;
+  background: var(--holo);
+  box-shadow: inset 0 0 0 0.5px #00000026;
+}
+
+.rfid-black .rfidHolo {
+  height: 42px;
+  border-radius: 50%;
+}
+
+/* Dot-matrix computer ticket. */
+
+.dotmatrix {
+  display: flex;
+  background: #fbfaf4;
+  border-radius: 2px;
+  color: #232b30;
+  font-family: var(--m-vt), ui-monospace, monospace;
+}
+
+.dotmatrix::before,
+.dotmatrix::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  width: 100%;
+  background: var(--band);
+}
+
+.dotmatrix::before {
+  top: 0;
+  height: 20px;
+}
+
+.dotmatrix::after {
+  bottom: 0;
+  height: 14px;
+}
+
+.dotHeader {
+  position: absolute;
+  z-index: 1;
+  top: 5px;
+  left: 24px;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  line-height: 10px;
+  color: #00000073;
+  white-space: nowrap;
+}
+
+.tractor {
+  position: absolute;
+  z-index: 1;
+  top: 24px;
+  left: 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  height: 106px;
+}
+
+.tractor span {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ground);
+  box-shadow: inset 0 1px 1px #0000004d;
+}
+
+.dotMain {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  justify-content: space-between;
+  width: 300px;
+  padding: 26px 14px 20px 24px;
+  font-size: 15px;
+  line-height: 15px;
+}
+
+.dotTitle {
+  font-size: 26px;
+  line-height: 22px;
+}
+
+.dotLine {
+  font-size: 18px;
+  line-height: 18px;
+}
+
+.perforation {
+  position: relative;
+  z-index: 1;
+  flex-shrink: 0;
+  width: 0;
+  border-left: 2px dashed #00000038;
+}
+
+.dotStub {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  padding: 24px 10px 18px;
+  font-size: 14px;
+  line-height: 14px;
+}
+
+/* Print-at-home. */
+
+.print {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 16px;
+  background: #fcfcfa;
+  color: #1c1c1c;
+}
+
+.printHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 6px;
+  border-bottom: 2px solid #1c1c1c;
+}
+
+.printHeader {
+  font-family: var(--font-v2), sans-serif;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 14px;
+}
+
+.printBody {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.printInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.printArtist {
+  font-family: var(--font-v2), sans-serif;
+  font-size: 24px;
+  font-weight: 900;
+  line-height: 24px;
+  text-transform: uppercase;
+}
+
+.printFold {
+  position: absolute;
+  bottom: 22px;
+  left: 0;
+  width: 100%;
+  height: 4px;
+  background: linear-gradient(
+    180deg,
+    #ffffffe6 0%,
+    #00000024 50%,
+    #00000000 100%
+  );
+}
+
+.printFooter {
+  position: absolute;
+  bottom: 6px;
+  left: 16px;
+  font-family: var(--mono);
+  font-size: 7px;
+  line-height: 10px;
+  color: #777;
+  white-space: nowrap;
+}
+
+.printPocketShade {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  height: 14px;
+  background: linear-gradient(180deg, #00000000 0%, #0000001f 100%);
+}
+
+.printCrease {
+  position: absolute;
+  top: 0;
+  width: 3px;
+  height: 100%;
+  background: linear-gradient(
+    180deg,
+    #0000000f 0%,
+    #00000005 50%,
+    #00000012 100%
+  );
+}
+
+.printCrumple {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(
+      28deg,
+      #00000000 48%,
+      #00000012 49.5%,
+      #ffffff80 50.5%,
+      #00000000 52%
+    ),
+    linear-gradient(
+      297deg,
+      #00000000 60%,
+      #0000000f 61%,
+      #ffffff73 62%,
+      #00000000 63.5%
+    ),
+    linear-gradient(
+      95deg,
+      #00000000 30%,
+      #0000000d 31%,
+      #ffffff66 32%,
+      #00000000 33%
+    );
+}
+
+.tonerSpeckle {
+  position: absolute;
+  inset: 0;
+  background: #1c1c1c;
+  mask: url('/v2/music/toner-speckle.svg') 0 0 / 380px 180px no-repeat;
+}
+
+/* Italian fiscal ticket and roll. */
+
+.fiscal {
+  display: flex;
+  background: #fffdf6;
+  border-radius: 3px;
+  color: #1d1d1d;
+}
+
+.guillocheFiscal {
+  background: #1e7a4a33;
+  mask: url('/v2/music/guilloche-fiscal.svg') 0 0 / 380px 150px no-repeat;
+}
+
+.fiscalMain {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  justify-content: space-between;
+  width: 280px;
+  padding: 10px 14px;
+  translate: 2px 1px;
+}
+
+.fiscalArtist {
+  font-family: var(--font-v2), sans-serif;
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 24px;
+  text-transform: uppercase;
+}
+
+.fiscalLines {
+  font-family: var(--mono);
+  font-size: 10px;
+  line-height: 12px;
+}
+
+.fiscalSeal {
+  font-family: var(--mono);
+  font-size: 8px;
+  line-height: 10px;
+  color: #444;
+}
+
+.fiscalFade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, #fffdf600 30%, #fffdf64d 100%);
+}
+
+.fiscalMatrice {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 8px;
+}
+
+.siae {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border: 3px double #1e6e46cc;
+  border-radius: 50%;
+}
+
+.roll {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 14px 12px;
+  background: #fffef8;
+  color: #2a2a2a;
+  font-family: var(--mono);
+  text-align: center;
+  white-space: pre-wrap;
+}
+
+.rollHeader {
+  font-size: 8px;
+  font-weight: 600;
+  line-height: 10px;
+}
+
+.rollArtist {
+  font-family: var(--font-v2), sans-serif;
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 20px;
+  color: #1a1a1a;
+  text-transform: uppercase;
+}
+
+.rollLines {
+  font-size: 9px;
+  line-height: 12px;
+}
+
+.rollRule {
+  width: 126px;
+  border-top: 1px dashed #999;
+}
+
+.rollSeal {
+  font-size: 7px;
+  line-height: 10px;
+}
+
+.rollFade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, #fffef800 40%, #fffef873 100%);
+}
+
+.serrationTop,
+.serrationBottom {
+  position: absolute;
+  left: 0;
+  fill: var(--ground);
+}
+
+.serrationTop {
+  top: 0;
+}
+
+.serrationBottom {
+  bottom: 0;
+}
+
+/* DIY manila card. */
+
+.manila {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 12px 14px;
+  background: #d8be87;
+  border-radius: 2px;
+  color: #1e1e50d9;
+  font-family: var(--m-elite), 'Courier New', monospace;
+}
+
+.manilaFibre {
+  position: absolute;
+  inset: 0;
+  background: url('/v2/music/manila-fibre.svg') 0 0 / 260px 120px no-repeat;
+}
+
+.paidRing {
+  position: absolute;
+  top: 14px;
+  left: 150px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 58px;
+  height: 58px;
+  border: 2px solid #aa1e2899;
+  border-radius: 50%;
+  rotate: -12deg;
+  transform-origin: 0 0;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 9px;
+  color: #aa1e28a6;
+  text-align: center;
+  white-space: pre-wrap;
+}
+
+.manilaHeader {
+  position: relative;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.manilaTitle {
+  position: relative;
+  font-size: 34px;
+  line-height: 34px;
+  text-transform: uppercase;
+  rotate: -2deg;
+}
+
+.manilaAdmit {
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.manilaNumber {
+  padding-right: 28px;
+  font-family: var(--m-marker), cursive;
+  font-size: 20px;
+  line-height: 24px;
+  color: #2b2b2b;
+  rotate: -6deg;
+}
+
+.manilaDry {
+  position: absolute;
+  top: 10px;
+  left: 14px;
+  width: 232px;
+  height: 70px;
+  background: url('/v2/music/manila-dry.svg') 0 0 / 232px 70px no-repeat;
+}
+
+.manilaHole {
+  position: absolute;
+  top: 50px;
+  right: 12px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ground);
+  box-shadow: inset 0 1px 2px #00000080;
+}
+
+/* Gear receipt A: self-issued thermal receipt. */
+
+.receipt {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 300px;
+  height: 560px;
+  overflow: clip;
+  padding: 26px 22px 30px;
+  background: #f7f6f1;
+  box-shadow:
+    0 1px 1px #0000001f,
+    6px 14px 22px #0000001f;
+  color: #2e2d33;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 15px;
+  rotate: -0.6deg;
+}
+
+.receiptName {
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  line-height: 15px;
+  text-align: center;
+}
+
+.receiptCenter {
+  text-align: center;
+}
+
+.receiptTitle {
+  letter-spacing: 0.08em;
+  text-align: center;
+}
+
+.receiptRule {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-top: 1px dashed #8a8780;
+}
+
+.receiptRow,
+.receiptTotal {
+  display: flex;
+  justify-content: space-between;
+}
+
+.receiptTotal {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.receiptItems {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  line-height: 16px;
+}
+
+.receiptItems li {
+  display: flex;
+  gap: 10px;
+  white-space: pre;
+}
+
+.receiptDate {
+  flex-shrink: 0;
+  width: 36px;
+}
+
+.receiptItem {
+  flex: 1;
+}
+
+.receiptType {
+  font-size: 9px;
+  text-transform: uppercase;
+}
+
+.receiptBarcode {
+  display: flex;
+  justify-content: center;
+}
+
+.receiptCode {
+  font-size: 9px;
+  text-align: center;
+}
+
+.receiptFade,
+.receiptCurl,
+.receiptSpeckle {
+  position: absolute;
+  inset: 0;
+}
+
+.receiptFade {
+  background:
+    linear-gradient(180deg, #f7f6f100 35%, #f7f6f173 100%),
+    linear-gradient(
+      90deg,
+      #f7f6f140 0%,
+      #f7f6f100 18%,
+      #f7f6f100 82%,
+      #f7f6f14d 100%
+    );
+}
+
+.receiptRollEnd {
+  position: absolute;
+  top: 300px;
+  right: 10px;
+  width: 7px;
+  height: 260px;
+  background: #d63c6e24;
+}
+
+.receiptCurl {
+  background:
+    linear-gradient(
+      90deg,
+      #00000012 0%,
+      #00000000 10%,
+      #00000000 88%,
+      #00000017 100%
+    ),
+    linear-gradient(
+      180deg,
+      #0000000d 0%,
+      #00000000 6%,
+      #00000000 92%,
+      #0000000f 100%
+    );
+}
+
+.receiptCrease {
+  position: absolute;
+  left: 0;
+  width: 300px;
+  height: 6px;
+  background: linear-gradient(
+    180deg,
+    #ffffffcc 0%,
+    #0000001a 45%,
+    #00000008 75%,
+    #00000000 100%
+  );
+}
+
+.receiptSpeckle {
+  background: url('/v2/music/receipt-speckle.svg') 0 0 / 300px 560px no-repeat;
+}
