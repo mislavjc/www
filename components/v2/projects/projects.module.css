@@ -1,0 +1,52 @@
+.wrap {
+  display: grid;
+  gap: 16px;
+}
+
+.frame {
+  position: relative;
+  aspect-ratio: 1920 / 1200;
+  overflow: hidden;
+  background: #8c8174;
+}
+
+.shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 240ms ease-out;
+}
+
+.shot[data-active='true'] {
+  opacity: 1;
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.tabs button {
+  font: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+  color: var(--mute);
+}
+
+.tabs button[aria-selected='true'] {
+  color: var(--ink);
+  text-decoration: underline 1px;
+  text-underline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shot {
+    transition: none;
+  }
+}

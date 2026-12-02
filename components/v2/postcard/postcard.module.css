@@ -1,0 +1,160 @@
+.wrap {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+}
+
+.scene {
+  width: min(720px, 100%);
+  aspect-ratio: 3 / 2;
+  perspective: 1800px;
+}
+
+.card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  rotate: -1.5deg;
+}
+
+.back,
+.front {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  background: #f6f3ec;
+  box-shadow:
+    0 1px 0 rgb(0 0 0 / 0.05),
+    0 24px 40px -24px rgb(0 0 0 / 0.45);
+}
+
+.back {
+  display: grid;
+  grid-template-columns: 1fr 1px 1fr;
+  gap: 24px;
+  padding: 28px;
+}
+
+.front {
+  transform: rotateY(180deg);
+  padding: 14px;
+  background: #fbfaf7;
+}
+
+.front img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.caption {
+  position: absolute;
+  left: 26px;
+  bottom: 22px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgb(0 0 0 / 0.5);
+}
+
+.message {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+}
+
+.message p {
+  margin: 0;
+}
+
+.divider {
+  background: #bdb6a8;
+}
+
+.address {
+  display: grid;
+  grid-template-rows: auto 1fr;
+}
+
+.stampRow {
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.postmark {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border: 2px solid rgb(0 47 167 / 0.7);
+  border-radius: 50%;
+  color: rgb(0 47 167 / 0.8);
+  font-stretch: 75%;
+  letter-spacing: 0.08em;
+  line-height: 1.2;
+  rotate: -12deg;
+  align-content: center;
+  translate: 24px 10px;
+}
+
+.stamp {
+  width: 72px;
+  height: 90px;
+  padding: 5px;
+  background: #fff;
+  mask: radial-gradient(circle at 4px 4px, transparent 2.6px, #000 3px) -4px
+    -4px / 8px 8px;
+  box-shadow: 0 0 0 1px #ddd inset;
+}
+
+.stamp img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  align-self: end;
+}
+
+.lines li {
+  border-bottom: 1px solid #bdb6a8;
+  padding: 6px 0 4px;
+}
+
+.lines a {
+  text-decoration: none;
+}
+
+.lines a:hover {
+  color: var(--ikb);
+}
+
+.turn {
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline 1px;
+  text-underline-offset: 3px;
+}
+
+@media (max-width: 760px) {
+  .scene {
+    aspect-ratio: auto;
+    height: 560px;
+  }
+
+  .back {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1px auto;
+    padding: 20px;
+    gap: 16px;
+  }
+}

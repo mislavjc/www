@@ -12,7 +12,7 @@ type Experience = {
   description: string;
 };
 
-const experiences: Experience[] = [
+export const experiences: Experience[] = [
   {
     role: 'Founding Engineer',
     company: 'Preview.io',
