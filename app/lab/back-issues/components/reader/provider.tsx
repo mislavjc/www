@@ -1,18 +1,21 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 
 import { ReaderContext, type OpenRequest } from './context';
 import { ReaderHost } from './host';
 
 export const ReaderProvider = ({ children }: { children: React.ReactNode }) => {
   const [request, setRequest] = useState<OpenRequest | null>(null);
+  const open = useCallback(
+    (next: OpenRequest) => setRequest((current) => current ?? next),
+    [],
+  );
+  const close = useCallback(() => setRequest(null), []);
   return (
-    <ReaderContext value={setRequest}>
+    <ReaderContext value={open}>
       {children}
-      {request ? (
-        <ReaderHost request={request} onClose={() => setRequest(null)} />
-      ) : null}
+      {request ? <ReaderHost request={request} onClose={close} /> : null}
     </ReaderContext>
   );
 };
