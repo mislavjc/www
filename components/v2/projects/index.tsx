@@ -1,58 +1,27 @@
 'use client';
 
-import { useState } from 'react';
+import dynamic from 'next/dynamic';
 
-import styles from './projects.module.css';
+import { LazyMount } from '../lazy-mount';
 
-const tabs = [
-  { id: 'stamped', name: 'stamped.today', url: 'https://stamped.today' },
-  { id: 'doseg', name: 'Doseg', url: 'https://doseg.hr' },
-  {
-    id: 'const',
-    name: 'Constellator',
-    url: 'https://github.com/mislavjc/constellator',
-  },
-  { id: 'cadro', name: 'Cadro', url: 'https://cadro.us' },
-] as const;
+const placeholder = (
+  <div style={{ aspectRatio: '1920 / 1332', background: '#1A1714' }}>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    <img
+      src="/v2/projects/render/still.webp"
+      alt=""
+      style={{ width: '100%', display: 'block' }}
+    />
+  </div>
+);
 
-export const Projects = () => {
-  const [active, setActive] = useState<(typeof tabs)[number]['id']>('doseg');
+const ProjectsDesk = dynamic(
+  () => import('./desk/Rendered').then((m) => m.ProjectsDesk),
+  { ssr: false, loading: () => placeholder },
+);
 
-  return (
-    <div className={styles.wrap}>
-      <div className={styles.frame}>
-        {tabs.map((tab) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={tab.id}
-            src={`/v2/projects/${tab.id}.webp`}
-            srcSet={`/v2/projects/${tab.id}-800.webp 800w, /v2/projects/${tab.id}.webp 1600w`}
-            sizes="(max-width: 760px) 100vw, 1360px"
-            alt={`${tab.name} open in Safari on the Studio Display`}
-            loading={tab.id === active ? 'eager' : 'lazy'}
-            decoding="async"
-            className={styles.shot}
-            data-active={tab.id === active}
-          />
-        ))}
-      </div>
-      <div className={styles.tabs} role="tablist" aria-label="Projects">
-        {tabs.map((tab) => (
-          <button
-            key={tab.id}
-            role="tab"
-            type="button"
-            aria-selected={tab.id === active}
-            onClick={() => setActive(tab.id)}
-          >
-            {tab.name}
-          </button>
-        ))}
-      </div>
-      <p className="v2-label">
-        Interim stills from round 5 · the live tabbed Safari scene mounts here
-        when its handoff lands
-      </p>
-    </div>
-  );
-};
+export const Projects = () => (
+  <LazyMount placeholder={placeholder} rootMargin="400px 0px">
+    <ProjectsDesk />
+  </LazyMount>
+);
