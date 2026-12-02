@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { MeshBasicMaterial, Plane, Vector3, type Mesh } from 'three';
@@ -26,6 +26,8 @@ export const LetterLine = ({
   tracking = -0.04,
   delay = 0,
   stagger = 0.028,
+  duration = 0.9,
+  fade = false,
   shown,
 }: {
   text: string;
@@ -39,6 +41,10 @@ export const LetterLine = ({
   tracking?: number;
   delay?: number;
   stagger?: number;
+  /** Seconds each letter takes to rise. */
+  duration?: number;
+  /** Fade each letter in as it rises, opacity 0 → 1. */
+  fade?: boolean;
   /** 0 hidden, 1 shown; letters chase it with their own stagger. */
   shown: Shown;
 }) => {
@@ -47,19 +53,27 @@ export const LetterLine = ({
   const meshes = useRef<(Mesh | null)[]>([]);
   const clock = useRef({ value: 0, last: -1 });
 
-  const material = useMemo(() => {
+  const materials = useMemo(() => {
     const plane = new Plane(new Vector3(0, 1, 0), -(y - size * 0.28));
-    return new MeshBasicMaterial({
-      color,
-      transparent: true,
-      clippingPlanes: [plane],
-      depthWrite: false,
-    });
-  }, [color, y, size]);
+    return text.split('').map(
+      () =>
+        new MeshBasicMaterial({
+          color,
+          transparent: true,
+          opacity: fade ? 0 : 1,
+          clippingPlanes: [plane],
+          depthWrite: false,
+        }),
+    );
+  }, [color, y, size, text, fade]);
+  useEffect(
+    () => () => materials.forEach((material) => material.dispose()),
+    [materials],
+  );
 
   const width = carets ? carets[(text.length - 1) * 4 + 1] : 0;
   const offset = align === 'right' ? -width : 0;
-  const total = delay + stagger * text.length + 0.9;
+  const total = delay + stagger * text.length + duration;
 
   useFrame((_, dt) => {
     if (!carets || meshes.current.length === 0) return;
@@ -76,11 +90,12 @@ export const LetterLine = ({
     meshes.current.forEach((mesh, i) => {
       if (!mesh) return;
       const local = leaving
-        ? (c.value - (text.length - i) * stagger * 0.3) / 0.9
-        : (c.value - delay - i * stagger) / 0.9;
+        ? (c.value - (text.length - i) * stagger * 0.3) / duration
+        : (c.value - delay - i * stagger) / duration;
       const p = Math.min(1, Math.max(0, local));
       const eased = 1 - Math.pow(1 - p, 4);
       mesh.position.y = y - (1 - eased) * size * 1.05;
+      if (fade) materials[i].opacity = Math.min(1, p * 1.4);
     });
     invalidate();
   });
@@ -116,7 +131,7 @@ export const LetterLine = ({
                 fontSize={size}
                 anchorX="left"
                 anchorY="top-baseline"
-                material={material}
+                material={materials[i]}
                 position={[x + offset + carets[i * 4], y - size * 1.05, 0]}
               >
                 {char}

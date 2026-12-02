@@ -15,7 +15,14 @@ export const ReaderProvider = ({ children }: { children: React.ReactNode }) => {
   return (
     <ReaderContext value={open}>
       {children}
-      {request ? <ReaderHost request={request} onClose={close} /> : null}
+      {request ? (
+        <ReaderHost
+          key={request.issue.id}
+          request={request}
+          onClose={close}
+          onSwitch={setRequest}
+        />
+      ) : null}
     </ReaderContext>
   );
 };

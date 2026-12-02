@@ -30,6 +30,10 @@ export type Choreography = {
   /** Rotation pivot: centre of the magazine or its bottom edge. */
   pivot: 'centre' | 'bottom';
   pose: (t: number, ends: Ends) => Pose;
+  /** Progress at which the issue lies still in place and the title plays. */
+  landAt: number;
+  /** Opacity of the white veil over the page, from fly progress. */
+  veil: (t: number) => number;
 };
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
@@ -65,7 +69,7 @@ const mix = (from: Pose, to: Pose, p: number): Pose => ({
 });
 
 /** (a) Slide out towards the camera, turn from spine to cover, glide and grow. */
-const slide: Choreography = {
+const slide: Omit<Choreography, 'landAt' | 'veil'> = {
   duration: 1.3,
   pivot: 'centre',
   pose: (t, { from, to, h }) => {
@@ -87,7 +91,7 @@ const slide: Choreography = {
 };
 
 /** (b) Tip forward off the shelf, pulled by the top edge, arc up and settle. */
-const tip: Choreography = {
+const tip: Omit<Choreography, 'landAt' | 'veil'> = {
   duration: 1.45,
   pivot: 'bottom',
   pose: (t, { from, to, h }) => {
@@ -111,7 +115,7 @@ const tip: Choreography = {
 };
 
 /** (c) A spine that spins as it rises, then lands flat like a record. */
-const record: Choreography = {
+const record: Omit<Choreography, 'landAt' | 'veil'> = {
   duration: 1.7,
   pivot: 'centre',
   pose: (t, { from, to, h }) => {
@@ -137,11 +141,62 @@ const record: Choreography = {
   },
 };
 
-export const choreographies: Record<string, Choreography> = {
-  a: slide,
-  b: tip,
-  c: record,
+const DEG = Math.PI / 180;
+/** Storyboard S1 runs 1400ms; the pose is final at 820ms and the title plays after. */
+const S1 = { hover: 120 / 1400, pull: 420 / 1400, land: 820 / 1400 };
+
+/**
+ * (d) Storyboard S1: lift 24px, pull ~170px up and out while the spine turns
+ * from 90° to 72°, then an ease-out flight to the landing spot as rotation.y
+ * goes 72° → 28° → 0°. Covers that were already facing out get a small tilt.
+ */
+const pull: Choreography = {
+  duration: 1.4,
+  pivot: 'centre',
+  landAt: S1.land,
+  veil: (t) =>
+    0.6 * out(seg(t, S1.hover, S1.pull)) +
+    0.385 * inOut(seg(t, S1.land - 0.06, S1.land + 0.1)),
+  pose: (t, { from, to, h }) => {
+    const spine = from.ry !== 0;
+    const k = h / 610;
+    const hover = out(seg(t, 0, S1.hover));
+    const pulled = inOut(seg(t, S1.hover, S1.pull));
+    const fly = seg(t, S1.pull, S1.land);
+    const path = out(fly);
+    const lift = 24 * k * hover + 170 * k * pulled;
+    const sPull = from.s + (to.s - from.s) * 0.28;
+    const a = from.ry;
+    const b = spine ? 72 * DEG : -14 * DEG;
+    const c = spine ? 28 * DEG : -6 * DEG;
+    const turn = 1 - (1 - fly) * (1 - fly);
+    const ry =
+      fly === 0
+        ? lerp(a, b, pulled)
+        : turn < 0.5
+          ? lerp(b, c, turn / 0.5)
+          : lerp(c, to.ry, (turn - 0.5) / 0.5);
+    const px = from.x;
+    const py = from.y + lift;
+    return {
+      x: lerp(px, to.x, path),
+      y: lerp(py, to.y, path),
+      z: h * 0.18 * pulled * (1 - path),
+      rx: 0.05 * Math.sin(Math.PI * fly),
+      ry,
+      rz: 0,
+      s: fly === 0 ? lerp(from.s, sPull, pulled) : lerp(sPull, to.s, path),
+      dz: lerp(from.dz, to.dz, out(seg(t, S1.hover, S1.pull))),
+    };
+  },
 };
 
 /** Whitening of the page behind the overlay, as a function of fly progress. */
-export const whiten = (t: number) => out(seg(t, 0, 0.55));
+const whiten = (t: number) => 0.985 * out(seg(t, 0, 0.55));
+
+export const choreographies: Record<string, Choreography> = {
+  a: { ...slide, landAt: 1, veil: whiten },
+  b: { ...tip, landAt: 1, veil: whiten },
+  c: { ...record, landAt: 1, veil: whiten },
+  d: pull,
+};
