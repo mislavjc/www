@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  startTransition,
   useCallback,
   useEffect,
   useLayoutEffect,
@@ -18,8 +19,7 @@ import {
   type MeshBasicMaterial,
 } from 'three';
 
-import { atlasCell } from '../../lib/atlas';
-import { coverUrl, iaUrl, isReadable } from '../../lib/data';
+import { iaUrl, isReadable } from '../../lib/data';
 import { useVariant } from '../../lib/variants';
 
 import {
@@ -28,7 +28,8 @@ import {
   type Ends,
   type Pose,
 } from './choreography';
-import { EASE_OUT, perspective, s1Frames, type Box } from './flight';
+import { s1Frames, slowmo, type Box } from './flight';
+import { attachScene, fadeFace, flyHome, handOver, tint } from './fly';
 import { glStore } from './gl-store';
 import { PageGrid } from './grid';
 import { LetterLine } from './letters3d';
@@ -157,6 +158,7 @@ const Rig = ({
   onFirstFrame,
   invalidateRef,
   showRef,
+  warmRef,
   shownRef,
   domVeil,
   children,
@@ -180,6 +182,8 @@ const Rig = ({
   invalidateRef: React.RefObject<() => void>;
   /** Draw the magazine; false while the DOM card stands in for it. */
   showRef: React.RefObject<boolean>;
+  /** Draw the hidden magazine once, off screen, to warm it for the hand-over. */
+  warmRef: React.RefObject<boolean>;
   /** Called once from the first frame that draws the magazine. */
   shownRef: React.RefObject<(() => void) | null>;
   /** The DOM flight drives the veil, so the frame loop leaves it alone. */
@@ -214,7 +218,7 @@ const Rig = ({
     invalidate();
   }, [get, baseZ, invalidate]);
 
-  useFrame(({ camera }, delta) => {
+  useFrame(({ camera, gl, scene }, delta) => {
     const ctl = ctlRef.current;
     const dt = Math.min(delta, 1 / 30);
     const tl = timelineRef.current;
@@ -282,6 +286,20 @@ const Rig = ({
       );
       outer.current.scale.set(pose.s, pose.s, pose.s * pose.dz);
       inner.current.position.y = pivot;
+      /**
+       * While the DOM card still flies, draw the hidden magazine once into a
+       * one-pixel scissor: buffers, programs and textures are all bound
+       * before the hand-over frame, which then only draws.
+       */
+      if (!show && warmRef.current) {
+        warmRef.current = false;
+        outer.current.visible = true;
+        gl.setScissorTest(true);
+        gl.setScissor(0, 0, 1, 1);
+        gl.render(scene, camera);
+        gl.setScissorTest(false);
+        outer.current.visible = false;
+      }
     }
 
     const white = chainedRef.current ? 0.985 : choreo.veil(tl.t);
@@ -362,20 +380,12 @@ const Rig = ({
   );
 };
 
-/** ?slowmo=4 plays the fly-off four times slower, for judging the curves. */
-const slowmo = () => {
-  if (typeof window === 'undefined') return 1;
-  const value = Number(
-    new URLSearchParams(window.location.search).get('slowmo'),
-  );
-  return value > 0 ? value : 1;
-};
-
 export default function Scene3D({
   request,
   source,
   onClose,
   onSwitch,
+  flight,
 }: ReaderProps) {
   const { run, issue } = request;
   const readable = isReadable(issue);
@@ -409,7 +419,7 @@ export default function Scene3D({
    * Fly d: a DOM card flies on the compositor while the scene mounts, then
    * hands over to WebGL once the magazine has drawn with its textures.
    */
-  const dom = storyboard;
+  const dom = storyboard && Boolean(flight);
   const timelineRef = useRef<Timeline>(
     dom ? { t: 1, dir: 0 } : { t: 0, dir: 1 },
   );
@@ -430,24 +440,13 @@ export default function Scene3D({
   });
   const chainedRef = useRef(Boolean(request.chained));
   const showRef = useRef(!dom);
+  const warmRef = useRef(false);
   const shownRef = useRef<(() => void) | null>(null);
-  const cardRef = useRef<HTMLDivElement>(null);
-  const faceRef = useRef<HTMLDivElement>(null);
-  const spineRef = useRef<HTMLDivElement>(null);
-  const hiRef = useRef<HTMLImageElement>(null);
-  const flightRef = useRef<{
-    card?: Animation;
-    spine?: Animation;
-    veil?: Animation;
-    fade?: Animation;
-    handing?: boolean;
-  }>({});
-  const [domLanded, setDomLanded] = useState(false);
-  const [waited, setWaited] = useState(false);
-  const [thumb] = useState(() => (dom ? source.image() : undefined));
   const landRef = useRef(() => {});
-  const handRef = useRef(() => {});
-  const doneRef = useRef(() => {});
+  const handRef = useRef((force: boolean) => {
+    void force;
+  });
+  const [timers] = useState(() => ({ wait: 0 }));
 
   const to = useMemo<Pose>(
     () => ({
@@ -573,36 +572,15 @@ export default function Scene3D({
    * simply reverses from where it is.
    */
   const domBack = () => {
-    const flight = flightRef.current;
-    const { card, spine, veil, fade } = flight;
+    if (!flight) return;
     chainedRef.current = false;
     setPhase('back');
-    if (!card || !spine || !veil) {
-      doneRef.current();
-      return;
-    }
-    const fly = () => {
+    flyHome(flight, () => {
       showRef.current = false;
       shownRef.current = null;
       invalidateRef.current();
-      const frames = framesFor(source.rect(), false);
-      if (card.playState !== 'running') {
-        (card.effect as KeyframeEffect).setKeyframes(frames.card);
-        (spine.effect as KeyframeEffect).setKeyframes(frames.spine);
-      }
-      (veil.effect as KeyframeEffect).setKeyframes(frames.veil);
-      for (const animation of [card, spine, veil]) {
-        animation.updatePlaybackRate(-EXIT_SPEED);
-        animation.play();
-      }
-    };
-    if (fade) {
-      fade.updatePlaybackRate(-1.5);
-      fade.play();
-      fade.finished.then(fly, () => {});
-      return;
-    }
-    fly();
+      return framesFor(source.rect(), false);
+    });
   };
   const flyBack = dom ? domBack : glFlyBack;
 
@@ -682,111 +660,59 @@ export default function Scene3D({
 
   useEffect(() => () => source.hide(false), [source]);
 
+  /**
+   * Landing does no React work in the same task: the scene mounted under the
+   * card while it flew, so here only refs flip and the state that remains
+   * goes through a transition, which renders in slices instead of one task.
+   */
   useEffect(() => {
     landRef.current = () => {
-      setDomLanded(true);
-      if (!readable) {
-        onArrive(1);
-        return;
-      }
       shown.current = 1;
-      setLanded(true);
+      if (!readable) startTransition(() => onArrive(1));
+      else startTransition(() => setLanded(true));
+      handRef.current(false);
+      if (readable)
+        timers.wait = window.setTimeout(() => handRef.current(true), 5000);
+    };
+    handRef.current = (force) => {
+      if (!flight?.landed || flight.handing || phase === 'back') return;
+      if (!glReady && !force) return;
+      handOver(flight);
+      tiltRef.current = { x: 0, y: 0, cx: 0, cy: 0 };
+      showRef.current = true;
+      shownRef.current = () =>
+        requestAnimationFrame(() => {
+          if (!showRef.current) return;
+          fadeFace(flight, () => {
+            if (readable) startTransition(() => onArrive(1));
+          });
+        });
       invalidateRef.current();
-    };
-    handRef.current = () => {
-      if (readable) onArrive(1);
-    };
-    doneRef.current = () => {
-      source.hide(false);
-      onClose();
     };
   });
 
-  useLayoutEffect(() => {
-    const card = cardRef.current;
-    const spine = spineRef.current;
-    const veil = whitenRef.current;
-    if (!card || !spine || !veil) return;
-    const frames = framesFor(source.rect(), Boolean(request.chained));
-    const timing = { duration: choreo.duration * 1000, fill: 'both' as const };
-    const flight = flightRef.current;
-    const flown = card.animate(frames.card, timing);
-    flight.card = flown;
-    flight.spine = spine.animate(frames.spine, timing);
-    flight.veil = veil.animate(frames.veil, timing);
-    source.hide(true);
-    flown.onfinish = () => {
-      if (flown.playbackRate < 0) doneRef.current();
-      else landRef.current();
-    };
-    return () => {
-      for (const animation of [flight.card, flight.spine, flight.veil])
-        animation?.cancel();
-    };
-    // The flight starts once, from the rect that was clicked.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  /** Pick up the flight that left before this chunk loaded. */
+  useEffect(() => {
+    if (!flight) return;
+    return attachScene(flight, () => landRef.current());
+  }, [flight]);
 
-  /** The clicked thumbnail flies first; the 600px cover fades in once decoded. */
-  useLayoutEffect(() => {
-    const hi = hiRef.current;
-    if (!hi) return;
-    if (hi.complete && hi.naturalWidth) {
-      hi.style.opacity = '1';
-      return;
+  /** Hand over as soon as the cover and first spread are on the GPU. */
+  useEffect(() => {
+    if (!glReady) return;
+    if (!showRef.current) {
+      warmRef.current = true;
+      invalidateRef.current();
     }
-    const job = { live: true };
-    hi.decode().then(
-      () => {
-        if (job.live)
-          hi.animate([{ opacity: 0 }, { opacity: 1 }], {
-            duration: 200,
-            easing: EASE_OUT,
-            fill: 'forwards',
-          });
-      },
-      () => {},
-    );
-    return () => {
-      job.live = false;
-    };
-  }, []);
+    handRef.current(false);
+  }, [glReady]);
 
-  /** A readable issue whose pages never arrive still opens, on paper. */
-  useEffect(() => {
-    if (!domLanded || !readable || glReady) return;
-    const timer = window.setTimeout(() => setWaited(true), 5000);
-    return () => window.clearTimeout(timer);
-  }, [domLanded, readable, glReady]);
+  useEffect(() => () => window.clearTimeout(timers.wait), [timers]);
 
-  /**
-   * Hand over: draw the magazine under the landed card, and once that frame
-   * is on screen fade the card out. A cover that is not on the GPU yet keeps
-   * the DOM card in place, so nothing ever shows a placeholder.
-   */
   useEffect(() => {
-    const flight = flightRef.current;
-    if (!dom || !domLanded || flight.handing || phase === 'back') return;
-    if (!glReady && !waited) return;
-    flight.handing = true;
-    tiltRef.current = { x: 0, y: 0, cx: 0, cy: 0 };
-    showRef.current = true;
-    shownRef.current = () =>
-      requestAnimationFrame(() => {
-        const face = faceRef.current;
-        if (!face || !showRef.current) return;
-        const fade = face.animate([{ opacity: 1 }, { opacity: 0 }], {
-          duration: 150,
-          easing: EASE_OUT,
-          fill: 'forwards',
-        });
-        flight.fade = fade;
-        fade.onfinish = () => {
-          if (fade.playbackRate > 0) handRef.current();
-        };
-      });
-    invalidateRef.current();
-  }, [dom, domLanded, glReady, waited, phase]);
+    if (flight)
+      tint(flight, readable && landed && phase !== 'back' ? TABLE : '#fff');
+  }, [flight, readable, landed, phase]);
 
   const turn = useCallback(
     (dir: 1 | -1, spring: number) => {
@@ -1065,8 +991,6 @@ export default function Scene3D({
     : H / 2 - (layout.textY + layout.titleSize * 0.92);
   const progress = turned / layout.sheets;
   const letter = { fade: true };
-  const index = run.issues.indexOf(issue);
-  const cell = index < 0 ? { backgroundColor: issue.c } : atlasCell(run, index);
 
   const scene = (
     <Rig
@@ -1087,6 +1011,7 @@ export default function Scene3D({
       onFirstFrame={onFirstFrame}
       invalidateRef={invalidateRef}
       showRef={showRef}
+      warmRef={warmRef}
       shownRef={shownRef}
       domVeil={dom}
       issue={issue}
@@ -1145,88 +1070,21 @@ export default function Scene3D({
 
   return (
     <>
-      <div data-reader-overlay className="fixed inset-0 z-[120]">
-        <div
-          ref={whitenRef}
-          className="absolute inset-0"
-          style={{
-            opacity: request.chained ? 0.985 : 0,
-            backgroundColor:
-              readable && landed && phase !== 'back' ? TABLE : '#fff',
-            transition: 'background-color 300ms cubic-bezier(0.32, 0.72, 0, 1)',
-          }}
-        />
-      </div>
-      {dom ? (
-        <div
-          data-reader-overlay
-          className="pointer-events-none fixed inset-0 z-[122]"
-          style={{ perspective: perspective(H) }}
-        >
+      {dom ? null : (
+        <div data-reader-overlay className="fixed inset-0 z-[120]">
           <div
-            ref={cardRef}
-            className="absolute will-change-transform"
+            ref={whitenRef}
+            className="absolute inset-0"
             style={{
-              left: land.left,
-              top: land.top,
-              width: land.width,
-              height: land.height,
-              transformStyle: 'preserve-3d',
+              opacity: request.chained ? 0.985 : 0,
+              backgroundColor:
+                readable && landed && phase !== 'back' ? TABLE : '#fff',
+              transition:
+                'background-color 300ms cubic-bezier(0.32, 0.72, 0, 1)',
             }}
-          >
-            <div
-              ref={faceRef}
-              className="absolute inset-0"
-              style={{
-                ...cell,
-                backfaceVisibility: 'hidden',
-                boxShadow: '0 10px 30px -8px rgba(0,0,0,0.22)',
-              }}
-            >
-              {thumb ? (
-                // oxlint-disable-next-line nextjs/no-img-element
-                <img
-                  src={thumb}
-                  alt=""
-                  draggable={false}
-                  className="absolute inset-0 h-full w-full"
-                />
-              ) : null}
-              {/* oxlint-disable-next-line nextjs/no-img-element */}
-              <img
-                ref={hiRef}
-                src={coverUrl(issue.id, 600)}
-                alt=""
-                draggable={false}
-                decoding="async"
-                className="absolute inset-0 h-full w-full"
-                style={{ opacity: 0 }}
-              />
-            </div>
-            <div
-              ref={spineRef}
-              className="absolute top-0 h-full overflow-hidden"
-              style={{
-                left: -layout.thick,
-                width: layout.thick,
-                transformOrigin: 'right center',
-                transform: 'rotateY(-90deg)',
-                backfaceVisibility: 'hidden',
-                backgroundColor: issue.s,
-              }}
-            >
-              <div
-                className="absolute top-0 h-full"
-                style={{
-                  ...cell,
-                  width: layout.thick / 0.045,
-                  left: (-0.33 * layout.thick) / 0.045,
-                }}
-              />
-            </div>
-          </div>
+          />
         </div>
-      ) : null}
+      )}
       <div data-reader-overlay className="fixed inset-0 z-[122]">
         <div
           className="absolute inset-0"

@@ -8,7 +8,7 @@ import { useVariant } from '../../lib/variants';
 import { ReaderContext, type OpenRequest } from './context';
 import { glStore } from './gl-store';
 import { ReaderHost, use3D } from './host';
-import { readers } from './variants';
+import { preloadScene, readers } from './variants';
 
 const ReaderGL = dynamic(() => import('./gl'), { ssr: false });
 
@@ -29,7 +29,13 @@ const useWarmGL = () => {
     const idle =
       window.requestIdleCallback ?? ((fn) => window.setTimeout(fn, 1500));
     const cancel = window.cancelIdleCallback ?? window.clearTimeout;
-    const id = idle(() => glStore.warmUp(), { timeout: 3000 });
+    const id = idle(
+      () => {
+        glStore.warmUp();
+        void preloadScene();
+      },
+      { timeout: 3000 },
+    );
     return () => cancel(id);
   }, [on]);
   return warm;

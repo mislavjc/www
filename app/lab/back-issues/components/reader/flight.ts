@@ -13,7 +13,18 @@ const EASE_IN_OUT = 'cubic-bezier(0.645, 0.045, 0.355, 1)';
 
 /** Lift, pull, turn, land. */
 const TIMES = [0, 0.12, 0.48, 0.74, 1];
-const EASES = [EASE_OUT, EASE_IN_OUT, EASE_OUT, EASE_OUT, 'linear'];
+/** The lift starts steep, so the frame after the click has already moved. */
+const EASE_LIFT = 'cubic-bezier(0.1, 0.9, 0.2, 1)';
+const EASES = [EASE_LIFT, EASE_IN_OUT, EASE_OUT, EASE_OUT, 'linear'];
+
+/** ?slowmo=4 plays the fly-off four times slower, for judging the curves. */
+export const slowmo = () => {
+  if (typeof window === 'undefined') return 1;
+  const value = Number(
+    new URLSearchParams(window.location.search).get('slowmo'),
+  );
+  return value > 0 ? value : 1;
+};
 
 /** CSS perspective distance that matches the reader camera (fov 30°). */
 export const perspective = (H: number) =>
