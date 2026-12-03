@@ -9,16 +9,16 @@ export const RIGHTS =
  * top bar, so neither repeats here.
  */
 export const CoverMeta = ({ run, issue }: { run: Run; issue: Issue }) => (
-  <div className="bi-mono">
-    <dl className="grid grid-cols-[88px_1fr] gap-x-4 gap-y-1.5">
-      <dt className="text-neutral-500">Run</dt>
+  <div className="bi-label">
+    <dl className="grid grid-cols-[88px_1fr] gap-x-4 gap-y-2">
+      <dt className="text-(--bi-muted)">Run</dt>
       <dd>
         {run.from}–{run.to} · {run.place}
       </dd>
-      <dt className="text-neutral-500">Identifier</dt>
+      <dt className="text-(--bi-muted)">Identifier</dt>
       <dd className="break-all normal-case">{issue.id}</dd>
     </dl>
-    <p className="mt-6 text-neutral-500">{RIGHTS}</p>
+    <p className="mt-6 text-(--bi-muted)">{RIGHTS}</p>
     <div className="mt-6">
       <a
         className="bi-link underline-offset-[3px] hover:underline"

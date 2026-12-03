@@ -84,8 +84,8 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
   return (
     <>
       <RunHeader run={run} />
-      <section className="px-6 pb-24 pt-14 md:px-12 md:pt-20">
-        <div className="flex flex-col gap-10 lg:flex-row lg:items-end lg:gap-16">
+      <section className="px-6 pb-24 pt-16 md:px-12 md:pt-24">
+        <div className="flex flex-col gap-12 lg:flex-row lg:items-end lg:gap-16">
           <button
             type="button"
             aria-label={'Open ' + issue.label}
@@ -136,22 +136,22 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
             />
           </button>
           <div className="flex min-w-0 flex-1 flex-col gap-8">
-            <p className="bi-display text-[clamp(72px,12vw,200px)] tabular-nums">
+            <p className="bi-display tabular-nums">
               {MONTHS[issue.m - 1]}
               <br />
               {issue.y}
             </p>
-            <dl className="bi-mono grid grid-cols-[auto_1fr] gap-x-5 gap-y-1">
-              <dt className="text-neutral-500">Issue</dt>
+            <dl className="bi-label grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
+              <dt className="text-(--bi-muted)">Issue</dt>
               <dd className="tabular-nums">
                 {index + 1} of {n}
               </dd>
-              <dt className="text-neutral-500">Opens</dt>
+              <dt className="text-(--bi-muted)">Opens</dt>
               <dd>
                 {isReadable(issue) ? 'Here, page by page' : 'On archive.org'}
               </dd>
             </dl>
-            <div className="bi-mono flex gap-5">
+            <div className="bi-label flex gap-4">
               <button
                 type="button"
                 className="bi-link"
@@ -193,7 +193,7 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
           aria-valuemax={n}
           aria-valuenow={index + 1}
           aria-valuetext={issue.label}
-          className="relative mt-14 h-20 cursor-ew-resize touch-none select-none outline-none focus-visible:ring-1 focus-visible:ring-neutral-900 md:h-28"
+          className="relative mt-16 h-20 cursor-ew-resize touch-none select-none outline-none focus-visible:ring-1 focus-visible:ring-(--bi-ink) md:h-28"
           onPointerDown={onDown}
           onPointerMove={onMove}
           onPointerUp={() => (scrubbing.current = false)}
@@ -231,14 +231,14 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
           ))}
           <span
             aria-hidden
-            className="pointer-events-none absolute -bottom-2 -top-2 w-px bg-neutral-900"
+            className="pointer-events-none absolute -bottom-2 -top-2 w-px bg-(--bi-ink)"
             style={{
               left:
                 ((monthIndex(run, issue.y, issue.m) + 0.5) * 100) / total + '%',
             }}
           />
         </div>
-        <div className="bi-mono mt-4 flex justify-between text-neutral-500">
+        <div className="bi-label mt-4 flex justify-between text-(--bi-muted)">
           <span>{run.from}</span>
           <span>{run.to}</span>
         </div>

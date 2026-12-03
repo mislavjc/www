@@ -34,12 +34,12 @@ export const RackEndFooter = () => {
   const targetLabel = MONTHS[target % 12] + ' ' + Math.floor(target / 12);
 
   return (
-    <footer className="mt-32 px-6 pb-10 md:px-12">
-      <div className="bi-mono mb-6 flex justify-between">
+    <footer className="mt-32 px-6 pb-12 md:px-12">
+      <div className="bi-label mb-6 flex justify-between">
         <span>Back of the rack</span>
-        <span className="text-neutral-500">The last issue of every run</span>
+        <span className="text-(--bi-muted)">The last issue of every run</span>
       </div>
-      <div className="grid grid-cols-3 items-end gap-x-4 gap-y-8 rounded-[14px] bg-[#F3F3F3] p-5 md:p-10 lg:grid-cols-6 lg:gap-x-8">
+      <div className="grid grid-cols-3 items-end gap-x-4 gap-y-8 rounded-(--bi-radius) bg-(--bi-surface) p-6 md:p-12 lg:grid-cols-6 lg:gap-x-8">
         {runs.map((run) => {
           const issue = run.issues[run.issues.length - 1];
           return (
@@ -63,7 +63,7 @@ export const RackEndFooter = () => {
                 width={192}
                 className="w-full shadow-[0_16px_30px_-16px_rgba(0,0,0,0.45)] transition-transform duration-150 ease-[var(--bi-enter)] group-hover:-translate-y-1 motion-reduce:transition-none"
               />
-              <div className="bi-mono mt-3 leading-snug">
+              <div className="bi-label mt-3">
                 {run.name}
                 <br />
                 {issue.label}
@@ -72,19 +72,19 @@ export const RackEndFooter = () => {
           );
         })}
       </div>
-      <div className="mt-24 grid items-end gap-10 md:grid-cols-[1fr_auto]">
+      <div className="mt-24 grid items-end gap-12 md:grid-cols-[1fr_auto]">
         <div>
-          <p className="bi-mono mb-6 text-neutral-500">
+          <p className="bi-label mb-6 text-(--bi-muted)">
             {hook.off === 0
               ? targetLabel + ' · on the rack exactly'
               : 'Nearest to ' + targetLabel + ' · ' + hook.off + ' months off'}
           </p>
-          <h2 className="bi-display text-[clamp(48px,8vw,140px)]">
+          <h2 className="bi-display">
             Forty years ago
             <br />
             this month.
           </h2>
-          <p className="bi-mono mt-8">
+          <p className="bi-label mt-8">
             {hook.run.name} · {hook.issue.label}
           </p>
         </div>
@@ -107,7 +107,7 @@ export const RackEndFooter = () => {
           />
         </button>
       </div>
-      <div className="bi-mono mt-24 flex flex-wrap justify-between gap-4 text-neutral-500">
+      <div className="bi-label mt-24 flex flex-wrap justify-between gap-4 text-(--bi-muted)">
         <span>Back Issues</span>
         <a
           className="bi-link"

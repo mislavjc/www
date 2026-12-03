@@ -44,8 +44,8 @@ export const TimelineFooter = () => {
         });
 
   return (
-    <footer className="mt-32 px-6 pb-10 md:px-12">
-      <div className="bi-mono mb-8 flex justify-between">
+    <footer className="mt-32 px-6 pb-12 md:px-12">
+      <div className="bi-label mb-8 flex justify-between">
         <span>
           {span.from} → {span.to}
         </span>
@@ -63,7 +63,7 @@ export const TimelineFooter = () => {
       >
         {runs.map((run) => (
           <div key={run.slug} className="mb-3">
-            <div className="bi-mono relative mb-1 h-4 text-[10px] text-neutral-500">
+            <div className="bi-label relative mb-1 h-4 text-(--bi-muted)">
               <span
                 className="absolute whitespace-nowrap"
                 style={{ left: pct(run.from * 12) }}
@@ -92,7 +92,7 @@ export const TimelineFooter = () => {
             </div>
           </div>
         ))}
-        <div className="bi-mono relative mt-4 h-4 text-[10px] text-neutral-500">
+        <div className="bi-label relative mt-4 h-4 text-(--bi-muted)">
           {DECADES.map((d) => (
             <span
               key={d}
@@ -105,12 +105,12 @@ export const TimelineFooter = () => {
         </div>
         {month !== null ? (
           <span
-            className="pointer-events-none absolute top-0 bottom-6 w-px bg-[#0a0a0a]"
+            className="pointer-events-none absolute top-0 bottom-6 w-px bg-(--bi-ink)"
             style={{ left: pct(month) }}
           />
         ) : null}
       </div>
-      <div className="mt-8 flex min-h-[160px] items-end gap-4 rounded-[14px] bg-[#F3F3F3] p-5 md:gap-6 md:p-8">
+      <div className="mt-8 flex min-h-[160px] items-end gap-4 rounded-(--bi-radius) bg-(--bi-surface) p-6 md:gap-6 md:p-8">
         {found.length ? (
           found.map(({ run, issue }) => (
             <button
@@ -135,22 +135,22 @@ export const TimelineFooter = () => {
                 className="w-full"
                 style={{ aspectRatio: String(issue.a), background: issue.c }}
               />
-              <div className="bi-mono mt-2 truncate text-[10px] leading-snug">
+              <div className="bi-label mt-2 truncate">
                 {run.name}
                 <br />
-                <span className="text-neutral-500">{issue.label}</span>
+                <span className="text-(--bi-muted)">{issue.label}</span>
               </div>
             </button>
           ))
         ) : (
-          <span className="bi-mono text-neutral-500">
+          <span className="bi-label text-(--bi-muted)">
             {month === null
               ? 'Scrub the bars for what was on the rack that month'
               : 'Nothing on the rack this month'}
           </span>
         )}
       </div>
-      <div className="bi-mono mt-10 flex flex-wrap justify-between gap-4 text-neutral-500">
+      <div className="bi-label mt-12 flex flex-wrap justify-between gap-4 text-(--bi-muted)">
         <span>Back Issues · {runs.length} runs</span>
         <a
           className="bi-link"

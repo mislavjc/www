@@ -436,7 +436,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
       className="fixed inset-0 z-[120] overflow-x-hidden overflow-y-auto overscroll-contain"
     >
       <motion.div
-        className="fixed inset-0 bg-white"
+        className="fixed inset-0 bg-(--bi-paper)"
         initial={{ opacity: 0 }}
         animate={{ opacity: leaving ? 0 : 0.985 }}
         transition={{
@@ -446,7 +446,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
       />
       <div className="relative min-h-full">
         <div
-          className="bi-mono relative z-[3] flex items-baseline justify-end bg-white px-6 py-5 transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-12"
+          className="bi-label relative z-[3] flex items-baseline justify-end bg-(--bi-paper) px-6 py-4 transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-12"
           style={{ opacity: visible ? 1 : 0 }}
         >
           <span className="flex gap-6">
@@ -460,7 +460,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
                 archive.org ↗
               </a>
             ) : null}
-            <button type="button" className="bi-link uppercase" onClick={close}>
+            <button type="button" className="bi-link bi-label" onClick={close}>
               Close
             </button>
           </span>
@@ -469,13 +469,13 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
         {readable ? (
           <>
             <div
-              className="bi-display flex flex-col px-6 text-[30px] md:mx-auto md:flex-row md:items-baseline md:justify-between md:gap-6 md:px-0 md:text-[44px]"
+              className="bi-title flex flex-col px-6 md:mx-auto md:flex-row md:items-baseline md:justify-between md:gap-6 md:px-0"
               style={{ width: narrow ? undefined : pageW * 2 }}
             >
               {visible ? (
                 <>
                   <LetterUp text={run.name} />
-                  <span className="text-neutral-500">
+                  <span className="text-(--bi-muted)">
                     <LetterUp text={longDate(issue)} delay={60} />
                   </span>
                 </>
@@ -642,15 +642,15 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
               </motion.div>
             </div>
             <div
-              className="bi-mono relative z-[3] mx-auto mt-5 bg-white px-6 pb-4 transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-0"
+              className="bi-label relative z-[3] mx-auto mt-4 bg-(--bi-paper) px-6 pb-4 transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-0"
               style={{
                 width: narrow ? undefined : pageW * 2,
                 opacity: visible ? 1 : 0,
               }}
             >
-              <div className="h-px w-full bg-neutral-200">
+              <div className="h-px w-full bg-(--bi-rule)">
                 <div
-                  className="h-px origin-left bg-neutral-900 transition-transform duration-200 ease-[cubic-bezier(0.645,0.045,0.355,1)]"
+                  className="h-px origin-left bg-(--bi-ink) transition-transform duration-200 ease-[cubic-bezier(0.645,0.045,0.355,1)]"
                   style={{
                     transform: 'scaleX(' + (max > 0 ? at / max : 0) + ')',
                   }}
@@ -658,11 +658,11 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
               </div>
               <div className="mt-3 flex justify-between gap-4">
                 <span>{label}</span>
-                <span className="flex gap-4 md:gap-5">
+                <span className="flex gap-4">
                   {zoomed ? (
                     <button
                       type="button"
-                      className="bi-link uppercase"
+                      className="bi-link bi-label"
                       onClick={() => setZoomed(false)}
                     >
                       Zoom out
@@ -671,28 +671,28 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
                     <>
                       <button
                         type="button"
-                        className="bi-link uppercase"
+                        className="bi-link bi-label"
                         onClick={() => go(-1)}
                       >
                         Prev
                       </button>
                       <button
                         type="button"
-                        className="bi-link uppercase"
+                        className="bi-link bi-label"
                         onClick={() => go(1)}
                       >
                         Next
                       </button>
                       <button
                         type="button"
-                        className="bi-link uppercase"
+                        className="bi-link bi-label"
                         onClick={() => setZoomed(true)}
                       >
                         Zoom
                       </button>
                       <button
                         type="button"
-                        className="bi-link uppercase"
+                        className="bi-link bi-label"
                         onClick={() => {
                           setGridInstant(false);
                           setGrid(true);
@@ -707,7 +707,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
             </div>
           </>
         ) : (
-          <div className="flex flex-col gap-10 px-6 pb-16 pt-4 md:flex-row md:items-center md:justify-center md:gap-16 md:px-12 md:pt-10">
+          <div className="flex flex-col gap-12 px-6 pb-16 pt-4 md:flex-row md:items-center md:justify-center md:gap-16 md:px-12 md:pt-12">
             {/* oxlint-disable-next-line nextjs/no-img-element */}
             <img
               ref={target}
@@ -735,12 +735,12 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
                 transition: 'opacity 200ms cubic-bezier(0.32, 0.72, 0, 1)',
               }}
             >
-              <h2 className="bi-display text-[44px] md:text-[88px]">
+              <h2 className="bi-display">
                 {visible ? (
                   <>
                     <LetterUp text={run.name} />
                     <br />
-                    <span className="text-neutral-500">
+                    <span className="text-(--bi-muted)">
                       <LetterUp text={longDate(issue)} delay={60} />
                     </span>
                   </>

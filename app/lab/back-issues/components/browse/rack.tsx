@@ -127,10 +127,10 @@ export const RackBrowse = () => {
   return (
     <section id="browse" className="px-6 py-24 md:px-12 md:py-32">
       <style>{'@keyframes bi-rack-in{from{opacity:0}}'}</style>
-      <h2 className="bi-display text-[clamp(44px,7vw,112px)]">
+      <h2 className="bi-display">
         The whole rack,
         <br />
-        <span className="text-neutral-300">one shelf at a time.</span>
+        <span className="text-(--bi-muted)">one shelf at a time.</span>
       </h2>
       <div
         ref={ref}
@@ -149,7 +149,7 @@ export const RackBrowse = () => {
                   transition: move,
                 }}
               >
-                <div className="bi-mono mb-2 flex h-4 justify-between">
+                <div className="bi-label mb-2 flex h-4 justify-between">
                   <button
                     type="button"
                     className="bi-link"
@@ -161,13 +161,13 @@ export const RackBrowse = () => {
                   >
                     {run.name}
                   </button>
-                  <span className="flex gap-4 text-neutral-500">
+                  <span className="flex gap-4 text-(--bi-muted)">
                     <span>
                       {run.from}–{run.to} · {run.issues.length}
                     </span>
                     <Link
                       href={'/lab/back-issues/' + run.slug}
-                      className="bi-link text-neutral-900"
+                      className="bi-link text-(--bi-ink)"
                     >
                       Run →
                     </Link>

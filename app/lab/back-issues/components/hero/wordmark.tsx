@@ -139,16 +139,17 @@ export const WordmarkHero = () => {
     </>
   );
   const type =
-    'block w-full select-none whitespace-nowrap px-4 pb-[0.06em] font-bold leading-[0.8] tracking-[-0.065em] text-[27vw] md:px-9 md:text-[18vw]';
+    'block w-full select-none whitespace-nowrap px-4 pb-[0.06em] md:px-8 bi-display bi-wordmark';
 
   return (
     <section
-      className="relative pt-10 md:pt-14"
+      className="relative pt-12 md:pt-16"
       style={{ opacity: daily === null ? 0 : 1 }}
     >
-      <div className="bi-mono flex items-baseline justify-between gap-6 px-6 md:px-12">
-        <span className="text-neutral-600">
-          Today&rsquo;s shelf <span className="text-[#0a0a0a]">{run.name}</span>
+      <div className="bi-label flex items-baseline justify-between gap-6 px-6 md:px-12">
+        <span className="text-(--bi-muted)">
+          Today&rsquo;s shelf{' '}
+          <span className="text-(--bi-ink)">{run.name}</span>
           <span className="hidden sm:inline">
             {' '}
             · {run.from}–{run.to} · {n} issues
@@ -230,11 +231,11 @@ export const WordmarkHero = () => {
               style={{ left: tick.index * unit }}
             >
               <span
-                className="w-px bg-neutral-400"
+                className="w-px bg-(--bi-muted)"
                 style={{ height: tick.label ? 8 : 4 }}
               />
               {tick.label ? (
-                <span className="bi-mono mt-1 -translate-x-px text-neutral-600 tabular-nums">
+                <span className="bi-label mt-1 -translate-x-px text-(--bi-muted) tabular-nums">
                   {tick.label}
                 </span>
               ) : null}
@@ -242,7 +243,7 @@ export const WordmarkHero = () => {
           ))}
           {hover !== null ? (
             <span
-              className="pointer-events-none absolute -top-[2px] left-0 h-[12px] bg-[#0a0a0a] motion-reduce:!transition-none"
+              className="pointer-events-none absolute -top-[2px] left-0 h-[12px] bg-(--bi-ink) motion-reduce:!transition-none"
               style={{
                 width: Math.max(2, unit),
                 transform: 'translateX(' + hover * unit + 'px)',
@@ -253,17 +254,17 @@ export const WordmarkHero = () => {
         </div>
       </div>
 
-      <div className="bi-mono flex flex-col gap-2 px-6 pt-4 sm:flex-row sm:items-baseline sm:justify-between md:px-12">
+      <div className="bi-label flex flex-col gap-2 px-6 pt-4 sm:flex-row sm:items-baseline sm:justify-between md:px-12">
         <span className="tabular-nums" aria-live="polite">
           {issue ? (
             <>
               {issue.label}{' '}
-              <span className="text-neutral-600">
+              <span className="text-(--bi-muted)">
                 · No. {hover! + 1} of {n}
               </span>
             </>
           ) : (
-            <span className="text-neutral-600">One slice per issue.</span>
+            <span className="text-(--bi-muted)">One slice per issue.</span>
           )}
         </span>
       </div>

@@ -12,6 +12,7 @@ import * as THREE from 'three';
 
 import { atlasRows, atlasUV } from '../../lib/atlas';
 import { ATLAS, atlasUrl, type Run, runs } from '../../lib/data';
+import { PAPER, SURFACE } from '../../tokens';
 import { type OpenRequest, useOpenIssue } from '../reader/context';
 
 import { approach } from './util';
@@ -176,7 +177,7 @@ const ShelfMesh = ({
         uniforms: {
           uMap: { value: blank },
           uLoaded: { value: 0 },
-          uFog: { value: new THREE.Color('#ffffff') },
+          uFog: { value: new THREE.Color(PAPER) },
           uNear: { value: 4 },
           uFar: { value: 12 },
         },
@@ -352,11 +353,11 @@ export const ShelfHero = () => {
         gl={{ antialias: true }}
         className="!absolute inset-x-0 top-0 !h-auto bottom-14"
       >
-        <color attach="background" args={['#ffffff']} />
-        <fog attach="fog" args={['#ffffff', 4, 12]} />
+        <color attach="background" args={[PAPER]} />
+        <fog attach="fog" args={[PAPER, 4, 12]} />
         <mesh position={[LENGTH / 2, -0.02, 0.05]}>
           <boxGeometry args={[LENGTH + 8, 0.04, 1]} />
-          <meshBasicMaterial color="#ececec" />
+          <meshBasicMaterial color={SURFACE} />
         </mesh>
         {shelves.map((shelf, r) => (
           <ShelfMesh
@@ -384,16 +385,13 @@ export const ShelfHero = () => {
         />
       </Canvas>
       <div className="pointer-events-none absolute right-0 bottom-16 flex flex-col items-end px-6 text-right md:bottom-20 md:px-12">
-        <span
-          ref={year}
-          className="block font-[family-name:var(--bi-mono)] text-[clamp(40px,6vw,92px)] leading-none tracking-[-0.06em] tabular-nums"
-        >
+        <span ref={year} className="bi-display block tabular-nums">
           {runs[0].from}
         </span>
-        <span ref={name} className="bi-mono mt-2 mb-8 block">
+        <span ref={name} className="bi-label mt-2 mb-8 block">
           {runs[0].name}
         </span>
-        <h1 className="bi-display text-[clamp(52px,9vw,150px)]">
+        <h1 className="bi-display">
           One long
           <br />
           shelf.
@@ -405,7 +403,7 @@ export const ShelfHero = () => {
             <button
               key={shelf.run.slug}
               type="button"
-              className="bi-mono bi-link"
+              className="bi-label bi-link"
               onClick={() => {
                 jump.current = shelf.start - 2;
               }}

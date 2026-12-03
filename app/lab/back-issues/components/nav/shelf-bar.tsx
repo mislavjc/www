@@ -49,24 +49,20 @@ export const ShelfBarNav = ({ current }: { current?: string }) => {
   return (
     <header
       ref={header}
-      className="sticky top-0 z-40 bg-white transition-transform duration-200 ease-[var(--bi-move)] motion-reduce:transition-none"
+      className="sticky top-0 z-40 bg-(--bi-paper) transition-transform duration-200 ease-[var(--bi-move)] motion-reduce:transition-none"
       style={{ transform: compact ? 'translateY(' + -topH + 'px)' : 'none' }}
     >
       <div
         ref={top}
         inert={compact}
-        className="bi-mono px-6 transition-opacity duration-150 ease-out md:px-12"
+        className="bi-label px-6 transition-opacity duration-150 ease-out md:px-12"
         style={{ opacity: compact ? 0 : 1 }}
       >
-        <div className="flex items-baseline justify-between gap-6 pt-6 pb-5 md:pt-8">
-          <Link
-            href={'/lab/back-issues' + query}
-            className="bi-link text-[15px] normal-case tracking-[-0.01em]"
-            style={{ fontFamily: 'var(--bi-sans)' }}
-          >
+        <div className="flex items-baseline justify-between gap-6 pt-6 pb-4 md:pt-8">
+          <Link href={'/lab/back-issues' + query} className="bi-link bi-body">
             Back Issues
           </Link>
-          <nav className="flex gap-5">
+          <nav className="flex gap-4">
             <Link
               href="/lab/back-issues#browse"
               className="bi-link hidden sm:inline"
@@ -88,7 +84,7 @@ export const ShelfBarNav = ({ current }: { current?: string }) => {
         </div>
       </div>
       <nav aria-label="Runs" className="relative">
-        <div className="bi-mono relative h-6">
+        <div className="bi-label relative h-6">
           {runs.map((run, i) => {
             const seg = segments[i];
             const full = run.name.length * 7.6 + 8 < seg.width;
@@ -96,11 +92,11 @@ export const ShelfBarNav = ({ current }: { current?: string }) => {
             return (
               <span
                 key={run.slug}
-                className="absolute bottom-1.5 truncate pl-1.5 transition-colors duration-150"
+                className="absolute bottom-1.5 truncate pl-2 transition-colors duration-150"
                 style={{
                   left: seg.left,
                   width: seg.width,
-                  color: lit ? '#0a0a0a' : '#737373',
+                  color: lit ? 'var(--bi-ink)' : 'var(--bi-muted)',
                 }}
               >
                 {hover?.run === i && hovered && seg.width > 150
@@ -124,7 +120,7 @@ export const ShelfBarNav = ({ current }: { current?: string }) => {
               href={'/lab/back-issues/' + run.slug + query}
               aria-label={run.name + ', ' + run.from + '–' + run.to}
               aria-current={current === run.slug ? 'page' : undefined}
-              className="relative block h-full transition-opacity duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a0a0a]"
+              className="relative block h-full transition-opacity duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--bi-ink)"
               style={{
                 width: segments[i].width,
                 opacity: focus === -1 || focus === i ? 1 : 0.32,
@@ -145,7 +141,7 @@ export const ShelfBarNav = ({ current }: { current?: string }) => {
               <SpineCanvas issues={run.issues} />
               {hover?.run === i ? (
                 <span
-                  className="pointer-events-none absolute -top-1 bottom-0 w-[2px] bg-[#0a0a0a]"
+                  className="pointer-events-none absolute -top-1 bottom-0 w-[2px] bg-(--bi-ink)"
                   style={{ left: (hover.issue + 0.5) * unit - 1 }}
                 />
               ) : null}

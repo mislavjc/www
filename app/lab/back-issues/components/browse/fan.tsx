@@ -92,12 +92,12 @@ export const FanBrowse = () => {
     <section id="browse" ref={section} className="relative h-[340vh]">
       <div className="sticky top-0 flex h-[100svh] flex-col justify-center overflow-hidden px-6 md:px-12">
         <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <h2 className="bi-display text-[clamp(44px,7vw,112px)]">
+          <h2 className="bi-display">
             Face out,
             <br />
-            <span className="text-neutral-300">then spine out.</span>
+            <span className="text-(--bi-muted)">then spine out.</span>
           </h2>
-          <div className="bi-mono flex flex-col gap-2 md:items-end">
+          <div className="bi-label flex flex-col gap-2 md:items-end">
             <span className="flex flex-wrap gap-x-4 gap-y-1">
               {runs.map((item, i) => (
                 <button
@@ -111,14 +111,14 @@ export const FanBrowse = () => {
                 </button>
               ))}
             </span>
-            <span className="text-neutral-500">
+            <span className="text-(--bi-muted)">
               {n} issues · <span ref={label}>0°</span>
             </span>
           </div>
         </div>
         <div
           ref={stage}
-          className="relative mt-10 md:mt-14"
+          className="relative mt-12 md:mt-16"
           style={{
             height: height || '50vh',
             perspective: 1800,
@@ -191,7 +191,7 @@ export const FanBrowse = () => {
         </div>
         <div
           ref={ticks}
-          className="bi-mono relative mt-4 h-4 text-neutral-500 opacity-0"
+          className="bi-label relative mt-4 h-4 text-(--bi-muted) opacity-0"
         >
           {width
             ? run.issues

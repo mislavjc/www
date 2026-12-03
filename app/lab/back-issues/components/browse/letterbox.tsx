@@ -84,7 +84,7 @@ const Row = ({
             key={issue.id}
             type="button"
             aria-label={run.name + ', ' + issue.label}
-            className="group relative shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white"
+            className="group relative shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-(--bi-paper)"
             style={{ width: W, height: H }}
             onPointerEnter={() => onHover(index)}
             onFocus={() => onHover(index)}
@@ -122,7 +122,7 @@ export const LetterboxBrowse = () => {
       className="mt-24 md:mt-32"
       style={{ background: DARK, color: DARK_INK }}
     >
-      <h2 className="px-6 pt-16 pb-10 text-[clamp(56px,7.8vw,112px)] font-medium leading-[0.93] tracking-[-0.055em] md:px-12 md:pt-24 md:pb-14">
+      <h2 className="px-6 pt-16 pb-12 bi-display md:px-12 md:pt-24 md:pb-16">
         Facing out.
       </h2>
       {shown.map((run, r) => {
@@ -131,7 +131,7 @@ export const LetterboxBrowse = () => {
         return (
           <div key={run.slug}>
             <div
-              className="bi-mono flex h-9 items-center justify-between gap-6 px-6 md:px-12"
+              className="bi-label flex h-9 items-center justify-between gap-6 px-6 md:px-12"
               style={{ color: DARK_LABEL }}
             >
               <span className="truncate">
@@ -142,7 +142,7 @@ export const LetterboxBrowse = () => {
                   · {run.issues.length} covers
                 </span>
               </span>
-              <span className="flex shrink-0 gap-5">
+              <span className="flex shrink-0 gap-4">
                 {active ? (
                   <span className="tabular-nums" style={{ color: DARK_INK }}>
                     {active.label}
@@ -167,7 +167,7 @@ export const LetterboxBrowse = () => {
         );
       })}
       <div
-        className="bi-mono px-6 pt-6 pb-16 md:px-12 md:pb-24"
+        className="bi-label px-6 pt-6 pb-16 md:px-12 md:pb-24"
         style={{ color: DARK_LABEL }}
       >
         <span>

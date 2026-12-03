@@ -69,18 +69,15 @@ export const SortingNav = ({ current }: { current?: string }) => {
           ))}
         </span>
         <span className="flex flex-col">
-          <span
-            className="text-[15px] leading-none tracking-[-0.01em] group-hover:underline group-hover:underline-offset-[3px]"
-            style={{ fontFamily: 'var(--bi-sans)' }}
-          >
+          <span className="bi-body group-hover:underline group-hover:underline-offset-[3px]">
             Back Issues
           </span>
-          <span className="bi-mono mt-1 text-[10px] text-neutral-500">
+          <span className="bi-label mt-1 text-(--bi-muted)">
             {sorted ? 'Sorted by colour' : 'Sorted by date'}
           </span>
         </span>
       </Link>
-      <nav className="bi-mono flex gap-5">
+      <nav className="bi-label flex gap-4">
         {runs.map((run) => (
           <Link
             key={run.slug}

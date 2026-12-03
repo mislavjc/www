@@ -79,8 +79,8 @@ export const BandsHero = () => {
   const hovered = hover && runs[hover.run].issues[hover.index];
 
   return (
-    <section ref={section} className="pt-10 md:pt-14">
-      <div className="bi-mono flex items-baseline justify-between px-6 pb-5 md:px-12">
+    <section ref={section} className="pt-12 md:pt-16">
+      <div className="bi-label flex items-baseline justify-between px-6 pb-4 md:px-12">
         <span>Six runs, start to finish</span>
         <span className="hidden md:inline" aria-live="polite">
           {hovered ? runs[hover.run].name + ' · ' + hovered.label : null}
@@ -126,16 +126,11 @@ export const BandsHero = () => {
               ))}
             </div>
             <div
-              className="pointer-events-none absolute inset-0 flex items-center justify-between px-6 text-white md:px-12"
+              className="pointer-events-none absolute inset-0 flex items-center justify-between px-6 text-(--bi-paper) md:px-12"
               style={{ textShadow: '0 2px 40px rgba(0,0,0,0.45)' }}
             >
-              <span
-                className="bi-display whitespace-nowrap"
-                style={{ fontSize: Math.min(height * 0.82, width * 0.16) }}
-              >
-                {run.name}
-              </span>
-              <span className="bi-mono hidden bg-white px-1.5 py-0.5 text-[#0a0a0a] [text-shadow:none] md:inline">
+              <span className="bi-display whitespace-nowrap">{run.name}</span>
+              <span className="bi-label hidden bg-(--bi-paper) px-2 py-1 text-(--bi-ink) [text-shadow:none] md:inline">
                 {run.from}–{run.to} · {run.issues.length}
               </span>
             </div>

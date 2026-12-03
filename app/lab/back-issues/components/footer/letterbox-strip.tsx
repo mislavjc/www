@@ -31,7 +31,7 @@ export const LetterboxStripFooter = () => {
     <footer ref={footer} className="mt-32">
       <div style={{ background: DARK, color: DARK_INK }}>
         <div
-          className="bi-mono flex h-10 items-center justify-between gap-6 px-6 md:px-12"
+          className="bi-label flex h-10 items-center justify-between gap-6 px-6 md:px-12"
           style={{ color: DARK_LABEL }}
         >
           <span>
@@ -44,7 +44,7 @@ export const LetterboxStripFooter = () => {
             {hover ? hover.run.name + ' · ' + hover.issue.label : null}
           </span>
         </div>
-        <div className="bi-marquee-host overflow-hidden pt-3 pb-13 motion-reduce:overflow-x-auto motion-reduce:[scrollbar-width:none]">
+        <div className="bi-marquee-host overflow-hidden pt-3 pb-12 motion-reduce:overflow-x-auto motion-reduce:[scrollbar-width:none]">
           <div
             className="bi-marquee flex w-max gap-1"
             onPointerMove={(event) => markInput(event.currentTarget, false)}
@@ -60,7 +60,7 @@ export const LetterboxStripFooter = () => {
                     tabIndex={copy ? -1 : 0}
                     aria-hidden={copy ? true : undefined}
                     aria-label={entry.run.name + ', ' + entry.issue.label}
-                    className="shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:!transition-none"
+                    className="shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-(--bi-paper) motion-reduce:!transition-none"
                     style={{
                       ...atlasStyle(entry.run, entry.index, H, W, 0),
                       width: W,
@@ -96,13 +96,13 @@ export const LetterboxStripFooter = () => {
           </div>
         </div>
       </div>
-      <div className="bi-mono flex flex-wrap justify-between gap-4 px-6 py-8 md:px-12">
+      <div className="bi-label flex flex-wrap justify-between gap-4 px-6 py-8 md:px-12">
         <span>
           Back Issues · {runs.length} runs ·{' '}
           {issueCount.toLocaleString('en-US')} issues
         </span>
         <a
-          className="bi-link text-neutral-600"
+          className="bi-link text-(--bi-muted)"
           href="https://archive.org/details/magazine_rack"
           target="_blank"
           rel="noreferrer"

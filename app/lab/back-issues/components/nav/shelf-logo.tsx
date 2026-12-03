@@ -63,19 +63,15 @@ export const ShelfLogoNav = ({ current }: { current?: string }) => {
           })}
         </div>
         <div className="flex flex-col">
-          <span className="bi-mono h-[15px] text-neutral-500">
+          <span className="bi-label h-[15px] text-(--bi-muted)">
             {named ? named.name + ' · ' + named.from + '–' + named.to : ''}
           </span>
-          <Link
-            href="/lab/back-issues"
-            className="bi-link text-[15px] leading-none tracking-[-0.01em]"
-            style={{ fontFamily: 'var(--bi-sans)' }}
-          >
+          <Link href="/lab/back-issues" className="bi-link bi-body">
             Back Issues
           </Link>
         </div>
       </div>
-      <nav className="bi-mono flex gap-5">
+      <nav className="bi-label flex gap-4">
         <Link
           href="/lab/back-issues#browse"
           className="bi-link hidden md:inline"

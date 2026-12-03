@@ -10,21 +10,21 @@ const Column = ({
   children: React.ReactNode;
 }) => (
   <div>
-    <h3 className="bi-mono mb-3 text-neutral-500">{title}</h3>
-    <div className="bi-mono flex flex-col gap-1 normal-case">{children}</div>
+    <h3 className="bi-label mb-3 text-(--bi-muted)">{title}</h3>
+    <div className="bi-label flex flex-col gap-1">{children}</div>
   </div>
 );
 
 const IA = 'https://archive.org/details/';
 
 export const ColophonFooter = () => (
-  <footer className="mt-40 px-6 pb-12 md:px-12">
-    <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-6">
+  <footer className="mt-32 px-6 pb-12 md:px-12">
+    <div className="grid grid-cols-2 gap-x-6 gap-y-12 md:grid-cols-3 lg:grid-cols-6">
       <Column title="Back Issues">
         <span>
           {runs.length} runs, {issueCount.toLocaleString('en-US')} issues.
         </span>
-        <span className="text-neutral-500">
+        <span className="text-(--bi-muted)">
           Scanned magazines from the Internet Archive, shelved run by run.
         </span>
       </Column>
@@ -40,7 +40,7 @@ export const ColophonFooter = () => (
         {[...new Set(runs.map((run) => run.collection))].map((collection) => (
           <a
             key={collection}
-            className="bi-link text-neutral-500"
+            className="bi-link text-(--bi-muted)"
             href={IA + collection}
             target="_blank"
             rel="noreferrer"
@@ -51,7 +51,7 @@ export const ColophonFooter = () => (
       </Column>
       <Column title="Data">
         <span>Indexed {data.generated}</span>
-        <span className="text-neutral-500">
+        <span className="text-(--bi-muted)">
           Colours sampled from each cover: mean, spine edge, loudest.
         </span>
       </Column>
@@ -60,13 +60,13 @@ export const ColophonFooter = () => (
           Covers shown as thumbnails with links to the Internet Archive. Pages
           are streamed from archive.org for public-domain issues only.
         </span>
-        <span className="text-neutral-500">
+        <span className="text-(--bi-muted)">
           In-house reader: Weird Tales before {publicDomainBefore}.
         </span>
       </Column>
       <Column title="Type">
         <span>Geist and Geist Mono</span>
-        <span className="text-neutral-500">SIL Open Font License 1.1</span>
+        <span className="text-(--bi-muted)">SIL Open Font License 1.1</span>
       </Column>
       <Column title="Credits">
         <span>
@@ -74,7 +74,7 @@ export const ColophonFooter = () => (
           it.
         </span>
         <a
-          className="bi-link text-neutral-500"
+          className="bi-link text-(--bi-muted)"
           href="https://archive.org/donate"
           target="_blank"
           rel="noreferrer"
@@ -83,7 +83,7 @@ export const ColophonFooter = () => (
         </a>
       </Column>
     </div>
-    <div className="bi-mono mt-16 flex justify-between text-neutral-500">
+    <div className="bi-label mt-16 flex justify-between text-(--bi-muted)">
       <span>A lab prototype · mislavjc.com</span>
       <span>
         {span.from}–{span.to}

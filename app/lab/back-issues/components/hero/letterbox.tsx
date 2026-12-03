@@ -101,21 +101,21 @@ export const LetterboxHero = () => {
     >
       <div className="sticky top-0 flex h-screen flex-col overflow-hidden pt-8 pb-6 md:pt-12 md:pb-8">
         <div className="flex items-end justify-between gap-8 px-6 md:px-12">
-          <h1 className="bi-display text-[clamp(44px,8vw,132px)]">
+          <h1 className="bi-display">
             Seventy-six years,
             <br />
             one cover each.
           </h1>
-          <p className="bi-mono hidden shrink-0 text-right md:block">
+          <p className="bi-label hidden shrink-0 text-right md:block">
             {current.run.name}
             <br />
-            <span className="text-neutral-500">{current.issue.label}</span>
+            <span className="text-(--bi-muted)">{current.issue.label}</span>
           </p>
         </div>
         <div ref={viewport} className="mt-8 min-h-0 flex-1 md:mt-12">
           <div
             ref={track}
-            className="flex w-max gap-4 px-6 will-change-transform md:gap-5 md:px-12"
+            className="flex w-max gap-4 px-6 will-change-transform md:gap-4 md:px-12"
           >
             {picks.map(({ run, issue }, i) => (
               <figure
@@ -126,7 +126,7 @@ export const LetterboxHero = () => {
                 <button
                   type="button"
                   aria-label={run.name + ', ' + issue.label}
-                  className="group flex items-center justify-center rounded-[14px] bg-[#F3F3F3]"
+                  className="group flex items-center justify-center rounded-(--bi-radius) bg-(--bi-surface)"
                   style={{ width: cardW, height: cardH }}
                   onClick={(event) =>
                     open({
@@ -155,16 +155,16 @@ export const LetterboxHero = () => {
                     }}
                   />
                 </button>
-                <figcaption className="bi-mono mt-3 flex justify-between gap-4">
+                <figcaption className="bi-label mt-3 flex justify-between gap-4">
                   <span className="truncate">{run.name}</span>
-                  <span className="text-neutral-500">{issue.y}</span>
+                  <span className="text-(--bi-muted)">{issue.y}</span>
                 </figcaption>
               </figure>
             ))}
           </div>
         </div>
-        <div className="bi-mono mt-6 flex items-baseline justify-between px-6 md:px-12">
-          <span className="flex gap-5">
+        <div className="bi-label mt-6 flex items-baseline justify-between px-6 md:px-12">
+          <span className="flex gap-4">
             <button
               type="button"
               className="bi-link"
@@ -181,9 +181,9 @@ export const LetterboxHero = () => {
             </button>
           </span>
           <span className="tabular-nums">
-            {span.from} <span className="text-neutral-500">[</span>
+            {span.from} <span className="text-(--bi-muted)">[</span>
             {current.issue.y}
-            <span className="text-neutral-500">]</span> {span.to}
+            <span className="text-(--bi-muted)">]</span> {span.to}
           </span>
           <a href="#browse" className="bi-link">
             All titles

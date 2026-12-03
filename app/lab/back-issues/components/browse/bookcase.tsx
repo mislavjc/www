@@ -68,22 +68,22 @@ const Shelf = ({ run, index }: { run: Run; index: number }) => {
           href={'/lab/back-issues/' + run.slug}
           className="group flex items-baseline gap-4"
         >
-          <span className="bi-mono" style={{ color: DARK_LABEL }}>
+          <span className="bi-label" style={{ color: DARK_LABEL }}>
             {String(index + 1).padStart(2, '0')}
           </span>
-          <span className="text-[clamp(28px,3.4vw,48px)] font-medium leading-none tracking-[-0.045em] decoration-1 underline-offset-[6px] group-hover:underline">
+          <span className="bi-title decoration-1 underline-offset-[6px] group-hover:underline">
             {run.name}
           </span>
         </Link>
         <span
-          className="bi-mono shrink-0 text-right tabular-nums"
+          className="bi-label shrink-0 text-right tabular-nums"
           style={{ color: DARK_LABEL }}
         >
           {run.from}–{run.to}
           <span className="hidden sm:inline"> · {n} issues</span>
         </span>
       </div>
-      <div className="relative mt-5 px-6 md:px-12">
+      <div className="relative mt-4 px-6 md:px-12">
         <div
           ref={shelf}
           role="slider"
@@ -93,7 +93,7 @@ const Shelf = ({ run, index }: { run: Run; index: number }) => {
           aria-valuemax={n}
           aria-valuenow={(hover ?? 0) + 1}
           aria-valuetext={issue?.label}
-          className="relative flex cursor-pointer items-end outline-none focus-visible:ring-1 focus-visible:ring-white/40"
+          className="relative flex cursor-pointer items-end outline-none focus-visible:ring-1 focus-visible:ring-(--bi-muted)"
           style={{ height: SHELF, gap }}
           onPointerMove={(event) => {
             if (event.pointerType === 'touch') return;
@@ -133,7 +133,7 @@ const Shelf = ({ run, index }: { run: Run; index: number }) => {
               style={{
                 width: CARD,
                 left: 0,
-                background: '#1A1A1A',
+                background: DARK,
                 transform: 'translateX(' + cardX + 'px)',
                 transition: move,
               }}
@@ -152,7 +152,7 @@ const Shelf = ({ run, index }: { run: Run; index: number }) => {
                 />
               </span>
               <span
-                className="bi-mono mt-3 flex items-center justify-between"
+                className="bi-label mt-3 flex items-center justify-between"
                 style={{ color: DARK_LABEL }}
               >
                 <span style={{ color: DARK_INK }}>{issue.label}</span>
@@ -176,14 +176,12 @@ const Shelf = ({ run, index }: { run: Run; index: number }) => {
 export const BookcaseBrowse = () => (
   <section
     id="browse"
-    className="mt-24 pb-20 md:mt-32 md:pb-28"
+    className="mt-24 pb-24 md:mt-32 md:pb-32"
     style={{ background: DARK, color: DARK_INK }}
   >
     <div className="flex flex-col gap-6 px-6 pt-16 md:flex-row md:items-end md:justify-between md:px-12 md:pt-24">
-      <h2 className="text-[clamp(56px,7.8vw,112px)] font-medium leading-[0.93] tracking-[-0.055em]">
-        The bookcase.
-      </h2>
-      <p className="bi-mono max-w-[46ch]" style={{ color: DARK_LABEL }}>
+      <h2 className="bi-display">The bookcase.</h2>
+      <p className="bi-label max-w-[46ch]" style={{ color: DARK_LABEL }}>
         One colour per issue, drawn from its cover. Digests stand shorter.
       </p>
     </div>

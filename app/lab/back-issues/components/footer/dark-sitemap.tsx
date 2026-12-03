@@ -26,10 +26,10 @@ const Column = ({
   children: React.ReactNode;
 }) => (
   <div>
-    <h3 className="bi-mono mb-4" style={{ color: DARK_LABEL }}>
+    <h3 className="bi-label mb-4" style={{ color: DARK_LABEL }}>
       {title}
     </h3>
-    <div className="bi-mono flex flex-col gap-2 normal-case">{children}</div>
+    <div className="bi-label flex flex-col gap-2">{children}</div>
   </div>
 );
 
@@ -41,16 +41,13 @@ export const SitemapFooter = () => {
         <SpineCanvas issues={everyIssue} />
       </div>
       <div style={{ background: DARK, color: DARK_INK }}>
-        <div className="grid grid-cols-2 gap-x-6 gap-y-12 px-6 pt-14 pb-16 md:grid-cols-4 md:px-12 md:pt-20 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-12 px-6 pt-16 pb-16 md:grid-cols-4 md:px-12 md:pt-24 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
           <div className="col-span-2 md:col-span-4 lg:col-span-1">
-            <Link
-              href={'/lab/back-issues' + query}
-              className="text-[clamp(40px,4.4vw,64px)] font-medium leading-[0.93] tracking-[-0.055em]"
-            >
+            <Link href={'/lab/back-issues' + query} className="bi-title">
               Back Issues
             </Link>
             <p
-              className="bi-mono mt-5 max-w-[34ch]"
+              className="bi-label mt-4 max-w-[34ch]"
               style={{ color: DARK_LABEL }}
             >
               {issueCount.toLocaleString('en-US')} scanned issues in{' '}
@@ -125,7 +122,7 @@ export const SitemapFooter = () => {
           </Column>
         </div>
         <div
-          className="bi-mono flex justify-between gap-4 px-6 pb-6 md:px-12"
+          className="bi-label flex justify-between gap-4 px-6 pb-6 md:px-12"
           style={{ color: DARK_LABEL }}
         >
           <span>A lab prototype · mislavjc.com</span>

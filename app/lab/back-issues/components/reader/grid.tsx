@@ -41,7 +41,7 @@ export const PageGrid = ({
   return (
     <motion.section
       aria-label="Pages"
-      className="fixed inset-0 z-10 flex flex-col bg-white"
+      className="fixed inset-0 z-10 flex flex-col bg-(--bi-paper)"
       custom={instant}
       variants={{
         hidden: (skip: boolean) => ({
@@ -62,17 +62,17 @@ export const PageGrid = ({
       animate="shown"
       exit="hidden"
     >
-      <div className="bi-mono flex items-baseline justify-between px-6 py-5 md:px-12">
+      <div className="bi-label flex items-baseline justify-between px-6 py-4 md:px-12">
         <span>
-          Pages <span className="text-neutral-600">· {leaves}</span>
+          Pages <span className="text-(--bi-muted)">· {leaves}</span>
         </span>
-        <button type="button" className="bi-link uppercase" onClick={onClose}>
+        <button type="button" className="bi-link bi-label" onClick={onClose}>
           Close (g)
         </button>
       </div>
       <div
         ref={list}
-        className="grid flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-x-3 gap-y-5 overflow-y-auto overscroll-contain px-6 pb-16 md:grid-cols-[repeat(auto-fill,minmax(112px,1fr))] md:gap-x-4 md:px-12"
+        className="grid flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-x-3 gap-y-4 overflow-y-auto overscroll-contain px-6 pb-16 md:grid-cols-[repeat(auto-fill,minmax(112px,1fr))] md:gap-x-4 md:px-12"
       >
         {Array.from({ length: leaves }, (_, leaf) => {
           const on = current.includes(leaf);
@@ -104,10 +104,10 @@ export const PageGrid = ({
               />
               <span
                 className={
-                  'bi-mono mt-2 block ' +
+                  'bi-label mt-2 block ' +
                   (on
-                    ? 'text-neutral-900 underline underline-offset-[5px]'
-                    : 'text-neutral-600 group-hover:text-neutral-900')
+                    ? 'text-(--bi-ink) underline underline-offset-[5px]'
+                    : 'text-(--bi-muted) group-hover:text-(--bi-ink)')
                 }
               >
                 {leaf === 0 ? 'Cover' : String(leaf + 1).padStart(3, '0')}
