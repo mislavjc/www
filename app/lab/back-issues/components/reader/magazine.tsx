@@ -27,6 +27,11 @@ export const PAPER = '#f4f1ea';
 const EDGE = '#e6e1d5';
 const SEG_X = 28;
 const SEG_Y = 6;
+/**
+ * Sheets mounted around the open spread. Keyed by slot, so a turn hands the
+ * leaving sheet's geometry and materials to the arriving one.
+ */
+const SLOTS = 6;
 
 /** Mutable reader state shared by the scene, the pointer and the frame loop. */
 export type Ctl = {
@@ -608,8 +613,10 @@ export const Magazine = ({
     if (moving) invalidate();
   });
 
-  const firstSheet = closing ? closeFrom : Math.max(0, turned - 3);
-  const lastSheet = closing ? closeFrom : Math.min(K - 1, turned + 2);
+  const firstSheet = closing ? closeFrom : Math.max(0, turned - SLOTS / 2);
+  const lastSheet = closing
+    ? closeFrom
+    : Math.min(K - 1, turned + SLOTS / 2 - 1);
   const list: number[] = [];
   for (let k = firstSheet; k <= lastSheet; k++) list.push(k);
 
@@ -629,7 +636,7 @@ export const Magazine = ({
       <mesh ref={leftBlock} geometry={assets.box} material={spine.left} />
       {list.map((k) => (
         <Sheet
-          key={k}
+          key={k % SLOTS}
           k={k}
           w={w}
           h={h}
