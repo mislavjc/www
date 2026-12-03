@@ -1,0 +1,77 @@
+'use client';
+
+import { useState } from 'react';
+import Link from 'next/link';
+
+import { issueCount, runs } from '../../lib/data';
+import { SpineCanvas } from '../hero/spine-canvas';
+import { PLANK, SPRING, abbreviate } from '../hero/v5';
+
+const GAP = 6;
+
+export const ShelfFooter = () => {
+  const [hover, setHover] = useState<number | null>(null);
+  return (
+    <footer className="mt-32 pb-10">
+      <div className="bi-mono flex items-baseline justify-between gap-6 px-6 pb-6 md:px-12">
+        <span>Every run, one shelf</span>
+        <span className="text-neutral-600">
+          {runs.length} runs · {issueCount.toLocaleString('en-US')} issues
+        </span>
+      </div>
+      <nav
+        aria-label="Runs"
+        className="flex items-end"
+        style={{ gap: GAP }}
+        onPointerLeave={() => setHover(null)}
+      >
+        {runs.map((run, i) => (
+          <Link
+            key={run.slug}
+            href={'/lab/back-issues/' + run.slug}
+            className="group relative block min-w-0 outline-none"
+            style={{ flex: run.issues.length + ' 1 0' }}
+            onPointerEnter={() => setHover(i)}
+            onFocus={() => setHover(i)}
+            onBlur={() => setHover(null)}
+          >
+            <div
+              className="h-[clamp(96px,14vw,180px)] motion-reduce:!transition-none"
+              style={{
+                transform: hover === i ? 'translateY(-16px)' : undefined,
+                opacity: hover !== null && hover !== i ? 0.4 : 1,
+                transition: 'transform 420ms ' + SPRING + ', opacity 300ms',
+              }}
+            >
+              <SpineCanvas issues={run.issues} shaped />
+            </div>
+            <div className="h-[2px]" style={{ background: PLANK }} />
+            <div className="bi-mono flex flex-col pt-3 pl-1">
+              <span className="truncate decoration-1 underline-offset-[5px] group-hover:underline group-focus-visible:underline">
+                <span className="max-md:hidden">{run.name}</span>
+                <span className="md:hidden">{abbreviate(run)}</span>
+              </span>
+              <span className="truncate text-neutral-600 tabular-nums">
+                <span className="max-md:hidden">
+                  {run.from}–{run.to}
+                </span>
+                <span className="md:hidden">{String(run.from).slice(2)}</span>
+              </span>
+            </div>
+          </Link>
+        ))}
+      </nav>
+      <div className="bi-mono mt-16 flex flex-wrap justify-between gap-4 px-6 md:px-12">
+        <span>Back Issues</span>
+        <a
+          className="bi-link text-neutral-600"
+          href="https://archive.org/details/magazine_rack"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Scans: archive.org/details/magazine_rack ↗
+        </a>
+      </div>
+    </footer>
+  );
+};
