@@ -39,7 +39,10 @@ import {
   lowKey,
   lowKeys,
   Magazine,
+  nearKeys,
+  revealKeys,
   settleAt,
+  spreadKeys,
   windowKeys,
   zoomKeys,
   type Ctl,
@@ -50,7 +53,7 @@ import { saveLeaf, savedLeaf, saveSound, soundOn } from './persist';
 import { paperSound, setSound } from './sound';
 import { CHROME, readerLayout, type ReaderLayout } from './stage';
 import { ShelfStrip } from './strip';
-import { setBusy, useTextures } from './textures';
+import { setBusy, setNear, useTextures } from './textures';
 import {
   longDate,
   progressLabel,
@@ -493,16 +496,51 @@ export default function Scene3D({
     [readable, zoomed, issue, turned, layout.sheets],
   );
   const hi = useMemo(() => new Map(zoomPairs), [zoomPairs]);
+  /**
+   * Opening at ?p= or a saved page loads that spread's pages first, next to
+   * the first spread's that the opening hinge shows, instead of after them.
+   */
+  const [restoreTo, setRestoreTo] = useState(() =>
+    readable ? Math.min(layout.sheets, spreadOf(savedLeaf(issue.id))) : 0,
+  );
+  const focus = restoreTo > 1 ? restoreTo : turned;
   const keys = useMemo(() => {
-    const [cover, ...pages] = windowKeys(issue, turned, layout.sheets);
+    const K = layout.sheets;
+    const [cover, ...pages] = windowKeys(issue, focus, K);
+    const opening = focus === turned ? [] : windowKeys(issue, turned, K);
     return [
-      cover,
-      ...lowKeys(issue, turned, layout.sheets),
-      ...pages,
-      ...zoomPairs.map(([, key]) => key),
+      ...new Set([
+        cover,
+        ...lowKeys(issue, turned, K),
+        ...lowKeys(issue, focus, K),
+        ...nearKeys(issue, focus, K),
+        ...opening.slice(1),
+        ...pages,
+        ...zoomPairs.map(([, key]) => key),
+      ]),
     ];
-  }, [issue, turned, layout.sheets, zoomPairs]);
+  }, [issue, focus, turned, layout.sheets, zoomPairs]);
+  useEffect(() => {
+    const K = layout.sheets;
+    const near = [...nearKeys(issue, focus, K), ...nearKeys(issue, turned, K)];
+    setNear(readable ? [...near, ...near.map(lowKey)] : []);
+    return () => setNear([]);
+  }, [readable, issue, focus, turned, layout.sheets]);
   const textures = useTextures(readable ? keys : keys.slice(0, 1));
+
+  /**
+   * A turn never shows blank paper: one whose pages are not on the GPU yet,
+   * at least as their 400px stand-ins, waits here and starts as they land.
+   */
+  const texturesRef = useRef(textures);
+  const held = useRef<
+    { dir: 1 | -1; spring: number } | { leaf: number } | null
+  >(null);
+  const onScreen = (wanted: string[]) =>
+    wanted.every(
+      (key) =>
+        texturesRef.current.has(key) || texturesRef.current.has(lowKey(key)),
+    );
   const firstKeys = readable
     ? [backKey(issue, 0), layout.sheets > 1 ? frontKey(issue, 1) : null]
     : [];
@@ -730,6 +768,11 @@ export default function Scene3D({
       if (ctl.opening >= 0) return;
       const next = ctl.N + dir;
       if (next < 0 || next > ctl.K) return;
+      if (!onScreen(revealKeys(issue, ctl.N, dir, ctl.K))) {
+        held.current = { dir, spring };
+        return;
+      }
+      held.current = null;
       const k = dir > 0 ? ctl.N : next;
       ctl.vd[k] = spring;
       ctl.bounce[k] = 0;
@@ -743,7 +786,7 @@ export default function Scene3D({
       paperSound();
       invalidateRef.current();
     },
-    [phase, readable],
+    [phase, readable, issue],
   );
 
   const jump = useCallback(
@@ -755,6 +798,14 @@ export default function Scene3D({
       const N = Math.min(ctl.K, spreadOf(leaf));
       if (N === ctl.N) return;
       const near = N > ctl.N ? N - 1 : N;
+      const faces = [frontKey(issue, near), backKey(issue, near)];
+      const wanted = [...spreadKeys(issue, N, ctl.K), ...faces];
+      if (!onScreen(wanted.filter((key): key is string => key !== null))) {
+        held.current = { leaf };
+        return;
+      }
+      held.current = null;
+      setRestoreTo(0);
       settleAt(ctl, N);
       if (ctl.reduced) ctl.reveal = 0;
       else ctl.theta[near] = N > near ? 0 : Math.PI;
@@ -764,8 +815,16 @@ export default function Scene3D({
       paperSound(0.8);
       invalidateRef.current();
     },
-    [readable],
+    [readable, issue],
   );
+
+  useEffect(() => {
+    texturesRef.current = textures;
+    const retry = held.current;
+    if (!retry) return;
+    if ('leaf' in retry) jump(retry.leaf);
+    else turn(retry.dir, retry.spring);
+  }, [textures, turn, jump]);
 
   /** Reopen at the page in the URL or where this issue was left, then keep both current. */
   const restored = useRef(false);
@@ -1018,6 +1077,7 @@ export default function Scene3D({
       const threshold = g.touch ? 10 : 2;
       if (Math.hypot(event.clientX - g.x, event.clientY - g.y) < threshold)
         return;
+      if (!onScreen(revealKeys(issue, ctl.N, g.dir, ctl.K))) return;
       g.ax = event.clientX;
       g.ay = event.clientY;
       g.x0 = bendRow(g.u, g.row, ctl.theta[k], ctl.bend[k], ctl.tilt[k], w).x;

@@ -125,19 +125,43 @@ export const LOW = 400;
 export const lowKey = (key: string) =>
   key.replace(/\/full\/\d+,\//, '/full/' + LOW + ',/');
 
-/** Low-res keys for the spread at N and the next one, the pages a turn reveals. */
+/** The two pages of spread N: the left is sheet N-1's back, the right sheet N's front. */
+export const spreadKeys = (issue: Issue, N: number, K: number) =>
+  [
+    N > 0 ? backKey(issue, N - 1) : null,
+    N < K ? frontKey(issue, N) : null,
+  ].filter((key): key is string => key !== null);
+
+/**
+ * The pages a turn from spread N shows that the spread does not: the turning
+ * leaf's other face and the page it uncovers.
+ */
+export const revealKeys = (issue: Issue, N: number, dir: 1 | -1, K: number) =>
+  (dir > 0
+    ? [
+        N < K ? backKey(issue, N) : null,
+        N + 1 < K ? frontKey(issue, N + 1) : null,
+      ]
+    : [
+        N > 0 ? frontKey(issue, N - 1) : null,
+        N > 1 ? backKey(issue, N - 2) : null,
+      ]
+  ).filter((key): key is string => key !== null);
+
+/** Every page on screen at spread N or during a turn from it, either way. */
+export const nearKeys = (issue: Issue, N: number, K: number) => [
+  ...spreadKeys(issue, N, K),
+  ...revealKeys(issue, N, 1, K),
+  ...revealKeys(issue, N, -1, K),
+];
+
+/** Low-res stand-ins for the pages near spread N that are not uploaded yet. */
 export const lowKeys = (issue: Issue, N: number, K: number) => {
-  const full: string[] = [];
-  for (const k of [N - 1, N, N + 1]) {
-    if (k < 0 || k >= K) continue;
-    if (k > 0 && k >= N) full.push(frontKey(issue, k));
-    const back = k <= N ? backKey(issue, k) : null;
-    if (back) full.push(back);
-  }
+  const full = nearKeys(issue, N, K);
   return full
     .filter((key) => !hasTexture(key))
     .map(lowKey)
-    .filter((key, i) => !full.includes(key));
+    .filter((key) => !full.includes(key));
 };
 
 export const frontKey = (issue: Issue, sheet: number) =>

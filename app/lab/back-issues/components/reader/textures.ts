@@ -52,7 +52,15 @@ let renderer: WebGLRenderer | null = null;
 let busy: () => boolean = () => false;
 let scheduled = false;
 
-const urgent = (entry: Entry) => entry.key.includes('/back-issues/cover/');
+/** Pages the open spread or its next turn shows; they upload ahead of the rest. */
+let near = new Set<string>();
+export const setNear = (keys: string[]) => {
+  near = new Set(keys);
+  if (queue.some(urgent)) pump();
+};
+
+const urgent = (entry: Entry) =>
+  entry.key.includes('/back-issues/cover/') || near.has(entry.key);
 
 const emit = () => listeners.forEach((listener) => listener());
 
