@@ -18,11 +18,11 @@ const Column = ({
 const IA = 'https://archive.org/details/';
 
 export const ColophonFooter = () => (
-  <footer className="mt-32 px-6 pt-10 pb-12 md:px-12">
-    <div className="grid grid-cols-2 gap-x-6 gap-y-10 border-t border-neutral-200 pt-10 md:grid-cols-3 lg:grid-cols-6">
+  <footer className="mt-40 px-6 pb-12 md:px-12">
+    <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-3 lg:grid-cols-6">
       <Column title="Back Issues">
         <span>
-          {runs.length} runs, {issueCount} issues.
+          {runs.length} runs, {issueCount.toLocaleString('en-US')} issues.
         </span>
         <span className="text-neutral-500">
           Scanned magazines from the Internet Archive, shelved run by run.

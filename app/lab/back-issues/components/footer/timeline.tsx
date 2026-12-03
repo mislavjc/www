@@ -51,7 +51,7 @@ export const TimelineFooter = () => {
         </span>
         <span className="tabular-nums">
           {month === null
-            ? 'Scrub the timeline'
+            ? null
             : MONTHS[month % 12] + ' ' + Math.floor(month / 12)}
         </span>
       </div>
@@ -78,13 +78,13 @@ export const TimelineFooter = () => {
                 return (
                   <span
                     key={issue.id}
-                    className="absolute top-0 h-full"
+                    className="absolute top-0 h-full motion-reduce:!transition-none"
                     style={{
                       left: pct(m),
                       width: 'max(1px, ' + 100 / MONTHS_TOTAL + '%)',
                       backgroundColor: issue.s,
                       transform: lit ? 'scaleY(1.8)' : undefined,
-                      transition: 'transform 200ms ease-out',
+                      transition: 'transform 150ms var(--bi-move)',
                     }}
                   />
                 );
@@ -145,7 +145,7 @@ export const TimelineFooter = () => {
         ) : (
           <span className="bi-mono text-neutral-500">
             {month === null
-              ? 'Hover the bars to see what was on the rack that month'
+              ? 'Scrub the bars for what was on the rack that month'
               : 'Nothing on the rack this month'}
           </span>
         )}

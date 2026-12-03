@@ -5,7 +5,8 @@ import Link from 'next/link';
 
 import { issueCount, runs } from '../../lib/data';
 import { SpineCanvas } from '../hero/spine-canvas';
-import { PLANK, SPRING, abbreviate } from '../hero/v5';
+import { markInput } from '../hero/util';
+import { ENTER, PLANK, abbreviate } from '../hero/v5';
 
 const GAP = 6;
 
@@ -23,6 +24,7 @@ export const ShelfFooter = () => {
         aria-label="Runs"
         className="flex items-end"
         style={{ gap: GAP }}
+        onPointerMove={(event) => markInput(event.currentTarget, false)}
         onPointerLeave={() => setHover(null)}
       >
         {runs.map((run, i) => (
@@ -31,8 +33,16 @@ export const ShelfFooter = () => {
             href={'/lab/back-issues/' + run.slug}
             className="group relative block min-w-0 outline-none"
             style={{ flex: run.issues.length + ' 1 0' }}
-            onPointerEnter={() => setHover(i)}
-            onFocus={() => setHover(i)}
+            onPointerEnter={(event) => {
+              if (event.pointerType === 'mouse') setHover(i);
+            }}
+            onFocus={(event) => {
+              markInput(
+                event.currentTarget.parentElement,
+                event.currentTarget.matches(':focus-visible'),
+              );
+              setHover(i);
+            }}
             onBlur={() => setHover(null)}
           >
             <div
@@ -40,7 +50,8 @@ export const ShelfFooter = () => {
               style={{
                 transform: hover === i ? 'translateY(-16px)' : undefined,
                 opacity: hover !== null && hover !== i ? 0.4 : 1,
-                transition: 'transform 420ms ' + SPRING + ', opacity 300ms',
+                transition:
+                  'transform 150ms ' + ENTER + ', opacity 150ms ease-out',
               }}
             >
               <SpineCanvas issues={run.issues} shaped />

@@ -61,11 +61,9 @@ export const RackEndFooter = () => {
               <Cover
                 issue={issue}
                 width={192}
-                className="w-full shadow-[0_16px_30px_-16px_rgba(0,0,0,0.45)] transition-transform duration-500 ease-out group-hover:-translate-y-1 motion-reduce:transition-none"
+                className="w-full shadow-[0_16px_30px_-16px_rgba(0,0,0,0.45)] transition-transform duration-150 ease-[var(--bi-enter)] group-hover:-translate-y-1 motion-reduce:transition-none"
               />
               <div className="bi-mono mt-3 leading-snug">
-                <span className="text-neutral-500">End of run</span>
-                <br />
                 {run.name}
                 <br />
                 {issue.label}
@@ -105,11 +103,11 @@ export const RackEndFooter = () => {
           <Cover
             issue={hook.issue}
             width={384}
-            className="w-full shadow-[0_30px_60px_-30px_rgba(0,0,0,0.5)] transition-transform duration-500 ease-out group-hover:-translate-y-1.5 motion-reduce:transition-none"
+            className="w-full shadow-[0_30px_60px_-30px_rgba(0,0,0,0.5)] transition-transform duration-150 ease-[var(--bi-enter)] group-hover:-translate-y-1.5 motion-reduce:transition-none"
           />
         </button>
       </div>
-      <div className="bi-mono mt-24 flex flex-wrap justify-between gap-4 border-t border-neutral-200 pt-6 text-neutral-500">
+      <div className="bi-mono mt-24 flex flex-wrap justify-between gap-4 text-neutral-500">
         <span>Back Issues</span>
         <a
           className="bi-link"

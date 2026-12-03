@@ -1,9 +1,9 @@
 'use client';
 
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 
 import { issueCount, runs } from '../../lib/data';
-import { chronological, span } from '../hero/util';
+import { chronological, span, usePauseOffscreen } from '../hero/util';
 
 const W = 1000;
 const STEP = W / chronological.length;
@@ -25,12 +25,14 @@ const Stripes = ({ x }: { x: number }) => (
 
 export const WordmarkFooter = () => {
   const id = useId().replace(/:/g, '');
+  const footer = useRef<HTMLElement>(null);
+  usePauseOffscreen(footer);
   return (
-    <footer className="mt-40 overflow-hidden pb-8">
+    <footer ref={footer} className="mt-40 overflow-hidden pb-8">
       <div className="bi-mono flex justify-between px-6 pb-4 md:px-12">
         <span>Fin.</span>
         <span className="text-neutral-500">
-          {issueCount} spines, {span.from}–{span.to}
+          {issueCount.toLocaleString('en-US')} spines, {span.from}–{span.to}
         </span>
       </div>
       <svg
@@ -63,11 +65,6 @@ export const WordmarkFooter = () => {
           </g>
         </g>
       </svg>
-      <style>{`
-        @keyframes bi-drift { to { transform: translateX(-${W}px); } }
-        .bi-drift { animation: bi-drift 160s linear infinite; }
-        @media (prefers-reduced-motion: reduce) { .bi-drift { animation: none; } }
-      `}</style>
       <div className="bi-mono mt-6 flex flex-wrap justify-between gap-4 px-6 md:px-12">
         <span>{runs.map((run) => run.name).join(' · ')}</span>
         <a

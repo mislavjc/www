@@ -125,8 +125,8 @@ export const SitemapFooter = () => {
           </Column>
         </div>
         <div
-          className="bi-mono flex justify-between gap-4 border-t px-6 py-6 md:px-12"
-          style={{ borderColor: '#1F1F1F', color: DARK_LABEL }}
+          className="bi-mono flex justify-between gap-4 px-6 pb-6 md:px-12"
+          style={{ color: DARK_LABEL }}
         >
           <span>A lab prototype · mislavjc.com</span>
           <span className="tabular-nums">
