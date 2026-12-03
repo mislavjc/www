@@ -7,6 +7,10 @@ export type Source = {
   hide: (hidden: boolean) => void;
   /** The clicked cover image, already decoded, when the click was on one. */
   image: () => string | undefined;
+  /** The clicked element, when it is still on the page. */
+  element: () => HTMLElement | undefined;
+  /** A stand-in to build over a source that has no element. */
+  stand?: () => HTMLElement | undefined;
 };
 
 const inside = (r: DOMRect, outer: DOMRect) =>
@@ -76,5 +80,7 @@ export const findSource = (request: OpenRequest): Source => {
       element instanceof HTMLImageElement && element.complete
         ? element.currentSrc || element.src
         : undefined,
+    element: () => (element?.isConnected ? element : undefined),
+    stand: request.stand,
   };
 };

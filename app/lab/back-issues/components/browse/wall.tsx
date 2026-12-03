@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type MouseEvent } from 'react';
-import { motion, useReducedMotion } from 'motion/react';
+import { motion, useReducedMotion, type Transition } from 'motion/react';
 import Link from 'next/link';
 
 import { atlasFor, atlasStyle } from '../../lib/atlas';
@@ -11,12 +11,14 @@ import { useNearDecoded } from '../hero/util';
 import { useOpenIssue } from '../reader/context';
 import { preloadIssue } from '../reader/gl-store';
 
-import { clampAspect, EASE, ENTER, useWidth } from './shared';
+import { clampAspect, useWidth } from './shared';
 
 const months = (run: Run) => (run.to - run.from + 1) * 12;
 const at = (run: Run, y: number, m: number) => (y - run.from) * 12 + m - 1;
 
 const MOVE = 320;
+const EASE = [0.645, 0.045, 0.355, 1] as const;
+const ENTER = [0.32, 0.72, 0, 1] as const;
 
 export const WallBrowse = () => {
   const open = useOpenIssue();
@@ -49,25 +51,31 @@ export const WallBrowse = () => {
   const sliceW = width / total;
   const isWall = mode === 'wall';
 
-  const transition = (parts: [string, number, string, number?][]) => {
-    if (instant) return 'none';
-    const kept = reduce ? parts.filter(([prop]) => prop === 'opacity') : parts;
-    return (
-      kept
-        .map(
-          ([prop, ms, ease, delay = 0]) =>
-            prop +
-            ' ' +
-            (reduce ? Math.min(ms, 150) : ms) +
-            'ms ' +
-            ease +
-            ' ' +
-            (reduce ? 0 : delay) +
-            'ms',
-        )
-        .join(', ') || 'none'
-    );
-  };
+  /**
+   * Motion runs every move here as a hardware-accelerated transform and
+   * opacity animation. Reduced motion keeps the fades, at most 150ms, and
+   * jumps the moves; keyboard toggles are instant.
+   */
+  const tween = (
+    ms: number,
+    ease: typeof EASE | typeof ENTER,
+    delay = 0,
+    move = false,
+  ): Transition => ({
+    duration:
+      instant || (reduce && move)
+        ? 0
+        : (reduce ? Math.min(ms, 150) : ms) / 1000,
+    delay: instant || reduce ? 0 : delay / 1000,
+    ease: [...ease],
+  });
+  const fade = (ms: number, delay = 0) => ({
+    opacity: tween(ms, ENTER, delay),
+  });
+  const moveFade = (ms: number, fadeMs: number, fadeDelay = 0) => ({
+    transform: tween(ms, EASE, 0, true),
+    opacity: tween(fadeMs, ENTER, fadeDelay),
+  });
 
   const coverBox = (k: number) => {
     const issue = shown[k];
@@ -88,23 +96,17 @@ export const WallBrowse = () => {
   const lastX = shelfX(Math.min(n - 1, first + per - 1)) + sliceW;
   const hovered = hover === null ? null : run.issues[hover];
 
-  const card = (k: number) =>
+  const card = (k: number): Transition =>
     isWall
-      ? transition([
-          ['opacity', 200, ENTER, 120 + k * 20],
-          ['transform', 200, ENTER, 120 + k * 20],
-        ])
-      : transition([
-          ['opacity', 140, ENTER],
-          ['transform', 140, ENTER],
-        ]);
+      ? {
+          opacity: tween(200, ENTER, 120 + k * 20),
+          transform: tween(200, ENTER, 120 + k * 20, true),
+        }
+      : { opacity: tween(140, ENTER), transform: tween(140, ENTER, 0, true) };
 
-  const bracket = isWall
-    ? transition([['opacity', 100, ENTER]])
-    : transition([
-        ['opacity', 150, ENTER, 250],
-        ['transform', 300, EASE],
-      ]);
+  const bracket: Transition = isWall
+    ? fade(100)
+    : { opacity: tween(150, ENTER, 250), transform: tween(300, EASE, 0, true) };
 
   const inWindow = (index: number) => index >= first && index < first + per;
 
@@ -126,37 +128,32 @@ export const WallBrowse = () => {
         coverH / shelfH +
         ')';
     }
+    const style = {
+      ...(near
+        ? atlasStyle(run, index, shelfH, 6, 0.3)
+        : { backgroundColor: issue.s }),
+      width: sliceW + 0.5,
+      height: shelfH,
+      pointerEvents: isWall ? ('none' as const) : ('auto' as const),
+    };
+    const Spine = inWindow(index) ? motion.button : 'button';
     return (
-      <button
+      <Spine
         key={issue.id}
         type="button"
         tabIndex={isWall ? -1 : 0}
         aria-label={run.name + ', ' + issue.label}
         className="absolute left-0 top-0 origin-top-left"
-        style={{
-          ...(near
-            ? atlasStyle(run, index, shelfH, 6, 0.3)
-            : { backgroundColor: issue.s }),
-          width: sliceW + 0.5,
-          height: shelfH,
-          transform,
-          pointerEvents: isWall ? 'none' : 'auto',
-          ...(inWindow(index)
-            ? {
-                willChange: 'transform',
-                opacity: isWall ? 0 : 1,
-                transition: isWall
-                  ? transition([
-                      ['transform', MOVE, EASE],
-                      ['opacity', 100, ENTER],
-                    ])
-                  : transition([
-                      ['transform', MOVE, EASE],
-                      ['opacity', 160, ENTER, 160],
-                    ]),
-              }
-            : null),
-        }}
+        {...(inWindow(index)
+          ? {
+              style,
+              initial: false,
+              animate: { transform, opacity: isWall ? 0 : 1 },
+              transition: isWall
+                ? moveFade(MOVE, 100)
+                : moveFade(MOVE, 160, 160),
+            }
+          : { style: { ...style, transform } })}
         onPointerEnter={() => {
           setHover(index);
           preloadIssue(issue);
@@ -216,61 +213,64 @@ export const WallBrowse = () => {
         {width ? (
           <>
             {shown.map((issue, k) => (
-              <div
+              <motion.div
                 key={'card-' + k}
                 aria-hidden
                 className="absolute left-0 top-0 rounded-(--bi-radius) bg-(--bi-surface)"
-                style={{
-                  width: cardW,
-                  height: cardH,
+                style={{ width: cardW, height: cardH }}
+                initial={false}
+                animate={{
                   transform:
                     'translate(' +
                     k * (cardW + gap) +
-                    'px,0) scale(' +
+                    'px,0px) scale(' +
                     (isWall ? 1 : 0.97) +
                     ')',
                   opacity: isWall ? 1 : 0,
-                  transition: card(k),
                 }}
+                transition={card(k)}
               />
             ))}
             {shown.map((issue, k) => (
-              <div
+              <motion.div
                 key={'caption-' + issue.id}
                 className="bi-label absolute left-0 flex justify-between gap-3"
                 style={{
                   width: cardW,
                   top: cardH + 12,
                   transform: 'translateX(' + k * (cardW + gap) + 'px)',
-                  opacity: isWall ? 1 : 0,
-                  transition: card(k),
                 }}
+                initial={false}
+                animate={{ opacity: isWall ? 1 : 0 }}
+                transition={card(k)}
               >
                 <span className="truncate">{run.name}</span>
                 <span className="shrink-0 text-(--bi-muted)">
                   {issue.label}
                 </span>
-              </div>
+              </motion.div>
             ))}
 
             {[firstX, Math.max(firstX + 4, lastX) - 1].map((x, side) => (
-              <span
+              <motion.span
                 key={side}
                 aria-hidden
                 className="absolute left-0 h-4 w-px bg-(--bi-ink)"
-                style={{
-                  top: shelfTop - 22,
+                style={{ top: shelfTop - 22 }}
+                initial={false}
+                animate={{
                   transform: 'translateX(' + x + 'px)',
                   opacity: isWall ? 0 : 1,
-                  transition: bracket,
                 }}
+                transition={bracket}
               />
             ))}
-            <span
+            <motion.span
               aria-hidden
               className="absolute left-0 h-px w-[100px] origin-left bg-(--bi-ink)"
-              style={{
-                top: shelfTop - 22,
+              style={{ top: shelfTop - 22 }}
+              initial={false}
+              animate={{
                 transform:
                   'translateX(' +
                   firstX +
@@ -278,24 +278,21 @@ export const WallBrowse = () => {
                   Math.max(4, lastX - firstX) / 100 +
                   ')',
                 opacity: isWall ? 0 : 1,
-                transition: bracket,
               }}
+              transition={bracket}
             />
 
-            <div
+            <motion.div
               className="absolute inset-0"
-              style={{
-                pointerEvents: 'none',
-                opacity: isWall ? 0 : 1,
-                transition: isWall
-                  ? transition([['opacity', 100, ENTER]])
-                  : transition([['opacity', 200, ENTER, 40]]),
-              }}
+              style={{ pointerEvents: 'none' }}
+              initial={false}
+              animate={{ opacity: isWall ? 0 : 1 }}
+              transition={isWall ? fade(100) : fade(200, 40)}
             >
               {run.issues.map((issue, index) =>
                 inWindow(index) ? null : spine(issue, index),
               )}
-            </div>
+            </motion.div>
             {run.issues.map((issue, index) =>
               inWindow(index) ? spine(issue, index) : null,
             )}
@@ -304,12 +301,16 @@ export const WallBrowse = () => {
               const box = coverBox(k);
               const x = shelfX(first + k);
               return (
-                <div
+                <motion.div
                   key={'cover-' + issue.id}
-                  className="absolute left-0 top-0 origin-top-left will-change-transform"
+                  className="absolute left-0 top-0 origin-top-left"
                   style={{
                     width: box.w,
                     height: coverH,
+                    pointerEvents: isWall ? 'auto' : 'none',
+                  }}
+                  initial={false}
+                  animate={{
                     transform: isWall
                       ? 'translate(' + box.x + 'px,' + box.y + 'px)'
                       : 'translate(' +
@@ -322,17 +323,10 @@ export const WallBrowse = () => {
                         shelfH / coverH +
                         ')',
                     opacity: isWall ? 1 : 0,
-                    pointerEvents: isWall ? 'auto' : 'none',
-                    transition: isWall
-                      ? transition([
-                          ['transform', MOVE, EASE],
-                          ['opacity', 100, ENTER],
-                        ])
-                      : transition([
-                          ['transform', MOVE, EASE],
-                          ['opacity', 160, ENTER, 160],
-                        ]),
                   }}
+                  transition={
+                    isWall ? moveFade(MOVE, 100) : moveFade(MOVE, 160, 160)
+                  }
                 >
                   <motion.button
                     type="button"
@@ -342,7 +336,7 @@ export const WallBrowse = () => {
                     transition={{
                       duration: 0.24,
                       delay: reduce ? 0 : k * 0.03,
-                      ease: [0.32, 0.72, 0, 1],
+                      ease: [...ENTER],
                     }}
                     onPointerEnter={() => preloadIssue(issue)}
                     onFocus={() => preloadIssue(issue)}
@@ -363,20 +357,19 @@ export const WallBrowse = () => {
                       style={{ aspectRatio: 'auto' }}
                     />
                   </motion.button>
-                </div>
+                </motion.div>
               );
             })}
 
-            <div
+            <motion.div
               className="bi-label absolute left-0 right-0 flex justify-between text-(--bi-muted)"
               style={{
                 top: shelfTop + shelfH + 10,
-                opacity: isWall ? 0 : 1,
                 pointerEvents: isWall ? 'none' : 'auto',
-                transition: isWall
-                  ? transition([['opacity', 100, ENTER]])
-                  : transition([['opacity', 150, ENTER, 250]]),
               }}
+              initial={false}
+              animate={{ opacity: isWall ? 0 : 1 }}
+              transition={isWall ? fade(100) : fade(150, 250)}
             >
               {years(run)
                 .filter((y) => (y - run.from) % (small ? 10 : 5) === 0)
@@ -397,7 +390,7 @@ export const WallBrowse = () => {
               <span className="absolute right-0 text-(--bi-ink)">
                 {hovered ? hovered.label : ''}
               </span>
-            </div>
+            </motion.div>
           </>
         ) : null}
       </div>

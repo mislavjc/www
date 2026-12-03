@@ -13,6 +13,7 @@ body:has(.bi-root) {
   font-feature-settings: 'ss01';
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: contain;
+  scrollbar-gutter: stable;
 }
 
 .bi-link {
@@ -86,19 +87,7 @@ body:has(.bi-root) {
   animation: bi-marquee 140s linear infinite;
 }
 
-@keyframes bi-drift {
-  to {
-    transform: translateX(-1000px);
-  }
-}
-
-/* SVG transforms repaint on the main thread, so step one unit at a time. */
-.bi-drift {
-  animation: bi-drift 160s steps(1000) infinite;
-}
-
-[data-paused] .bi-marquee,
-[data-paused] .bi-drift {
+[data-paused] .bi-marquee {
   animation-play-state: paused;
 }
 
@@ -115,8 +104,109 @@ body:has(.bi-root) {
   .bi-wipe {
     animation: bi-fade 200ms ease-out backwards;
   }
-  .bi-marquee,
-  .bi-drift {
+  .bi-marquee {
     animation: none;
+  }
+  .bi-rise {
+    animation: bi-fade 200ms ease-out 120ms backwards;
+  }
+}
+
+/* The issue page's text and chrome arrive after the cover starts moving. */
+@keyframes bi-rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.bi-rise {
+  animation: bi-rise 280ms var(--bi-enter) 140ms backwards;
+}
+
+/*
+ * View transitions. Route changes are one crossfade of the viewport, under
+ * 300ms and ease-out. The cover morph is the one named element, 450ms on the
+ * same curve; both images fill the moving box, so a spine stretches into the
+ * cover while they crossfade, and the old image gives way late.
+ */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 220ms;
+  animation-timing-function: var(--bi-enter, cubic-bezier(0.32, 0.72, 0, 1));
+}
+
+::view-transition-group(.bi-morph) {
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+  z-index: 10;
+}
+
+::view-transition-old(.bi-morph),
+::view-transition-new(.bi-morph) {
+  height: 100%;
+  object-fit: fill;
+  animation-duration: 450ms;
+  animation-timing-function: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+::view-transition-old(.bi-morph) {
+  animation-name: bi-morph-out;
+}
+
+@keyframes bi-morph-out {
+  0%,
+  35% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+.bi-veil {
+  animation: bi-veil-in 220ms var(--bi-enter) both;
+}
+
+@keyframes bi-veil-in {
+  from {
+    opacity: 0;
+  }
+}
+
+::view-transition-group(.bi-veil) {
+  animation: none;
+}
+
+::view-transition-old(.bi-veil) {
+  animation: bi-veil-out 200ms var(--bi-enter, cubic-bezier(0.32, 0.72, 0, 1))
+    both;
+}
+
+@keyframes bi-veil-out {
+  to {
+    opacity: 0;
+  }
+}
+
+::view-transition-group(.bi-page),
+::view-transition-old(.bi-page),
+::view-transition-new(.bi-page) {
+  animation: none;
+  display: none;
+}
+
+/* Reduced motion: nothing travels; the cover and the page crossfade in place. */
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(.bi-morph) {
+    animation: none;
+  }
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 150ms !important;
   }
 }

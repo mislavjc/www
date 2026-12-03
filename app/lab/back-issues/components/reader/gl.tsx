@@ -151,6 +151,7 @@ export default function ReaderGL() {
   return (
     <div
       aria-hidden
+      data-fps-surface="reader"
       className="pointer-events-none fixed inset-0 z-[121]"
       style={{ visibility: node ? 'visible' : 'hidden' }}
     >

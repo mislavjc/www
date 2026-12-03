@@ -1,16 +1,13 @@
 import type { ReactNode } from 'react';
 
-import type { Issue } from '../../lib/data';
+import { coverUrl, isReadable, pageUrl, type Issue } from '../../lib/data';
 
 /**
- * The 3D reader draws into one WebGL canvas that outlives every open: the
- * scene hands its tree here and the persistent canvas (gl.tsx) renders it.
- * Kept free of three.js so the page can import it without the 3D bundle.
+ * The 3D reader's scene hands its tree here and the reader's canvas (gl.tsx)
+ * renders it. Kept free of three.js so the page can import it without the 3D
+ * bundle; the canvas itself only exists while a reader is open.
  */
 let node: ReactNode = null;
-let warm = false;
-/** The 3D reader is the one that will open (not phones or reduced motion). */
-let enabled = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((listener) => listener());
 
@@ -22,38 +19,40 @@ export const glStore = {
     };
   },
   node: () => node,
-  warm: () => warm,
   setNode: (next: ReactNode) => {
     if (next === node) return;
     node = next;
     emit();
   },
-  /** Mount the canvas: loads three.js, creates the context, compiles shaders. */
-  enable: (on: boolean) => {
-    enabled = on;
-  },
-  warmUp: () => {
-    if (warm || !enabled) return;
-    warm = true;
-    emit();
-  },
+};
+
+const fetched = new Set<string>();
+const prefetch = (url: string) => {
+  if (fetched.has(url)) return;
+  fetched.add(url);
+  fetch(url, { mode: 'cors', credentials: 'omit', priority: 'low' }).catch(() =>
+    fetched.delete(url),
+  );
 };
 
 let pending: { id: string; timer: number } | null = null;
 
 /**
- * Hover, focus or pointer-down on an issue: decode its cover and first spread
- * and put them on the GPU before the flight starts. Debounced so sweeping
- * across a shelf only fetches where the pointer rests.
+ * Hover, focus or pointer-down on an issue: fetch its cover and the 400px
+ * pages of its first spread into the HTTP cache, so the issue page and the
+ * reader find them there. Network only: nothing decodes, and no three.js or
+ * WebGL loads. Debounced so sweeping across a shelf only fetches where the
+ * pointer rests.
  */
 export const preloadIssue = (issue: Issue, delay = 180) => {
-  if (!enabled) return;
   if (pending?.id === issue.id && delay > 0) return;
   if (pending) window.clearTimeout(pending.timer);
   const run = () => {
     pending = null;
-    glStore.warmUp();
-    void import('./gl').then((gl) => gl.preload(issue));
+    prefetch(coverUrl(issue.id, 600));
+    if (!isReadable(issue)) return;
+    for (const leaf of [1, 2])
+      if (leaf < (issue.leaves ?? 0)) prefetch(pageUrl(issue.id, leaf, 400));
   };
   if (delay <= 0) {
     run();

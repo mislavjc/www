@@ -8,7 +8,7 @@ import { browses } from './browse';
 import { footers } from './footer';
 import { heroes } from './hero';
 import { navs } from './nav';
-import { flies, readers } from './reader/variants';
+import { readers } from './reader/variants';
 import { runViews } from './run';
 
 export const groups: VariantGroup[] = [
@@ -16,7 +16,6 @@ export const groups: VariantGroup[] = [
   { key: 'hero', label: 'Hero', options: heroes },
   { key: 'browse', label: 'Browse', options: browses },
   { key: 'run', label: 'Run', options: runViews },
-  { key: 'fly', label: 'Fly', options: flies },
   { key: 'reader', label: 'Reader', options: readers },
   { key: 'footer', label: 'Footer', options: footers },
 ];

@@ -20,7 +20,6 @@ import {
 } from 'three';
 
 import { iaUrl, isReadable } from '../../lib/data';
-import { useVariant } from '../../lib/variants';
 
 import {
   choreographies,
@@ -28,10 +27,9 @@ import {
   type Ends,
   type Pose,
 } from './choreography';
-import { s1Frames, slowmo, type Box } from './flight';
-import { attachScene, fadeFace, flyHome, handOver, tint } from './fly';
 import { glStore } from './gl-store';
 import { PageGrid } from './grid';
+import { attachScene, fadeBack, fadeFace, handOver, tint } from './handoff';
 import { LetterLine } from './letters3d';
 import {
   backKey,
@@ -58,7 +56,6 @@ import {
   spreadOf,
   type ReaderProps,
 } from './types';
-import { flies } from './variants';
 
 type Phase = 'fly' | 'read' | 'back';
 
@@ -390,13 +387,13 @@ export default function Scene3D({
   const { run, issue } = request;
   const readable = isReadable(issue);
   const { W, H } = useViewport();
-  const flyKey = useVariant('fly', flies);
-  const storyboard = flyKey === 'd';
+  const flyKey = 'd';
+  const storyboard = true;
   const layout = useMemo(
     () => readerLayout(W, H, issue, run.name, storyboard),
     [W, H, issue, run.name, storyboard],
   );
-  const [slow] = useState(slowmo);
+  const slow = 1;
   const base = choreographies[flyKey] ?? choreographies.a;
   const choreo = useMemo(
     () => ({ ...base, duration: base.duration * slow }),
@@ -419,7 +416,7 @@ export default function Scene3D({
    * Fly d: a DOM card flies on the compositor while the scene mounts, then
    * hands over to WebGL once the magazine has drawn with its textures.
    */
-  const dom = storyboard && Boolean(flight);
+  const dom = Boolean(flight);
   const timelineRef = useRef<Timeline>(
     dom ? { t: 1, dir: 0 } : { t: 0, dir: 1 },
   );
@@ -493,29 +490,12 @@ export default function Scene3D({
     firstKeys.every(
       (key) => !key || textures.has(key) || textures.has(lowKey(key)),
     );
-  const land: Box = {
-    left: layout.cx - layout.w / 2,
-    top: layout.cy - layout.h / 2,
-    width: layout.w,
-    height: layout.h,
-  };
-  const framesFor = (from: Box | undefined, chained: boolean) =>
-    s1Frames({
-      from,
-      land,
-      spine: request.source === 'spine',
-      thick: layout.thick,
-      W,
-      H,
-      chained,
-    });
 
   useEffect(() => {
     setSound(sound);
   }, [sound]);
 
   useEffect(() => {
-    glStore.warmUp();
     const ctl = ctlRef.current;
     setBusy(
       () =>
@@ -567,19 +547,17 @@ export default function Scene3D({
   }, [source, W, H, layout, request.source, to]);
 
   /**
-   * DOM return: crossfade the WebGL cover back to the DOM card, then play the
-   * flight backwards to wherever the clicked element is now. Mid-flight it
-   * simply reverses from where it is.
+   * DOM return: the issue page's cover fades back over the closed magazine,
+   * then the page closes and the cover's view transition carries it home.
    */
   const domBack = () => {
     if (!flight) return;
     chainedRef.current = false;
     setPhase('back');
-    flyHome(flight, () => {
+    fadeBack(flight, () => {
       showRef.current = false;
       shownRef.current = null;
       invalidateRef.current();
-      return framesFor(source.rect(), false);
     });
   };
   const flyBack = dom ? domBack : glFlyBack;
@@ -765,7 +743,7 @@ export default function Scene3D({
         if (grid) setGrid(false);
         else if (zoomed) setZoom(false, 0, 0, true);
         else if (phase !== 'read' || ctlRef.current.opening >= 0) close();
-        else closeNow();
+        else close();
         return;
       }
       if (!readable || phase !== 'read') return;

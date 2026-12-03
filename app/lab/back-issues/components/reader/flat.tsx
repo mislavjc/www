@@ -17,7 +17,6 @@ import {
 } from 'motion/react';
 
 import { coverUrl, iaUrl, isReadable, pageUrl } from '../../lib/data';
-import { useVariant } from '../../lib/variants';
 
 import { PageGrid } from './grid';
 import { LetterUp } from './letter-up';
@@ -25,7 +24,6 @@ import { zoomWidth } from './magazine';
 import { CoverMeta } from './meta';
 import { paperSound } from './sound';
 import { longDate, progressLabel, spreadOf, type ReaderProps } from './types';
-import { flies } from './variants';
 
 const ZOOM = 2.2;
 const ENTER = [0.32, 0.72, 0, 1] as const;
@@ -108,7 +106,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
   const { run, issue } = request;
   const readable = isReadable(issue);
   const reduced = useReducedMotion() ?? false;
-  const storyboard = useVariant('fly', flies) === 'd';
+  const storyboard = true;
   const { W, H } = useSize();
   const narrow = W < 768;
   const leaves = issue.leaves ?? 1;
