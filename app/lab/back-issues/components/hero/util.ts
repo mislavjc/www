@@ -69,9 +69,10 @@ const decodeImage = (url: string) => {
 };
 
 /**
- * Turns true once el is within 1.5 screens of the viewport and every url has
- * been fetched and decoded off the main thread, so below-the-fold atlases
- * cost nothing on first paint and swap in without a decode during scroll.
+ * Turns true once every url has been fetched and decoded off the main thread,
+ * starting when el comes within 1.5 screens of the viewport or the page goes
+ * idle after its load event, whichever is first. Below-the-fold atlases then
+ * cost nothing on first paint, and usually swap in before anyone scrolls.
  */
 export const useNearDecoded = (
   ref: RefObject<HTMLElement | null>,
@@ -90,7 +91,17 @@ export const useNearDecoded = (
       { rootMargin: '150% 0px' },
     );
     observer.observe(el);
-    return () => observer.disconnect();
+    const idle = { id: 0 };
+    const whenIdle = () => {
+      idle.id = requestIdleCallback(() => setNear(true), { timeout: 4000 });
+    };
+    if (document.readyState === 'complete') whenIdle();
+    else window.addEventListener('load', whenIdle, { once: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('load', whenIdle);
+      cancelIdleCallback(idle.id);
+    };
   }, [ref, near]);
   useEffect(() => {
     if (!near) return;
