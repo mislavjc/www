@@ -26,7 +26,7 @@ export const ReaderProvider = ({ children }: { children: React.ReactNode }) => {
   useEffect(() => {
     setRoutePrefetch((issue) => {
       const found = findIssue(issue.id);
-      if (found) router.prefetch(issuePath(found.run, issue));
+      if (found) router.prefetch(issuePath(found.run, issue) + variantQuery());
     });
     return () => setRoutePrefetch(null);
   }, [router]);

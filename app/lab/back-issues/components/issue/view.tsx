@@ -100,12 +100,13 @@ export const IssueView = ({ run, issue, source, onClose, onSwitch }: Props) => {
     });
   }, []);
 
+  /**
+   * No wrapper element here: a ViewTransition only plays its enter and exit
+   * when no DOM node sits above it in the inserted tree. The page underneath
+   * is inert while the issue is open, which keeps focus inside it.
+   */
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={run.name + ', ' + longDate(issue)}
-    >
+    <>
       {/*
        * The page underneath stays live through the transition, so the veil
        * fades in over it by itself, and on the way out its snapshot fades off
@@ -137,7 +138,7 @@ export const IssueView = ({ run, issue, source, onClose, onSwitch }: Props) => {
         onClose={onClose}
         onSwitch={onSwitch}
       />
-    </div>
+    </>
   );
 };
 
