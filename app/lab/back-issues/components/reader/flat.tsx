@@ -4,6 +4,7 @@ import {
   useCallback,
   useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
 } from 'react';
@@ -27,9 +28,26 @@ import { longDate, progressLabel, spreadOf, type ReaderProps } from './types';
 import { flies } from './variants';
 
 const ZOOM = 2.2;
-/** Storyboard S1 keyframe times within its 820ms of movement. */
-const S1_TIMES = [0, 120 / 820, 420 / 820, 620 / 820, 1];
+const ENTER = [0.32, 0.72, 0, 1] as const;
+/**
+ * Flight seconds. Exits run ~27% faster than enters; the veil uses the same
+ * numbers and curve so it moves with the cover.
+ */
+const FLY = { in: 0.4, out: 0.3 };
+const S1_FLY = { in: 0.66, out: 0.48 };
+/** Storyboard S1 keyframe times, matching the 3D pull: lift, pull, turn, land. */
+const S1_TIMES = [0, 0.12, 0.48, 0.74, 1];
 const S1_EASE = ['easeOut', 'easeInOut', 'easeOut', 'easeOut'] as const;
+/** The same keyframes played back as an exact rewind. */
+const S1_TIMES_BACK = S1_TIMES.map((t) => 1 - t).reverse();
+const S1_EASE_BACK = S1_EASE.map((e) => (e === 'easeOut' ? 'easeIn' : e))
+  .slice()
+  .reverse();
+const ZOOM_SPRING = {
+  type: 'spring',
+  visualDuration: 0.35,
+  bounce: 0,
+} as const;
 
 /** CSS keyframes for storyboard S1, from a shelf rect to the landed rect. */
 const s1Frames = (from: Box, to: Box, spine: boolean) => {
@@ -48,7 +66,21 @@ const s1Frames = (from: Box, to: Box, spine: boolean) => {
 };
 
 type Box = { left: number; top: number; width: number; height: number };
-type Flight = { from: Box; to: Box; dir: 'in' | 'out' };
+/**
+ * The cover's flight between its shelf rect and its rect in the reader. The
+ * flying element always sits on the reader rect and moves by transform only.
+ * reversed: closed mid-flight, so it turns back from where it is.
+ */
+type Flight = { shelf: Box; reader: Box; dir: 'in' | 'out'; reversed: boolean };
+
+/** Transform that lays an element sitting on the reader rect over a box. */
+const over = (b: Box, reader: Box) => ({
+  x: b.left - reader.left,
+  y: b.top - reader.top,
+  scaleX: b.width / reader.width,
+  scaleY: b.height / reader.height,
+});
+const settled = { x: 0, y: 0, scaleX: 1, scaleY: 1 };
 
 const box = (r: DOMRect): Box => ({
   left: r.left,
@@ -84,12 +116,15 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
   const max = narrow ? leaves - 1 : sheets;
 
   const [at, setAt] = useState(0);
-  const [dir, setDir] = useState(1);
+  /** Direction of the last page change, and whether a key made it. */
+  const [nav, setNav] = useState({ dir: 1, key: false });
   const [landed, setLanded] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const [flight, setFlight] = useState<Flight | null>(null);
   const [grid, setGrid] = useState(false);
+  const [gridInstant, setGridInstant] = useState(false);
   const [zoomed, setZoomed] = useState(false);
+  const zoomInstant = useRef(false);
   const [sharp, setSharp] = useState<Set<number>>(() => new Set());
   const target = useRef<HTMLImageElement>(null);
   const swipe = useRef<{ x: number; y: number } | null>(null);
@@ -113,7 +148,12 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
       return;
     }
     source.hide(true);
-    setFlight({ from: box(from), to: box(to), dir: 'in' });
+    setFlight({
+      shelf: box(from),
+      reader: box(to),
+      dir: 'in',
+      reversed: false,
+    });
   }, [source, reduced]);
 
   useEffect(() => () => source.hide(false), [source]);
@@ -121,8 +161,19 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
   const close = useCallback(() => {
     if (leaving) return;
     setLeaving(true);
+    setGridInstant(false);
     setGrid(false);
     setZoomed(false);
+    if (flight) {
+      const shelf = source.rect();
+      setFlight({
+        ...flight,
+        shelf: shelf ? box(shelf) : flight.shelf,
+        dir: 'out',
+        reversed: true,
+      });
+      return;
+    }
     setAt(0);
     requestAnimationFrame(() => {
       const from = target.current?.getBoundingClientRect();
@@ -137,31 +188,46 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
         );
         return;
       }
-      setFlight({ from: box(from), to: box(to), dir: 'out' });
+      setFlight({
+        shelf: box(to),
+        reader: box(from),
+        dir: 'out',
+        reversed: false,
+      });
     });
-  }, [leaving, source, onClose, reduced]);
+  }, [leaving, flight, source, onClose, reduced]);
+
+  /**
+   * Keyboard close from rest: no flight, the issue is simply back on the
+   * shelf. Mid-flight, Escape reverses the flight instead.
+   */
+  const closeNow = useCallback(() => {
+    source.hide(false);
+    onClose();
+  }, [source, onClose]);
 
   const go = useCallback(
-    (step: number) => {
+    (step: number, key = false) => {
       if (!readable || leaving) return;
       setAt((current) => {
         const next = Math.min(max, Math.max(0, current + step));
         if (next !== current) paperSound(0.6);
         return next;
       });
-      setDir(step);
+      setNav({ dir: step, key });
     },
     [readable, leaving, max],
   );
 
   const jump = useCallback(
     (leaf: number) => {
+      setGridInstant(false);
       setGrid(false);
       setAt((current) => {
         const next = narrow ? leaf : Math.min(max, spreadOf(leaf));
         if (next !== current) {
           paperSound(0.6);
-          setDir(next > current ? 1 : -1);
+          setNav({ dir: next > current ? 1 : -1, key: false });
         }
         return next;
       });
@@ -180,24 +246,32 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === 'Escape') {
+        setGridInstant(true);
+        zoomInstant.current = true;
         if (grid) setGrid(false);
         else if (zoomed) setZoomed(false);
-        else close();
+        else if (flight) close();
+        else closeNow();
         return;
       }
       if (!readable || !landed || leaving) return;
       if (event.key === 'g') {
+        zoomInstant.current = true;
         setZoomed(false);
+        setGridInstant(true);
         setGrid((g) => !g);
       }
       if (grid) return;
-      if (event.key === 'z') setZoomed((z) => !z);
-      if (event.key === 'ArrowRight') go(1);
-      if (event.key === 'ArrowLeft') go(-1);
+      if (event.key === 'z') {
+        zoomInstant.current = true;
+        setZoomed((z) => !z);
+      }
+      if (event.key === 'ArrowRight') go(1, true);
+      if (event.key === 'ArrowLeft') go(-1, true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [close, go, grid, zoomed, readable, landed, leaving]);
+  }, [close, closeNow, flight, go, grid, zoomed, readable, landed, leaving]);
 
   const pages: (number | null)[] = narrow
     ? [at]
@@ -249,33 +323,73 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
   );
   const pageW = Math.round(pageH * aspect);
   const visible = landed && !leaving;
-  const s1 = (() => {
-    if (!flight || !storyboard) return null;
+  const fly = storyboard ? S1_FLY : FLY;
+  /**
+   * Targets live in one memo per flight so onAnimationComplete can tell the
+   * current flight's finish from an interrupted one's.
+   */
+  const motionPlan = useMemo(() => {
+    if (!flight) return null;
     const into = flight.dir === 'in';
-    const reader = into ? flight.to : flight.from;
-    const f = s1Frames(
-      into ? flight.from : flight.to,
-      reader,
-      request.source === 'spine',
-    );
+    const ease = ENTER;
+    if (!storyboard) {
+      const shelf = over(flight.shelf, flight.reader);
+      return {
+        initial: into ? shelf : settled,
+        animate: into ? settled : shelf,
+        transition: { duration: into ? fly.in : fly.out, ease },
+      };
+    }
+    const f = s1Frames(flight.shelf, flight.reader, request.source === 'spine');
+    const start = {
+      x: f.x[0],
+      y: f.y[0],
+      scale: f.scale[0],
+      rotateY: f.rotateY[0],
+    };
+    if (into)
+      return {
+        initial: start,
+        animate: f,
+        transition: { duration: fly.in, times: S1_TIMES, ease: [...S1_EASE] },
+      };
+    if (flight.reversed)
+      return {
+        initial: start,
+        animate: start,
+        transition: { duration: fly.out, ease },
+      };
     const back = {
       x: [...f.x].reverse(),
       y: [...f.y].reverse(),
       scale: [...f.scale].reverse(),
       rotateY: [...f.rotateY].reverse(),
     };
-    const start = into ? f : back;
     return {
-      reader,
-      animate: start,
       initial: {
-        x: start.x[0],
-        y: start.y[0],
-        scale: start.scale[0],
-        rotateY: start.rotateY[0],
+        x: back.x[0],
+        y: back.y[0],
+        scale: back.scale[0],
+        rotateY: back.rotateY[0],
+      },
+      animate: back,
+      transition: {
+        duration: fly.out,
+        times: S1_TIMES_BACK,
+        ease: [...S1_EASE_BACK],
       },
     };
-  })();
+  }, [flight, storyboard, fly, request.source]);
+  const finishFlight = (definition: unknown) => {
+    if (!flight || definition !== motionPlan?.animate) return;
+    if (flight.dir === 'in') {
+      setLanded(true);
+      setFlight(null);
+      return;
+    }
+    source.hide(false);
+    onClose();
+  };
   const stageW = narrow ? pageW : pageW * 2;
 
   const clampPan = (x: number, y: number) => {
@@ -290,12 +404,16 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
       const my = (pageH / 2) * (ZOOM - 1);
       const x = on ? Math.min(mx, Math.max(-mx, -ox * (ZOOM - 1))) : 0;
       const y = on ? Math.min(my, Math.max(-my, -oy * (ZOOM - 1))) : 0;
-      const t = reduced
-        ? { duration: 0.2 }
-        : { duration: 0.5, ease: [0.3, 0.7, 0.2, 1] as const };
-      void animate(zoomScale, on ? ZOOM : 1, t);
-      void animate(panX, x, t);
-      void animate(panY, y, t);
+      if (reduced || zoomInstant.current) {
+        zoomInstant.current = false;
+        zoomScale.jump(on ? ZOOM : 1);
+        panX.jump(x);
+        panY.jump(y);
+        return;
+      }
+      void animate(zoomScale, on ? ZOOM : 1, ZOOM_SPRING);
+      void animate(panX, x, ZOOM_SPRING);
+      void animate(panY, y, ZOOM_SPRING);
     },
     [stageW, pageH, reduced, zoomScale, panX, panY],
   );
@@ -320,23 +438,17 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
       <motion.div
         className="fixed inset-0 bg-white"
         initial={{ opacity: 0 }}
-        animate={{ opacity: leaving && flight ? 0 : 0.985 }}
+        animate={{ opacity: leaving ? 0 : 0.985 }}
         transition={{
-          duration: reduced ? 0.15 : 0.5,
-          ease: [0.2, 0.8, 0.2, 1],
+          duration: reduced ? 0.15 : leaving ? fly.out : fly.in,
+          ease: ENTER,
         }}
       />
       <div className="relative min-h-full">
         <div
-          className="bi-mono relative z-[3] flex items-baseline justify-between bg-white px-6 py-5 transition-opacity duration-500 md:px-12"
+          className="bi-mono relative z-[3] flex items-baseline justify-end bg-white px-6 py-5 transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-12"
           style={{ opacity: visible ? 1 : 0 }}
         >
-          <span>
-            {run.name}{' '}
-            <span className="hidden text-neutral-500 sm:inline">
-              · {issue.label}
-            </span>
-          </span>
           <span className="flex gap-6">
             {readable ? (
               <a
@@ -364,7 +476,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
                 <>
                   <LetterUp text={run.name} />
                   <span className="text-neutral-500">
-                    <LetterUp text={longDate(issue)} delay={120} />
+                    <LetterUp text={longDate(issue)} delay={60} />
                   </span>
                 </>
               ) : (
@@ -454,17 +566,36 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
                 className="absolute inset-0"
                 style={{ scale: zoomScale, x: panX, y: panY }}
               >
-                <AnimatePresence initial={false} custom={dir}>
+                <AnimatePresence initial={false} custom={nav}>
                   <motion.div
                     key={at}
                     className="absolute inset-0 flex"
-                    initial={{ opacity: 0, x: reduced ? 0 : dir * 14 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: reduced ? 0 : dir * -10 }}
-                    transition={{
-                      duration: reduced ? 0.2 : 0.45,
-                      ease: [0.3, 0.7, 0.2, 1],
+                    custom={nav}
+                    variants={{
+                      enter: (n: typeof nav) => ({
+                        opacity: 0,
+                        x: reduced ? 0 : n.dir * 8,
+                      }),
+                      center: {
+                        opacity: 1,
+                        x: 0,
+                        transition: {
+                          duration: nav.key ? 0.12 : 0.18,
+                          ease: ENTER,
+                        },
+                      },
+                      exit: (n: typeof nav) => ({
+                        opacity: 0,
+                        x: reduced ? 0 : n.dir * -6,
+                        transition: {
+                          duration: n.key ? 0.09 : 0.13,
+                          ease: ENTER,
+                        },
+                      }),
                     }}
+                    initial="enter"
+                    animate="center"
+                    exit="exit"
                   >
                     {pages.map((p, i) => (
                       <div
@@ -511,7 +642,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
               </motion.div>
             </div>
             <div
-              className="bi-mono relative z-[3] mx-auto mt-5 bg-white px-6 pb-4 transition-opacity duration-500 md:px-0"
+              className="bi-mono relative z-[3] mx-auto mt-5 bg-white px-6 pb-4 transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-0"
               style={{
                 width: narrow ? undefined : pageW * 2,
                 opacity: visible ? 1 : 0,
@@ -519,8 +650,10 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
             >
               <div className="h-px w-full bg-neutral-200">
                 <div
-                  className="h-px bg-neutral-900 transition-[width] duration-500"
-                  style={{ width: (max > 0 ? at / max : 0) * 100 + '%' }}
+                  className="h-px origin-left bg-neutral-900 transition-transform duration-200 ease-[cubic-bezier(0.645,0.045,0.355,1)]"
+                  style={{
+                    transform: 'scaleX(' + (max > 0 ? at / max : 0) + ')',
+                  }}
                 />
               </div>
               <div className="mt-3 flex justify-between gap-4">
@@ -560,7 +693,10 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
                       <button
                         type="button"
                         className="bi-link uppercase"
-                        onClick={() => setGrid(true)}
+                        onClick={() => {
+                          setGridInstant(false);
+                          setGrid(true);
+                        }}
                       >
                         Pages
                       </button>
@@ -594,7 +730,10 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
             />
             <div
               className="min-w-0 md:max-w-[480px]"
-              style={{ opacity: visible ? 1 : 0, transition: 'opacity 500ms' }}
+              style={{
+                opacity: visible ? 1 : 0,
+                transition: 'opacity 200ms cubic-bezier(0.32, 0.72, 0, 1)',
+              }}
             >
               <h2 className="bi-display text-[44px] md:text-[88px]">
                 {visible ? (
@@ -602,7 +741,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
                     <LetterUp text={run.name} />
                     <br />
                     <span className="text-neutral-500">
-                      <LetterUp text={longDate(issue)} delay={160} />
+                      <LetterUp text={longDate(issue)} delay={60} />
                     </span>
                   </>
                 ) : (
@@ -610,54 +749,46 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
                 )}
               </h2>
               <div className="mt-8">
-                <CoverMeta run={run} issue={issue} onClose={close} />
+                <CoverMeta run={run} issue={issue} />
               </div>
             </div>
           </div>
         )}
       </div>
 
-      <AnimatePresence>
+      <AnimatePresence custom={gridInstant}>
         {grid ? (
           <PageGrid
             issue={issue}
             current={pages.filter((p): p is number => p !== null)}
+            instant={gridInstant}
             onJump={jump}
-            onClose={() => setGrid(false)}
+            onClose={() => {
+              setGridInstant(false);
+              setGrid(false);
+            }}
           />
         ) : null}
       </AnimatePresence>
 
-      {flight && s1 ? (
+      {flight && motionPlan && storyboard ? (
         <div
           className="pointer-events-none fixed inset-0 z-[1]"
           style={{ perspective: 2000 }}
         >
           <motion.div
-            className="absolute"
+            className="absolute will-change-transform"
             style={{
-              left: s1.reader.left,
-              top: s1.reader.top,
-              width: s1.reader.width,
-              height: s1.reader.height,
+              left: flight.reader.left,
+              top: flight.reader.top,
+              width: flight.reader.width,
+              height: flight.reader.height,
               transformStyle: 'preserve-3d',
             }}
-            initial={s1.initial}
-            animate={s1.animate}
-            transition={{
-              duration: 0.82,
-              times: S1_TIMES,
-              ease: [...S1_EASE],
-            }}
-            onAnimationComplete={() => {
-              if (flight.dir === 'in') {
-                setLanded(true);
-                setFlight(null);
-              } else {
-                source.hide(false);
-                onClose();
-              }
-            }}
+            initial={motionPlan.initial}
+            animate={motionPlan.animate}
+            transition={motionPlan.transition}
+            onAnimationComplete={finishFlight}
           >
             {/* oxlint-disable-next-line nextjs/no-img-element */}
             <img
@@ -673,7 +804,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
             <div
               className="absolute left-0 top-0 h-full"
               style={{
-                width: Math.max(4, s1.reader.width * 0.022),
+                width: Math.max(4, flight.reader.width * 0.022),
                 backgroundColor: issue.s,
                 transform: 'translateX(-50%) rotateY(-90deg)',
                 backfaceVisibility: 'hidden',
@@ -681,46 +812,25 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
             />
           </motion.div>
         </div>
-      ) : flight ? (
+      ) : flight && motionPlan ? (
         // oxlint-disable-next-line nextjs/no-img-element
         <motion.img
           src={coverUrl(issue.id, 600)}
           alt=""
-          className="pointer-events-none fixed left-0 top-0 z-[1] object-cover"
-          style={{ backgroundColor: issue.c, transformOrigin: '0 0' }}
-          initial={{
-            x: flight.from.left,
-            y: flight.from.top,
-            width: flight.from.width,
-            height: flight.from.height,
+          className="pointer-events-none fixed z-[1] object-cover will-change-transform"
+          style={{
+            left: flight.reader.left,
+            top: flight.reader.top,
+            width: flight.reader.width,
+            height: flight.reader.height,
+            backgroundColor: issue.c,
+            transformOrigin: '0 0',
+            boxShadow: '0 24px 50px -28px rgba(0,0,0,0.45)',
           }}
-          animate={{
-            x: flight.to.left,
-            y: flight.to.top,
-            width: flight.to.width,
-            height: flight.to.height,
-            boxShadow:
-              flight.dir === 'in'
-                ? [
-                    '0 0 0 rgba(0,0,0,0)',
-                    '0 40px 80px -30px rgba(0,0,0,0.45)',
-                    '0 0 0 rgba(0,0,0,0)',
-                  ]
-                : '0 0 0 rgba(0,0,0,0)',
-          }}
-          transition={{
-            default: { type: 'spring', stiffness: 160, damping: 24, mass: 1 },
-            boxShadow: { duration: 0.8, ease: [0.2, 0.8, 0.2, 1] },
-          }}
-          onAnimationComplete={() => {
-            if (flight.dir === 'in') {
-              setLanded(true);
-              setFlight(null);
-            } else {
-              source.hide(false);
-              onClose();
-            }
-          }}
+          initial={motionPlan.initial}
+          animate={motionPlan.animate}
+          transition={motionPlan.transition}
+          onAnimationComplete={finishFlight}
         />
       ) : null}
     </div>

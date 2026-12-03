@@ -35,7 +35,9 @@ export const ShelfStrip = ({
         opacity: shown ? 1 : 0,
         transition: instant
           ? 'none'
-          : 'transform 580ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 300ms',
+          : shown
+            ? 'transform 300ms cubic-bezier(0.32, 0.72, 0, 1), opacity 300ms cubic-bezier(0.32, 0.72, 0, 1)'
+            : 'transform 220ms cubic-bezier(0.32, 0.72, 0, 1), opacity 220ms cubic-bezier(0.32, 0.72, 0, 1)',
         pointerEvents: shown ? 'auto' : 'none',
       }}
     >
@@ -61,11 +63,10 @@ export const ShelfStrip = ({
               aria-label={run.name + ', ' + item.label}
               aria-current={self}
               disabled={self}
-              className="min-w-0 flex-1 outline-none transition-transform duration-150 focus-visible:-translate-y-1 motion-reduce:transition-none"
+              className="min-w-0 flex-1 outline-none transition-transform duration-150 ease-out hover:-translate-y-1 focus-visible:-translate-y-1 focus-visible:transition-none motion-reduce:transition-none"
               style={{
                 height: h,
                 backgroundColor: self ? 'transparent' : item.c,
-                transform: hover === index ? 'translateY(-4px)' : undefined,
               }}
               onPointerEnter={() => setHover(index)}
               onFocus={() => setHover(index)}

@@ -34,21 +34,22 @@ export type Ctl = {
   K: number;
   theta: Float32Array;
   bend: Float32Array;
-  /** Flip tween per sheet: start angle, target angle, progress (-1 idle), seconds. */
-  from: Float32Array;
-  to: Float32Array;
-  prog: Float32Array;
-  dur: Float32Array;
+  /** Angular velocity per sheet (rad/s), carried from a drag into the spring. */
+  vel: Float32Array;
+  /** Spring visualDuration per sheet: shorter for keys, longer for taps. */
+  vd: Float32Array;
   drag: { sheet: number; theta: number; lift: number; dir: 1 | -1 } | null;
   closing: number;
   closeFrom: number;
-  /** Storyboard S2 opening progress, or -1. */
+  /** Cover hinge progress, or -1; openDir -1 swings it shut from where it is. */
   opening: number;
+  openDir: 1 | -1;
   f: number;
   shift: number;
   moving: boolean;
   onClosed?: () => void;
   onOpened?: () => void;
+  onShut?: () => void;
 };
 
 export const createCtl = (K: number): Ctl => ({
@@ -56,14 +57,13 @@ export const createCtl = (K: number): Ctl => ({
   K,
   theta: new Float32Array(K),
   bend: new Float32Array(K),
-  from: new Float32Array(K),
-  to: new Float32Array(K),
-  prog: new Float32Array(K).fill(-1),
-  dur: new Float32Array(K),
+  vel: new Float32Array(K),
+  vd: new Float32Array(K).fill(FLIP.tap),
   drag: null,
   closing: -1,
   closeFrom: 0,
   opening: -1,
+  openDir: 1,
   f: 0,
   shift: 0,
   moving: false,
@@ -75,33 +75,40 @@ export const settleAt = (ctl: Ctl, N: number) => {
   for (let k = 0; k < ctl.K; k++) {
     ctl.theta[k] = k < N ? Math.PI : 0;
     ctl.bend[k] = 0;
-    ctl.prog[k] = -1;
+    ctl.vel[k] = 0;
   }
 };
 
-const cubicBezier = (x1: number, y1: number, x2: number, y2: number) => {
-  const cx = 3 * x1;
-  const bx = 3 * (x2 - x1) - cx;
-  const ax = 1 - cx - bx;
-  const cy = 3 * y1;
-  const by = 3 * (y2 - y1) - cy;
-  const ay = 1 - cy - by;
-  return (t: number) => {
-    let s = t;
-    for (let i = 0; i < 8; i++) {
-      const x = ((ax * s + bx) * s + cx) * s - t;
-      const dx = (3 * ax * s + 2 * bx) * s + cx;
-      if (Math.abs(x) < 1e-5 || Math.abs(dx) < 1e-6) break;
-      s = Math.min(1, Math.max(0, s - x / dx));
-    }
-    return ((ay * s + by) * s + cy) * s;
-  };
-};
+/** Flip springs (visualDuration, bounce 0): keys shortest, then drag, then taps. */
+export const FLIP = { key: 0.3, drag: 0.4, tap: 0.45 };
+const OPEN = 0.6;
+const SHUT = 0.45;
 
-/** Storyboard S2 flip ease. */
-export const flipEase = cubicBezier(0.3, 0.7, 0.2, 1);
-const FLIP = 0.6;
-const OPEN = 0.8;
+const inOut = (t: number) =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+/**
+ * One step of Motion's visualDuration spring with bounce 0 (critically
+ * damped), sub-stepped so a long frame cannot destabilise it.
+ */
+const springStep = (
+  x: number,
+  v: number,
+  target: number,
+  visualDuration: number,
+  dt: number,
+) => {
+  const root = (2 * Math.PI) / (visualDuration * 1.2);
+  const stiffness = root * root;
+  const damping = 2 * root;
+  const steps = Math.ceil(dt / (1 / 240));
+  const h = dt / steps;
+  for (let i = 0; i < steps; i++) {
+    v += (stiffness * (target - x) - damping * v) * h;
+    x += v * h;
+  }
+  return [x, v] as const;
+};
 
 /** Page image width: IIIF serves by width, so cap it to keep textures ≤1024px. */
 export const pageWidth = (issue: Issue) =>
@@ -443,27 +450,40 @@ export const Magazine = ({
 
     let shiftOverride: number | null = null;
     if (ctl.opening >= 0) {
-      ctl.opening = Math.min(1, ctl.opening + dt / OPEN);
-      const x = ctl.opening;
-      ctl.theta[0] = Math.PI * Math.pow(x, 2.34);
-      ctl.bend[0] = 0.5 * Math.sin(Math.PI * x);
+      const x = Math.min(
+        1,
+        Math.max(
+          0,
+          ctl.opening + (ctl.openDir > 0 ? dt / OPEN : -dt / (OPEN * 0.7)),
+        ),
+      );
+      ctl.opening = x;
+      ctl.theta[0] = Math.PI * inOut(x);
+      ctl.bend[0] = 0.5 * Math.sin(Math.PI * x) * ctl.openDir;
       f = ctl.theta[0] / Math.PI;
       castTheta = ctl.theta[0];
       const slide = 1 - Math.pow(1 - Math.min(1, x / 0.625), 3);
       shiftOverride = (-w / 2) * (1 - slide);
       moving = true;
-      if (x >= 1) {
+      if (x >= 1 && ctl.openDir > 0) {
         ctl.opening = -1;
         settleAt(ctl, 1);
         f = 1;
         const done = ctl.onOpened;
         ctl.onOpened = undefined;
         done?.();
+      } else if (x <= 0 && ctl.openDir < 0) {
+        ctl.opening = -1;
+        settleAt(ctl, 0);
+        f = 0;
+        const done = ctl.onShut;
+        ctl.onShut = undefined;
+        done?.();
       }
     } else if (ctl.closing >= 0) {
-      ctl.closing = Math.min(1, ctl.closing + dt / 0.7);
+      ctl.closing = Math.min(1, ctl.closing + dt / SHUT);
       const p = ctl.closing;
-      const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      const e = inOut(p);
       ctl.theta[0] = Math.PI * (1 - e);
       ctl.bend[0] = -0.45;
       f = ctl.closeFrom * (1 - e);
@@ -479,27 +499,32 @@ export const Magazine = ({
         const target = k < ctl.N ? Math.PI : 0;
         const drag = ctl.drag && ctl.drag.sheet === k ? ctl.drag : null;
         if (drag) {
+          const v = (drag.theta - ctl.theta[k]) / Math.max(dt, 1e-3);
+          ctl.vel[k] += (v - ctl.vel[k]) * 0.5;
           ctl.theta[k] = drag.theta;
-          ctl.prog[k] = -1;
+          ctl.vd[k] = FLIP.drag;
           ctl.bend[k] += (drag.dir * 0.5 - ctl.bend[k]) * Math.min(1, dt * 10);
           moving = true;
-        } else if (ctl.theta[k] !== target) {
-          if (ctl.prog[k] < 0 || ctl.to[k] !== target) {
-            ctl.from[k] = ctl.theta[k];
-            ctl.to[k] = target;
-            ctl.prog[k] = 0;
-            ctl.dur[k] =
-              FLIP * Math.max(0.4, Math.abs(target - ctl.theta[k]) / Math.PI);
-          }
-          ctl.prog[k] = Math.min(1, ctl.prog[k] + dt / ctl.dur[k]);
-          const p = ctl.prog[k];
-          ctl.theta[k] = ctl.from[k] + (target - ctl.from[k]) * flipEase(p);
+        } else if (ctl.theta[k] !== target || ctl.vel[k] !== 0) {
+          const [theta, vel] = springStep(
+            ctl.theta[k],
+            ctl.vel[k],
+            target,
+            ctl.vd[k],
+            dt,
+          );
+          const edge = theta <= 0 || theta >= Math.PI;
+          ctl.theta[k] = Math.min(Math.PI, Math.max(0, theta));
+          ctl.vel[k] = edge ? 0 : vel;
           const curl =
-            Math.sign(target - ctl.from[k]) * 0.55 * Math.sin(Math.PI * p);
+            Math.sign(target - ctl.theta[k]) * 0.55 * Math.sin(ctl.theta[k]);
           ctl.bend[k] += (curl - ctl.bend[k]) * Math.min(1, dt * 14);
-          if (p >= 1) {
+          if (
+            Math.abs(target - ctl.theta[k]) < 1e-3 &&
+            Math.abs(ctl.vel[k]) < 0.05
+          ) {
             ctl.theta[k] = target;
-            ctl.prog[k] = -1;
+            ctl.vel[k] = 0;
             ctl.bend[k] = 0;
           }
           moving = true;
