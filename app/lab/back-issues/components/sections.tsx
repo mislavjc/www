@@ -11,25 +11,45 @@ import { runViews } from './run';
 
 export const Nav = ({ current }: { current?: string }) => {
   const { Component } = navs[useVariant('nav', navs)];
-  return <Component current={current} />;
+  return (
+    <div data-fps-surface="nav" className="contents">
+      <Component current={current} />
+    </div>
+  );
 };
 
 export const Hero = () => {
   const { Component } = heroes[useVariant('hero', heroes)];
-  return <Component />;
+  return (
+    <div data-fps-surface="hero" className="contents">
+      <Component />
+    </div>
+  );
 };
 
 export const Browse = () => {
   const { Component } = browses[useVariant('browse', browses)];
-  return <Component />;
+  return (
+    <div data-fps-surface="browse" className="contents">
+      <Component />
+    </div>
+  );
 };
 
 export const RunView = ({ run }: { run: Run }) => {
   const { Component } = runViews[useVariant('run', runViews)];
-  return <Component run={run} />;
+  return (
+    <div data-fps-surface="run" className="contents">
+      <Component run={run} />
+    </div>
+  );
 };
 
 export const Footer = () => {
   const { Component } = footers[useVariant('footer', footers)];
-  return <Component />;
+  return (
+    <div data-fps-surface="footer" className="contents">
+      <Component />
+    </div>
+  );
 };

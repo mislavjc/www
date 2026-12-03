@@ -2,6 +2,8 @@ import { preconnect } from 'react-dom';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 
+import { FpsOverlay } from './components/fps';
+
 import './tokens.css';
 import './back-issues.css';
 
@@ -26,6 +28,7 @@ export default function BackIssuesLayout({
   return (
     <div className={'bi-root ' + geist.variable + ' ' + geistMono.variable}>
       {children}
+      <FpsOverlay />
     </div>
   );
 }
