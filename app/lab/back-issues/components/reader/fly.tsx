@@ -9,6 +9,7 @@ import { coverUrl } from '../../lib/data';
 import { choreographies, EXIT_SPEED } from './choreography';
 import type { OpenRequest } from './context';
 import { EASE_OUT, perspective, s1Frames, slowmo } from './flight';
+import { prepareSound } from './sound';
 import type { Source } from './source';
 import { readerLayout } from './stage';
 
@@ -176,6 +177,7 @@ export const FlightCard = ({
     flight.card = flown;
     flight.spine = spine.animate(frames.spine, timing);
     flight.veil = veil.animate(frames.veil, timing);
+    prepareSound();
     flight.face = faceRef.current;
     flight.veilEl = veil;
     source.hide(true);

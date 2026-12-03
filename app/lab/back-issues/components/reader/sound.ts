@@ -24,34 +24,31 @@ const rustle = (ctx: AudioContext) => {
   return { buffer, duration };
 };
 
-const prepare = () => {
-  try {
-    context ??= new AudioContext();
-    while (rustles.length < 4) rustles.push(rustle(context));
-  } catch {
-    enabled = false;
-  }
-};
+let prepared = false;
 
 /**
- * Opening an AudioContext and rendering noise both cost a long main-thread
- * task. Do them in idle time after the first gesture, which the context
- * needs to run, so no landing or page turn ever pays for them.
+ * Opening an AudioContext is a long main-thread task. Run it right after a
+ * flight starts, while the compositor carries the motion, then render one
+ * rustle per idle callback so no landing, page turn or morph pays for it.
  */
-export const warmSound = () => {
+export const prepareSound = () => {
+  if (prepared || typeof window === 'undefined') return;
+  prepared = true;
   const idle =
     window.requestIdleCallback ?? ((fn) => window.setTimeout(fn, 200));
-  const gestures = new AbortController();
-  const go = () => {
-    gestures.abort();
-    idle(prepare, { timeout: 2000 });
+  const next = () => {
+    if (!context || rustles.length >= 4) return;
+    rustles.push(rustle(context));
+    idle(next, { timeout: 2000 });
   };
-  for (const type of ['pointerdown', 'keydown'])
-    window.addEventListener(type, go, {
-      capture: true,
-      signal: gestures.signal,
-    });
-  return () => gestures.abort();
+  window.setTimeout(() => {
+    try {
+      context ??= new AudioContext();
+      idle(next, { timeout: 2000 });
+    } catch {
+      enabled = false;
+    }
+  }, 0);
 };
 
 export const paperSound = (strength = 1) => {
