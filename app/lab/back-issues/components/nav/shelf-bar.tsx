@@ -14,6 +14,8 @@ const total = runs.reduce((n, run) => n + run.issues.length, 0);
 
 export const ShelfBarNav = ({ current }: { current?: string }) => {
   const header = useRef<HTMLElement>(null);
+  const top = useRef<HTMLDivElement>(null);
+  const { height: topH } = useBox(top, { width: 1440, height: 64 });
   const strip = useRef<HTMLDivElement>(null);
   const { width } = useBox(strip, { width: 1440, height: 28 });
   const query = useQuery();
@@ -47,44 +49,42 @@ export const ShelfBarNav = ({ current }: { current?: string }) => {
   return (
     <header
       ref={header}
-      className="sticky top-0 z-40 bg-white/92 backdrop-blur-md"
+      className="sticky top-0 z-40 bg-white transition-transform duration-200 ease-[var(--bi-move)] motion-reduce:transition-none"
+      style={{ transform: compact ? 'translateY(' + -topH + 'px)' : 'none' }}
     >
       <div
-        className="bi-mono grid overflow-hidden px-6 transition-[grid-template-rows,opacity] duration-300 ease-out md:px-12 motion-reduce:transition-none"
-        style={{
-          gridTemplateRows: compact ? '0fr' : '1fr',
-          opacity: compact ? 0 : 1,
-        }}
+        ref={top}
+        inert={compact}
+        className="bi-mono px-6 transition-opacity duration-150 ease-out md:px-12"
+        style={{ opacity: compact ? 0 : 1 }}
       >
-        <div className="min-h-0">
-          <div className="flex items-baseline justify-between gap-6 pt-6 pb-5 md:pt-8">
+        <div className="flex items-baseline justify-between gap-6 pt-6 pb-5 md:pt-8">
+          <Link
+            href={'/lab/back-issues' + query}
+            className="bi-link text-[15px] normal-case tracking-[-0.01em]"
+            style={{ fontFamily: 'var(--bi-sans)' }}
+          >
+            Back Issues
+          </Link>
+          <nav className="flex gap-5">
             <Link
-              href={'/lab/back-issues' + query}
-              className="bi-link text-[15px] normal-case tracking-[-0.01em]"
-              style={{ fontFamily: 'var(--bi-sans)' }}
+              href="/lab/back-issues#browse"
+              className="bi-link hidden sm:inline"
             >
-              Back Issues
+              Browse
             </Link>
-            <nav className="flex gap-5">
-              <Link
-                href="/lab/back-issues#browse"
-                className="bi-link hidden sm:inline"
-              >
-                Browse
-              </Link>
-              <Link href="/lab/back-issues#runs" className="bi-link">
-                All runs
-              </Link>
-              <a
-                href="https://archive.org/details/magazine_rack"
-                target="_blank"
-                rel="noreferrer"
-                className="bi-link hidden sm:inline"
-              >
-                Archive ↗
-              </a>
-            </nav>
-          </div>
+            <Link href="/lab/back-issues#runs" className="bi-link">
+              All runs
+            </Link>
+            <a
+              href="https://archive.org/details/magazine_rack"
+              target="_blank"
+              rel="noreferrer"
+              className="bi-link hidden sm:inline"
+            >
+              Archive ↗
+            </a>
+          </nav>
         </div>
       </div>
       <nav aria-label="Runs" className="relative">
@@ -96,7 +96,7 @@ export const ShelfBarNav = ({ current }: { current?: string }) => {
             return (
               <span
                 key={run.slug}
-                className="absolute bottom-1.5 truncate pl-1.5 transition-colors duration-200"
+                className="absolute bottom-1.5 truncate pl-1.5 transition-colors duration-150"
                 style={{
                   left: seg.left,
                   width: seg.width,
@@ -124,7 +124,7 @@ export const ShelfBarNav = ({ current }: { current?: string }) => {
               href={'/lab/back-issues/' + run.slug + query}
               aria-label={run.name + ', ' + run.from + '–' + run.to}
               aria-current={current === run.slug ? 'page' : undefined}
-              className="relative block h-full transition-opacity duration-300 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a0a0a]"
+              className="relative block h-full transition-opacity duration-150 outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0a0a0a]"
               style={{
                 width: segments[i].width,
                 opacity: focus === -1 || focus === i ? 1 : 0.32,

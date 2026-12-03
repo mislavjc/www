@@ -5,6 +5,7 @@ import { useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 
 import { runs } from '../../lib/data';
+import { markInput } from '../hero/util';
 
 const HEIGHTS = [24, 19, 21, 17, 26, 22];
 
@@ -15,7 +16,9 @@ export const ShelfLogoNav = ({ current }: { current?: string }) => {
 
   useEffect(() => {
     if (reduced) return;
-    const id = setInterval(() => setTick((t) => t + 1), 2200);
+    const id = setInterval(() => {
+      if (!document.hidden) setTick((t) => t + 1);
+    }, 2200);
     return () => clearInterval(id);
   }, [reduced]);
 
@@ -26,6 +29,7 @@ export const ShelfLogoNav = ({ current }: { current?: string }) => {
       <div className="flex items-end gap-4">
         <div
           className="flex h-[30px] items-end gap-[2px]"
+          onPointerMove={(event) => markInput(event.currentTarget, false)}
           onPointerLeave={() => setHover(null)}
         >
           {runs.map((run, r) => {
@@ -37,15 +41,22 @@ export const ShelfLogoNav = ({ current }: { current?: string }) => {
                 href={'/lab/back-issues/' + run.slug}
                 aria-label={run.name}
                 aria-current={current === run.slug}
-                className="block w-[7px] transition-[transform,background-color] duration-[900ms] ease-[cubic-bezier(0.2,0.8,0.1,1)] motion-reduce:transition-none"
+                className="block w-[7px] transition-[transform,background-color] duration-[150ms,600ms] ease-[var(--bi-enter),var(--bi-move)] motion-reduce:transition-none"
                 style={{
                   height: HEIGHTS[r],
                   backgroundColor: issue.s === '#ffffff' ? issue.p : issue.s,
                   transform: lifted ? 'translateY(-6px)' : 'none',
-                  boxShadow: 'inset 0 2px rgba(255,255,255,0.35)',
                 }}
-                onPointerEnter={() => setHover(run.slug)}
-                onFocus={() => setHover(run.slug)}
+                onPointerEnter={(event) => {
+                  if (event.pointerType === 'mouse') setHover(run.slug);
+                }}
+                onFocus={(event) => {
+                  markInput(
+                    event.currentTarget.parentElement,
+                    event.currentTarget.matches(':focus-visible'),
+                  );
+                  setHover(run.slug);
+                }}
                 onBlur={() => setHover(null)}
               />
             );

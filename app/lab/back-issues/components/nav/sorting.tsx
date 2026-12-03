@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 
 import { runs } from '../../lib/data';
@@ -33,15 +33,24 @@ const STACK = Array.from({ length: 11 }, (_, i) => {
 const SORTED = [...STACK].sort((a, b) => hue(a.colour) - hue(b.colour));
 
 export const SortingNav = ({ current }: { current?: string }) => {
+  const reduced = useReducedMotion();
   const [sorted, setSorted] = useState(false);
+  const [keyboard, setKeyboard] = useState(false);
   return (
     <header className="flex items-center justify-between px-6 pt-6 md:px-12 md:pt-8">
       <Link
         href="/lab/back-issues"
         className="group flex items-center gap-3"
-        onPointerEnter={() => setSorted(true)}
+        onPointerEnter={(event) => {
+          if (event.pointerType !== 'mouse') return;
+          setKeyboard(false);
+          setSorted(true);
+        }}
         onPointerLeave={() => setSorted(false)}
-        onFocus={() => setSorted(true)}
+        onFocus={(event) => {
+          setKeyboard(event.currentTarget.matches(':focus-visible'));
+          setSorted(true);
+        }}
         onBlur={() => setSorted(false)}
       >
         <span className="flex w-[30px] flex-col items-start gap-[1.5px]">
@@ -49,7 +58,11 @@ export const SortingNav = ({ current }: { current?: string }) => {
             <motion.span
               key={bar.id}
               layout
-              transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+              transition={
+                reduced || keyboard
+                  ? { duration: 0 }
+                  : { duration: 0.25, ease: [0.645, 0.045, 0.355, 1] }
+              }
               className="block h-[2.5px]"
               style={{ width: bar.width, backgroundColor: bar.colour }}
             />

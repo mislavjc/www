@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import Link from 'next/link';
 
 import { getRun, runs } from '../../lib/data';
-import { useBox } from '../hero/util';
+import { span, useBox } from '../hero/util';
 
 const GAP = 4;
 
@@ -19,21 +19,22 @@ export const ScrubberNav = ({ current }: { current?: string }) => {
     offsets.push(x);
     return x + run.issues.length * unit + GAP;
   }, 0);
-  const [hover, setHover] = useState<{ r: number; i: number } | null>(null);
+  const [hover, setHover] = useState<{ r: number; y: number } | null>(null);
 
   const locate = (clientX: number) => {
     const x = clientX - bar.current!.getBoundingClientRect().left;
     for (let r = shown.length - 1; r >= 0; r--) {
       if (x >= offsets[r] - GAP / 2) {
         const i = Math.floor((x - offsets[r]) / unit);
-        return { r, i: Math.max(0, Math.min(shown[r].issues.length - 1, i)) };
+        const issues = shown[r].issues;
+        return { r, y: issues[Math.max(0, Math.min(issues.length - 1, i))].y };
       }
     }
-    return { r: 0, i: 0 };
+    return { r: 0, y: shown[0].issues[0].y };
   };
 
   const run = hover ? shown[hover.r] : null;
-  const year = hover ? run!.issues[hover.i].y : null;
+  const year = hover ? hover.y : null;
   const yearSpan = (() => {
     if (!hover || !run) return null;
     const first = run.issues.findIndex((issue) => issue.y === year);
@@ -49,32 +50,41 @@ export const ScrubberNav = ({ current }: { current?: string }) => {
       <nav
         ref={bar}
         aria-label="Runs"
-        className="group relative flex h-[7px] w-full cursor-pointer transition-[height] duration-300 ease-out hover:h-[16px] motion-reduce:transition-none"
-        style={{ gap: GAP }}
-        onPointerMove={(event) => setHover(locate(event.clientX))}
+        className="group relative h-[16px] w-full cursor-pointer"
+        onPointerMove={(event) => {
+          const next = locate(event.clientX);
+          setHover((prev) =>
+            prev && prev.r === next.r && prev.y === next.y ? prev : next,
+          );
+        }}
         onPointerLeave={() => setHover(null)}
       >
-        {shown.map((r, ri) => (
-          <Link
-            key={r.slug}
-            href={'/lab/back-issues/' + r.slug}
-            aria-label={r.name + ', ' + r.from + '–' + r.to}
-            className="flex h-full"
-            style={{ width: r.issues.length * unit }}
-          >
-            {r.issues.map((issue) => (
-              <span
-                key={issue.id}
-                className="h-full flex-1 transition-opacity duration-300"
-                style={{
-                  backgroundColor: issue.s,
-                  opacity:
-                    hover && (hover.r !== ri || issue.y !== year) ? 0.28 : 1,
-                }}
-              />
-            ))}
-          </Link>
-        ))}
+        <div
+          className="flex h-full origin-top scale-y-[0.4375] transition-transform duration-200 ease-[var(--bi-enter)] group-hover:scale-y-100 motion-reduce:transition-none"
+          style={{ gap: GAP }}
+        >
+          {shown.map((r, ri) => (
+            <Link
+              key={r.slug}
+              href={'/lab/back-issues/' + r.slug}
+              aria-label={r.name + ', ' + r.from + '–' + r.to}
+              className="flex h-full"
+              style={{ width: r.issues.length * unit }}
+            >
+              {r.issues.map((issue) => (
+                <span
+                  key={issue.id}
+                  className="h-full flex-1 transition-opacity duration-150"
+                  style={{
+                    backgroundColor: issue.s,
+                    opacity:
+                      hover && (hover.r !== ri || issue.y !== year) ? 0.28 : 1,
+                  }}
+                />
+              ))}
+            </Link>
+          ))}
+        </div>
         {yearSpan ? (
           <span
             className="pointer-events-none absolute top-full mt-1 h-[6px] border-x border-b border-[#0a0a0a]"
@@ -99,7 +109,7 @@ export const ScrubberNav = ({ current }: { current?: string }) => {
           </span>
         ) : null}
       </nav>
-      <div className="bi-mono flex items-baseline justify-between px-6 pt-8 md:px-12 md:pt-10">
+      <div className="bi-mono flex items-baseline justify-between px-6 pt-[23px] md:px-12 md:pt-[31px]">
         <Link
           href="/lab/back-issues"
           className="bi-link text-[15px] normal-case tracking-[-0.01em]"
@@ -110,7 +120,7 @@ export const ScrubberNav = ({ current }: { current?: string }) => {
         <span className="hidden text-neutral-500 md:inline">
           {current
             ? shown[0].name + ' · ' + shown[0].from + '–' + shown[0].to
-            : 'Every run, start to finish · click the bar to jump'}
+            : span.from + '–' + span.to + ' · ' + runs.length + ' runs'}
         </span>
         <nav className="flex gap-5">
           {current ? (
