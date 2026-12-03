@@ -26,9 +26,11 @@ const useMedia = (query: string) =>
 export const ReaderHost = ({
   request,
   onClose,
+  onSwitch,
 }: {
   request: OpenRequest;
   onClose: () => void;
+  onSwitch: (request: OpenRequest) => void;
 }) => {
   const choice = useVariant('reader', readers);
   const narrow = useMedia('(max-width: 767px)');
@@ -36,5 +38,12 @@ export const ReaderHost = ({
   const source = useMemo(() => findSource(request), [request]);
   const { Component } =
     readers[choice === '3d' && (narrow || reduced) ? '2d' : choice];
-  return <Component request={request} source={source} onClose={onClose} />;
+  return (
+    <Component
+      request={request}
+      source={source}
+      onClose={onClose}
+      onSwitch={onSwitch}
+    />
+  );
 };

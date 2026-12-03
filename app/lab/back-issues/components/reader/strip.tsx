@@ -1,0 +1,82 @@
+'use client';
+
+import { useState } from 'react';
+
+import type { Issue, Run } from '../../lib/data';
+
+/**
+ * Storyboard S1, frame 4: the shelf collapses into a 24px strip of colour
+ * spines along the bottom, which becomes the nav. The open issue leaves an
+ * empty slot; any other spine opens that issue.
+ */
+export const ShelfStrip = ({
+  run,
+  issue,
+  shown,
+  instant,
+  onPick,
+}: {
+  run: Run;
+  issue: Issue;
+  shown: boolean;
+  /** Skip the slide-in, when the strip was already on screen. */
+  instant: boolean;
+  onPick: (issue: Issue, rect: DOMRect) => void;
+}) => {
+  const [hover, setHover] = useState<number | null>(null);
+  const maxAR = Math.max(...run.issues.map((i) => 1 / i.a));
+  const current = hover === null ? null : run.issues[hover];
+  return (
+    <nav
+      aria-label={run.name + ' issues'}
+      className="absolute inset-x-0 bottom-0 motion-reduce:!transition-none"
+      style={{
+        transform: shown ? 'translateY(0)' : 'translateY(110%)',
+        opacity: shown ? 1 : 0,
+        transition: instant
+          ? 'none'
+          : 'transform 580ms cubic-bezier(0.2, 0.8, 0.2, 1), opacity 300ms',
+        pointerEvents: shown ? 'auto' : 'none',
+      }}
+    >
+      <div className="bi-mono flex h-6 items-end justify-between px-6 text-neutral-600 md:px-12">
+        <span>{run.from}</span>
+        <span className={current ? 'text-neutral-900' : ''}>
+          {current ? run.name + ' · ' + current.label : 'Shelf'}
+        </span>
+        <span>{run.to}</span>
+      </div>
+      <div
+        className="mt-2 flex h-6 items-end gap-px"
+        onPointerLeave={() => setHover(null)}
+      >
+        {run.issues.map((item, index) => {
+          const self = item.id === issue.id;
+          const ar = 1 / item.a;
+          const h = 24 * Math.min(1, Math.max(0.6, ar / maxAR));
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-label={run.name + ', ' + item.label}
+              aria-current={self}
+              disabled={self}
+              className="min-w-0 flex-1 outline-none transition-transform duration-150 focus-visible:-translate-y-1 motion-reduce:transition-none"
+              style={{
+                height: h,
+                backgroundColor: self ? 'transparent' : item.c,
+                transform: hover === index ? 'translateY(-4px)' : undefined,
+              }}
+              onPointerEnter={() => setHover(index)}
+              onFocus={() => setHover(index)}
+              onClick={(event) =>
+                onPick(item, event.currentTarget.getBoundingClientRect())
+              }
+            />
+          );
+        })}
+      </div>
+      <div className="h-0.5 bg-[#2e2e2e]" />
+    </nav>
+  );
+};

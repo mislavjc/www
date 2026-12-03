@@ -26,14 +26,18 @@ export const readerLayout = (
   H: number,
   issue: Issue,
   title: string,
+  /** Land where storyboard S1 puts the cover: 474×610 at x=140 in 1440×900. */
+  storyboard = false,
 ): ReaderLayout => {
   const readable = isReadable(issue);
   if (readable) {
     const aspect = issue.pageAspect ?? issue.a;
-    const h = Math.round(Math.min(H - 250, (W * 0.84) / 2 / aspect, 1000));
+    const h = Math.round(
+      Math.min(H * 0.616, H - 220, (W * 0.84) / 2 / aspect, 1000),
+    );
     const w = Math.round(h * aspect);
     const sheets = sheetsOf(issue);
-    const top = (H - h) / 2 + 12;
+    const top = (H - h) / 2;
     return {
       readable,
       w,
@@ -46,6 +50,27 @@ export const readerLayout = (
       textRight: W / 2 + w,
       textY: top - 26,
       titleSize: Math.round(Math.min(46, h * 0.07)),
+    };
+  }
+  if (storyboard) {
+    const h = Math.round(Math.min(H * 0.678, (W * 0.33) / issue.a));
+    const w = Math.round(h * issue.a);
+    const left = Math.max(48, Math.round(W * 0.0972));
+    const textX = left + w + Math.max(48, W * 0.0667);
+    const col = Math.max(200, W - 48 - textX);
+    const longest = Math.max(title.length, 10);
+    return {
+      readable,
+      w,
+      h,
+      thick: Math.round(w * 0.022),
+      sheets: 1,
+      cx: left + w / 2,
+      cy: H / 2,
+      textX,
+      textRight: textX + col,
+      textY: H / 2 - h / 2,
+      titleSize: Math.round(Math.min(112, col / (longest * 0.56))),
     };
   }
   const col = Math.min(560, W * 0.36);

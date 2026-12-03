@@ -33,30 +33,75 @@ export type Ctl = {
   N: number;
   K: number;
   theta: Float32Array;
-  vel: Float32Array;
   bend: Float32Array;
+  /** Flip tween per sheet: start angle, target angle, progress (-1 idle), seconds. */
+  from: Float32Array;
+  to: Float32Array;
+  prog: Float32Array;
+  dur: Float32Array;
   drag: { sheet: number; theta: number; lift: number; dir: 1 | -1 } | null;
   closing: number;
   closeFrom: number;
+  /** Storyboard S2 opening progress, or -1. */
+  opening: number;
   f: number;
   shift: number;
   moving: boolean;
   onClosed?: () => void;
+  onOpened?: () => void;
 };
 
 export const createCtl = (K: number): Ctl => ({
   N: 0,
   K,
   theta: new Float32Array(K),
-  vel: new Float32Array(K),
   bend: new Float32Array(K),
+  from: new Float32Array(K),
+  to: new Float32Array(K),
+  prog: new Float32Array(K).fill(-1),
+  dur: new Float32Array(K),
   drag: null,
   closing: -1,
   closeFrom: 0,
+  opening: -1,
   f: 0,
   shift: 0,
   moving: false,
 });
+
+/** Settle every sheet on spread N at once, e.g. after a jump from the grid. */
+export const settleAt = (ctl: Ctl, N: number) => {
+  ctl.N = N;
+  for (let k = 0; k < ctl.K; k++) {
+    ctl.theta[k] = k < N ? Math.PI : 0;
+    ctl.bend[k] = 0;
+    ctl.prog[k] = -1;
+  }
+};
+
+const cubicBezier = (x1: number, y1: number, x2: number, y2: number) => {
+  const cx = 3 * x1;
+  const bx = 3 * (x2 - x1) - cx;
+  const ax = 1 - cx - bx;
+  const cy = 3 * y1;
+  const by = 3 * (y2 - y1) - cy;
+  const ay = 1 - cy - by;
+  return (t: number) => {
+    let s = t;
+    for (let i = 0; i < 8; i++) {
+      const x = ((ax * s + bx) * s + cx) * s - t;
+      const dx = (3 * ax * s + 2 * bx) * s + cx;
+      if (Math.abs(x) < 1e-5 || Math.abs(dx) < 1e-6) break;
+      s = Math.min(1, Math.max(0, s - x / dx));
+    }
+    return ((ay * s + by) * s + cy) * s;
+  };
+};
+
+/** Storyboard S2 flip ease. */
+export const flipEase = cubicBezier(0.3, 0.7, 0.2, 1);
+const FLIP = 0.6;
+const OPEN = 0.8;
 
 /** Page image width: IIIF serves by width, so cap it to keep textures ≤1024px. */
 export const pageWidth = (issue: Issue) =>
@@ -71,6 +116,25 @@ export const backKey = (issue: Issue, sheet: number) => {
   const page = sheet * 2 + 1;
   if (!issue.leaves || page >= issue.leaves) return null;
   return texKey(pageUrl(issue.id, page, pageWidth(issue)), true);
+};
+
+/** Zoomed page width: 1400px wide, capped so the height stays within 2048px. */
+export const zoomWidth = (issue: Issue) =>
+  Math.min(1400, Math.floor(2048 * (issue.pageAspect ?? 0.7)));
+
+/**
+ * The two pages visible at spread N, as [normal key, zoomed key] pairs. Only
+ * these get the 1400px images, so the zoom budget never exceeds two pages.
+ */
+export const zoomKeys = (issue: Issue, N: number, K: number) => {
+  const pairs: [string, string][] = [];
+  const leaves = issue.leaves ?? 0;
+  const w = zoomWidth(issue);
+  const back = N > 0 ? backKey(issue, N - 1) : null;
+  if (back) pairs.push([back, texKey(pageUrl(issue.id, 2 * N - 1, w), true)]);
+  if (N > 0 && N < K && 2 * N < leaves)
+    pairs.push([frontKey(issue, N), texKey(pageUrl(issue.id, 2 * N, w))]);
+  return pairs;
 };
 
 /** Keys of every texture the window around turned count N needs. */
@@ -160,7 +224,7 @@ const deform = (
       );
       const idx = j * (SEG_X + 1) + i;
       pos.setXYZ(idx, x, v, z);
-      const shade = 0.8 + 0.2 * Math.abs(Math.cos(phi)) - 0.06 * k * u;
+      const shade = 0.55 + 0.45 * Math.abs(Math.cos(phi)) - 0.04 * k * u;
       sheet.colors.setXYZ(idx, shade, shade, shade);
       const nextPhi = Math.min(
         Math.PI,
@@ -246,6 +310,7 @@ export const Magazine = ({
   turned,
   closeFrom,
   textures,
+  hi,
 }: {
   issue: Issue;
   layout: ReaderLayout;
@@ -254,6 +319,8 @@ export const Magazine = ({
   /** Turned count when closing started, or -1 while reading. */
   closeFrom: number;
   textures: Map<string, Texture>;
+  /** Zoomed replacements for the visible pages, keyed by their normal key. */
+  hi?: Map<string, string>;
 }) => {
   const invalidate = useThree((s) => s.invalidate);
   const { w, h, thick: T, sheets: K } = layout;
@@ -374,7 +441,26 @@ export const Magazine = ({
     let f = ctl.N;
     let castTheta = 0;
 
-    if (ctl.closing >= 0) {
+    let shiftOverride: number | null = null;
+    if (ctl.opening >= 0) {
+      ctl.opening = Math.min(1, ctl.opening + dt / OPEN);
+      const x = ctl.opening;
+      ctl.theta[0] = Math.PI * Math.pow(x, 2.34);
+      ctl.bend[0] = 0.5 * Math.sin(Math.PI * x);
+      f = ctl.theta[0] / Math.PI;
+      castTheta = ctl.theta[0];
+      const slide = 1 - Math.pow(1 - Math.min(1, x / 0.625), 3);
+      shiftOverride = (-w / 2) * (1 - slide);
+      moving = true;
+      if (x >= 1) {
+        ctl.opening = -1;
+        settleAt(ctl, 1);
+        f = 1;
+        const done = ctl.onOpened;
+        ctl.onOpened = undefined;
+        done?.();
+      }
+    } else if (ctl.closing >= 0) {
       ctl.closing = Math.min(1, ctl.closing + dt / 0.7);
       const p = ctl.closing;
       const e = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
@@ -393,30 +479,32 @@ export const Magazine = ({
         const target = k < ctl.N ? Math.PI : 0;
         const drag = ctl.drag && ctl.drag.sheet === k ? ctl.drag : null;
         if (drag) {
-          ctl.vel[k] = (drag.theta - ctl.theta[k]) / Math.max(dt, 1e-3);
           ctl.theta[k] = drag.theta;
+          ctl.prog[k] = -1;
           ctl.bend[k] += (drag.dir * 0.5 - ctl.bend[k]) * Math.min(1, dt * 10);
           moving = true;
-        } else {
-          const d = target - ctl.theta[k];
-          if (Math.abs(d) > 1e-4 || Math.abs(ctl.vel[k]) > 1e-3) {
-            const stiffness = 70;
-            ctl.vel[k] +=
-              (stiffness * d - 2 * Math.sqrt(stiffness) * 0.92 * ctl.vel[k]) *
-              dt;
-            ctl.theta[k] += ctl.vel[k] * dt;
-            if (ctl.theta[k] < 0 || ctl.theta[k] > Math.PI) {
-              ctl.theta[k] = Math.min(Math.PI, Math.max(0, ctl.theta[k]));
-              ctl.vel[k] = 0;
-            }
-            const dir = Math.sign(d) || Math.sign(ctl.vel[k]);
-            ctl.bend[k] += (dir * 0.55 - ctl.bend[k]) * Math.min(1, dt * 6);
-            moving = true;
-          } else {
+        } else if (ctl.theta[k] !== target) {
+          if (ctl.prog[k] < 0 || ctl.to[k] !== target) {
+            ctl.from[k] = ctl.theta[k];
+            ctl.to[k] = target;
+            ctl.prog[k] = 0;
+            ctl.dur[k] =
+              FLIP * Math.max(0.4, Math.abs(target - ctl.theta[k]) / Math.PI);
+          }
+          ctl.prog[k] = Math.min(1, ctl.prog[k] + dt / ctl.dur[k]);
+          const p = ctl.prog[k];
+          ctl.theta[k] = ctl.from[k] + (target - ctl.from[k]) * flipEase(p);
+          const curl =
+            Math.sign(target - ctl.from[k]) * 0.55 * Math.sin(Math.PI * p);
+          ctl.bend[k] += (curl - ctl.bend[k]) * Math.min(1, dt * 14);
+          if (p >= 1) {
             ctl.theta[k] = target;
-            ctl.vel[k] = 0;
+            ctl.prog[k] = -1;
             ctl.bend[k] = 0;
           }
+          moving = true;
+        } else {
+          ctl.bend[k] = 0;
         }
         f += ctl.theta[k] / Math.PI - (k < ctl.N ? 1 : 0);
         if (Math.sin(ctl.theta[k]) > Math.sin(castTheta))
@@ -426,7 +514,8 @@ export const Magazine = ({
 
     ctl.f = f;
     ctl.shift =
-      f < 1 ? (-w / 2) * (1 - f) : f > K - 1 ? (w / 2) * (f - (K - 1)) : 0;
+      shiftOverride ??
+      (f < 1 ? (-w / 2) * (1 - f) : f > K - 1 ? (w / 2) * (f - (K - 1)) : 0);
     if (shiftRef.current) shiftRef.current.position.x = ctl.shift;
 
     const rightT = (T * (K - f)) / K;
@@ -483,13 +572,20 @@ export const Magazine = ({
     if (moving) invalidate();
   });
 
-  const lo = closing ? closeFrom : Math.max(0, turned - 3);
-  const hi = closing ? closeFrom : Math.min(K - 1, turned + 2);
+  const firstSheet = closing ? closeFrom : Math.max(0, turned - 3);
+  const lastSheet = closing ? closeFrom : Math.min(K - 1, turned + 2);
   const list: number[] = [];
-  for (let k = lo; k <= hi; k++) list.push(k);
+  for (let k = firstSheet; k <= lastSheet; k++) list.push(k);
 
-  const tex = (key: string | null, fallback: Texture) =>
-    (key ? textures.get(key) : undefined) ?? fallback;
+  const tex = (key: string | null, fallback: Texture) => {
+    if (!key) return fallback;
+    const zoomed = hi?.get(key);
+    return (
+      (zoomed ? textures.get(zoomed) : undefined) ??
+      textures.get(key) ??
+      fallback
+    );
+  };
 
   return (
     <group ref={shiftRef}>

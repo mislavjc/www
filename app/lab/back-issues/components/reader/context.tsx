@@ -10,6 +10,8 @@ export type OpenRequest = {
   /** Screen rect of the element that was clicked, so the issue can fly from it. */
   from?: DOMRect;
   source: 'cover' | 'spine';
+  /** Opened from inside the reader, so the page behind is already veiled. */
+  chained?: boolean;
 };
 
 export const ReaderContext = createContext<(request: OpenRequest) => void>(

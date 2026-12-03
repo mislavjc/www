@@ -7,7 +7,16 @@ export type ReaderProps = {
   request: OpenRequest;
   source: Source;
   onClose: () => void;
+  /** Swap to another issue without leaving the reader. */
+  onSwitch: (request: OpenRequest) => void;
 };
+
+/** Leaves on screen after N sheets are turned, as the 3D reader pairs them. */
+export const spreadLeaves = (N: number, leaves: number) =>
+  [2 * N - 1, 2 * N].filter((leaf) => leaf >= 0 && leaf < leaves);
+
+/** The spread (turned count) that shows a leaf. */
+export const spreadOf = (leaf: number) => Math.ceil(leaf / 2);
 
 const MONTHS_LONG =
   'January February March April May June July August September October November December'.split(

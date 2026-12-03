@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { AnimatePresence } from 'motion/react';
 import {
   CanvasTexture,
   PerspectiveCamera,
@@ -13,19 +14,47 @@ import {
 import { iaUrl, isReadable } from '../../lib/data';
 import { useVariant } from '../../lib/variants';
 
-import { choreographies, whiten, type Ends, type Pose } from './choreography';
+import { choreographies, type Ends, type Pose } from './choreography';
+import { PageGrid } from './grid';
 import { LetterLine } from './letters3d';
-import { createCtl, Magazine, windowKeys, type Ctl } from './magazine';
+import {
+  createCtl,
+  Magazine,
+  settleAt,
+  windowKeys,
+  zoomKeys,
+  type Ctl,
+} from './magazine';
 import { CoverMeta } from './meta';
 import { paperSound, setSound } from './sound';
 import { readerLayout, type ReaderLayout } from './stage';
+import { ShelfStrip } from './strip';
 import { useTextures } from './textures';
-import { longDate, progressLabel, type ReaderProps } from './types';
+import {
+  longDate,
+  progressLabel,
+  spreadLeaves,
+  spreadOf,
+  type ReaderProps,
+} from './types';
 import { flies } from './variants';
 
 type Phase = 'fly' | 'read' | 'back';
 
 type Timeline = { t: number; dir: -1 | 0 | 1 };
+
+/** Camera zoom: target and current amount (0..1) and pan in world px. */
+type Zoom = {
+  on: boolean;
+  k: number;
+  x: number;
+  y: number;
+  cx: number;
+  cy: number;
+};
+
+const ZOOM = 2.2;
+const TABLE = '#f3f3f3';
 
 const useViewport = () => {
   const [size, setSize] = useState(() => ({
@@ -93,7 +122,11 @@ const Rig = ({
   textures,
   whitenRef,
   tiltRef,
+  zoomRef,
+  chainedRef,
+  hi,
   onArrive,
+  onLand,
   onFirstFrame,
   invalidateRef,
   children,
@@ -109,7 +142,11 @@ const Rig = ({
   textures: ReturnType<typeof useTextures>;
   whitenRef: React.RefObject<HTMLDivElement | null>;
   tiltRef: React.RefObject<{ x: number; y: number; cx: number; cy: number }>;
+  zoomRef: React.RefObject<Zoom>;
+  chainedRef: React.RefObject<boolean>;
+  hi: Map<string, string>;
   onArrive: (dir: 1 | -1) => void;
+  onLand: () => void;
   onFirstFrame: () => void;
   invalidateRef: React.RefObject<() => void>;
   children: React.ReactNode;
@@ -123,6 +160,7 @@ const Rig = ({
   const shadow = useRef<Mesh>(null);
   const shadowMat = useRef<MeshBasicMaterial>(null);
   const first = useRef(true);
+  const landed = useRef(false);
   const shadowMap = useMemo(() => shadowTexture(), []);
   useEffect(() => () => shadowMap.dispose(), [shadowMap]);
 
@@ -130,27 +168,51 @@ const Rig = ({
     invalidateRef.current = invalidate;
   }, [invalidate, invalidateRef]);
 
+  const baseZ = height / 2 / Math.tan((15 * Math.PI) / 180);
   useEffect(() => {
     const { camera } = get();
     if (!(camera instanceof PerspectiveCamera)) return;
     camera.fov = 30;
-    camera.position.set(0, 0, height / 2 / Math.tan((15 * Math.PI) / 180));
+    camera.position.set(0, 0, baseZ);
     camera.near = 10;
-    camera.far = camera.position.z * 4;
+    camera.far = baseZ * 4;
     camera.updateProjectionMatrix();
     invalidate();
-  }, [get, height, invalidate]);
+  }, [get, baseZ, invalidate]);
 
-  useFrame((_, delta) => {
+  useFrame(({ camera }, delta) => {
     const ctl = ctlRef.current;
     const dt = Math.min(delta, 1 / 30);
     const tl = timelineRef.current;
+
+    const zm = zoomRef.current;
+    const zTarget = zm.on ? 1 : 0;
+    const ease = Math.min(1, dt * 7);
+    const zMoving =
+      Math.abs(zm.k - zTarget) > 1e-3 ||
+      Math.abs(zm.cx - (zm.on ? zm.x : 0)) > 0.1 ||
+      Math.abs(zm.cy - (zm.on ? zm.y : 0)) > 0.1;
+    if (zMoving) {
+      zm.k += (zTarget - zm.k) * ease;
+      zm.cx += ((zm.on ? zm.x : 0) - zm.cx) * ease;
+      zm.cy += ((zm.on ? zm.y : 0) - zm.cy) * ease;
+    } else {
+      zm.k = zTarget;
+      zm.cx = zm.on ? zm.x : 0;
+      zm.cy = zm.on ? zm.y : 0;
+    }
+    camera.position.set(zm.cx, zm.cy, baseZ / (1 + (ZOOM - 1) * zm.k));
+
     if (tl.dir !== 0) {
       const speed = tl.dir > 0 ? 1 : 1.25;
       tl.t = Math.min(
         1,
         Math.max(0, tl.t + ((dt * speed) / choreo.duration) * tl.dir),
       );
+      if (tl.dir > 0 && tl.t >= choreo.landAt && !landed.current) {
+        landed.current = true;
+        onLand();
+      }
       if ((tl.dir > 0 && tl.t >= 1) || (tl.dir < 0 && tl.t <= 0)) {
         const dir = tl.dir;
         tl.dir = 0;
@@ -178,9 +240,9 @@ const Rig = ({
       inner.current.position.y = pivot;
     }
 
-    const white = whiten(tl.t);
-    if (whitenRef.current)
-      whitenRef.current.style.opacity = String(white * 0.985);
+    const white = chainedRef.current ? 0.985 : choreo.veil(tl.t);
+    if (whitenRef.current) whitenRef.current.style.opacity = String(white);
+    const land = Math.min(1, tl.t / choreo.landAt);
 
     if (shadow.current) {
       const f = ctl.f;
@@ -207,14 +269,14 @@ const Rig = ({
         -thick - 4,
       );
       if (shadowMat.current)
-        shadowMat.current.opacity = (white * 0.16) / (1 + lift * 2.5);
+        shadowMat.current.opacity = (land * land * 0.16) / (1 + lift * 2.5);
     }
 
     if (first.current) {
       first.current = false;
       onFirstFrame();
     }
-    if (tl.dir !== 0 || tiltMoving) invalidate();
+    if (tl.dir !== 0 || tiltMoving || zMoving) invalidate();
   });
 
   return (
@@ -240,6 +302,7 @@ const Rig = ({
             turned={turned}
             closeFrom={closeFrom}
             textures={textures}
+            hi={hi}
           />
         </group>
       </group>
@@ -257,15 +320,21 @@ const slowmo = () => {
   return value > 0 ? value : 1;
 };
 
-export default function Scene3D({ request, source, onClose }: ReaderProps) {
+export default function Scene3D({
+  request,
+  source,
+  onClose,
+  onSwitch,
+}: ReaderProps) {
   const { run, issue } = request;
   const readable = isReadable(issue);
   const { W, H } = useViewport();
-  const layout = useMemo(
-    () => readerLayout(W, H, issue, run.name),
-    [W, H, issue, run.name],
-  );
   const flyKey = useVariant('fly', flies);
+  const storyboard = flyKey === 'd';
+  const layout = useMemo(
+    () => readerLayout(W, H, issue, run.name, storyboard),
+    [W, H, issue, run.name, storyboard],
+  );
   const [slow] = useState(slowmo);
   const base = choreographies[flyKey] ?? choreographies.a;
   const choreo = useMemo(
@@ -278,12 +347,20 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
   const [turned, setTurned] = useState(0);
   const [closeFrom, setCloseFrom] = useState(-1);
   const [phase, setPhase] = useState<Phase>('fly');
+  const [landed, setLanded] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const [zoomed, setZoomed] = useState(false);
+  const [grid, setGrid] = useState(false);
   const [sound, setSoundOn] = useState(true);
   const timelineRef = useRef<Timeline>({ t: 0, dir: 1 });
   const whitenRef = useRef<HTMLDivElement>(null);
   const shown = useRef(0);
   const invalidateRef = useRef<() => void>(() => {});
   const tiltRef = useRef({ x: 0, y: 0, cx: 0, cy: 0 });
+  const zoomRef = useRef<Zoom>({ on: false, k: 0, x: 0, y: 0, cx: 0, cy: 0 });
+  const chainedRef = useRef(Boolean(request.chained));
+  const pendingClose = useRef(false);
+  const closeRef = useRef<() => void>(() => {});
 
   const to = useMemo<Pose>(
     () => ({
@@ -307,15 +384,37 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
     invalidateRef.current();
   }, [to, layout.h]);
 
+  const zoomPairs = useMemo(
+    () => (readable && zoomed ? zoomKeys(issue, turned, layout.sheets) : []),
+    [readable, zoomed, issue, turned, layout.sheets],
+  );
+  const hi = useMemo(() => new Map(zoomPairs), [zoomPairs]);
   const keys = useMemo(
-    () => windowKeys(issue, turned, layout.sheets),
-    [issue, turned, layout.sheets],
+    () => [
+      ...windowKeys(issue, turned, layout.sheets),
+      ...zoomPairs.map(([, key]) => key),
+    ],
+    [issue, turned, layout.sheets, zoomPairs],
   );
   const textures = useTextures(readable ? keys : keys.slice(0, 1));
 
   useEffect(() => {
     setSound(sound);
   }, [sound]);
+
+  const setZoom = useCallback(
+    (on: boolean, x = 0, y = 0) => {
+      const zm = zoomRef.current;
+      const mx = Math.max(0, layout.w - W / (2 * ZOOM)) + 24;
+      const my = Math.max(0, layout.h / 2 - H / (2 * ZOOM)) + 24;
+      zm.on = on;
+      zm.x = Math.min(mx, Math.max(-mx, x));
+      zm.y = Math.min(my, Math.max(-my, y));
+      setZoomed(on);
+      invalidateRef.current();
+    },
+    [layout.w, layout.h, W, H],
+  );
 
   const flyBack = useCallback(() => {
     endsRef.current = {
@@ -329,30 +428,37 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
         to,
       ),
     };
-    timelineRef.current.dir = -1;
+    const tl = timelineRef.current;
+    tl.t = Math.min(tl.t, choreo.landAt);
+    tl.dir = -1;
+    chainedRef.current = false;
     setPhase('back');
     invalidateRef.current();
-  }, [source, W, H, layout, request.source, to]);
+  }, [source, W, H, layout, request.source, to, choreo.landAt]);
 
   const close = useCallback(() => {
     if (phase === 'back') return;
+    const ctl = ctlRef.current;
+    if (ctl.opening >= 0) {
+      pendingClose.current = true;
+      return;
+    }
     shown.current = 0;
+    setGrid(false);
+    setZoom(false);
+    setOpened(false);
     if (phase === 'fly') {
       flyBack();
       return;
     }
     setPhase('back');
-    const ctl = ctlRef.current;
     if (readable && ctl.N > 0) {
       ctl.drag = null;
       ctl.closeFrom = ctl.N;
       ctl.closing = 0;
       ctl.onClosed = () => {
-        ctl.N = 0;
         ctl.closing = -1;
-        ctl.theta.fill(0);
-        ctl.vel.fill(0);
-        ctl.bend.fill(0);
+        settleAt(ctl, 0);
         setTurned(0);
         setCloseFrom(-1);
         flyBack();
@@ -363,29 +469,44 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
       return;
     }
     flyBack();
-  }, [phase, readable, flyBack]);
+  }, [phase, readable, flyBack, setZoom]);
+
+  useEffect(() => {
+    closeRef.current = close;
+  }, [close]);
+
+  const onLand = useCallback(() => {
+    shown.current = 1;
+    setLanded(true);
+    const ctl = ctlRef.current;
+    if (readable && ctl.N === 0 && ctl.opening < 0) {
+      ctl.opening = 0;
+      ctl.onOpened = () => {
+        setTurned(1);
+        setOpened(true);
+        if (pendingClose.current) {
+          pendingClose.current = false;
+          requestAnimationFrame(() => closeRef.current());
+        }
+      };
+      paperSound(0.7);
+    }
+    invalidateRef.current();
+  }, [readable]);
 
   const onArrive = useCallback(
     (dir: 1 | -1) => {
       if (dir > 0) {
         setPhase('read');
-        shown.current = 1;
+        if (!readable) setOpened(true);
         invalidateRef.current();
       } else {
         source.hide(false);
         onClose();
       }
     },
-    [source, onClose],
+    [source, onClose, readable],
   );
-
-  useEffect(() => {
-    const t = setTimeout(() => {
-      if (timelineRef.current.t > 0.62) shown.current = 1;
-      invalidateRef.current();
-    }, choreo.duration * 650);
-    return () => clearTimeout(t);
-  }, [choreo.duration]);
 
   useEffect(() => () => source.hide(false), [source]);
 
@@ -393,10 +514,9 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
     (dir: 1 | -1) => {
       const ctl = ctlRef.current;
       if (phase !== 'read' || !readable || ctl.closing >= 0) return;
+      if (ctl.opening >= 0) return;
       const next = ctl.N + dir;
       if (next < 0 || next > ctl.K) return;
-      const sheet = dir > 0 ? ctl.N : ctl.N - 1;
-      ctl.vel[sheet] += dir * 2.5;
       ctl.N = next;
       setTurned(next);
       paperSound();
@@ -405,15 +525,53 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
     [phase, readable],
   );
 
+  const jump = useCallback(
+    (leaf: number) => {
+      const ctl = ctlRef.current;
+      setGrid(false);
+      if (!readable || ctl.closing >= 0 || ctl.opening >= 0) return;
+      const N = Math.min(ctl.K, spreadOf(leaf));
+      if (N === ctl.N) return;
+      const near = N > ctl.N ? N - 1 : N;
+      settleAt(ctl, N);
+      ctl.theta[near] = N > near ? 0 : Math.PI;
+      setTurned(N);
+      paperSound(0.8);
+      invalidateRef.current();
+    },
+    [readable],
+  );
+
+  const pendingTap = useRef<number | null>(null);
+  useEffect(
+    () => () => {
+      if (pendingTap.current) clearTimeout(pendingTap.current);
+    },
+    [],
+  );
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') close();
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (event.key === 'Escape') {
+        if (grid) setGrid(false);
+        else if (zoomed) setZoom(false);
+        else close();
+        return;
+      }
+      if (!readable || phase !== 'read') return;
+      if (event.key === 'g') {
+        setZoom(false);
+        setGrid((g) => !g);
+      }
+      if (grid) return;
+      if (event.key === 'z' && opened) setZoom(!zoomed);
       if (event.key === 'ArrowRight') turn(1);
       if (event.key === 'ArrowLeft') turn(-1);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [close, turn]);
+  }, [close, turn, grid, zoomed, setZoom, readable, phase, opened]);
 
   const grab = useRef<{
     id: number;
@@ -428,10 +586,35 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
     lastX: number;
     lastT: number;
   } | null>(null);
+  const pan = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    zx: number;
+    zy: number;
+  } | null>(null);
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     const ctl = ctlRef.current;
     if (phase !== 'read' || !readable || ctl.closing >= 0) return;
+    if (ctl.opening >= 0) return;
+    if (zoomed) {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      const zm = zoomRef.current;
+      pan.current = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        zx: zm.x,
+        zy: zm.y,
+      };
+      return;
+    }
+    if (pendingTap.current) {
+      clearTimeout(pendingTap.current);
+      pendingTap.current = null;
+      return;
+    }
     const spineX = layout.cx + ctl.shift;
     const dx = event.clientX - spineX;
     if (Math.abs(event.clientY - layout.cy) > layout.h / 2 + 24) return;
@@ -455,8 +638,6 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
       lastX: event.clientX,
       lastT: performance.now(),
     };
-    ctl.drag = { sheet, theta: ctl.theta[sheet], lift: 0, dir };
-    invalidateRef.current();
   };
 
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
@@ -467,8 +648,29 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
       invalidateRef.current();
       return;
     }
+    const pn = pan.current;
+    if (pn && pn.id === event.pointerId) {
+      const zm = zoomRef.current;
+      const mx = Math.max(0, layout.w - W / (2 * ZOOM)) + 24;
+      const my = Math.max(0, layout.h / 2 - H / (2 * ZOOM)) + 24;
+      zm.x = Math.min(mx, Math.max(-mx, pn.zx - (event.clientX - pn.x) / ZOOM));
+      zm.y = Math.min(my, Math.max(-my, pn.zy + (event.clientY - pn.y) / ZOOM));
+      zm.cx = zm.x;
+      zm.cy = zm.y;
+      invalidateRef.current();
+      return;
+    }
     const g = grab.current;
-    if (!g || g.id !== event.pointerId || !ctl.drag) return;
+    if (!g || g.id !== event.pointerId) return;
+    if (!ctl.drag) {
+      if (Math.hypot(event.clientX - g.x, event.clientY - g.y) < 6) return;
+      ctl.drag = {
+        sheet: g.sheet,
+        theta: ctl.theta[g.sheet],
+        lift: 0,
+        dir: g.dir,
+      };
+    }
     const now = performance.now();
     const travel = g.dir > 0 ? g.x - event.clientX : event.clientX - g.x;
     g.p = Math.min(1, Math.max(0, travel / g.span));
@@ -490,38 +692,75 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
 
   const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
     const ctl = ctlRef.current;
+    if (pan.current?.id === event.pointerId) {
+      pan.current = null;
+      return;
+    }
     const g = grab.current;
     if (!g || g.id !== event.pointerId) return;
     grab.current = null;
     const moved = Math.hypot(event.clientX - g.x, event.clientY - g.y);
     const tap = moved < 6 && performance.now() - g.time < 400;
-    const complete = tap || g.p > 0.5 || (g.vx > 0.35 && g.p > 0.03);
     ctl.drag = null;
-    if (complete) {
+    if (tap) {
+      pendingTap.current = window.setTimeout(() => {
+        pendingTap.current = null;
+        turn(g.dir);
+      }, 240);
+      return;
+    }
+    if (g.p > 0.5 || (g.vx > 0.35 && g.p > 0.03)) {
       ctl.N += g.dir;
       setTurned(ctl.N);
-      paperSound(tap ? 1 : 0.8);
+      paperSound(0.8);
     }
     invalidateRef.current();
+  };
+
+  const onDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!readable || !opened || grid) return;
+    if (zoomed) {
+      setZoom(false);
+      return;
+    }
+    setZoom(true, event.clientX - W / 2, H / 2 - event.clientY);
   };
 
   const onFirstFrame = useCallback(() => {
     requestAnimationFrame(() => source.hide(true));
   }, [source]);
 
-  const landed = phase === 'read';
+  const pick = useCallback(
+    (next: ReaderProps['request']['issue'], rect: DOMRect) =>
+      onSwitch({
+        run,
+        issue: next,
+        from: rect,
+        source: 'spine',
+        chained: true,
+      }),
+    [onSwitch, run],
+  );
+
+  const chrome = opened && phase === 'read';
   const dateText = longDate(issue);
   const titleBaseline = readable
     ? H / 2 - layout.textY
     : H / 2 - (layout.textY + layout.titleSize * 0.92);
   const progress = turned / layout.sheets;
+  const letter = { stagger: 0.04, duration: 0.5, fade: true };
 
   return (
     <div data-reader-overlay className="fixed inset-0 z-[120]">
       <div
         ref={whitenRef}
-        className="absolute inset-0 bg-white"
-        style={{ opacity: 0 }}
+        className="absolute inset-0"
+        style={{
+          opacity: request.chained ? 0.985 : 0,
+          backgroundColor:
+            readable && landed && phase !== 'back' ? TABLE : '#fff',
+          transition: 'background-color 600ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+        }}
       />
       <Canvas
         className="!absolute inset-0"
@@ -549,7 +788,11 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
           textures={textures}
           whitenRef={whitenRef}
           tiltRef={tiltRef}
+          zoomRef={zoomRef}
+          chainedRef={chainedRef}
+          hi={hi}
           onArrive={onArrive}
+          onLand={onLand}
           onFirstFrame={onFirstFrame}
           invalidateRef={invalidateRef}
           issue={issue}
@@ -562,6 +805,7 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
                 y={titleBaseline}
                 size={layout.titleSize}
                 shown={shown}
+                {...letter}
               />
               <LetterLine
                 text={dateText}
@@ -569,9 +813,10 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
                 y={titleBaseline}
                 size={layout.titleSize}
                 align="right"
-                color="#a3a3a3"
+                color="#6e6e6e"
                 delay={0.12}
                 shown={shown}
+                {...letter}
               />
             </>
           ) : (
@@ -582,15 +827,17 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
                 y={titleBaseline}
                 size={layout.titleSize}
                 shown={shown}
+                {...letter}
               />
               <LetterLine
                 text={dateText}
                 x={layout.textX - W / 2}
                 y={titleBaseline - layout.titleSize * 0.98}
                 size={layout.titleSize}
-                color="#a3a3a3"
+                color="#6e6e6e"
                 delay={0.14}
                 shown={shown}
+                {...letter}
               />
             </>
           )}
@@ -600,13 +847,14 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
       <div
         className="absolute inset-0"
         style={{
-          cursor: readable && landed ? 'grab' : 'default',
+          cursor: readable && chrome ? (zoomed ? 'move' : 'grab') : 'default',
           touchAction: 'none',
         }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
         onPointerUp={onPointerUp}
         onPointerCancel={onPointerUp}
+        onDoubleClick={onDoubleClick}
         onPointerLeave={() => {
           tiltRef.current.x = 0;
           tiltRef.current.y = 0;
@@ -615,22 +863,38 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
       />
 
       <div
-        className="bi-mono pointer-events-none absolute inset-x-0 top-0 flex items-baseline justify-between px-6 py-5 transition-opacity duration-500 md:px-12"
-        style={{ opacity: landed ? 1 : 0 }}
+        className="bi-mono pointer-events-none absolute inset-x-0 top-0 flex items-baseline justify-between px-6 py-5 transition-[opacity,background-color] duration-500 md:px-12"
+        style={{
+          opacity: chrome ? 1 : 0,
+          backgroundColor: zoomed ? 'rgba(255,255,255,0.88)' : 'transparent',
+        }}
       >
         <span>
-          {run.name} <span className="text-neutral-500">· {issue.label}</span>
+          {run.name} <span className="text-neutral-600">· {issue.label}</span>
         </span>
-        <span className="pointer-events-auto flex gap-6">
+        <span
+          className="flex gap-6"
+          style={{ pointerEvents: chrome ? 'auto' : 'none' }}
+        >
           {readable ? (
-            <a
-              className="bi-link"
-              href={iaUrl(issue.id)}
-              target="_blank"
-              rel="noreferrer"
-            >
-              archive.org ↗
-            </a>
+            <>
+              <button
+                type="button"
+                className="bi-link uppercase"
+                aria-pressed={sound}
+                onClick={() => setSoundOn((s) => !s)}
+              >
+                Sound {sound ? 'on' : 'off'}
+              </button>
+              <a
+                className="bi-link"
+                href={iaUrl(issue.id)}
+                target="_blank"
+                rel="noreferrer"
+              >
+                archive.org ↗
+              </a>
+            </>
           ) : null}
           <button type="button" className="bi-link uppercase" onClick={close}>
             Close
@@ -642,37 +906,50 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
         <div
           className="bi-mono pointer-events-none absolute transition-opacity duration-500"
           style={{
-            opacity: landed ? 1 : 0,
+            opacity: chrome && !zoomed ? 1 : 0,
             left: layout.cx - layout.w,
             width: layout.w * 2,
             top: layout.cy + layout.h / 2 + 26,
           }}
         >
-          <div className="h-px w-full bg-neutral-200">
+          <div className="h-px w-full bg-neutral-300">
             <div
               className="h-px bg-neutral-900 transition-[width] duration-500 ease-out"
               style={{ width: progress * 100 + '%' }}
             />
           </div>
-          <div className="mt-3 flex justify-between">
+          <div className="mt-3 flex justify-between gap-6">
             <span>{progressLabel(turned, leaves)}</span>
-            <span className="hidden text-neutral-500 lg:inline">
-              Drag a page, or use ← →
+            <span className="hidden text-neutral-600 lg:inline">
+              Drag a page or ← → · double-click to zoom
             </span>
-            <button
-              type="button"
-              className="bi-link pointer-events-auto uppercase"
-              onClick={() => setSoundOn((s) => !s)}
+            <span
+              className="flex gap-6"
+              style={{ pointerEvents: chrome && !zoomed ? 'auto' : 'none' }}
             >
-              Sound {sound ? 'on' : 'off'}
-            </button>
+              <button
+                type="button"
+                className="bi-link uppercase"
+                onClick={() => setZoom(true)}
+              >
+                Zoom (z)
+              </button>
+              <button
+                type="button"
+                className="bi-link uppercase"
+                onClick={() => setGrid(true)}
+              >
+                Pages (g)
+              </button>
+            </span>
           </div>
         </div>
       ) : (
         <div
           className="absolute transition-opacity duration-700"
           style={{
-            opacity: landed ? 1 : 0,
+            opacity: chrome ? 1 : 0,
+            pointerEvents: chrome ? 'auto' : 'none',
             left: layout.textX,
             width: layout.textRight - layout.textX,
             top: layout.textY + layout.titleSize * 2.3,
@@ -681,6 +958,39 @@ export default function Scene3D({ request, source, onClose }: ReaderProps) {
           <CoverMeta run={run} issue={issue} onClose={close} />
         </div>
       )}
+
+      {zoomed ? (
+        <div className="bi-mono pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-5">
+          <button
+            type="button"
+            className="bi-link pointer-events-auto bg-white/80 px-2 py-1 uppercase backdrop-blur"
+            onClick={() => setZoom(false)}
+          >
+            Zoom out (z) · drag to pan
+          </button>
+        </div>
+      ) : null}
+
+      {storyboard ? (
+        <ShelfStrip
+          run={run}
+          issue={issue}
+          shown={landed && phase !== 'back' && !zoomed && !grid}
+          instant={Boolean(request.chained)}
+          onPick={pick}
+        />
+      ) : null}
+
+      <AnimatePresence>
+        {grid ? (
+          <PageGrid
+            issue={issue}
+            current={spreadLeaves(turned, leaves)}
+            onJump={jump}
+            onClose={() => setGrid(false)}
+          />
+        ) : null}
+      </AnimatePresence>
     </div>
   );
 }
