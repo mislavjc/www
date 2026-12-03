@@ -28,6 +28,15 @@ const loadAtlas = (slug: string, scale: 1 | 2) => {
   return promise;
 };
 
+/**
+ * The finished 2x wordmark of each run, by size. Coming back to the page
+ * shows it at once instead of slicing the atlas and encoding a PNG again,
+ * which in Chrome runs on the main thread right as the page returns.
+ */
+const drawn = new Map<string, { size: string; url: string }>();
+const isDrawn = (url: string) =>
+  [...drawn.values()].some((entry) => entry.url === url);
+
 export const WordmarkHero = () => {
   const daily = useDailyRun();
   const [shift, setShift] = useState(0);
@@ -38,7 +47,10 @@ export const WordmarkHero = () => {
   const box = useBox(mark, { width: 1440, height: 300 }, run.slug);
   const unit = box.width / n;
   const [shelf, setShelf] = useState<{ slug: string; url: string } | null>(
-    null,
+    () => {
+      const hit = drawn.get(run.slug);
+      return hit ? { slug: run.slug, url: hit.url } : null;
+    },
   );
   const [hover, setHover] = useState<number | null>(null);
   const rail = useRef<HTMLDivElement>(null);
@@ -48,6 +60,8 @@ export const WordmarkHero = () => {
 
   useEffect(() => {
     if (!box.width || !box.height) return;
+    const size = box.width + 'x' + box.height;
+    if (drawn.get(run.slug)?.size === size) return;
     const job = { cancelled: false, best: 0 };
     /** Slice the atlas into the wordmark; the 1x shows first, the 2x replaces it. */
     const draw = (image: HTMLImageElement, scale: 1 | 2) => {
@@ -91,10 +105,14 @@ export const WordmarkHero = () => {
               return;
             }
             job.best = scale;
+            const stale = scale === 2 ? drawn.get(run.slug) : undefined;
+            if (scale === 2) drawn.set(run.slug, { size, url });
             setShelf((previous) => {
-              if (previous) URL.revokeObjectURL(previous.url);
+              if (previous && !isDrawn(previous.url))
+                URL.revokeObjectURL(previous.url);
               return { slug: run.slug, url };
             });
+            if (stale) setTimeout(() => URL.revokeObjectURL(stale.url), 1000);
           },
           () => URL.revokeObjectURL(url),
         );
@@ -150,10 +168,11 @@ export const WordmarkHero = () => {
     );
   };
 
+  /** Reads layout only for a shown marker, so mounting never forces one. */
   const moveCaret = (index: number | null) => {
-    const width = mark.current?.offsetWidth ?? 0;
     caretOpacity.set(index === null ? 0 : 1);
-    if (index !== null) caretX.set((index * width) / n);
+    if (index === null) return;
+    caretX.set((index * (mark.current?.offsetWidth ?? 0)) / n);
   };
 
   useLayoutEffect(() => moveCaret(hover));
