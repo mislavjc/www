@@ -42,13 +42,14 @@ export const markSource = (source: Source, issue: Issue) => {
   opened = { source, issue };
   const element = source.element();
   const stand = element ? undefined : source.stand?.();
-  const rect = source.rect();
   if (element) {
     marked = { element, ghost: false };
   } else if (stand) {
     marked = { element: stand, ghost: true };
-  } else if (rect && rect.width > 0) {
-    marked = { element: ghost(rect, issue), ghost: true };
+  } else {
+    const rect = source.rect();
+    if (rect && rect.width > 0)
+      marked = { element: ghost(rect, issue), ghost: true };
   }
   if (marked) marked.element.style.viewTransitionName = COVER;
 };
