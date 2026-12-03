@@ -1,79 +1,43 @@
-/** A quiet paper rustle made from filtered noise, so no audio files ship. */
-let context: AudioContext | null = null;
+/**
+ * A quiet paper rustle: four short pre-rendered takes
+ * (scripts/back-issues/build-rustles.ts) played through plain audio elements,
+ * so the page never opens an AudioContext on the main thread.
+ */
+const TAKES = [0, 1, 2, 3].map(
+  (i) => '/lab/back-issues/sound/rustle-' + i + '.mp3',
+);
+/** The takes are normalised; this brings them back to the original level. */
+const LEVEL = 0.027;
+
 let enabled = true;
-const rustles: { buffer: AudioBuffer; duration: number }[] = [];
+let pool: HTMLAudioElement[] = [];
 
 export const setSound = (on: boolean) => {
   enabled = on;
 };
 
-const rustle = (ctx: AudioContext) => {
-  const duration = 0.32 + Math.random() * 0.12;
-  const length = Math.floor(ctx.sampleRate * duration);
-  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
-  const data = buffer.getChannelData(0);
-  let last = 0;
-  for (let i = 0; i < length; i++) {
-    const white = Math.random() * 2 - 1;
-    last = last * 0.86 + white * 0.14;
-    const x = i / length;
-    const envelope = Math.min(1, x * 18) * Math.pow(1 - x, 2.4);
-    const grain = Math.random() < 0.004 ? 2.5 : 1;
-    data[i] = (white * 0.55 + last * 0.9) * envelope * grain;
-  }
-  return { buffer, duration };
+const load = () => {
+  if (pool.length) return;
+  pool = TAKES.map((src) => {
+    const audio = new Audio(src);
+    audio.preload = 'auto';
+    return audio;
+  });
 };
 
-let prepared = false;
-
-/**
- * Opening an AudioContext is a long main-thread task. Run it right after a
- * flight starts, while the compositor carries the motion, then render one
- * rustle per idle callback so no landing, page turn or morph pays for it.
- */
+/** Fetch and decode the takes in idle time once a flight has started. */
 export const prepareSound = () => {
-  if (prepared || typeof window === 'undefined') return;
-  prepared = true;
+  if (pool.length || typeof window === 'undefined') return;
   const idle =
     window.requestIdleCallback ?? ((fn) => window.setTimeout(fn, 200));
-  const next = () => {
-    if (!context || rustles.length >= 4) return;
-    rustles.push(rustle(context));
-    idle(next, { timeout: 2000 });
-  };
-  window.setTimeout(() => {
-    try {
-      context ??= new AudioContext();
-      idle(next, { timeout: 2000 });
-    } catch {
-      enabled = false;
-    }
-  }, 0);
+  idle(load, { timeout: 2000 });
 };
 
 export const paperSound = (strength = 1) => {
   if (!enabled || typeof window === 'undefined') return;
-  try {
-    context ??= new AudioContext();
-    const ctx = context;
-    if (ctx.state === 'suspended') void ctx.resume();
-    const { buffer, duration } =
-      rustles[Math.floor(Math.random() * rustles.length)] ?? rustle(ctx);
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    const band = ctx.createBiquadFilter();
-    band.type = 'bandpass';
-    band.Q.value = 0.7;
-    band.frequency.setValueAtTime(900, ctx.currentTime);
-    band.frequency.exponentialRampToValueAtTime(
-      3200,
-      ctx.currentTime + duration,
-    );
-    const gain = ctx.createGain();
-    gain.gain.value = 0.05 * strength;
-    source.connect(band).connect(gain).connect(ctx.destination);
-    source.start();
-  } catch {
-    enabled = false;
-  }
+  load();
+  const audio = pool[Math.floor(Math.random() * pool.length)];
+  audio.volume = Math.min(1, LEVEL * strength);
+  audio.currentTime = 0;
+  void audio.play().catch(() => {});
 };
