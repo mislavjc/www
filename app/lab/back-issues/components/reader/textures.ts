@@ -40,7 +40,7 @@ type Entry = {
 /**
  * One cache for every open: images are fetched and decoded off the main thread
  * (createImageBitmap, flipped for WebGL), then uploaded one per frame with
- * initTexture while nothing is animating, so no flight or flip ever waits on
+ * initTexture in idle time while nothing is animating, so no flight or flip ever waits on
  * a texture upload. Covers jump the queue, since the flight shows them.
  */
 const cache = new Map<string, Entry>();
@@ -50,7 +50,7 @@ const listeners = new Set<() => void>();
 const LIMIT = 40;
 let renderer: WebGLRenderer | null = null;
 let busy: () => boolean = () => false;
-let frame = 0;
+let scheduled = false;
 
 const urgent = (entry: Entry) => entry.key.includes('/back-issues/cover/');
 
@@ -73,25 +73,34 @@ const evict = () => {
 };
 
 const step = () => {
-  frame = 0;
+  scheduled = false;
   if (!queue.length) return;
   const index = queue.findIndex(urgent);
-  if (!renderer || (index < 0 && busy())) {
-    frame = requestAnimationFrame(step);
-    return;
+  if (renderer && (index >= 0 || !busy())) {
+    const [entry] = queue.splice(Math.max(0, index), 1);
+    if (cache.get(entry.key) === entry && entry.texture) {
+      renderer.initTexture(entry.texture);
+      entry.ready = true;
+      emit();
+    }
   }
-  const [entry] = queue.splice(Math.max(0, index), 1);
-  if (cache.get(entry.key) === entry && entry.texture) {
-    renderer.initTexture(entry.texture);
-    entry.ready = true;
-    emit();
-  }
-  if (queue.length) frame = requestAnimationFrame(step);
+  pump();
 };
 
+/**
+ * Covers upload on the next frame; pages wait for an idle period, so an
+ * upload never lands inside a frame a flip or a key press needs.
+ */
 const pump = () => {
-  if (!frame && queue.length) frame = requestAnimationFrame(step);
+  if (scheduled || !queue.length) return;
+  scheduled = true;
+  if (queue.some(urgent) || typeof requestIdleCallback === 'undefined')
+    requestAnimationFrame(step);
+  else requestIdleCallback(step, { timeout: 250 });
 };
+
+/** Whether key is uploaded, so its 400px stand-in can be skipped. */
+export const hasTexture = (key: string) => cache.get(key)?.ready === true;
 
 /** The persistent canvas hands over its renderer once it exists. */
 export const setRenderer = (next: WebGLRenderer | null) => {

@@ -20,7 +20,12 @@ import { GEIST } from '../../tokens';
 import { glStore } from './gl-store';
 import { backKey, frontKey, lowKey } from './magazine';
 import { sheetsOf } from './stage';
-import { requestTexture, setRenderer, solidTexture } from './textures';
+import {
+  hasTexture,
+  requestTexture,
+  setRenderer,
+  solidTexture,
+} from './textures';
 
 /**
  * Cover plus the first spread the hinge reveals, the 400px pages first so
@@ -31,7 +36,8 @@ export const preload = (issue: Issue) => {
   if (!isReadable(issue)) return;
   const back = backKey(issue, 0);
   const pages = [back, sheetsOf(issue) > 1 ? frontKey(issue, 1) : null];
-  for (const key of pages) if (key) requestTexture(lowKey(key));
+  for (const key of pages)
+    if (key && !hasTexture(key)) requestTexture(lowKey(key));
   for (const key of pages) if (key) requestTexture(key);
 };
 

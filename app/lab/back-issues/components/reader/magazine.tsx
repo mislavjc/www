@@ -21,7 +21,7 @@ import {
 import { coverUrl, pageUrl, type Issue } from '../../lib/data';
 
 import { readerLayout, type ReaderLayout } from './stage';
-import { solidTexture, texKey, useAtlasCover } from './textures';
+import { hasTexture, solidTexture, texKey, useAtlasCover } from './textures';
 
 export const PAPER = '#f4f1ea';
 const EDGE = '#e6e1d5';
@@ -148,7 +148,10 @@ export const lowKeys = (issue: Issue, N: number, K: number) => {
     const back = k <= N ? backKey(issue, k) : null;
     if (back) full.push(back);
   }
-  return full.map(lowKey).filter((key, i) => key !== full[i]);
+  return full
+    .filter((key) => !hasTexture(key))
+    .map(lowKey)
+    .filter((key, i) => !full.includes(key));
 };
 
 export const frontKey = (issue: Issue, sheet: number) =>
