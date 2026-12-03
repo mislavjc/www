@@ -11,7 +11,13 @@ import dynamic from 'next/dynamic';
 
 import { coverUrl, isReadable, type Issue, type Run } from '../../lib/data';
 import { useVariant } from '../../lib/variants';
-import { bindFlight, createFlight, type Flight } from '../reader/handoff';
+import { reader3d } from '../reader/chunks';
+import {
+  bindFlight,
+  createFlight,
+  landFlight,
+  type Flight,
+} from '../reader/handoff';
 import { Reader, use3D } from '../reader/host';
 import { CoverMeta } from '../reader/meta';
 import type { Source } from '../reader/source';
@@ -65,7 +71,16 @@ export const IssueView = ({ run, issue, source, onClose, onSwitch }: Props) => {
   const three = use3D(useVariant('reader', readers));
   const veil = useRef<HTMLDivElement>(null);
   const [entered, setEntered] = useState(false);
-  const reading = entered && isReadable(issue);
+  /**
+   * The reader mounts the moment the morph lands. Not earlier: React holds
+   * every commit while a view transition plays, and the transition's group
+   * animates size on the main thread, so WebGL setup during it would stall
+   * the morph. Its code is loaded on hover (direct components, no lazy
+   * suspend), and its shaders compile in parallel, so landing to first
+   * frame is only the canvas setup.
+   */
+  const readable = isReadable(issue);
+  const reading = readable && entered;
 
   /**
    * Layout effects run inside the view transition's update: on the way in
@@ -124,7 +139,7 @@ export const IssueView = ({ run, issue, source, onClose, onSwitch }: Props) => {
           }}
         />
       </ViewTransition>
-      {reading && three ? <ReaderGL /> : null}
+      {reading && three ? reader3d.gl ? <reader3d.gl /> : <ReaderGL /> : null}
       <IssueStage
         key={issue.id}
         run={run}
@@ -163,7 +178,10 @@ const IssueStage = ({
   veil: React.RefObject<HTMLDivElement | null>;
 }) => {
   const readable = isReadable(issue);
-  const [flight] = useState<Flight>(createFlight);
+  const [flight] = useState<Flight>(() => createFlight(!three));
+  useEffect(() => {
+    if (entered) landFlight(flight);
+  }, [entered, flight]);
   const face = useRef<HTMLDivElement>(null);
   const hi = useRef<HTMLImageElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);

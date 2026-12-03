@@ -4,6 +4,7 @@ import { useSyncExternalStore } from 'react';
 
 import { useVariant } from '../../lib/variants';
 
+import { reader3d } from './chunks';
 import type { ReaderProps } from './types';
 import { readers } from './variants';
 
@@ -30,5 +31,7 @@ export const Reader = (props: ReaderProps) => {
   const choice = useVariant('reader', readers);
   const three = use3D(choice);
   const { Component } = readers[three || choice !== '3d' ? choice : '2d'];
+  const Loaded = three ? reader3d.scene : null;
+  if (Loaded) return <Loaded {...props} flight={props.flight} />;
   return <Component {...props} flight={three ? props.flight : undefined} />;
 };

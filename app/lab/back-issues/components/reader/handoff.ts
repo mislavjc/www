@@ -22,8 +22,8 @@ export type Flight = {
 
 const EASE_OUT = 'cubic-bezier(0.215, 0.61, 0.355, 1)';
 
-export const createFlight = (): Flight => ({
-  landed: true,
+export const createFlight = (landed = true): Flight => ({
+  landed,
   scene: false,
   handing: false,
   done: () => {},
@@ -39,6 +39,13 @@ export const bindFlight = (
 /** The veil's colour: the page's white, or the reading table once landed. */
 export const tint = (flight: Flight, color: string) => {
   if (flight.veilEl) flight.veilEl.style.backgroundColor = color;
+};
+
+/** The cover's morph has landed: a scene mounted under it may hand over now. */
+export const landFlight = (flight: Flight) => {
+  if (flight.landed) return;
+  flight.landed = true;
+  flight.onLand?.();
 };
 
 /** The scene has mounted: it takes over landing, Escape and close. */

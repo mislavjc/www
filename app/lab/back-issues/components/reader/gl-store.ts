@@ -2,6 +2,8 @@ import type { ReactNode } from 'react';
 
 import { coverUrl, isReadable, pageUrl, type Issue } from '../../lib/data';
 
+import { loadReader3d } from './chunks';
+
 /**
  * The 3D reader's scene hands its tree here and the reader's canvas (gl.tsx)
  * renders it. Kept free of three.js so the page can import it without the 3D
@@ -58,6 +60,7 @@ export const preloadIssue = (issue: Issue, delay = 180) => {
     prefetchRoute?.(issue);
     prefetch(coverUrl(issue.id, 600));
     if (!isReadable(issue)) return;
+    void loadReader3d();
     for (const leaf of [1, 2])
       if (leaf < (issue.leaves ?? 0)) prefetch(pageUrl(issue.id, leaf, 400));
   };
