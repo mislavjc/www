@@ -43,7 +43,7 @@ export const ShelfStrip = memo(function ShelfStrip({
         pointerEvents: shown ? 'auto' : 'none',
       }}
     >
-      <div className="bi-label flex h-6 items-end justify-between px-6 text-(--bi-muted) md:px-12">
+      <div className="bi-label flex h-4 items-end justify-between px-6 text-(--bi-muted) md:px-12">
         <span>{run.from}</span>
         <span className={current ? 'text-(--bi-ink)' : ''}>
           {current ? run.name + ' · ' + current.label : 'Shelf'}
@@ -51,7 +51,7 @@ export const ShelfStrip = memo(function ShelfStrip({
         <span>{run.to}</span>
       </div>
       <div
-        className="mt-2 flex h-6 items-end gap-px"
+        className="mt-1 flex h-6 items-end gap-px"
         onPointerLeave={() => setHover(null)}
       >
         {run.issues.map((item, index) => {

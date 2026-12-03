@@ -118,16 +118,37 @@ const springStep = (
 };
 
 /**
- * Page image width: the landed page at the screen's density, rounded up to
- * 400, 600 or 800 so IIIF and the texture cache see few sizes, and capped so
- * textures stay within 1024px. Zoom loads its own 1400px pages.
+ * Page image width: the landed page at the canvas's pixel ratio (capped at
+ * 1.5 like the canvas), rounded up to 100px so IIIF and the texture cache see
+ * few sizes, at most 800px and 1024px tall. Zoom loads its own 1400px pages.
  */
 export const pageWidth = (issue: Issue) => {
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   const want =
-    readerLayout(window.innerWidth, window.innerHeight, issue, '').w * dpr;
-  const size = want <= 400 ? 400 : want <= 600 ? 600 : 800;
-  return Math.min(size, Math.floor(1024 * (issue.pageAspect ?? 0.7)));
+    readerLayout(window.innerWidth, window.innerHeight, issue, '', true).w *
+    dpr;
+  return Math.min(
+    800,
+    Math.ceil(want / 100) * 100,
+    Math.floor(1024 * (issue.pageAspect ?? 0.7)),
+  );
+};
+
+/** The 400px page a full-size page key shows while it streams in. */
+export const LOW = 400;
+export const lowKey = (key: string) =>
+  key.replace(/\/full\/\d+,\//, '/full/' + LOW + ',/');
+
+/** Low-res keys for the spread at N and the next one, the pages a turn reveals. */
+export const lowKeys = (issue: Issue, N: number, K: number) => {
+  const full: string[] = [];
+  for (const k of [N - 1, N, N + 1]) {
+    if (k < 0 || k >= K) continue;
+    if (k > 0 && k >= N) full.push(frontKey(issue, k));
+    const back = k <= N ? backKey(issue, k) : null;
+    if (back) full.push(back);
+  }
+  return full.map(lowKey).filter((key, i) => key !== full[i]);
 };
 
 export const frontKey = (issue: Issue, sheet: number) =>
@@ -683,6 +704,7 @@ export const Magazine = ({
     return (
       (zoomed ? textures.get(zoomed) : undefined) ??
       textures.get(key) ??
+      textures.get(lowKey(key)) ??
       fallback
     );
   };

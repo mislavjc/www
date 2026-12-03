@@ -20,6 +20,18 @@ export type ReaderLayout = {
   titleSize: number;
 };
 
+/**
+ * The open spread's chrome, CSS px: the title line above it, and below it the
+ * progress row and (fly d) the shelf strip. The spread takes the rest.
+ */
+export const CHROME = {
+  top: 12,
+  progressGap: 10,
+  progress: 26,
+  gap: 4,
+  strip: 46,
+} as const;
+
 export const sheetsOf = (issue: Issue) => Math.ceil((issue.leaves ?? 1) / 2);
 
 export const readerLayout = (
@@ -33,12 +45,18 @@ export const readerLayout = (
   const readable = isReadable(issue);
   if (readable) {
     const aspect = issue.pageAspect ?? issue.a;
-    const h = Math.round(
-      Math.min(H * 0.616, H - 220, (W * 0.84) / 2 / aspect, 1000),
-    );
+    const size = Math.round(Math.min(titleSize(W), Math.max(28, H * 0.036)));
+    const above = CHROME.top + Math.round(size * 1.04);
+    const below =
+      CHROME.progressGap +
+      CHROME.progress +
+      CHROME.gap +
+      (storyboard ? CHROME.strip : 0);
+    const room = H - above - below;
+    const h = Math.round(Math.min(room, (W * 0.84) / 2 / aspect, 1000));
     const w = Math.round(h * aspect);
     const sheets = sheetsOf(issue);
-    const top = (H - h) / 2;
+    const top = above + (room - h) / 2;
     return {
       readable,
       w,
@@ -49,8 +67,8 @@ export const readerLayout = (
       cy: top + h / 2,
       textX: W / 2 - w,
       textRight: W / 2 + w,
-      textY: top - 26,
-      titleSize: titleSize(W),
+      textY: top - Math.round(size * 0.3),
+      titleSize: size,
     };
   }
   if (storyboard) {

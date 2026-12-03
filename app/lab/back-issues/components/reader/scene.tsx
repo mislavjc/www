@@ -33,6 +33,7 @@ import { LetterLine } from './letters3d';
 import {
   createCtl,
   FLIP,
+  lowKeys,
   Magazine,
   settleAt,
   windowKeys,
@@ -41,7 +42,7 @@ import {
 } from './magazine';
 import { CoverMeta } from './meta';
 import { paperSound, setSound } from './sound';
-import { readerLayout, type ReaderLayout } from './stage';
+import { CHROME, readerLayout, type ReaderLayout } from './stage';
 import { ShelfStrip } from './strip';
 import { setBusy, useTextures } from './textures';
 import {
@@ -427,13 +428,15 @@ export default function Scene3D({
     [readable, zoomed, issue, turned, layout.sheets],
   );
   const hi = useMemo(() => new Map(zoomPairs), [zoomPairs]);
-  const keys = useMemo(
-    () => [
-      ...windowKeys(issue, turned, layout.sheets),
+  const keys = useMemo(() => {
+    const [cover, ...pages] = windowKeys(issue, turned, layout.sheets);
+    return [
+      cover,
+      ...lowKeys(issue, turned, layout.sheets),
+      ...pages,
       ...zoomPairs.map(([, key]) => key),
-    ],
-    [issue, turned, layout.sheets, zoomPairs],
-  );
+    ];
+  }, [issue, turned, layout.sheets, zoomPairs]);
   const textures = useTextures(readable ? keys : keys.slice(0, 1));
 
   useEffect(() => {
@@ -813,6 +816,31 @@ export default function Scene3D({
   );
 
   const chrome = opened && phase === 'read';
+  const outside = (
+    <>
+      <button
+        type="button"
+        className="bi-link bi-label"
+        aria-pressed={sound}
+        onClick={() => setSoundOn((s) => !s)}
+      >
+        Sound {sound ? 'on' : 'off'}
+      </button>
+      <a
+        className="bi-link"
+        href={iaUrl(issue.id)}
+        target="_blank"
+        rel="noreferrer"
+      >
+        archive.org ↗
+      </a>
+    </>
+  );
+  const closeButton = (
+    <button type="button" className="bi-link bi-label" onClick={close}>
+      Close
+    </button>
+  );
   const dateText = longDate(issue);
   const titleBaseline = readable
     ? H / 2 - layout.textY
@@ -936,29 +964,12 @@ export default function Scene3D({
             className="flex gap-6"
             style={{ pointerEvents: chrome ? 'auto' : 'none' }}
           >
-            {readable ? (
+            {readable && !zoomed ? null : (
               <>
-                <button
-                  type="button"
-                  className="bi-link bi-label"
-                  aria-pressed={sound}
-                  onClick={() => setSoundOn((s) => !s)}
-                >
-                  Sound {sound ? 'on' : 'off'}
-                </button>
-                <a
-                  className="bi-link"
-                  href={iaUrl(issue.id)}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  archive.org ↗
-                </a>
+                {readable ? outside : null}
+                {closeButton}
               </>
-            ) : null}
-            <button type="button" className="bi-link bi-label" onClick={close}>
-              Close
-            </button>
+            )}
           </span>
         </div>
 
@@ -969,7 +980,7 @@ export default function Scene3D({
               opacity: chrome && !zoomed ? 1 : 0,
               left: layout.cx - layout.w,
               width: layout.w * 2,
-              top: layout.cy + layout.h / 2 + 26,
+              top: layout.cy + layout.h / 2 + CHROME.progressGap,
             }}
           >
             <div className="h-px w-full bg-(--bi-rule)">
@@ -978,7 +989,7 @@ export default function Scene3D({
                 style={{ transform: 'scaleX(' + progress + ')' }}
               />
             </div>
-            <div className="mt-3 flex justify-between gap-6">
+            <div className="mt-2 flex justify-between gap-6">
               <span>{progressLabel(turned, leaves)}</span>
               <span
                 className="flex gap-6"
@@ -998,6 +1009,8 @@ export default function Scene3D({
                 >
                   Pages (g)
                 </button>
+                {outside}
+                {closeButton}
               </span>
             </div>
           </div>
