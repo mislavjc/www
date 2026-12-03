@@ -2,12 +2,13 @@
 
 import { useState, type MouseEvent } from 'react';
 import { motion, useReducedMotion, type Transition } from 'motion/react';
-import Link from 'next/link';
 
 import { atlasFor, atlasStyle } from '../../lib/atlas';
 import { runs, years, type Issue, type Run } from '../../lib/data';
+import { setParam, useParam } from '../../lib/variants';
 import { Cover } from '../cover';
 import { useNearDecoded } from '../hero/util';
+import { LabLink as Link } from '../lab-link';
 import { useOpenIssue } from '../reader/context';
 import { preloadIssue } from '../reader/gl-store';
 
@@ -23,9 +24,20 @@ const ENTER = [0.32, 0.72, 0, 1] as const;
 export const WallBrowse = () => {
   const open = useOpenIssue();
   const reduce = useReducedMotion();
-  const [runIndex, setRunIndex] = useState(0);
-  const [mode, setMode] = useState<'wall' | 'shelf'>('wall');
-  const [start, setStart] = useState(0);
+  /** The title, view and window live in the URL, so reloads, Back and shared links keep them. */
+  const title = useParam('title');
+  const runIndex = Math.max(
+    0,
+    runs.findIndex((item) => item.slug === title),
+  );
+  const setRunIndex = (index: number) =>
+    setParam('title', index ? runs[index].slug : null);
+  const mode = useParam('view') === 'shelf' ? 'shelf' : 'wall';
+  const setMode = (next: 'wall' | 'shelf') =>
+    setParam('view', next === 'shelf' ? next : null);
+  const start = Number(useParam('at')) || 0;
+  const setStart = (index: number) =>
+    setParam('at', index ? String(index) : null);
   const [titles, setTitles] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
   const [instant, setInstant] = useState(false);

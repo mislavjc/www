@@ -22,6 +22,7 @@ import { PageGrid } from './grid';
 import { LetterUp } from './letter-up';
 import { zoomWidth } from './magazine';
 import { CoverMeta } from './meta';
+import { saveLeaf, savedLeaf } from './persist';
 import { paperSound } from './sound';
 import { longDate, progressLabel, spreadOf, type ReaderProps } from './types';
 
@@ -232,6 +233,21 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
     },
     [narrow, max],
   );
+
+  /** Reopen at the page in the URL or where this issue was left, then keep both current. */
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!landed || !readable || restored.current) return;
+    restored.current = true;
+    const leaf = savedLeaf(issue.id);
+    if (leaf <= 0) return;
+    const id = requestAnimationFrame(() => jump(leaf));
+    return () => cancelAnimationFrame(id);
+  }, [landed, readable, jump, issue.id]);
+  useEffect(() => {
+    if (restored.current && at > 0)
+      saveLeaf(issue.id, narrow ? at : 2 * at - 1);
+  }, [at, narrow, issue.id]);
 
   useEffect(
     () => () => {

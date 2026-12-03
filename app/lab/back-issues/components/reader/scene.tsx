@@ -45,6 +45,7 @@ import {
   type Ctl,
 } from './magazine';
 import { CoverMeta } from './meta';
+import { saveLeaf, savedLeaf, saveSound, soundOn } from './persist';
 import { paperSound, setSound } from './sound';
 import { CHROME, readerLayout, type ReaderLayout } from './stage';
 import { ShelfStrip } from './strip';
@@ -411,7 +412,7 @@ export default function Scene3D({
   const [grid, setGrid] = useState(false);
   /** The grid was toggled from the keyboard, so it opens and closes instantly. */
   const [gridInstant, setGridInstant] = useState(false);
-  const [sound, setSoundOn] = useState(true);
+  const [sound, setSoundOn] = useState(soundOn);
   /**
    * Fly d: a DOM card flies on the compositor while the scene mounts, then
    * hands over to WebGL once the magazine has drawn with its textures.
@@ -727,6 +728,20 @@ export default function Scene3D({
     [readable],
   );
 
+  /** Reopen at the page in the URL or where this issue was left, then keep both current. */
+  const restored = useRef(false);
+  useEffect(() => {
+    if (!opened || restored.current) return;
+    restored.current = true;
+    const leaf = savedLeaf(issue.id);
+    if (spreadOf(leaf) <= 1) return;
+    const id = requestAnimationFrame(() => jump(leaf));
+    return () => cancelAnimationFrame(id);
+  }, [opened, jump, issue.id]);
+  useEffect(() => {
+    if (restored.current && turned > 0) saveLeaf(issue.id, 2 * turned - 1);
+  }, [turned, issue.id]);
+
   const pendingTap = useRef<number | null>(null);
   useEffect(
     () => () => {
@@ -944,7 +959,10 @@ export default function Scene3D({
         type="button"
         className="bi-link bi-label"
         aria-pressed={sound}
-        onClick={() => setSoundOn((s) => !s)}
+        onClick={() => {
+          saveSound(!sound);
+          setSoundOn(!sound);
+        }}
       >
         Sound {sound ? 'on' : 'off'}
       </button>
