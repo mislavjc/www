@@ -93,14 +93,17 @@ export const useNearDecoded = (
     observer.observe(el);
     const idle = { id: 0 };
     const whenIdle = () => {
-      idle.id = requestIdleCallback(() => setNear(true), { timeout: 4000 });
+      idle.id = window.requestIdleCallback
+        ? window.requestIdleCallback(() => setNear(true), { timeout: 4000 })
+        : window.setTimeout(() => setNear(true), 1500);
     };
     if (document.readyState === 'complete') whenIdle();
     else window.addEventListener('load', whenIdle, { once: true });
     return () => {
       observer.disconnect();
       window.removeEventListener('load', whenIdle);
-      cancelIdleCallback(idle.id);
+      if (window.cancelIdleCallback) window.cancelIdleCallback(idle.id);
+      else window.clearTimeout(idle.id);
     };
   }, [ref, near]);
   useEffect(() => {
