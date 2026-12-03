@@ -42,7 +42,7 @@ export const WordmarkHero = () => {
 
   useEffect(() => {
     if (!box.width || !box.height) return;
-    const job = { cancelled: false, url: '' };
+    const job = { cancelled: false };
     const timer = setTimeout(async () => {
       const image = await loadAtlas(run.slug).catch(() => null);
       if (!image || job.cancelled) return;
@@ -73,14 +73,16 @@ export const WordmarkHero = () => {
       });
       canvas.toBlob((blob) => {
         if (!blob || job.cancelled) return;
-        job.url = URL.createObjectURL(blob);
-        setShelf({ slug: run.slug, url: job.url });
+        const url = URL.createObjectURL(blob);
+        setShelf((previous) => {
+          if (previous) URL.revokeObjectURL(previous.url);
+          return { slug: run.slug, url };
+        });
       }, 'image/png');
     }, 120);
     return () => {
       job.cancelled = true;
       clearTimeout(timer);
-      if (job.url) URL.revokeObjectURL(job.url);
     };
   }, [run, n, box.width, box.height]);
 
