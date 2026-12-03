@@ -91,6 +91,7 @@
   font-weight: var(--bi-strong);
   line-height: var(--bi-display-leading);
   letter-spacing: var(--bi-display-tracking);
+  text-wrap: balance;
 }
 
 .bi-title {
@@ -98,6 +99,7 @@
   font-weight: var(--bi-strong);
   line-height: var(--bi-title-leading);
   letter-spacing: var(--bi-title-tracking);
+  text-wrap: balance;
 }
 
 .bi-body {
@@ -105,6 +107,7 @@
   font-weight: var(--bi-regular);
   line-height: var(--bi-body-leading);
   letter-spacing: var(--bi-body-tracking);
+  text-wrap: pretty;
 }
 
 .bi-label {

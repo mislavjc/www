@@ -82,7 +82,7 @@ export const PageGrid = ({
               type="button"
               data-leaf={leaf}
               aria-current={on}
-              className="group text-left outline-none"
+              className="group text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--bi-ink)"
               onClick={() => onJump(leaf)}
             >
               {/* oxlint-disable-next-line nextjs/no-img-element */}

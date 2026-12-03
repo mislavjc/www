@@ -177,7 +177,7 @@ export const StripRun = ({ run }: { run: Run }) => {
           <p aria-live="polite" className="bi-display tabular-nums">
             {year}
           </p>
-          <dl className="bi-label mb-3 grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-1 whitespace-nowrap md:gap-x-4">
+          <dl className="bi-label mb-3 grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-1 whitespace-nowrap tabular-nums md:gap-x-4">
             <dt className="text-(--bi-muted)">Issues</dt>
             <dd>{issues.length} of 12</dd>
             <dt className="text-(--bi-muted)">Missing</dt>

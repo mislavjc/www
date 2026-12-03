@@ -21,6 +21,30 @@ body:has(.bi-root) {
   color: inherit;
 }
 
+/*
+ * Layered so utilities still win: an ink ring for keyboard focus, and on
+ * touch screens a hit area grown to about 44px around the 16px text links.
+ */
+@layer base {
+  .bi-root :focus-visible {
+    outline: 2px solid var(--bi-ink);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  @media (pointer: coarse) {
+    .bi-link {
+      position: relative;
+    }
+    .bi-link::after {
+      content: '';
+      position: absolute;
+      inset: -12px -6px;
+    }
+  }
+}
+
 .bi-link[aria-current='true'] {
   text-decoration: underline;
   text-underline-offset: 3px;

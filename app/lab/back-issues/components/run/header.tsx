@@ -85,7 +85,7 @@ export const RunHeader = ({ run }: { run: Run }) => {
         ))}
       </dl>
       <div className="bi-label mt-8 flex flex-col gap-3 md:flex-row md:items-baseline md:justify-between">
-        <span className="max-w-[62ch] text-(--bi-muted)">
+        <span className="max-w-[62ch] text-pretty text-(--bi-muted)">
           {readable
             ? readable +
               ' issues before ' +

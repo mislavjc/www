@@ -18,7 +18,7 @@ export const CoverMeta = ({ run, issue }: { run: Run; issue: Issue }) => (
       <dt className="text-(--bi-muted)">Identifier</dt>
       <dd className="break-all normal-case">{issue.id}</dd>
     </dl>
-    <p className="mt-6 text-(--bi-muted)">{RIGHTS}</p>
+    <p className="mt-6 text-pretty text-(--bi-muted)">{RIGHTS}</p>
     <div className="mt-6">
       <a
         className="bi-link underline-offset-[3px] hover:underline"
