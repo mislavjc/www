@@ -76,12 +76,24 @@ export const WordmarkHero = () => {
       });
       canvas.toBlob((blob) => {
         if (!blob || job.cancelled || scale < job.best) return;
-        job.best = scale;
         const url = URL.createObjectURL(blob);
-        setShelf((previous) => {
-          if (previous) URL.revokeObjectURL(previous.url);
-          return { slug: run.slug, url };
-        });
+        /** Swap only a decoded image in, so the sharper pass never blinks. */
+        const next = new Image();
+        next.src = url;
+        next.decode().then(
+          () => {
+            if (job.cancelled || scale < job.best) {
+              URL.revokeObjectURL(url);
+              return;
+            }
+            job.best = scale;
+            setShelf((previous) => {
+              if (previous) URL.revokeObjectURL(previous.url);
+              return { slug: run.slug, url };
+            });
+          },
+          () => URL.revokeObjectURL(url),
+        );
       }, 'image/png');
     };
     const timer = setTimeout(() => {
@@ -241,14 +253,20 @@ export const WordmarkHero = () => {
         </div>
       </div>
 
-      <div ref={rail} className="relative mt-3 md:mt-4" aria-hidden>
+      <div
+        ref={rail}
+        className="relative mt-3 [--pad:16px] md:mt-4 md:[--pad:32px]"
+        aria-hidden
+      >
         <div className="h-[2px] w-full" style={{ background: PLANK }} />
         <div className="relative h-9">
           {ticks.map((tick) => (
             <span
               key={tick.index}
               className="absolute top-0 flex flex-col"
-              style={{ left: tick.index * unit }}
+              style={{
+                left: 'calc(' + tick.index / n + ' * (100% - 2 * var(--pad)))',
+              }}
             >
               <span
                 className="w-px bg-(--bi-muted)"
@@ -263,13 +281,17 @@ export const WordmarkHero = () => {
           ))}
           {hover !== null ? (
             <span
-              className="pointer-events-none absolute -top-[2px] left-0 h-[12px] bg-(--bi-ink) motion-reduce:!transition-none"
+              className="pointer-events-none absolute -top-[2px] left-0 h-[12px] w-[calc(100%-2*var(--pad))] motion-reduce:!transition-none"
               style={{
-                width: Math.max(2, unit),
-                transform: 'translateX(' + hover * unit + 'px)',
+                transform: 'translateX(' + (hover / n) * 100 + '%)',
                 transition: 'transform 120ms ' + ENTER,
               }}
-            />
+            >
+              <span
+                className="block h-full bg-(--bi-ink)"
+                style={{ width: 'max(2px, 100% / ' + n + ')' }}
+              />
+            </span>
           ) : null}
         </div>
       </div>
