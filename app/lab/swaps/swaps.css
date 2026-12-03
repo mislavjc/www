@@ -154,7 +154,7 @@ body:has(.sw-root) {
 .sw-photo-card > * {
   display: block;
   width: 100%;
-  height: clamp(240px, 46dvh, 520px);
+  height: clamp(220px, 40dvh, 460px);
   border-radius: 16px;
 }
 
