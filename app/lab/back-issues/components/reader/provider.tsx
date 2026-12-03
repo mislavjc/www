@@ -8,6 +8,7 @@ import { useVariant } from '../../lib/variants';
 import { ReaderContext, type OpenRequest } from './context';
 import { glStore } from './gl-store';
 import { ReaderHost, use3D } from './host';
+import { warmSound } from './sound';
 import { preloadScene, readers } from './variants';
 
 const ReaderGL = dynamic(() => import('./gl'), { ssr: false });
@@ -44,6 +45,7 @@ const useWarmGL = () => {
 export const ReaderProvider = ({ children }: { children: React.ReactNode }) => {
   const [request, setRequest] = useState<OpenRequest | null>(null);
   const warm = useWarmGL();
+  useEffect(warmSound, []);
   const open = useCallback(
     (next: OpenRequest) => setRequest((current) => current ?? next),
     [],
