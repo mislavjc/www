@@ -15,9 +15,9 @@ import {
 } from 'three';
 
 import { isReadable, type Issue } from '../../lib/data';
+import { GEIST } from '../../tokens';
 
 import { glStore } from './gl-store';
-import { GEIST } from './letters3d';
 import { backKey, frontKey } from './magazine';
 import { sheetsOf } from './stage';
 import { requestTexture, setRenderer, solidTexture } from './textures';
