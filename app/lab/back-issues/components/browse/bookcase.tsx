@@ -10,11 +10,12 @@ import {
   DARK_INK,
   DARK_LABEL,
   PLANK,
-  SPRING,
   spineColor,
   spineHeights,
 } from '../hero/v5';
 import { useOpenIssue } from '../reader/context';
+
+import { ENTER } from './shared';
 
 const SHELF = 200;
 const CARD = 220;
@@ -28,6 +29,8 @@ const Shelf = ({ run, index }: { run: Run; index: number }) => {
   const gap = unit >= 3 ? 1 : 0;
   const heights = spineHeights(run.issues, SHELF);
   const [hover, setHover] = useState<number | null>(null);
+  const [keyed, setKeyed] = useState(false);
+  const move = keyed ? 'none' : 'transform 150ms ' + ENTER;
   const issue = hover === null ? null : run.issues[hover];
 
   const pick = (clientX: number) => {
@@ -76,14 +79,8 @@ const Shelf = ({ run, index }: { run: Run; index: number }) => {
           className="bi-mono shrink-0 text-right tabular-nums"
           style={{ color: DARK_LABEL }}
         >
-          {issue ? (
-            <span style={{ color: DARK_INK }}>{issue.label}</span>
-          ) : (
-            <>
-              {run.from}–{run.to}
-              <span className="hidden sm:inline"> · {n} issues</span>
-            </>
-          )}
+          {run.from}–{run.to}
+          <span className="hidden sm:inline"> · {n} issues</span>
         </span>
       </div>
       <div className="relative mt-5 px-6 md:px-12">
@@ -98,12 +95,17 @@ const Shelf = ({ run, index }: { run: Run; index: number }) => {
           aria-valuetext={issue?.label}
           className="relative flex cursor-pointer items-end outline-none focus-visible:ring-1 focus-visible:ring-white/40"
           style={{ height: SHELF, gap }}
-          onPointerMove={(event) => setHover(pick(event.clientX))}
+          onPointerMove={(event) => {
+            if (event.pointerType === 'touch') return;
+            setKeyed(false);
+            setHover(pick(event.clientX));
+          }}
           onPointerLeave={() => setHover(null)}
           onBlur={() => setHover(null)}
           onKeyDown={(event) => {
             if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
               event.preventDefault();
+              setKeyed(true);
               const step = event.key === 'ArrowRight' ? 1 : -1;
               setHover((h) =>
                 Math.max(0, Math.min(n - 1, (h ?? -step) + step)),
@@ -121,7 +123,7 @@ const Shelf = ({ run, index }: { run: Run; index: number }) => {
                 height: heights[i],
                 background: spineColor(item),
                 transform: i === hover ? 'translateY(-24px)' : undefined,
-                transition: 'transform 260ms ' + SPRING,
+                transition: move,
               }}
             />
           ))}
@@ -133,8 +135,7 @@ const Shelf = ({ run, index }: { run: Run; index: number }) => {
                 left: 0,
                 background: '#1A1A1A',
                 transform: 'translateX(' + cardX + 'px)',
-                transition: 'transform 220ms ' + SPRING,
-                boxShadow: '0 24px 60px rgba(0,0,0,.5)',
+                transition: move,
               }}
             >
               <span
@@ -183,8 +184,7 @@ export const BookcaseBrowse = () => (
         The bookcase.
       </h2>
       <p className="bi-mono max-w-[46ch]" style={{ color: DARK_LABEL }}>
-        One colour per issue, drawn from its cover. Digests stand shorter. Hover
-        a shelf to pull a spine, click to open it.
+        One colour per issue, drawn from its cover. Digests stand shorter.
       </p>
     </div>
     {runs.map((run, i) => (

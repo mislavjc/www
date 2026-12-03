@@ -24,6 +24,7 @@ export const FanBrowse = () => {
     const node = section.current!;
     const root = node.closest('.bi-root') ?? document.scrollingElement!;
     const raf = { id: 0 };
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
 
     const draw = () => {
       raf.id = 0;
@@ -37,7 +38,11 @@ export const FanBrowse = () => {
       const rect = node.getBoundingClientRect();
       const span = rect.height - window.innerHeight;
       const p = Math.min(1, Math.max(0, -rect.top / Math.max(1, span)));
-      const e = smooth(Math.min(1, Math.max(0, (p - 0.08) / 0.8)));
+      const e = reduce.matches
+        ? p < 0.5
+          ? 0
+          : 1
+        : smooth(Math.min(1, Math.max(0, (p - 0.08) / 0.8)));
       const theta = (e * Math.PI) / 2;
       const cover = height * 0.72;
       const t = width / n;
@@ -64,13 +69,7 @@ export const FanBrowse = () => {
       }
       if (ticks.current)
         ticks.current.style.opacity = String(Math.max(0, (e - 0.85) / 0.15));
-      if (label.current)
-        label.current.textContent =
-          e < 0.02
-            ? 'Face out'
-            : e > 0.98
-              ? 'Spines, edge to edge'
-              : Math.round(e * 90) + '°';
+      if (label.current) label.current.textContent = Math.round(e * 90) + '°';
     };
     const schedule = () => {
       if (!raf.id) raf.id = requestAnimationFrame(draw);
@@ -113,7 +112,7 @@ export const FanBrowse = () => {
               ))}
             </span>
             <span className="text-neutral-500">
-              {n} issues · <span ref={label}>Face out</span>
+              {n} issues · <span ref={label}>0°</span>
             </span>
           </div>
         </div>
@@ -212,7 +211,6 @@ export const FanBrowse = () => {
                 ))
             : null}
         </div>
-        <p className="bi-mono mt-8 text-neutral-500">Scroll to close the fan</p>
       </div>
     </section>
   );

@@ -1,13 +1,18 @@
 'use client';
 
 import { useState } from 'react';
+import { spring, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 
 import { atlasStyle } from '../../lib/atlas';
 import { coverUrl, runs, type Run } from '../../lib/data';
 import { useOpenIssue } from '../reader/context';
 
-import { EASE, useWidth } from './shared';
+import { ENTER, useWidth } from './shared';
+
+const SPRING = String(spring(0.4, 0));
+const LABEL = 24;
+const GAP = 20;
 
 const Row = ({
   run,
@@ -15,6 +20,7 @@ const Row = ({
   open: isOpen,
   closedH,
   openH,
+  move,
   onOpen,
 }: {
   run: Run;
@@ -22,6 +28,7 @@ const Row = ({
   open: boolean;
   closedH: number;
   openH: number;
+  move: string;
   onOpen: () => void;
 }) => {
   const openIssue = useOpenIssue();
@@ -45,8 +52,8 @@ const Row = ({
 
   return (
     <div
-      className="relative overflow-hidden transition-[height] duration-700 motion-reduce:transition-none"
-      style={{ height, transitionTimingFunction: EASE }}
+      className="relative"
+      style={{ height }}
       onPointerEnter={onOpen}
       onPointerMove={(event) => {
         if (!isOpen) return;
@@ -63,7 +70,7 @@ const Row = ({
             type="button"
             tabIndex={box.face ? 0 : -1}
             aria-label={run.name + ', ' + issue.label}
-            className="absolute left-0 top-0 origin-top-left transition-transform duration-500 will-change-transform motion-reduce:transition-none"
+            className="absolute left-0 top-0 origin-top-left will-change-transform"
             style={{
               ...atlasStyle(run, i, openH, cover),
               width: cover,
@@ -76,7 +83,7 @@ const Row = ({
                 ',' +
                 height / openH +
                 ')',
-              transitionTimingFunction: EASE,
+              transition: move,
             }}
             onClick={(event) =>
               openIssue({
@@ -95,7 +102,7 @@ const Row = ({
                 decoding="async"
                 draggable={false}
                 className="h-full w-full object-cover"
-                style={{ animation: 'bi-rack-in 500ms ease-out both' }}
+                style={{ animation: 'bi-rack-in 200ms ' + ENTER + ' both' }}
               />
             ) : null}
           </button>
@@ -107,34 +114,50 @@ const Row = ({
 
 export const RackBrowse = () => {
   const [ref, width] = useWidth();
+  const reduce = useReducedMotion();
   const [open, setOpen] = useState(0);
+  const [instant, setInstant] = useState(false);
   const small = width > 0 && width < 640;
   const closedH = small ? 34 : 52;
   const openH = small ? 220 : 320;
+  const move = reduce || instant ? 'none' : 'transform ' + SPRING;
+  const tops = runs.map(
+    (_, j) => j * (LABEL + closedH + GAP) + (j > open ? openH - closedH : 0),
+  );
   return (
     <section id="browse" className="px-6 py-24 md:px-12 md:py-32">
-      <style>{'@keyframes bi-rack-in{from{opacity:0}to{opacity:1}}'}</style>
-      <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-        <h2 className="bi-display text-[clamp(44px,7vw,112px)]">
-          The whole rack,
-          <br />
-          <span className="text-neutral-300">one shelf at a time.</span>
-        </h2>
-        <p className="bi-mono max-w-[38ch] text-neutral-500">
-          Six runs, every issue. Hover or tap a shelf to pull it open, move
-          along it to turn its covers face out.
-        </p>
-      </div>
-      <div ref={ref} className="mt-12 flex flex-col gap-5 md:mt-16">
+      <style>{'@keyframes bi-rack-in{from{opacity:0}}'}</style>
+      <h2 className="bi-display text-[clamp(44px,7vw,112px)]">
+        The whole rack,
+        <br />
+        <span className="text-neutral-300">one shelf at a time.</span>
+      </h2>
+      <div
+        ref={ref}
+        className="relative mt-12 md:mt-16"
+        style={{
+          height: runs.length * (LABEL + closedH + GAP) - GAP + openH - closedH,
+        }}
+      >
         {width
           ? runs.map((run, j) => (
-              <div key={run.slug}>
-                <div className="bi-mono mb-2 flex justify-between">
+              <div
+                key={run.slug}
+                className="absolute inset-x-0 top-0 will-change-transform"
+                style={{
+                  transform: 'translate3d(0,' + tops[j] + 'px,0)',
+                  transition: move,
+                }}
+              >
+                <div className="bi-mono mb-2 flex h-4 justify-between">
                   <button
                     type="button"
                     className="bi-link"
                     aria-current={open === j}
-                    onClick={() => setOpen(j)}
+                    onClick={(event) => {
+                      setInstant(event.detail === 0);
+                      setOpen(j);
+                    }}
                   >
                     {run.name}
                   </button>
@@ -156,7 +179,11 @@ export const RackBrowse = () => {
                   open={open === j}
                   closedH={closedH}
                   openH={openH}
-                  onOpen={() => setOpen(j)}
+                  move={move}
+                  onOpen={() => {
+                    setInstant(false);
+                    setOpen(j);
+                  }}
                 />
               </div>
             ))

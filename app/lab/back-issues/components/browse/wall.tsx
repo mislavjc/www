@@ -1,7 +1,7 @@
 'use client';
 
-import { useState } from 'react';
-import { motion } from 'motion/react';
+import { useState, type MouseEvent } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 
 import { atlasStyle } from '../../lib/atlas';
@@ -9,18 +9,23 @@ import { runs, years, type Run } from '../../lib/data';
 import { Cover } from '../cover';
 import { useOpenIssue } from '../reader/context';
 
-import { clampAspect, EASE, useWidth } from './shared';
+import { clampAspect, EASE, ENTER, useWidth } from './shared';
 
 const months = (run: Run) => (run.to - run.from + 1) * 12;
 const at = (run: Run, y: number, m: number) => (y - run.from) * 12 + m - 1;
 
+const MOVE = 320;
+
 export const WallBrowse = () => {
   const open = useOpenIssue();
+  const reduce = useReducedMotion();
   const [runIndex, setRunIndex] = useState(0);
   const [mode, setMode] = useState<'wall' | 'shelf'>('wall');
   const [start, setStart] = useState(0);
   const [titles, setTitles] = useState(false);
   const [hover, setHover] = useState<number | null>(null);
+  const [instant, setInstant] = useState(false);
+  const [enter, setEnter] = useState(false);
   const [stage, width] = useWidth();
   const run = runs[runIndex];
   const n = run.issues.length;
@@ -41,13 +46,36 @@ export const WallBrowse = () => {
   const sliceW = width / total;
   const isWall = mode === 'wall';
 
+  const transition = (parts: [string, number, string, number?][]) => {
+    if (instant) return 'none';
+    const kept = reduce ? parts.filter(([prop]) => prop === 'opacity') : parts;
+    return (
+      kept
+        .map(
+          ([prop, ms, ease, delay = 0]) =>
+            prop +
+            ' ' +
+            (reduce ? Math.min(ms, 150) : ms) +
+            'ms ' +
+            ease +
+            ' ' +
+            (reduce ? 0 : delay) +
+            'ms',
+        )
+        .join(', ') || 'none'
+    );
+  };
+
   const coverBox = (k: number) => {
     const issue = shown[k];
     const w = coverH * clampAspect(issue.a);
     return { x: k * (cardW + gap) + (cardW - w) / 2, y: pad, w };
   };
 
-  const go = (delta: number) => {
+  const byPointer = (event: MouseEvent) => event.detail !== 0;
+
+  const go = (delta: number, event: MouseEvent) => {
+    setEnter(byPointer(event));
     setStart(Math.min(Math.max(0, n - per), Math.max(0, first + delta * per)));
   };
 
@@ -56,6 +84,24 @@ export const WallBrowse = () => {
   const firstX = shelfX(first);
   const lastX = shelfX(Math.min(n - 1, first + per - 1)) + sliceW;
   const hovered = hover === null ? null : run.issues[hover];
+
+  const card = (k: number) =>
+    isWall
+      ? transition([
+          ['opacity', 200, ENTER, 120 + k * 20],
+          ['transform', 200, ENTER, 120 + k * 20],
+        ])
+      : transition([
+          ['opacity', 140, ENTER],
+          ['transform', 140, ENTER],
+        ]);
+
+  const bracket = isWall
+    ? transition([['opacity', 100, ENTER]])
+    : transition([
+        ['opacity', 150, ENTER, 250],
+        ['transform', 300, EASE],
+      ]);
 
   return (
     <section id="browse" className="px-6 py-24 md:px-12 md:py-32">
@@ -68,14 +114,8 @@ export const WallBrowse = () => {
           </span>
         </h2>
         <dl className="bi-mono grid shrink-0 grid-cols-[auto_auto] gap-x-5 gap-y-1">
-          <dt className="text-neutral-500">Issues</dt>
-          <dd>{n}</dd>
           <dt className="text-neutral-500">Place</dt>
           <dd>{run.place}</dd>
-          <dt className="text-neutral-500">Showing</dt>
-          <dd>
-            {shown[0]?.label} – {shown.at(-1)?.label}
-          </dd>
           <dt className="text-neutral-500">View</dt>
           <dd className="flex gap-3">
             {(['wall', 'shelf'] as const).map((key) => (
@@ -84,7 +124,10 @@ export const WallBrowse = () => {
                 type="button"
                 className="bi-link uppercase"
                 aria-current={mode === key}
-                onClick={() => setMode(key)}
+                onClick={(event) => {
+                  setInstant(!byPointer(event));
+                  setMode(key);
+                }}
               >
                 {key}
               </button>
@@ -104,7 +147,7 @@ export const WallBrowse = () => {
               <div
                 key={'card-' + k}
                 aria-hidden
-                className="absolute left-0 top-0 rounded-[18px] bg-[#F3F3F3] transition-[opacity,transform] duration-500 motion-reduce:transition-none"
+                className="absolute left-0 top-0 rounded-[18px] bg-[#F3F3F3]"
                 style={{
                   width: cardW,
                   height: cardH,
@@ -115,20 +158,20 @@ export const WallBrowse = () => {
                     (isWall ? 1 : 0.97) +
                     ')',
                   opacity: isWall ? 1 : 0,
-                  transitionDelay: isWall ? 250 + k * 40 + 'ms' : '0ms',
+                  transition: card(k),
                 }}
               />
             ))}
             {shown.map((issue, k) => (
               <div
                 key={'caption-' + issue.id}
-                className="bi-mono absolute left-0 flex justify-between gap-3 transition-opacity duration-500 motion-reduce:transition-none"
+                className="bi-mono absolute left-0 flex justify-between gap-3"
                 style={{
                   width: cardW,
                   top: cardH + 12,
                   transform: 'translateX(' + k * (cardW + gap) + 'px)',
                   opacity: isWall ? 1 : 0,
-                  transitionDelay: isWall ? 500 + k * 40 + 'ms' : '0ms',
+                  transition: card(k),
                 }}
               >
                 <span className="truncate">{run.name}</span>
@@ -136,16 +179,32 @@ export const WallBrowse = () => {
               </div>
             ))}
 
-            <div
+            {[firstX, Math.max(firstX + 4, lastX) - 1].map((x, side) => (
+              <span
+                key={side}
+                aria-hidden
+                className="absolute left-0 h-4 w-px bg-neutral-900"
+                style={{
+                  top: shelfTop - 22,
+                  transform: 'translateX(' + x + 'px)',
+                  opacity: isWall ? 0 : 1,
+                  transition: bracket,
+                }}
+              />
+            ))}
+            <span
               aria-hidden
-              className="absolute left-0 h-4 border-x border-t border-neutral-900 transition-[opacity,transform,width] duration-700 motion-reduce:transition-none"
+              className="absolute left-0 h-px w-[100px] origin-left bg-neutral-900"
               style={{
                 top: shelfTop - 22,
-                width: Math.max(4, lastX - firstX),
-                transform: 'translateX(' + firstX + 'px)',
+                transform:
+                  'translateX(' +
+                  firstX +
+                  'px) scaleX(' +
+                  Math.max(4, lastX - firstX) / 100 +
+                  ')',
                 opacity: isWall ? 0 : 1,
-                transitionDelay: isWall ? '0ms' : '650ms',
-                transitionTimingFunction: EASE,
+                transition: bracket,
               }}
             />
 
@@ -154,7 +213,6 @@ export const WallBrowse = () => {
               const inWindow = k >= 0 && k < per;
               const x = shelfX(index);
               let transform = 'translate(' + x + 'px,' + shelfTop + 'px)';
-              let opacity = 1;
               if (isWall && inWindow) {
                 const box = coverBox(k);
                 transform =
@@ -167,36 +225,34 @@ export const WallBrowse = () => {
                   ',' +
                   coverH / shelfH +
                   ')';
-                opacity = 0;
-              } else if (isWall) {
-                const edge = k < 0 ? 0 : width;
-                transform =
-                  'translate(' +
-                  edge +
-                  'px,' +
-                  (shelfTop + shelfH / 2) +
-                  'px) scale(0,0)';
-                opacity = 0;
               }
-              const distance = inWindow
-                ? 0
-                : Math.min(Math.abs(k < 0 ? k : k - per), 40);
+              const ripple =
+                Math.min(Math.abs(k < 0 ? k : k - per + 1), 40) * 2;
               return (
                 <button
                   key={issue.id}
                   type="button"
                   tabIndex={isWall ? -1 : 0}
                   aria-label={run.name + ', ' + issue.label}
-                  className="absolute left-0 top-0 origin-top-left transition-[transform,opacity] duration-[900ms] will-change-transform motion-reduce:transition-none"
+                  className="absolute left-0 top-0 origin-top-left will-change-transform"
                   style={{
                     ...atlasStyle(run, index, shelfH, 6, 0.3),
                     width: sliceW + 0.5,
                     height: shelfH,
                     transform,
-                    opacity,
+                    opacity: isWall ? 0 : 1,
                     pointerEvents: isWall ? 'none' : 'auto',
-                    transitionTimingFunction: EASE,
-                    transitionDelay: (isWall ? 0 : distance * 8) + 'ms',
+                    transition: isWall
+                      ? transition([
+                          ['transform', MOVE, EASE],
+                          ['opacity', 100, ENTER],
+                        ])
+                      : inWindow
+                        ? transition([
+                            ['transform', MOVE, EASE],
+                            ['opacity', 160, ENTER, 160],
+                          ])
+                        : transition([['opacity', 200, ENTER, ripple]]),
                   }}
                   onPointerEnter={() => setHover(index)}
                   onPointerLeave={() => setHover(null)}
@@ -218,7 +274,7 @@ export const WallBrowse = () => {
               return (
                 <div
                   key={'cover-' + issue.id}
-                  className="absolute left-0 top-0 origin-top-left transition-[transform,opacity] duration-[900ms] will-change-transform motion-reduce:transition-none"
+                  className="absolute left-0 top-0 origin-top-left will-change-transform"
                   style={{
                     width: box.w,
                     height: coverH,
@@ -235,23 +291,26 @@ export const WallBrowse = () => {
                         ')',
                     opacity: isWall ? 1 : 0,
                     pointerEvents: isWall ? 'auto' : 'none',
-                    transitionTimingFunction: EASE,
-                    transitionProperty: 'transform, opacity',
-                    transitionDuration: isWall
-                      ? '900ms, 200ms'
-                      : '900ms, 300ms',
-                    transitionDelay: isWall ? '0ms, 0ms' : '0ms, 600ms',
+                    transition: isWall
+                      ? transition([
+                          ['transform', MOVE, EASE],
+                          ['opacity', 100, ENTER],
+                        ])
+                      : transition([
+                          ['transform', MOVE, EASE],
+                          ['opacity', 160, ENTER, 160],
+                        ]),
                   }}
                 >
                   <motion.button
                     type="button"
                     className="block h-full w-full"
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={enter ? { opacity: 0, y: reduce ? 0 : 8 } : false}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{
-                      duration: 0.6,
-                      delay: k * 0.05,
-                      ease: [0.2, 0.8, 0.1, 1],
+                      duration: 0.24,
+                      delay: reduce ? 0 : k * 0.03,
+                      ease: [0.32, 0.72, 0, 1],
                     }}
                     onClick={(event) =>
                       open({
@@ -265,7 +324,7 @@ export const WallBrowse = () => {
                     <Cover
                       issue={issue}
                       width={384}
-                      className="h-full w-full object-cover shadow-[0_1px_2px_rgba(0,0,0,0.1),0_12px_30px_-12px_rgba(0,0,0,0.25)]"
+                      className="h-full w-full object-cover"
                       style={{ aspectRatio: 'auto' }}
                     />
                   </motion.button>
@@ -274,12 +333,14 @@ export const WallBrowse = () => {
             })}
 
             <div
-              className="bi-mono absolute left-0 right-0 flex justify-between text-neutral-500 transition-opacity duration-500"
+              className="bi-mono absolute left-0 right-0 flex justify-between text-neutral-500"
               style={{
                 top: shelfTop + shelfH + 10,
                 opacity: isWall ? 0 : 1,
                 pointerEvents: isWall ? 'none' : 'auto',
-                transitionDelay: isWall ? '0ms' : '600ms',
+                transition: isWall
+                  ? transition([['opacity', 100, ENTER]])
+                  : transition([['opacity', 150, ENTER, 250]]),
               }}
             >
               {years(run)
@@ -306,13 +367,13 @@ export const WallBrowse = () => {
         ) : null}
       </div>
 
-      <div className="bi-mono mt-10 flex flex-wrap items-baseline justify-between gap-4 border-t border-neutral-200 pt-3">
+      <div className="bi-mono mt-10 flex flex-wrap items-baseline justify-between gap-4">
         <div className="flex gap-5">
           <button
             type="button"
             className="bi-link"
             disabled={first === 0}
-            onClick={() => go(-1)}
+            onClick={(event) => go(-1, event)}
           >
             Prev
           </button>
@@ -320,7 +381,7 @@ export const WallBrowse = () => {
             type="button"
             className="bi-link"
             disabled={first >= n - per}
-            onClick={() => go(1)}
+            onClick={(event) => go(1, event)}
           >
             Next
           </button>
@@ -350,7 +411,8 @@ export const WallBrowse = () => {
                 type="button"
                 className="bi-link"
                 aria-current={i === runIndex}
-                onClick={() => {
+                onClick={(event) => {
+                  setEnter(byPointer(event));
                   setRunIndex(i);
                   setStart(0);
                   setTitles(false);

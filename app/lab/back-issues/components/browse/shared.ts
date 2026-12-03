@@ -2,7 +2,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-export const EASE = 'cubic-bezier(0.7, 0, 0.2, 1)';
+/** On-screen movement: an element already in view moving or morphing. */
+export const EASE = 'cubic-bezier(0.645, 0.045, 0.355, 1)';
+
+/** Enters, exits and hovers. */
+export const ENTER = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
 export const useWidth = <T extends HTMLElement = HTMLDivElement>() => {
   const ref = useRef<T>(null);

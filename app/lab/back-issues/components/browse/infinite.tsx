@@ -1,8 +1,9 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { animate } from 'motion/react';
 
-import { runs } from '../../lib/data';
+import { issueCount, runs } from '../../lib/data';
 import { Cover } from '../cover';
 import { useOpenIssue } from '../reader/context';
 
@@ -19,27 +20,21 @@ export const InfiniteBrowse = () => {
   const cellW = Math.round(coverH * 0.74) + (small ? 12 : 20);
   const rowH = coverH + (small ? 44 : 56);
   const [origin, setOrigin] = useState({ c: 0, r: 0 });
-  const motion = useRef({
-    x: -48,
-    y: 0,
-    vx: 0,
-    vy: 0,
-    dragging: false,
-    moved: 0,
-    frame: 0,
-  });
+  const state = useRef({ x: -48, y: 0, moved: 0 });
 
   useEffect(() => {
     if (!width) return;
     const node = stage.current!;
-    const m = motion.current;
-    const reduce = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
+    const m = state.current;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
     const live = {
       last: { x: 0, y: 0, t: 0 },
+      vx: 0,
+      vy: 0,
+      dragging: false,
       c: Math.floor(m.x / cellW),
       r: Math.floor(m.y / rowH),
+      glide: [] as { stop: () => void }[],
     };
 
     const apply = () => {
@@ -57,28 +52,23 @@ export const InfiniteBrowse = () => {
         -(m.y - r * rowH) +
         'px,0)';
     };
-    const step = () => {
-      m.frame = 0;
-      if (m.dragging) return;
-      m.x += m.vx;
-      m.y += m.vy;
-      m.vx *= 0.94;
-      m.vy *= 0.94;
-      apply();
-      if (Math.abs(m.vx) + Math.abs(m.vy) > 0.05)
-        m.frame = requestAnimationFrame(step);
+    const stop = () => {
+      for (const glide of live.glide) glide.stop();
+      live.glide = [];
     };
+    const snapX = (x: number) => Math.round((x + 48) / cellW) * cellW - 48;
+    const snapY = (y: number) => Math.round(y / rowH) * rowH;
 
     const down = (event: PointerEvent) => {
       if (event.button !== 0) return;
-      cancelAnimationFrame(m.frame);
-      m.dragging = true;
+      stop();
+      live.dragging = true;
+      live.vx = live.vy = 0;
       m.moved = 0;
-      m.vx = m.vy = 0;
       live.last = { x: event.clientX, y: event.clientY, t: performance.now() };
     };
     const move = (event: PointerEvent) => {
-      if (!m.dragging) return;
+      if (!live.dragging) return;
       const dx = event.clientX - live.last.x;
       const dy = event.clientY - live.last.y;
       const now = performance.now();
@@ -88,20 +78,43 @@ export const InfiniteBrowse = () => {
         node.setPointerCapture(event.pointerId);
       m.x -= dx;
       m.y -= dy;
-      m.vx = (-dx / dt) * 16;
-      m.vy = (-dy / dt) * 16;
+      live.vx = live.vx * 0.2 + (-dx / dt) * 1000 * 0.8;
+      live.vy = live.vy * 0.2 + (-dy / dt) * 1000 * 0.8;
       live.last = { x: event.clientX, y: event.clientY, t: now };
       apply();
     };
     const up = () => {
-      if (!m.dragging) return;
-      m.dragging = false;
-      if (reduce) m.vx = m.vy = 0;
-      m.frame = requestAnimationFrame(step);
+      if (!live.dragging) return;
+      live.dragging = false;
+      if (reduce.matches) return;
+      const still = performance.now() - live.last.t > 80;
+      const vx = still ? 0 : live.vx;
+      const vy = still ? 0 : live.vy;
+      const settle = (
+        from: number,
+        to: number,
+        velocity: number,
+        set: (v: number) => void,
+      ) =>
+        animate(from, to, {
+          type: 'spring',
+          velocity,
+          visualDuration: 0.6,
+          bounce: 0,
+          onUpdate: (v) => {
+            set(v);
+            apply();
+          },
+        });
+      live.glide = [
+        settle(m.x, snapX(m.x + vx * 0.3), vx, (v) => (m.x = v)),
+        settle(m.y, snapY(m.y + vy * 0.3), vy, (v) => (m.y = v)),
+      ];
     };
     const wheel = (event: WheelEvent) => {
       if (Math.abs(event.deltaX) <= Math.abs(event.deltaY)) return;
       event.preventDefault();
+      stop();
       m.x += event.deltaX;
       apply();
     };
@@ -114,13 +127,10 @@ export const InfiniteBrowse = () => {
       }[event.key];
       if (!dir) return;
       event.preventDefault();
-      m.vx = dir[0] * (reduce ? 0 : 16);
-      m.vy = dir[1] * (reduce ? 0 : 16);
-      if (reduce) {
-        m.x += dir[0] * cellW;
-        m.y += dir[1] * rowH;
-        apply();
-      } else if (!m.frame) m.frame = requestAnimationFrame(step);
+      stop();
+      m.x = snapX(m.x + dir[0] * cellW);
+      m.y = snapY(m.y + dir[1] * rowH);
+      apply();
     };
 
     node.addEventListener('pointerdown', down);
@@ -131,7 +141,7 @@ export const InfiniteBrowse = () => {
     node.addEventListener('keydown', key);
     apply();
     return () => {
-      cancelAnimationFrame(m.frame);
+      stop();
       node.removeEventListener('pointerdown', down);
       node.removeEventListener('pointermove', move);
       node.removeEventListener('pointerup', up);
@@ -149,13 +159,11 @@ export const InfiniteBrowse = () => {
     <section id="browse" className="py-24 md:py-32">
       <div className="flex flex-col gap-6 px-6 md:flex-row md:items-end md:justify-between md:px-12">
         <h2 className="bi-display text-[clamp(44px,7vw,112px)]">
-          {1456} covers,
+          {issueCount} covers,
           <br />
           <span className="text-neutral-300">no end to the rack.</span>
         </h2>
-        <p className="bi-mono text-neutral-500">
-          Drag in any direction · Click a cover to open it
-        </p>
+        <p className="bi-mono text-neutral-500">Drag in any direction</p>
       </div>
       <div
         ref={stage}
@@ -191,7 +199,7 @@ export const InfiniteBrowse = () => {
                       'px)',
                   }}
                   onClick={(event) => {
-                    if (motion.current.moved > 6) return;
+                    if (state.current.moved > 6) return;
                     open({
                       run,
                       issue,

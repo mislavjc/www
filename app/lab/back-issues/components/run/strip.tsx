@@ -30,18 +30,14 @@ export const StripRun = ({ run }: { run: Run }) => {
     null,
   );
 
-  const spring = useSpring(year, { stiffness: 260, damping: 34, mass: 0.6 });
-  const left = useTransform(
-    spring,
-    (v) => ((v - run.from) * 12 * 100) / total + '%',
-  );
-  const counter = useTransform(spring, (v) => String(Math.round(v)));
+  const spring = useSpring(year, { visualDuration: 0.25, bounce: 0 });
+  const x = useTransform(spring, (v) => (v - run.from) * 100 + '%');
 
-  const pick = (y: number) => {
+  const pick = (y: number, glide: boolean) => {
     const next = Math.min(run.to, Math.max(run.from, y));
     setYear(next);
-    if (reduce) spring.jump(next);
-    else spring.set(next);
+    if (glide && !reduce) spring.set(next);
+    else spring.jump(next);
   };
 
   const yearAt = (clientX: number) => {
@@ -56,7 +52,7 @@ export const StripRun = ({ run }: { run: Run }) => {
     drag.current = { x: event.clientX, moved: false, scrub };
     if (scrub) {
       event.currentTarget.setPointerCapture(event.pointerId);
-      pick(yearAt(event.clientX));
+      pick(yearAt(event.clientX), true);
     }
   };
   const onMove = (event: PointerEvent) => {
@@ -64,7 +60,7 @@ export const StripRun = ({ run }: { run: Run }) => {
     if (!state) return;
     if (Math.abs(event.clientX - state.x) > 4 && event.pointerType !== 'touch')
       state.moved = state.scrub = true;
-    if (state.scrub) pick(yearAt(event.clientX));
+    if (state.scrub) pick(yearAt(event.clientX), true);
   };
   const onUp = () => {
     drag.current = null;
@@ -81,7 +77,7 @@ export const StripRun = ({ run }: { run: Run }) => {
         <div className="bi-mono flex justify-between px-6 md:px-12">
           <span>The run, month by month</span>
           <span className="hidden text-neutral-500 md:inline">
-            {hovered ? hovered.label : 'Drag or use ← → to scrub'}
+            {hovered?.label}
           </span>
         </div>
         <div className="mt-6 overflow-x-auto overscroll-x-contain px-6 pb-2 [scrollbar-width:none] md:overflow-visible md:px-12">
@@ -104,10 +100,10 @@ export const StripRun = ({ run }: { run: Run }) => {
               }[event.key];
               if (step) {
                 event.preventDefault();
-                pick(year + step * (event.shiftKey ? 5 : 1));
+                pick(year + step * (event.shiftKey ? 5 : 1), false);
               }
-              if (event.key === 'Home') pick(run.from);
-              if (event.key === 'End') pick(run.to);
+              if (event.key === 'Home') pick(run.from, false);
+              if (event.key === 'End') pick(run.to, false);
             }}
             onPointerMove={onMove}
             onPointerUp={onUp}
@@ -118,11 +114,11 @@ export const StripRun = ({ run }: { run: Run }) => {
               onPointerDown={(event) => onDown(event, true)}
             >
               <motion.div
-                className="absolute bottom-0 h-5 border-x border-t border-neutral-900"
-                style={{ left, width: 1200 / total + '%' }}
+                className="absolute bottom-0 left-0 h-5 border-x border-t border-neutral-900 will-change-transform"
+                style={{ x, width: 1200 / total + '%' }}
               >
                 <span className="bi-mono absolute -top-5 left-0 tabular-nums">
-                  <motion.span>{counter}</motion.span>
+                  {year}
                 </span>
               </motion.div>
             </div>
@@ -137,7 +133,7 @@ export const StripRun = ({ run }: { run: Run }) => {
                   type="button"
                   tabIndex={-1}
                   aria-label={run.name + ', ' + issue.label}
-                  className="absolute top-0 h-full transition-[filter,opacity] duration-300"
+                  className="absolute top-0 h-full"
                   style={{
                     ...atlasStyle(run, index, 240, 6, 0.3),
                     left:
@@ -166,7 +162,7 @@ export const StripRun = ({ run }: { run: Run }) => {
                 <span
                   key={y}
                   className={
-                    'bi-mono absolute top-0 tabular-nums transition-colors ' +
+                    'bi-mono absolute top-0 tabular-nums ' +
                     (y === year ? 'text-neutral-900' : 'text-neutral-500') +
                     ((y - run.from) % 2 && all.length > 26
                       ? ' hidden xl:inline'
@@ -184,12 +180,12 @@ export const StripRun = ({ run }: { run: Run }) => {
 
       <section className="px-6 pb-24 pt-14 md:px-12 md:pt-20">
         <div className="flex items-end justify-between gap-6">
-          <motion.p
+          <p
             aria-live="polite"
             className="bi-display text-[clamp(96px,19vw,300px)] tabular-nums"
           >
-            {counter}
-          </motion.p>
+            {year}
+          </p>
           <dl className="bi-mono mb-3 grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-1 whitespace-nowrap md:gap-x-5">
             <dt className="text-neutral-500">Issues</dt>
             <dd>{issues.length} of 12</dd>
@@ -209,18 +205,10 @@ export const StripRun = ({ run }: { run: Run }) => {
             return (
               <div key={month} className="flex flex-col justify-end">
                 {issue ? (
-                  <motion.button
+                  <button
                     key={issue.id}
                     type="button"
-                    className="block w-full"
-                    initial={reduce ? false : { opacity: 0, y: 14 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{
-                      duration: 0.5,
-                      delay: m * 0.025,
-                      ease: [0.2, 0.8, 0.1, 1],
-                    }}
-                    whileHover={reduce ? undefined : { y: -4 }}
+                    className="block w-full transition-transform duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] hover:-translate-y-1 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
                     onClick={(event) =>
                       open({
                         run,
@@ -233,10 +221,10 @@ export const StripRun = ({ run }: { run: Run }) => {
                     <Cover
                       issue={issue}
                       width={192}
-                      className="w-full object-cover shadow-[0_1px_2px_rgba(0,0,0,0.12)]"
+                      className="w-full object-cover"
                       style={{ aspectRatio: String(clampAspect(issue.a)) }}
                     />
-                  </motion.button>
+                  </button>
                 ) : (
                   <div className="aspect-[0.76] w-full rounded-[3px] border border-dashed border-neutral-300" />
                 )}

@@ -37,11 +37,8 @@ export const SwatchRun = ({ run }: RunProps) => {
     <>
       <RunHeader run={run} />
       <section className="px-6 pt-14 pb-28 md:px-12 md:pt-20">
-        <div className="bi-mono flex justify-between border-b border-neutral-200 pb-3">
-          <span>Swatch book</span>
-          <span className="text-neutral-600 max-sm:hidden">
-            One chip per issue · one row per year
-          </span>
+        <div className="bi-mono border-b border-neutral-200 pb-3">
+          Swatch book
         </div>
         <div className="mt-8 grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(280px,34%)] md:gap-16">
           <div>
@@ -54,7 +51,7 @@ export const SwatchRun = ({ run }: RunProps) => {
                 </span>
               ))}
             </div>
-            {rows.map(({ y, months }, r) => (
+            {rows.map(({ y, months }) => (
               <div
                 key={y}
                 className="grid grid-cols-[5ch_repeat(12,minmax(0,40px))] items-center gap-1 py-[2px] max-md:grid-cols-[3.5ch_repeat(12,minmax(0,1fr))]"
@@ -84,16 +81,12 @@ export const SwatchRun = ({ run }: RunProps) => {
                       type="button"
                       aria-label={run.name + ', ' + item.label}
                       aria-pressed={on}
-                      className="h-6 outline-none [animation:bi-chip_500ms_cubic-bezier(0.2,0.8,0.1,1)_both] focus-visible:ring-2 focus-visible:ring-[#0a0a0a] focus-visible:ring-offset-2 motion-reduce:[animation:none] motion-reduce:!transition-none"
+                      className="relative h-6 outline-none focus-visible:ring-2 focus-visible:ring-[#0a0a0a] focus-visible:ring-offset-2"
                       style={{
                         background: spineColor(item),
-                        animationDelay: r * 24 + m * 6 + 'ms',
                         boxShadow: on
                           ? '0 0 0 2px #fff, 0 0 0 3px #0a0a0a'
                           : 'inset 0 0 0 1px rgba(0,0,0,0.06)',
-                        transform: on ? 'scale(1.12)' : undefined,
-                        transition: 'transform 200ms, box-shadow 200ms',
-                        position: 'relative',
                         zIndex: on ? 1 : undefined,
                       }}
                       onPointerEnter={(event) => {
@@ -115,14 +108,9 @@ export const SwatchRun = ({ run }: RunProps) => {
                 })}
               </div>
             ))}
-            <style>
-              {
-                '@keyframes bi-chip{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}'
-              }
-            </style>
           </div>
 
-          <aside className="max-md:sticky max-md:bottom-0 max-md:-mx-6 max-md:border-t max-md:border-neutral-200 max-md:bg-white/95 max-md:px-6 max-md:py-3 max-md:backdrop-blur md:block">
+          <aside className="max-md:sticky max-md:bottom-0 max-md:-mx-6 max-md:border-t max-md:border-neutral-200 max-md:bg-white max-md:px-6 max-md:py-3 md:block">
             <div className="md:sticky md:top-8">
               <div className="flex gap-4 md:block">
                 <button
@@ -148,7 +136,7 @@ export const SwatchRun = ({ run }: RunProps) => {
                       alt=""
                       decoding="async"
                       draggable={false}
-                      className="h-full w-full object-cover [animation:bi-fade_260ms_ease-out_both] motion-reduce:[animation:none]"
+                      className="h-full w-full object-cover [animation:bi-fade_150ms_cubic-bezier(0.32,0.72,0,1)_both]"
                     />
                   </span>
                 </button>
@@ -174,7 +162,7 @@ export const SwatchRun = ({ run }: RunProps) => {
                 </div>
               </div>
             </div>
-            <style>{'@keyframes bi-fade{from{opacity:0}to{opacity:1}}'}</style>
+            <style>{'@keyframes bi-fade{from{opacity:0}}'}</style>
           </aside>
         </div>
       </section>
