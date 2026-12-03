@@ -5,8 +5,7 @@ import { Text } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import { MeshBasicMaterial, Plane, Vector3, type Mesh } from 'three';
 
-export const GEIST = '/lab/back-issues/fonts/Geist-SemiBold.ttf';
-export const GEIST_MONO = '/lab/back-issues/fonts/GeistMono-Regular.ttf';
+import { DISPLAY_TRACKING, GEIST, INK } from '../../tokens';
 
 type Shown = { current: number };
 
@@ -21,10 +20,10 @@ export const LetterLine = ({
   x,
   y,
   size,
-  color = '#0a0a0a',
+  color = INK,
   align = 'left',
   font = GEIST,
-  tracking = -0.04,
+  tracking = DISPLAY_TRACKING,
   delay = 0,
   budget = 0.5,
   duration = 0.26,

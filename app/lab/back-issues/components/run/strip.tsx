@@ -73,10 +73,10 @@ export const StripRun = ({ run }: { run: Run }) => {
   return (
     <>
       <RunHeader run={run} />
-      <section className="pt-16 md:pt-20">
-        <div className="bi-mono flex justify-between px-6 md:px-12">
+      <section className="pt-16 md:pt-24">
+        <div className="bi-label flex justify-between px-6 md:px-12">
           <span>The run, month by month</span>
-          <span className="hidden text-neutral-500 md:inline">
+          <span className="hidden text-(--bi-muted) md:inline">
             {hovered?.label}
           </span>
         </div>
@@ -89,7 +89,7 @@ export const StripRun = ({ run }: { run: Run }) => {
             aria-valuemin={run.from}
             aria-valuemax={run.to}
             aria-valuenow={year}
-            className="relative select-none outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
+            className="relative select-none outline-none focus-visible:ring-1 focus-visible:ring-(--bi-ink)"
             style={{ minWidth: all.length * 44 }}
             onKeyDown={(event) => {
               const step = {
@@ -114,16 +114,16 @@ export const StripRun = ({ run }: { run: Run }) => {
               onPointerDown={(event) => onDown(event, true)}
             >
               <motion.div
-                className="absolute bottom-0 left-0 h-5 border-x border-t border-neutral-900 will-change-transform"
+                className="absolute bottom-0 left-0 h-5 border-x border-t border-(--bi-ink) will-change-transform"
                 style={{ x, width: 1200 / total + '%' }}
               >
-                <span className="bi-mono absolute -top-5 left-0 tabular-nums">
+                <span className="bi-label absolute -top-5 left-0 tabular-nums">
                   {year}
                 </span>
               </motion.div>
             </div>
             <div
-              className="relative mt-1.5 h-[clamp(140px,22vw,240px)] cursor-crosshair touch-pan-x"
+              className="relative mt-2 h-[clamp(140px,22vw,240px)] cursor-crosshair touch-pan-x"
               onPointerDown={(event) => onDown(event, false)}
               onPointerLeave={() => setHover(null)}
             >
@@ -162,8 +162,8 @@ export const StripRun = ({ run }: { run: Run }) => {
                 <span
                   key={y}
                   className={
-                    'bi-mono absolute top-0 tabular-nums ' +
-                    (y === year ? 'text-neutral-900' : 'text-neutral-500') +
+                    'bi-label absolute top-0 tabular-nums ' +
+                    (y === year ? 'text-(--bi-ink)' : 'text-(--bi-muted)') +
                     ((y - run.from) % 2 && all.length > 26
                       ? ' hidden xl:inline'
                       : '')
@@ -178,18 +178,15 @@ export const StripRun = ({ run }: { run: Run }) => {
         </div>
       </section>
 
-      <section className="px-6 pb-24 pt-14 md:px-12 md:pt-20">
+      <section className="px-6 pb-24 pt-16 md:px-12 md:pt-24">
         <div className="flex items-end justify-between gap-6">
-          <p
-            aria-live="polite"
-            className="bi-display text-[clamp(96px,19vw,300px)] tabular-nums"
-          >
+          <p aria-live="polite" className="bi-display tabular-nums">
             {year}
           </p>
-          <dl className="bi-mono mb-3 grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-1 whitespace-nowrap md:gap-x-5">
-            <dt className="text-neutral-500">Issues</dt>
+          <dl className="bi-label mb-3 grid shrink-0 grid-cols-[auto_auto] gap-x-3 gap-y-1 whitespace-nowrap md:gap-x-4">
+            <dt className="text-(--bi-muted)">Issues</dt>
             <dd>{issues.length} of 12</dd>
-            <dt className="text-neutral-500">Missing</dt>
+            <dt className="text-(--bi-muted)">Missing</dt>
             <dd>
               {12 - issues.length
                 ? MONTHS.filter((_, m) => !byMonth.has(m + 1)).length > 4
@@ -199,7 +196,7 @@ export const StripRun = ({ run }: { run: Run }) => {
             </dd>
           </dl>
         </div>
-        <div className="mt-6 grid grid-cols-4 gap-x-3 gap-y-6 rounded-[20px] bg-[#F3F3F3] p-4 sm:grid-cols-6 md:p-6 xl:grid-cols-12">
+        <div className="mt-6 grid grid-cols-4 gap-x-3 gap-y-6 rounded-(--bi-radius) bg-(--bi-surface) p-4 sm:grid-cols-6 md:p-6 xl:grid-cols-12">
           {MONTHS.map((month, m) => {
             const issue = byMonth.get(m + 1);
             return (
@@ -226,12 +223,12 @@ export const StripRun = ({ run }: { run: Run }) => {
                     />
                   </button>
                 ) : (
-                  <div className="aspect-[0.76] w-full rounded-[3px] border border-dashed border-neutral-300" />
+                  <div className="aspect-[0.76] w-full rounded-[3px] border border-dashed border-(--bi-rule)" />
                 )}
                 <span
                   className={
-                    'bi-mono mt-2 ' +
-                    (issue ? 'text-neutral-900' : 'text-neutral-500')
+                    'bi-label mt-2 ' +
+                    (issue ? 'text-(--bi-ink)' : 'text-(--bi-muted)')
                   }
                 >
                   {month}

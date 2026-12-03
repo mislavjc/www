@@ -174,23 +174,23 @@ export const WallBrowse = () => {
   return (
     <section id="browse" className="px-6 py-24 md:px-12 md:py-32">
       <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
-        <h2 className="bi-display text-[clamp(48px,8vw,128px)]">
+        <h2 className="bi-display">
           {run.name}
           <br />
-          <span className="text-neutral-300">
+          <span className="text-(--bi-muted)">
             {run.from}–{run.to}
           </span>
         </h2>
-        <dl className="bi-mono grid shrink-0 grid-cols-[auto_auto] gap-x-5 gap-y-1">
-          <dt className="text-neutral-500">Place</dt>
+        <dl className="bi-label grid shrink-0 grid-cols-[auto_auto] gap-x-4 gap-y-1">
+          <dt className="text-(--bi-muted)">Place</dt>
           <dd>{run.place}</dd>
-          <dt className="text-neutral-500">View</dt>
+          <dt className="text-(--bi-muted)">View</dt>
           <dd className="flex gap-3">
             {(['wall', 'shelf'] as const).map((key) => (
               <button
                 key={key}
                 type="button"
-                className="bi-link uppercase"
+                className="bi-link bi-label"
                 aria-current={mode === key}
                 onClick={(event) => {
                   setInstant(!byPointer(event));
@@ -215,7 +215,7 @@ export const WallBrowse = () => {
               <div
                 key={'card-' + k}
                 aria-hidden
-                className="absolute left-0 top-0 rounded-[18px] bg-[#F3F3F3]"
+                className="absolute left-0 top-0 rounded-(--bi-radius) bg-(--bi-surface)"
                 style={{
                   width: cardW,
                   height: cardH,
@@ -233,7 +233,7 @@ export const WallBrowse = () => {
             {shown.map((issue, k) => (
               <div
                 key={'caption-' + issue.id}
-                className="bi-mono absolute left-0 flex justify-between gap-3"
+                className="bi-label absolute left-0 flex justify-between gap-3"
                 style={{
                   width: cardW,
                   top: cardH + 12,
@@ -243,7 +243,9 @@ export const WallBrowse = () => {
                 }}
               >
                 <span className="truncate">{run.name}</span>
-                <span className="shrink-0 text-neutral-500">{issue.label}</span>
+                <span className="shrink-0 text-(--bi-muted)">
+                  {issue.label}
+                </span>
               </div>
             ))}
 
@@ -251,7 +253,7 @@ export const WallBrowse = () => {
               <span
                 key={side}
                 aria-hidden
-                className="absolute left-0 h-4 w-px bg-neutral-900"
+                className="absolute left-0 h-4 w-px bg-(--bi-ink)"
                 style={{
                   top: shelfTop - 22,
                   transform: 'translateX(' + x + 'px)',
@@ -262,7 +264,7 @@ export const WallBrowse = () => {
             ))}
             <span
               aria-hidden
-              className="absolute left-0 h-px w-[100px] origin-left bg-neutral-900"
+              className="absolute left-0 h-px w-[100px] origin-left bg-(--bi-ink)"
               style={{
                 top: shelfTop - 22,
                 transform:
@@ -362,7 +364,7 @@ export const WallBrowse = () => {
             })}
 
             <div
-              className="bi-mono absolute left-0 right-0 flex justify-between text-neutral-500"
+              className="bi-label absolute left-0 right-0 flex justify-between text-(--bi-muted)"
               style={{
                 top: shelfTop + shelfH + 10,
                 opacity: isWall ? 0 : 1,
@@ -388,7 +390,7 @@ export const WallBrowse = () => {
                     {y}
                   </button>
                 ))}
-              <span className="absolute right-0 text-neutral-900">
+              <span className="absolute right-0 text-(--bi-ink)">
                 {hovered ? hovered.label : ''}
               </span>
             </div>
@@ -396,8 +398,8 @@ export const WallBrowse = () => {
         ) : null}
       </div>
 
-      <div className="bi-mono mt-10 flex flex-wrap items-baseline justify-between gap-4">
-        <div className="flex gap-5">
+      <div className="bi-label mt-12 flex flex-wrap items-baseline justify-between gap-4">
+        <div className="flex gap-4">
           <button
             type="button"
             className="bi-link"
@@ -414,11 +416,11 @@ export const WallBrowse = () => {
           >
             Next
           </button>
-          <span className="text-neutral-500 tabular-nums">
+          <span className="text-(--bi-muted) tabular-nums">
             {first + 1}–{first + shown.length} / {n}
           </span>
         </div>
-        <div className="flex gap-5">
+        <div className="flex gap-4">
           <Link href={'/lab/back-issues/' + run.slug} className="bi-link">
             The run →
           </Link>
@@ -433,7 +435,7 @@ export const WallBrowse = () => {
         </div>
       </div>
       {titles ? (
-        <ul className="bi-mono mt-4 grid grid-cols-2 gap-x-6 gap-y-1 md:flex md:justify-end md:gap-6">
+        <ul className="bi-label mt-4 grid grid-cols-2 gap-x-6 gap-y-1 md:flex md:justify-end md:gap-6">
           {runs.map((item, i) => (
             <li key={item.slug}>
               <button

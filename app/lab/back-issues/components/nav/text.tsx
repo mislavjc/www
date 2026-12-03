@@ -3,18 +3,14 @@ import Link from 'next/link';
 import { runs } from '../../lib/data';
 
 export const TextNav = ({ current }: { current?: string }) => (
-  <header className="bi-mono flex items-baseline justify-between px-6 pt-6 md:px-12 md:pt-8">
-    <Link
-      href="/lab/back-issues"
-      className="bi-link text-[15px] normal-case tracking-[-0.01em]"
-      style={{ fontFamily: 'var(--bi-sans)' }}
-    >
+  <header className="bi-label flex items-baseline justify-between px-6 pt-6 md:px-12 md:pt-8">
+    <Link href="/lab/back-issues" className="bi-link bi-body">
       Back Issues
     </Link>
-    <span className="hidden text-neutral-500 lg:block">
+    <span className="hidden text-(--bi-muted) lg:block">
       Scanned magazines from the Internet Archive
     </span>
-    <nav className="flex gap-5">
+    <nav className="flex gap-4">
       {runs.slice(0, 4).map((run) => (
         <Link
           key={run.slug}

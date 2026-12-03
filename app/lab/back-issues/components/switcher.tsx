@@ -25,7 +25,7 @@ const Row = ({ group }: { group: VariantGroup }) => {
   const current = useVariant(group.key, group.options);
   return (
     <div className="flex items-baseline gap-3">
-      <span className="w-14 text-neutral-500">{group.label}</span>
+      <span className="w-14 text-(--bi-muted)">{group.label}</span>
       {Object.entries(group.options).map(([key, option]) => (
         <button
           key={key}
@@ -38,7 +38,7 @@ const Row = ({ group }: { group: VariantGroup }) => {
           {key}
         </button>
       ))}
-      <span className="hidden truncate text-neutral-500 normal-case md:inline">
+      <span className="hidden truncate text-(--bi-muted) normal-case md:inline">
         {group.options[current]?.label}
       </span>
     </div>
@@ -65,7 +65,7 @@ export const Switcher = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
-    <div className="bi-mono fixed bottom-4 left-4 z-[110] max-w-[calc(100vw-2rem)] border border-neutral-200 bg-white px-4 py-3">
+    <div className="bi-label fixed bottom-4 left-4 z-[110] max-w-[calc(100vw-2rem)] border border-(--bi-rule) bg-(--bi-paper) px-4 py-3">
       <button
         type="button"
         className="bi-link"

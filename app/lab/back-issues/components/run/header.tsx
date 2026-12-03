@@ -62,7 +62,7 @@ export const RunHeader = ({ run }: { run: Run }) => {
       'Source',
       <a
         key="source"
-        className="bi-link underline decoration-neutral-300 underline-offset-[3px]"
+        className="bi-link underline decoration-(--bi-rule) underline-offset-[3px]"
         href={'https://archive.org/details/' + run.collection}
         target="_blank"
         rel="noreferrer"
@@ -73,19 +73,19 @@ export const RunHeader = ({ run }: { run: Run }) => {
   ];
   return (
     <header className="px-6 pt-16 md:px-12 md:pt-24">
-      <h1 className="bi-display text-[clamp(40px,11vw,184px)]">
+      <h1 className="bi-display">
         <Letters text={run.name} />
       </h1>
-      <dl className="bi-mono mt-10 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-neutral-200 pt-3 md:mt-14 md:grid-cols-5">
+      <dl className="bi-label mt-12 grid grid-cols-2 gap-x-6 gap-y-4 border-t border-(--bi-rule) pt-3 md:mt-16 md:grid-cols-5">
         {stats.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-neutral-500">{label}</dt>
+            <dt className="text-(--bi-muted)">{label}</dt>
             <dd className="mt-1">{value}</dd>
           </div>
         ))}
       </dl>
-      <div className="bi-mono mt-8 flex flex-col gap-3 md:flex-row md:items-baseline md:justify-between">
-        <span className="max-w-[62ch] text-neutral-500">
+      <div className="bi-label mt-8 flex flex-col gap-3 md:flex-row md:items-baseline md:justify-between">
+        <span className="max-w-[62ch] text-(--bi-muted)">
           {readable
             ? readable +
               ' issues before ' +
@@ -93,7 +93,7 @@ export const RunHeader = ({ run }: { run: Run }) => {
               ' are public domain and open here, page by page. The rest link out to archive.org.'
             : 'No issue here is public domain yet, so every cover links out to archive.org.'}
         </span>
-        <nav className="flex shrink-0 gap-5">
+        <nav className="flex shrink-0 gap-4">
           <Link
             className="bi-link"
             href={'/lab/back-issues/' + prev.slug + query}

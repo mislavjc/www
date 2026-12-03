@@ -15,7 +15,7 @@ const Swatch = ({ color, label }: { color: string; label: string }) => (
       className="inline-block size-3 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]"
       style={{ background: color }}
     />
-    <span className="text-neutral-600">{label}</span>
+    <span className="text-(--bi-muted)">{label}</span>
     <span>{color}</span>
   </span>
 );
@@ -36,13 +36,13 @@ export const SwatchRun = ({ run }: RunProps) => {
   return (
     <>
       <RunHeader run={run} />
-      <section className="px-6 pt-14 pb-28 md:px-12 md:pt-20">
-        <div className="bi-mono border-b border-neutral-200 pb-3">
+      <section className="px-6 pt-16 pb-32 md:px-12 md:pt-24">
+        <div className="bi-label border-b border-(--bi-rule) pb-3">
           Swatch book
         </div>
-        <div className="mt-8 grid gap-10 md:grid-cols-[minmax(0,1fr)_minmax(280px,34%)] md:gap-16">
+        <div className="mt-8 grid gap-12 md:grid-cols-[minmax(0,1fr)_minmax(280px,34%)] md:gap-16">
           <div>
-            <div className="bi-mono mb-2 grid grid-cols-[5ch_repeat(12,minmax(0,40px))] gap-1 text-neutral-600 max-md:grid-cols-[3.5ch_repeat(12,minmax(0,1fr))]">
+            <div className="bi-label mb-2 grid grid-cols-[5ch_repeat(12,minmax(0,40px))] gap-1 text-(--bi-muted) max-md:grid-cols-[3.5ch_repeat(12,minmax(0,1fr))]">
               <span />
               {MONTHS.map((m) => (
                 <span key={m} className="truncate">
@@ -58,8 +58,8 @@ export const SwatchRun = ({ run }: RunProps) => {
               >
                 <span
                   className={
-                    'bi-mono tabular-nums ' +
-                    (issue.y === y ? '' : 'text-neutral-600')
+                    'bi-label tabular-nums ' +
+                    (issue.y === y ? '' : 'text-(--bi-muted)')
                   }
                 >
                   <span className="max-md:hidden">{y}</span>
@@ -70,7 +70,7 @@ export const SwatchRun = ({ run }: RunProps) => {
                     return (
                       <span
                         key={m}
-                        className="h-6 border border-dashed border-neutral-300"
+                        className="h-6 border border-dashed border-(--bi-rule)"
                       />
                     );
                   const index = run.issues.indexOf(item);
@@ -81,11 +81,11 @@ export const SwatchRun = ({ run }: RunProps) => {
                       type="button"
                       aria-label={run.name + ', ' + item.label}
                       aria-pressed={on}
-                      className="relative h-6 outline-none focus-visible:ring-2 focus-visible:ring-[#0a0a0a] focus-visible:ring-offset-2"
+                      className="relative h-6 outline-none focus-visible:ring-2 focus-visible:ring-(--bi-ink) focus-visible:ring-offset-2"
                       style={{
                         background: spineColor(item),
                         boxShadow: on
-                          ? '0 0 0 2px #fff, 0 0 0 3px #0a0a0a'
+                          ? '0 0 0 2px var(--bi-paper), 0 0 0 3px var(--bi-ink)'
                           : 'inset 0 0 0 1px rgba(0,0,0,0.06)',
                         zIndex: on ? 1 : undefined,
                       }}
@@ -110,7 +110,7 @@ export const SwatchRun = ({ run }: RunProps) => {
             ))}
           </div>
 
-          <aside className="max-md:sticky max-md:bottom-0 max-md:-mx-6 max-md:border-t max-md:border-neutral-200 max-md:bg-white max-md:px-6 max-md:py-3 md:block">
+          <aside className="max-md:sticky max-md:bottom-0 max-md:-mx-6 max-md:border-t max-md:border-(--bi-rule) max-md:bg-(--bi-paper) max-md:px-6 max-md:py-3 md:block">
             <div className="md:sticky md:top-8">
               <div className="flex gap-4 md:block">
                 <button
@@ -126,7 +126,7 @@ export const SwatchRun = ({ run }: RunProps) => {
                   }
                 >
                   <span
-                    className="block w-full overflow-hidden bg-[#F3F3F3] md:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)]"
+                    className="block w-full overflow-hidden bg-(--bi-surface) md:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)]"
                     style={{ aspectRatio: '0.77', background: issue.c }}
                   >
                     {/* oxlint-disable-next-line nextjs/no-img-element */}
@@ -140,10 +140,10 @@ export const SwatchRun = ({ run }: RunProps) => {
                     />
                   </span>
                 </button>
-                <div className="bi-mono flex min-w-0 flex-1 flex-col gap-2 md:mt-5">
+                <div className="bi-label flex min-w-0 flex-1 flex-col gap-2 md:mt-4">
                   <div className="flex items-baseline justify-between gap-4">
-                    <span className="text-[14px]">{issue.label}</span>
-                    <span className="text-neutral-600 tabular-nums">
+                    <span className="bi-body">{issue.label}</span>
+                    <span className="text-(--bi-muted) tabular-nums">
                       No. {current + 1} / {run.issues.length}
                     </span>
                   </div>
@@ -154,7 +154,7 @@ export const SwatchRun = ({ run }: RunProps) => {
                   </div>
                   <button
                     type="button"
-                    className="self-start text-[14px] underline decoration-1 underline-offset-[5px]"
+                    className="bi-body self-start underline decoration-1 underline-offset-[5px]"
                     onClick={() => openCurrent()}
                   >
                     Open issue

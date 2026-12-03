@@ -63,8 +63,8 @@ export const MapRun = ({ run }: { run: Run }) => {
   return (
     <>
       <RunHeader run={run} />
-      <section className="px-6 pb-24 pt-16 md:px-12 md:pt-20">
-        <div className="bi-mono flex items-baseline justify-between">
+      <section className="px-6 pb-24 pt-16 md:px-12 md:pt-24">
+        <div className="bi-label flex items-baseline justify-between">
           <span>
             {isMap ? 'Every year, every month' : 'The run, start to finish'}
           </span>
@@ -73,7 +73,7 @@ export const MapRun = ({ run }: { run: Run }) => {
               <button
                 key={key}
                 type="button"
-                className="bi-link uppercase"
+                className="bi-link bi-label"
                 aria-current={mode === key}
                 onClick={(event) => {
                   setInstant(event.detail === 0);
@@ -101,7 +101,7 @@ export const MapRun = ({ run }: { run: Run }) => {
               ? all.map((y) => (
                   <span
                     key={y}
-                    className="bi-mono absolute left-0 text-neutral-500 tabular-nums"
+                    className="bi-label absolute left-0 text-(--bi-muted) tabular-nums"
                     style={{
                       transform: isMap
                         ? 'translate(0,' +
@@ -120,7 +120,6 @@ export const MapRun = ({ run }: { run: Run }) => {
                         [move(y), fade(150)]
                           .filter((part) => part !== 'none')
                           .join(', ') || 'none',
-                      fontSize: small && isMap ? 9 : undefined,
                     }}
                   >
                     {y}
@@ -131,12 +130,11 @@ export const MapRun = ({ run }: { run: Run }) => {
               ? MONTHS.map((month, m) => (
                   <span
                     key={month}
-                    className="bi-mono absolute top-0 text-neutral-500"
+                    className="bi-label absolute top-0 text-(--bi-muted)"
                     style={{
                       left: label + m * (cw + gap),
                       opacity: isMap ? 1 : 0,
                       transition: isMap ? fade(150, 250) : fade(100),
-                      fontSize: small ? 9 : undefined,
                     }}
                   >
                     {small ? month[0] : month}
@@ -150,7 +148,7 @@ export const MapRun = ({ run }: { run: Run }) => {
                       <span
                         key={y + '-' + m}
                         aria-hidden
-                        className="absolute left-0 top-0 rounded-[2px] bg-[#F3F3F3]"
+                        className="absolute left-0 top-0 rounded-[2px] bg-(--bi-surface)"
                         style={{
                           width: cw,
                           height: ch,
@@ -192,7 +190,7 @@ export const MapRun = ({ run }: { run: Run }) => {
                       className={
                         'absolute left-0 top-0 origin-top-left will-change-transform ' +
                         (isMap
-                          ? 'rounded-[2px] hover:z-10 hover:outline hover:outline-1 hover:outline-offset-2 hover:outline-neutral-900'
+                          ? 'rounded-[2px] hover:z-10 hover:outline hover:outline-1 hover:outline-offset-2 hover:outline-(--bi-ink)'
                           : '')
                       }
                       style={{
@@ -240,9 +238,9 @@ export const MapRun = ({ run }: { run: Run }) => {
                   style={{ aspectRatio: String(clampAspect(focus.a)) }}
                 />
               </button>
-              <div className="bi-mono mt-3 flex justify-between">
+              <div className="bi-label mt-3 flex justify-between">
                 <span>{focus.label}</span>
-                <span className="text-neutral-500">
+                <span className="text-(--bi-muted)">
                   {isReadable(focus) ? 'Read here' : 'archive.org'}
                 </span>
               </div>

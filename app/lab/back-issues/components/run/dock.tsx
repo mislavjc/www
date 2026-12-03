@@ -9,12 +9,12 @@ import { useOpenIssue } from '../reader/context';
 import { RunHeader } from './header';
 
 const tickClass = (y: number, current: number) =>
-  'bi-mono absolute left-0 top-0 border-l pl-1 tabular-nums will-change-transform ' +
+  'bi-label absolute left-0 top-0 border-l pl-1 tabular-nums will-change-transform ' +
   (y === current
-    ? 'border-neutral-900 text-neutral-900'
+    ? 'border-(--bi-ink) text-(--bi-ink)'
     : y % 5 === 0
-      ? 'border-neutral-300 text-neutral-500'
-      : 'border-neutral-200 text-transparent');
+      ? 'border-(--bi-rule) text-(--bi-muted)'
+      : 'border-(--bi-rule) text-transparent');
 
 const opens = (run: Run, index: number) =>
   isReadable(run.issues[index]) ? 'Here, page by page' : 'On archive.org';
@@ -183,8 +183,8 @@ export const DockRun = ({ run }: { run: Run }) => {
   return (
     <>
       <RunHeader run={run} />
-      <section className="pb-24 pt-16 md:pt-20">
-        <div className="bi-mono px-6 md:px-12">
+      <section className="pb-24 pt-16 md:pt-24">
+        <div className="bi-label px-6 md:px-12">
           The shelf, under a magnifier
         </div>
         <div className="mt-8 px-6 md:px-12">
@@ -193,7 +193,7 @@ export const DockRun = ({ run }: { run: Run }) => {
             tabIndex={0}
             role="group"
             aria-label={run.name + ' shelf, use arrow keys'}
-            className="relative touch-pan-y overflow-hidden outline-none focus-visible:ring-1 focus-visible:ring-neutral-900"
+            className="relative touch-pan-y overflow-hidden outline-none focus-visible:ring-1 focus-visible:ring-(--bi-ink)"
             style={{ height }}
           >
             {run.issues.map((item, index) => (
@@ -248,19 +248,16 @@ export const DockRun = ({ run }: { run: Run }) => {
             ))}
           </div>
         </div>
-        <div className="mt-14 flex flex-col gap-6 px-6 md:flex-row md:items-end md:justify-between md:px-12">
-          <p
-            ref={label}
-            className="bi-display text-[clamp(64px,11vw,176px)] tabular-nums"
-          >
+        <div className="mt-16 flex flex-col gap-6 px-6 md:flex-row md:items-end md:justify-between md:px-12">
+          <p ref={label} className="bi-display tabular-nums">
             {issue.label}
           </p>
-          <dl className="bi-mono mb-3 grid grid-cols-[auto_auto] gap-x-5 gap-y-1">
-            <dt className="text-neutral-500">Issue</dt>
+          <dl className="bi-label mb-3 grid grid-cols-[auto_auto] gap-x-4 gap-y-1">
+            <dt className="text-(--bi-muted)">Issue</dt>
             <dd ref={count}>
               {initial + 1} of {n}
             </dd>
-            <dt className="text-neutral-500">Opens</dt>
+            <dt className="text-(--bi-muted)">Opens</dt>
             <dd ref={opensRef}>{opens(run, initial)}</dd>
           </dl>
         </div>

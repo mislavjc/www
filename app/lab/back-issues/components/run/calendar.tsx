@@ -53,12 +53,12 @@ export const CalendarRun = ({ run }: RunProps) => {
   return (
     <div style={{ background: DARK, color: DARK_INK }}>
       <header className="px-6 pt-16 md:px-12 md:pt-24">
-        <h1 className="text-[clamp(48px,9vw,160px)] font-medium leading-[0.93] tracking-[-0.055em]">
+        <h1 className="bi-display">
           <Letters key={run.slug} text={run.name} />
         </h1>
         <div
-          className="bi-mono mt-8 flex flex-col gap-4 border-t pt-3 md:flex-row md:items-baseline md:justify-between"
-          style={{ borderColor: '#262626', color: DARK_LABEL }}
+          className="bi-label mt-8 flex flex-col gap-4 border-t pt-3 md:flex-row md:items-baseline md:justify-between"
+          style={{ borderColor: DARK_LABEL, color: DARK_LABEL }}
         >
           <span className="flex flex-wrap gap-x-6 gap-y-1">
             <span>
@@ -82,7 +82,7 @@ export const CalendarRun = ({ run }: RunProps) => {
               </span>
             ) : null}
           </span>
-          <nav className="flex shrink-0 gap-5">
+          <nav className="flex shrink-0 gap-4">
             <Link
               className="bi-link"
               href={'/lab/back-issues/' + prev.slug + query}
@@ -103,7 +103,7 @@ export const CalendarRun = ({ run }: RunProps) => {
         <div ref={wall} className="overflow-x-auto pb-4 [scrollbar-width:none]">
           <div className="relative w-max" onPointerLeave={() => setHover(null)}>
             <div
-              className="bi-mono grid pb-3 tabular-nums"
+              className="bi-label grid pb-3 tabular-nums"
               style={{
                 gridTemplateColumns:
                   LABEL + 'px repeat(' + cols.length + ', ' + cellW + 'px)',
@@ -135,7 +135,7 @@ export const CalendarRun = ({ run }: RunProps) => {
                 }}
               >
                 <span
-                  className="bi-mono self-center transition-colors duration-150"
+                  className="bi-label self-center transition-colors duration-150"
                   style={{ color: hot(active, undefined, mi + 1) }}
                 >
                   {month}
@@ -160,7 +160,7 @@ export const CalendarRun = ({ run }: RunProps) => {
                       key={y}
                       type="button"
                       aria-label={run.name + ', ' + issue.label}
-                      className="relative outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:!transition-none"
+                      className="relative outline-none focus-visible:ring-2 focus-visible:ring-(--bi-paper) motion-reduce:!transition-none"
                       style={{
                         ...atlasStyle(run, index, cellH, cellW, 0),
                         height: cellH,
@@ -208,7 +208,7 @@ export const CalendarRun = ({ run }: RunProps) => {
           </div>
         </div>
         <div
-          className="bi-mono mt-4 flex justify-between gap-4"
+          className="bi-label mt-4 flex justify-between gap-4"
           style={{ color: DARK_LABEL }}
           aria-live="polite"
         >

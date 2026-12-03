@@ -1,12 +1,13 @@
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 
+import './tokens.css';
 import './back-issues.css';
 
 const geist = Geist({ subsets: ['latin', 'latin-ext'], variable: '--bi-sans' });
 const geistMono = Geist_Mono({
   subsets: ['latin', 'latin-ext'],
-  variable: '--bi-mono',
+  variable: '--bi-label',
 });
 
 export const metadata: Metadata = {

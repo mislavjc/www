@@ -43,9 +43,9 @@ export const ShelfStrip = memo(function ShelfStrip({
         pointerEvents: shown ? 'auto' : 'none',
       }}
     >
-      <div className="bi-mono flex h-6 items-end justify-between px-6 text-neutral-600 md:px-12">
+      <div className="bi-label flex h-6 items-end justify-between px-6 text-(--bi-muted) md:px-12">
         <span>{run.from}</span>
-        <span className={current ? 'text-neutral-900' : ''}>
+        <span className={current ? 'text-(--bi-ink)' : ''}>
           {current ? run.name + ' · ' + current.label : 'Shelf'}
         </span>
         <span>{run.to}</span>
@@ -86,7 +86,7 @@ export const ShelfStrip = memo(function ShelfStrip({
           );
         })}
       </div>
-      <div className="h-0.5 bg-[#2e2e2e]" />
+      <div className="h-0.5 bg-(--bi-ink)" />
     </nav>
   );
 });

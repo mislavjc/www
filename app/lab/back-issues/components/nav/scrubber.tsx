@@ -87,11 +87,11 @@ export const ScrubberNav = ({ current }: { current?: string }) => {
         </div>
         {yearSpan ? (
           <span
-            className="pointer-events-none absolute top-full mt-1 h-[6px] border-x border-b border-[#0a0a0a]"
+            className="pointer-events-none absolute top-full mt-1 h-[6px] border-x border-b border-(--bi-ink)"
             style={{ left: yearSpan.left - 2, width: yearSpan.width + 4 }}
           >
             <span
-              className="bi-mono absolute top-full mt-1 bg-white px-1 whitespace-nowrap"
+              className="bi-label absolute top-full mt-1 bg-(--bi-paper) px-1 whitespace-nowrap"
               style={{
                 left: '50%',
                 transform:
@@ -109,20 +109,16 @@ export const ScrubberNav = ({ current }: { current?: string }) => {
           </span>
         ) : null}
       </nav>
-      <div className="bi-mono flex items-baseline justify-between px-6 pt-[23px] md:px-12 md:pt-[31px]">
-        <Link
-          href="/lab/back-issues"
-          className="bi-link text-[15px] normal-case tracking-[-0.01em]"
-          style={{ fontFamily: 'var(--bi-sans)' }}
-        >
+      <div className="bi-label flex items-baseline justify-between px-6 pt-[23px] md:px-12 md:pt-[31px]">
+        <Link href="/lab/back-issues" className="bi-link bi-body">
           Back Issues
         </Link>
-        <span className="hidden text-neutral-500 md:inline">
+        <span className="hidden text-(--bi-muted) md:inline">
           {current
             ? shown[0].name + ' · ' + shown[0].from + '–' + shown[0].to
             : span.from + '–' + span.to + ' · ' + runs.length + ' runs'}
         </span>
-        <nav className="flex gap-5">
+        <nav className="flex gap-4">
           {current ? (
             <Link href="/lab/back-issues" className="bi-link">
               All runs

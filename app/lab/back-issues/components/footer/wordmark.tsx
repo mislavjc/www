@@ -28,10 +28,10 @@ export const WordmarkFooter = () => {
   const footer = useRef<HTMLElement>(null);
   usePauseOffscreen(footer);
   return (
-    <footer ref={footer} className="mt-40 overflow-hidden pb-8">
-      <div className="bi-mono flex justify-between px-6 pb-4 md:px-12">
+    <footer ref={footer} className="mt-32 overflow-hidden pb-8">
+      <div className="bi-label flex justify-between px-6 pb-4 md:px-12">
         <span>Fin.</span>
-        <span className="text-neutral-500">
+        <span className="text-(--bi-muted)">
           {issueCount.toLocaleString('en-US')} spines, {span.from}–{span.to}
         </span>
       </div>
@@ -65,10 +65,10 @@ export const WordmarkFooter = () => {
           </g>
         </g>
       </svg>
-      <div className="bi-mono mt-6 flex flex-wrap justify-between gap-4 px-6 md:px-12">
+      <div className="bi-label mt-6 flex flex-wrap justify-between gap-4 px-6 md:px-12">
         <span>{runs.map((run) => run.name).join(' · ')}</span>
         <a
-          className="bi-link text-neutral-500"
+          className="bi-link text-(--bi-muted)"
           href="https://archive.org/details/magazine_rack"
           target="_blank"
           rel="noreferrer"

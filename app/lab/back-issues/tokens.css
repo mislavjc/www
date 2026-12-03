@@ -1,0 +1,119 @@
+/*
+ * Back Issues design tokens. The only place type, spacing, greys and radius
+ * are defined for the lab route; tokens.ts mirrors the few values that
+ * canvas and three.js need.
+ *
+ * Type: four steps, two weights (400, 600). Geist for words, Geist Mono only
+ * for labels, numbers in chrome, and navigation.
+ *
+ *   display  clamp(48px, 8vw, 128px)   lh 0.9    tracking -0.05em   600
+ *   title    clamp(28px, 3.4vw, 48px)  lh 1      tracking -0.04em   600
+ *   body     15px                      lh 20px   tracking -0.01em   400
+ *   label    12px mono, uppercase      lh 16px   tracking 0.04em    400
+ *
+ * One exception: the "Back Issues" wordmark when it fills the width (hero f,
+ * hero field's canvas, footer c's SVG). It keeps the display face and weight,
+ * but its size is the width itself (--bi-wordmark for hero f), because its
+ * job is to span the page edge to edge. Any fixed step leaves it short of the
+ * edges on wide screens or overflowing on narrow ones. Fitted lettering also
+ * sets its own tracking (footer c's SVG uses textLength).
+ *
+ * Spacing: Tailwind's 4px grid, limited to 4 8 12 16 24 32 48 64 96 128
+ * (steps 1 2 3 4 6 8 12 16 24 32). Page gutters are 24px, 48px from md.
+ *
+ * Greys: ink and paper, plus surface (tables and cards), rule (hairlines)
+ * and muted (secondary text). Cover and spine colours are content and are
+ * never replaced by these.
+ */
+
+.bi-root {
+  --bi-ink: #0a0a0a;
+  --bi-paper: #fff;
+  --bi-surface: #f3f3f3;
+  --bi-rule: #e5e5e5;
+  --bi-muted: #737373;
+
+  --bi-radius: 16px;
+
+  --bi-display-size: clamp(48px, 8vw, 128px);
+  --bi-display-leading: 0.9;
+  --bi-display-tracking: -0.05em;
+  --bi-wordmark: 27vw;
+
+  --bi-title-size: clamp(28px, 3.4vw, 48px);
+  --bi-title-leading: 1;
+  --bi-title-tracking: -0.04em;
+
+  --bi-body-size: 15px;
+  --bi-body-leading: 20px;
+  --bi-body-tracking: -0.01em;
+
+  --bi-label-size: 12px;
+  --bi-label-leading: 16px;
+  --bi-label-tracking: 0.04em;
+
+  --bi-strong: 600;
+  --bi-regular: 400;
+
+  background: var(--bi-paper);
+  color: var(--bi-ink);
+  font-family: var(--bi-sans), system-ui, sans-serif;
+  font-size: var(--bi-body-size);
+  font-weight: var(--bi-regular);
+  line-height: var(--bi-body-leading);
+  letter-spacing: var(--bi-body-tracking);
+}
+
+@media (min-width: 768px) {
+  .bi-root {
+    --bi-wordmark: 18vw;
+  }
+}
+
+/* Controls and headings take the step they sit in, not the site defaults. */
+:where(.bi-root) :is(button, h1, h2, h3, h4, h5, h6) {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+.bi-display,
+.bi-title,
+.bi-body {
+  font-family: var(--bi-sans), system-ui, sans-serif;
+  text-transform: none;
+}
+
+.bi-display {
+  font-size: var(--bi-display-size);
+  font-weight: var(--bi-strong);
+  line-height: var(--bi-display-leading);
+  letter-spacing: var(--bi-display-tracking);
+}
+
+.bi-title {
+  font-size: var(--bi-title-size);
+  font-weight: var(--bi-strong);
+  line-height: var(--bi-title-leading);
+  letter-spacing: var(--bi-title-tracking);
+}
+
+.bi-body {
+  font-size: var(--bi-body-size);
+  font-weight: var(--bi-regular);
+  line-height: var(--bi-body-leading);
+  letter-spacing: var(--bi-body-tracking);
+}
+
+.bi-label {
+  font-family: var(--bi-mono), ui-monospace, monospace;
+  font-size: var(--bi-label-size);
+  font-weight: var(--bi-regular);
+  line-height: var(--bi-label-leading);
+  letter-spacing: var(--bi-label-tracking);
+  text-transform: uppercase;
+}
+
+.bi-wordmark {
+  font-size: var(--bi-wordmark);
+}

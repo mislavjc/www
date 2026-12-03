@@ -1,4 +1,5 @@
 import { isReadable, type Issue } from '../../lib/data';
+import { displaySize, titleSize } from '../../tokens';
 
 export type ReaderLayout = {
   readable: boolean;
@@ -49,7 +50,7 @@ export const readerLayout = (
       textX: W / 2 - w,
       textRight: W / 2 + w,
       textY: top - 26,
-      titleSize: Math.round(Math.min(46, h * 0.07)),
+      titleSize: titleSize(W),
     };
   }
   if (storyboard) {
@@ -70,7 +71,7 @@ export const readerLayout = (
       textX,
       textRight: textX + col,
       textY: H / 2 - h / 2,
-      titleSize: Math.round(Math.min(112, col / (longest * 0.56))),
+      titleSize: Math.round(Math.min(displaySize(W), col / (longest * 0.56))),
     };
   }
   const col = Math.min(560, W * 0.36);
@@ -90,6 +91,6 @@ export const readerLayout = (
     textX: start + w + gap,
     textRight: start + w + gap + col,
     textY: H / 2 - h / 2,
-    titleSize: Math.round(Math.min(104, col / (longest * 0.56))),
+    titleSize: Math.round(Math.min(displaySize(W), col / (longest * 0.56))),
   };
 };

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { coverUrl, runs } from '../../lib/data';
+import { DISPLAY_LEADING, DISPLAY_TRACKING, INK } from '../../tokens';
 import { useOpenIssue } from '../reader/context';
 
 import { chronological, span, useBox } from './util';
@@ -90,7 +91,7 @@ export const FieldHero = () => {
         let cursor = x;
         for (const char of line) {
           ctx.fillText(char, cursor, y);
-          cursor += ctx.measureText(char).width - 0.055 * size;
+          cursor += ctx.measureText(char).width + DISPLAY_TRACKING * size;
         }
         return cursor - x;
       };
@@ -99,13 +100,14 @@ export const FieldHero = () => {
       const widest = Math.max(
         ...LINES.map((line) => {
           let w = 0;
-          for (const char of line) w += ctx.measureText(char).width - 5.5;
+          for (const char of line)
+            w += ctx.measureText(char).width + DISPLAY_TRACKING * 100;
           return w;
         }),
       );
       const size = Math.min((100 * width * 0.94) / widest, height / 2.2);
       ctx.font = '600 ' + size + 'px ' + family;
-      const lineH = size * 0.88;
+      const lineH = size * DISPLAY_LEADING;
       const top = (height - lineH * LINES.length) / 2 + size * 0.74;
       LINES.forEach((line, l) =>
         tracked(line, width * 0.03, top + l * lineH, size),
@@ -113,7 +115,7 @@ export const FieldHero = () => {
       ctx.globalCompositeOperation = 'source-over';
       if (hover !== null) {
         const { x, y, w, h } = cell(hover);
-        ctx.fillStyle = '#0a0a0a';
+        ctx.fillStyle = INK;
         ctx.fillRect(x, y - 3, Math.max(w, 2), h + 6);
       }
     };
@@ -147,8 +149,8 @@ export const FieldHero = () => {
   const entry = hover === null ? null : chronological[hover];
 
   return (
-    <section className="px-0 pt-10 md:pt-14">
-      <div className="bi-mono flex items-baseline justify-between gap-4 px-6 pb-5 md:px-12">
+    <section className="px-0 pt-12 md:pt-16">
+      <div className="bi-label flex items-baseline justify-between gap-4 px-6 pb-4 md:px-12">
         <span>
           {span.from}–{span.to} · {runs.length} runs
         </span>
@@ -213,7 +215,7 @@ export const FieldHero = () => {
               tip.current = el;
               if (el) el.style.transform = tipAt.current;
             }}
-            className="pointer-events-none absolute top-0 left-0 z-10 w-[120px] bg-white p-2 shadow-[0_10px_40px_rgba(0,0,0,0.18)]"
+            className="pointer-events-none absolute top-0 left-0 z-10 w-[120px] bg-(--bi-paper) p-2 shadow-[0_10px_40px_rgba(0,0,0,0.18)]"
           >
             {/* oxlint-disable-next-line nextjs/no-img-element */}
             <img
@@ -225,10 +227,10 @@ export const FieldHero = () => {
                 background: entry.issue.c,
               }}
             />
-            <div className="bi-mono mt-2 leading-tight">
+            <div className="bi-label mt-2">
               {entry.run.name}
               <br />
-              <span className="text-neutral-500">{entry.issue.label}</span>
+              <span className="text-(--bi-muted)">{entry.issue.label}</span>
             </div>
           </div>
         ) : null}

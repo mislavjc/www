@@ -855,7 +855,7 @@ export default function Scene3D({
             y={titleBaseline}
             size={layout.titleSize}
             align="right"
-            color="#6e6e6e"
+            color="#737373"
             delay={0.06}
             shown={shown}
             {...letter}
@@ -876,7 +876,7 @@ export default function Scene3D({
             x={layout.textX - W / 2}
             y={titleBaseline - layout.titleSize * 0.98}
             size={layout.titleSize}
-            color="#6e6e6e"
+            color="#737373"
             delay={0.06}
             shown={shown}
             {...letter}
@@ -925,7 +925,7 @@ export default function Scene3D({
         />
 
         <div
-          className="bi-mono pointer-events-none absolute inset-x-0 top-0 flex items-baseline justify-end px-6 py-5 transition-[opacity,background-color] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-12"
+          className="bi-label pointer-events-none absolute inset-x-0 top-0 flex items-baseline justify-end px-6 py-4 transition-[opacity,background-color] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-12"
           style={{
             opacity: chrome ? 1 : 0,
             backgroundColor: zoomed ? 'rgba(255,255,255,0.88)' : 'transparent',
@@ -939,7 +939,7 @@ export default function Scene3D({
               <>
                 <button
                   type="button"
-                  className="bi-link uppercase"
+                  className="bi-link bi-label"
                   aria-pressed={sound}
                   onClick={() => setSoundOn((s) => !s)}
                 >
@@ -955,7 +955,7 @@ export default function Scene3D({
                 </a>
               </>
             ) : null}
-            <button type="button" className="bi-link uppercase" onClick={close}>
+            <button type="button" className="bi-link bi-label" onClick={close}>
               Close
             </button>
           </span>
@@ -963,7 +963,7 @@ export default function Scene3D({
 
         {readable ? (
           <div
-            className="bi-mono pointer-events-none absolute transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
+            className="bi-label pointer-events-none absolute transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
             style={{
               opacity: chrome && !zoomed ? 1 : 0,
               left: layout.cx - layout.w,
@@ -971,9 +971,9 @@ export default function Scene3D({
               top: layout.cy + layout.h / 2 + 26,
             }}
           >
-            <div className="h-px w-full bg-neutral-300">
+            <div className="h-px w-full bg-(--bi-rule)">
               <div
-                className="h-px origin-left bg-neutral-900 transition-transform duration-300 ease-[cubic-bezier(0.645,0.045,0.355,1)]"
+                className="h-px origin-left bg-(--bi-ink) transition-transform duration-300 ease-[cubic-bezier(0.645,0.045,0.355,1)]"
                 style={{ transform: 'scaleX(' + progress + ')' }}
               />
             </div>
@@ -985,14 +985,14 @@ export default function Scene3D({
               >
                 <button
                   type="button"
-                  className="bi-link uppercase"
+                  className="bi-link bi-label"
                   onClick={() => setZoom(true)}
                 >
                   Zoom (z)
                 </button>
                 <button
                   type="button"
-                  className="bi-link uppercase"
+                  className="bi-link bi-label"
                   onClick={() => openGrid(true)}
                 >
                   Pages (g)
@@ -1016,10 +1016,10 @@ export default function Scene3D({
         )}
 
         {zoomed ? (
-          <div className="bi-mono pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-5">
+          <div className="bi-label pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4">
             <button
               type="button"
-              className="bi-link pointer-events-auto bg-white px-2 py-1 uppercase"
+              className="bi-link bi-label pointer-events-auto bg-(--bi-paper) px-2 py-1"
               onClick={() => setZoom(false)}
             >
               Zoom out (z)

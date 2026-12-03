@@ -158,12 +158,12 @@ export const InfiniteBrowse = () => {
   return (
     <section id="browse" className="py-24 md:py-32">
       <div className="flex flex-col gap-6 px-6 md:flex-row md:items-end md:justify-between md:px-12">
-        <h2 className="bi-display text-[clamp(44px,7vw,112px)]">
+        <h2 className="bi-display">
           {issueCount} covers,
           <br />
-          <span className="text-neutral-300">no end to the rack.</span>
+          <span className="text-(--bi-muted)">no end to the rack.</span>
         </h2>
-        <p className="bi-mono text-neutral-500">Drag in any direction</p>
+        <p className="bi-label text-(--bi-muted)">Drag in any direction</p>
       </div>
       <div
         ref={stage}
@@ -219,9 +219,9 @@ export const InfiniteBrowse = () => {
                       style={{ aspectRatio: String(clampAspect(issue.a)) }}
                     />
                   </span>
-                  <span className="bi-mono mt-2.5 flex w-full justify-between gap-2 text-left">
+                  <span className="bi-label mt-3 flex w-full justify-between gap-2 text-left">
                     <span className="truncate">{run.name}</span>
-                    <span className="shrink-0 text-neutral-500">
+                    <span className="shrink-0 text-(--bi-muted)">
                       {issue.label}
                     </span>
                   </span>

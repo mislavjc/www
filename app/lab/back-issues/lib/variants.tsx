@@ -16,7 +16,7 @@ export type VariantGroup = {
   options: Record<string, { label: string }>;
 };
 
-const subscribe = (notify: () => void) => {
+export const subscribe = (notify: () => void) => {
   window.addEventListener('popstate', notify);
   window.addEventListener('bi-variant', notify);
   return () => {

@@ -114,10 +114,10 @@ export const DecadeHero = () => {
       onPointerLeave={() => setHover(null)}
     >
       <div className="flex flex-col gap-8 px-6 md:flex-row md:items-end md:justify-between md:px-12">
-        <h1 className="text-[clamp(52px,7.8vw,112px)] font-medium leading-[0.93] tracking-[-0.055em]">
+        <h1 className="bi-display">
           <Letters key={slug + decade} text={'The ' + decade + 's,'} />
           <br />
-          <span className="text-neutral-400">
+          <span className="text-(--bi-muted)">
             <Letters
               key={'b' + slug + decade}
               text="spine by spine."
@@ -125,7 +125,7 @@ export const DecadeHero = () => {
             />
           </span>
         </h1>
-        <div className="bi-mono flex flex-col gap-3 md:max-w-[46%] md:items-end">
+        <div className="bi-label flex flex-col gap-3 md:max-w-[46%] md:items-end">
           <nav className="flex flex-wrap gap-x-4 gap-y-1 md:justify-end">
             {runs.map((r) => (
               <button
@@ -139,12 +139,12 @@ export const DecadeHero = () => {
               </button>
             ))}
           </nav>
-          <nav className="flex flex-wrap gap-x-4 gap-y-1 text-neutral-600 md:justify-end">
+          <nav className="flex flex-wrap gap-x-4 gap-y-1 text-(--bi-muted) md:justify-end">
             {decadesOf(run).map((d) => (
               <button
                 key={d}
                 type="button"
-                className="bi-link aria-[current=true]:text-[#0a0a0a]"
+                className="bi-link aria-[current=true]:text-(--bi-ink)"
                 aria-current={d === decade}
                 onClick={() => {
                   setDecade(d);
@@ -164,7 +164,7 @@ export const DecadeHero = () => {
             key="card"
             type="button"
             aria-label={'Open ' + run.name + ', ' + active.issue.label}
-            className="absolute z-30 rounded-[20px] bg-white p-4 text-left"
+            className="absolute z-30 rounded-(--bi-radius) bg-(--bi-paper) p-4 text-left"
             style={{
               width: cardW,
               bottom: SHELF + 56 + 16,
@@ -226,9 +226,9 @@ export const DecadeHero = () => {
                 className="h-full w-full object-cover"
               />
             </span>
-            <span className="bi-mono mt-3 flex justify-between gap-3">
+            <span className="bi-label mt-3 flex justify-between gap-3">
               <span>{active.issue.label}</span>
-              <span className="flex items-center gap-2 text-neutral-600">
+              <span className="flex items-center gap-2 text-(--bi-muted)">
                 <span
                   className="inline-block size-2.5"
                   style={{ background: spineColor(active.issue) }}
@@ -242,7 +242,7 @@ export const DecadeHero = () => {
 
       <div
         ref={stage}
-        className="relative mt-10 md:mt-12 overflow-x-auto overflow-y-hidden pt-8 [scrollbar-width:none]"
+        className="relative mt-12 overflow-x-auto overflow-y-hidden pt-8 [scrollbar-width:none]"
         onScroll={() => setHover(null)}
       >
         <div
@@ -266,8 +266,10 @@ export const DecadeHero = () => {
                     left: positions[i],
                     width: spine,
                     height: heights[i],
-                    background: on ? '#fff' : spineColor(issue),
-                    boxShadow: on ? 'inset 0 0 0 1px #e5e5e5' : undefined,
+                    background: on ? 'var(--bi-paper)' : spineColor(issue),
+                    boxShadow: on
+                      ? 'inset 0 0 0 1px var(--bi-rule)'
+                      : undefined,
                     transform: near ? 'translateY(-8px)' : undefined,
                     transition:
                       'transform 150ms ' + ENTER + ', background 120ms',
@@ -301,10 +303,10 @@ export const DecadeHero = () => {
             {years.map((year) => (
               <span
                 key={year.y}
-                className="bi-mono absolute top-full mt-[2px] text-neutral-600 tabular-nums"
+                className="bi-label absolute top-full mt-[2px] text-(--bi-muted) tabular-nums"
                 style={{ left: year.left, width: year.width }}
               >
-                <span className="block h-2 w-px bg-neutral-400" />
+                <span className="block h-2 w-px bg-(--bi-muted)" />
                 <span className="mt-1 block">
                   {year.y % 5 === 0 || year.width > 72
                     ? year.y
@@ -315,11 +317,11 @@ export const DecadeHero = () => {
           </div>
         </div>
       </div>
-      <div className="bi-mono flex justify-between gap-4 px-6 pt-1 md:px-12">
-        <span className="text-neutral-600">
+      <div className="bi-label flex justify-between gap-4 px-6 pt-1 md:px-12">
+        <span className="text-(--bi-muted)">
           {run.name} · {issues.length} spines at {Math.round(spine * 10) / 10}px
         </span>
-        <span className="text-neutral-600" aria-live="polite">
+        <span className="text-(--bi-muted)" aria-live="polite">
           {active ? active.issue.label : null}
         </span>
       </div>

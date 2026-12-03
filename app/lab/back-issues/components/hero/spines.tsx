@@ -42,17 +42,17 @@ export const SpinesHero = () => {
   return (
     <section className="pt-16 md:pt-24">
       <div className="flex items-end justify-between gap-8 px-6 md:px-12">
-        <h1 className="bi-display text-[clamp(64px,12vw,200px)]">
+        <h1 className="bi-display">
           <Letters text="Every issue," />
           <br />
           <Letters text="in order." delay={60} />
         </h1>
-        <dl className="bi-mono hidden grid-cols-[auto_auto] gap-x-4 gap-y-1 md:grid">
-          <dt className="text-neutral-500">Run</dt>
+        <dl className="bi-label hidden grid-cols-[auto_auto] gap-x-4 gap-y-1 md:grid">
+          <dt className="text-(--bi-muted)">Run</dt>
           <dd>{run.name}</dd>
-          <dt className="text-neutral-500">Place</dt>
+          <dt className="text-(--bi-muted)">Place</dt>
           <dd>{run.place}</dd>
-          <dt className="text-neutral-500">Issues</dt>
+          <dt className="text-(--bi-muted)">Issues</dt>
           <dd>{n}</dd>
         </dl>
       </div>
@@ -119,7 +119,7 @@ export const SpinesHero = () => {
           );
         })}
       </div>
-      <div className="bi-mono mt-4 flex items-baseline justify-between px-6 md:px-12">
+      <div className="bi-label mt-4 flex items-baseline justify-between px-6 md:px-12">
         <span>{run.from}</span>
         <span aria-live="polite">
           {current
