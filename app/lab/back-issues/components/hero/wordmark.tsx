@@ -172,7 +172,8 @@ export const WordmarkHero = () => {
       <div
         key={run.slug}
         className={
-          'relative mt-6 cursor-pointer md:mt-8' + (shift ? ' bi-wipe' : '')
+          'relative mt-6 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-(--bi-ink) focus-visible:ring-inset md:mt-8' +
+          (shift ? ' bi-wipe' : '')
         }
         role="button"
         tabIndex={0}
