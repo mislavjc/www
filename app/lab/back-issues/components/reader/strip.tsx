@@ -31,6 +31,7 @@ export const ShelfStrip = memo(function ShelfStrip({
   return (
     <nav
       aria-label={run.name + ' issues'}
+      inert={!shown}
       className="absolute inset-x-0 bottom-0 motion-reduce:!transition-none"
       style={{
         transform: shown ? 'translateY(0)' : 'translateY(110%)',
@@ -43,7 +44,7 @@ export const ShelfStrip = memo(function ShelfStrip({
         pointerEvents: shown ? 'auto' : 'none',
       }}
     >
-      <div className="bi-label flex h-4 items-end justify-between px-6 text-(--bi-muted) md:px-12">
+      <div className="bi-label flex h-4 items-end justify-between px-6 text-(--bi-muted) tabular-nums md:px-12">
         <span>{run.from}</span>
         <span className={current ? 'text-(--bi-ink)' : ''}>
           {current ? run.name + ' · ' + current.label : 'Shelf'}

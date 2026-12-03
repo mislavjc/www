@@ -1260,6 +1260,7 @@ export default function Scene3D({
         />
 
         <div
+          inert={!chrome}
           className="bi-label pointer-events-none absolute inset-x-0 top-0 flex items-baseline justify-end px-6 py-4 transition-[opacity,background-color] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-12"
           style={{
             opacity: chrome ? 1 : 0,
@@ -1281,6 +1282,7 @@ export default function Scene3D({
 
         {readable ? (
           <div
+            inert={!chrome || zoomed}
             className="bi-label pointer-events-none absolute transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
             style={{
               opacity: chrome && !zoomed ? 1 : 0,
@@ -1296,7 +1298,9 @@ export default function Scene3D({
               />
             </div>
             <div className="mt-2 flex justify-between gap-6">
-              <span>{progressLabel(turned, leaves)}</span>
+              <span className="tabular-nums">
+                {progressLabel(turned, leaves)}
+              </span>
               <span
                 className="flex gap-6"
                 style={{ pointerEvents: chrome && !zoomed ? 'auto' : 'none' }}
@@ -1322,6 +1326,7 @@ export default function Scene3D({
           </div>
         ) : (
           <div
+            inert={!chrome}
             className="absolute transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
             style={{
               opacity: chrome ? 1 : 0,

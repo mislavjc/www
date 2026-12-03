@@ -4,6 +4,7 @@ import { Geist, Geist_Mono } from 'next/font/google';
 
 import { FpsOverlay } from './components/fps';
 import { ScrollMemory } from './components/scroll-memory';
+import { SiteInert } from './components/site-inert';
 
 import './tokens.css';
 import './back-issues.css';
@@ -34,6 +35,7 @@ export default function BackIssuesLayout({
       {children}
       {modal}
       <ScrollMemory />
+      <SiteInert />
       <FpsOverlay />
     </div>
   );

@@ -154,6 +154,7 @@ export const WallBrowse = () => {
         key={issue.id}
         type="button"
         tabIndex={isWall ? -1 : 0}
+        aria-hidden={isWall || undefined}
         aria-label={run.name + ', ' + issue.label}
         className="absolute left-0 top-0 origin-top-left"
         {...(inWindow(index)
@@ -342,6 +343,9 @@ export const WallBrowse = () => {
                 >
                   <motion.button
                     type="button"
+                    tabIndex={isWall ? 0 : -1}
+                    aria-hidden={!isWall || undefined}
+                    aria-label={run.name + ', ' + issue.label}
                     className="block h-full w-full"
                     initial={enter ? { opacity: 0, y: reduce ? 0 : 8 } : false}
                     animate={{ opacity: 1, y: 0 }}
@@ -374,6 +378,7 @@ export const WallBrowse = () => {
             })}
 
             <motion.div
+              inert={isWall}
               className="bi-label absolute left-0 right-0 flex justify-between text-(--bi-muted)"
               style={{
                 top: shelfTop + shelfH + 10,
@@ -444,7 +449,7 @@ export const WallBrowse = () => {
         </div>
       </div>
       {titles ? (
-        <ul className="bi-label mt-4 grid grid-cols-2 gap-x-6 gap-y-1 md:flex md:justify-end md:gap-6">
+        <ul className="bi-label mt-4 grid grid-cols-2 gap-x-6 gap-y-3 md:flex md:justify-end md:gap-6">
           {runs.map((item, i) => (
             <li key={item.slug}>
               <button

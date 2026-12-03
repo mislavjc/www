@@ -463,6 +463,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
       />
       <div className="relative min-h-full">
         <div
+          inert={!visible}
           className="bi-label relative z-[3] flex items-baseline justify-end bg-(--bi-paper) px-6 py-4 transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-12"
           style={{ opacity: visible ? 1 : 0 }}
         >
@@ -659,6 +660,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
               </motion.div>
             </div>
             <div
+              inert={!visible}
               className="bi-label relative z-[3] mx-auto mt-4 bg-(--bi-paper) px-6 pb-4 transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-0"
               style={{
                 width: narrow ? undefined : pageW * 2,
@@ -674,7 +676,7 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
                 />
               </div>
               <div className="mt-3 flex justify-between gap-4">
-                <span>{label}</span>
+                <span className="tabular-nums">{label}</span>
                 <span className="flex gap-4">
                   {zoomed ? (
                     <button

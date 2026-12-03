@@ -48,6 +48,10 @@ export const Switcher = () => {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setOpen(false);
+        return;
+      }
       const target = event.target as HTMLElement;
       if (
         event.key !== 'v' ||
