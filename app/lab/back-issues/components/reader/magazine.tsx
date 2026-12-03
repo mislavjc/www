@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
   BoxGeometry,
+  type Camera,
   Color,
   Group,
   Mesh,
@@ -11,6 +12,7 @@ import {
   PlaneGeometry,
   type ShaderMaterial,
   type Texture,
+  type WebGLRenderer,
 } from 'three';
 
 import { coverUrl, pageUrl, type Issue } from '../../lib/data';
@@ -193,6 +195,23 @@ type SheetHandle = {
   material: ShaderMaterial;
 };
 
+const drawBent = (
+  gl: WebGLRenderer,
+  group: Group,
+  camera: Camera,
+  list: SheetHandle[],
+) => {
+  for (const sheet of list) {
+    sheet.mesh.visible = true;
+    sheet.material.uniforms.uShape.value.set(Math.PI / 2, 0.4, 0, 0);
+    sheet.material.uniforms.uRecv.value = 1;
+  }
+  gl.setScissorTest(true);
+  gl.setScissor(0, 0, 1, 1);
+  gl.render(group, camera);
+  gl.setScissorTest(false);
+};
+
 const Sheet = ({
   k,
   w,
@@ -266,6 +285,7 @@ export const Magazine = ({
   const leftBlock = useRef<Mesh>(null);
   const sheets = useRef(new Map<number, SheetHandle>());
   const order = useRef<SheetHandle[]>([]);
+  const warmed = useRef<'linking' | 'linked' | 'drawn'>('linking');
 
   const assets = useMemo(() => {
     const paper = solidTexture(PAPER);
@@ -328,17 +348,27 @@ export const Magazine = ({
     setSheetMaps(material, assets.paper, assets.paper);
     warm.add(new Mesh(geometry, material));
     warm.add(new Mesh(assets.box, assets.topR));
-    let live = true;
+    const mounted = { live: true };
     gl.compileAsync(warm, camera, scene)
       .catch(() => {})
       .finally(() => {
-        if (live) invalidate();
+        if (mounted.live) {
+          if (warmed.current === 'linking') warmed.current = 'linked';
+          invalidate();
+        }
         material.dispose();
       });
     return () => {
-      live = false;
+      mounted.live = false;
     };
   }, [gl, camera, scene, geometry, assets, w, h, invalidate]);
+
+  /** Pages that arrive later get the same one-pixel draw before a turn shows them. */
+  useEffect(() => {
+    if (warmed.current !== 'drawn') return;
+    warmed.current = 'linked';
+    invalidate();
+  }, [textures, invalidate]);
 
   const placeholder = useAtlasCover(issue);
   const cover = textures.get(frontKey(issue, 0)) ?? placeholder ?? undefined;
@@ -388,6 +418,19 @@ export const Magazine = ({
     const ctl = ctlRef.current;
     const dt = Math.min(delta, 1 / 30);
     const list = order.current;
+
+    /**
+     * Once the programs are linked, and again between turns as pages arrive,
+     * draw every mounted sheet once into a one-pixel scissor, bent and
+     * shadowed, so a turn finds its textures resident and its draw state
+     * built (Safari builds both on a mesh's first draw). The update below
+     * restores every sheet this frame.
+     */
+    if (warmed.current === 'linked' && !ctl.moving && shiftRef.current) {
+      warmed.current = 'drawn';
+      drawBent(gl, shiftRef.current, camera, list);
+    }
+
     let moving = false;
     let f = ctl.N;
 
