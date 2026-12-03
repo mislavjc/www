@@ -43,7 +43,7 @@ export const WordmarkHero = () => {
   const run = runs[((daily ?? 0) + shift) % runs.length];
   const n = run.issues.length;
   const open = useOpenIssue();
-  const mark = useRef<HTMLHeadingElement>(null);
+  const mark = useRef<HTMLDivElement>(null);
   const box = useBox(mark, { width: 1440, height: 300 }, run.slug);
   const unit = box.width / n;
   const [shelf, setShelf] = useState<{ slug: string; url: string } | null>(
@@ -243,6 +243,7 @@ export const WordmarkHero = () => {
       className="relative pt-12 md:pt-16"
       style={{ opacity: daily === null ? 0 : 1 }}
     >
+      <h1 className="sr-only">Back Issues</h1>
       <div className="bi-label flex items-baseline justify-between gap-6 px-6 md:px-12">
         <span className="text-(--bi-muted)">
           Today&rsquo;s shelf{' '}
@@ -291,12 +292,16 @@ export const WordmarkHero = () => {
             const step = event.key === 'ArrowRight' ? 1 : -1;
             setHover((h) => Math.max(0, Math.min(n - 1, (h ?? -step) + step)));
           }
-          if (event.key === 'Enter' && hover !== null) openAt(hover);
+          if ((event.key === 'Enter' || event.key === ' ') && hover !== null) {
+            event.preventDefault();
+            openAt(hover);
+          }
         }}
         onClick={(event) => openAt(pick(event.clientX))}
       >
-        <h1
+        <div
           ref={mark}
+          aria-hidden
           className={type}
           style={{
             backgroundImage: 'linear-gradient(90deg, ' + stops + ')',
@@ -307,7 +312,7 @@ export const WordmarkHero = () => {
           }}
         >
           {text}
-        </h1>
+        </div>
         <div
           aria-hidden
           className={
