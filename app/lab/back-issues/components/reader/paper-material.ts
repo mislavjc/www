@@ -19,6 +19,7 @@ import { PAPER_PHYSICS } from './paper';
  */
 const vertex = /* glsl */ `
 #define PAPER_PI 3.141592653589793
+#define LIGHT_SLOPE 0.32
 uniform vec2 uSize;
 uniform vec4 uShape;
 uniform vec4 uCast;
@@ -66,22 +67,21 @@ void main() {
   if (uRecv > 0.5) {
     float w = uSize.x;
     vec3 edge = bendRow(w, y, uCast);
-    float xr = max(edge.x, 0.0);
-    float zr = edge.x > 0.0 ? edge.y : 0.0;
-    float xl = min(edge.x, 0.0);
-    float zl = edge.x < 0.0 ? edge.y : 0.0;
+    float pe = edge.x + LIGHT_SLOPE * edge.y;
+    vec4 span = pe > 0.0 ? vec4(0.0, 0.0, pe, edge.y) : vec4(pe, edge.y, 0.0, 0.0);
     float d0 = w * ${PAPER_PHYSICS.curlFrom.toFixed(4)};
     float d = clamp(d0 - uCast.w * y, 0.0, w);
     float k = uCast.y / (w - d0);
     if (abs(k) > 1e-6) {
-      float uc = d + (PAPER_PI * 0.5 - uCast.x) / k;
+      float uc = d + (PAPER_PI * 0.5 + atan(LIGHT_SLOPE) - uCast.x) / k;
       if (uc > d && uc < w) {
         vec3 c = bendRow(uc, y, uCast);
-        if (c.x > xr) { xr = c.x; zr = c.y; }
-        if (c.x < xl) { xl = c.x; zl = c.y; }
+        float pc = c.x + LIGHT_SLOPE * c.y;
+        if (pc > span.z) span.zw = vec2(pc, c.y);
+        if (pc < span.x) span.xy = vec2(pc, c.y);
       }
     }
-    vCast = vec4(xr, zr, xl, zl);
+    vCast = span;
     vCastH = edge.y;
     vPage.x = p.x;
   }
@@ -147,21 +147,20 @@ void main() {
   vec3 col = base * diffuse + vec3(0.045 * max(spec - flatSpec, 0.0));
 
   float open = uOpen * (1.0 - 0.85 * sin(uShape.x));
-  float crease = 0.24 * exp(-along / (0.022 * w)) + 0.09 * exp(-along / (0.1 * w));
+  float crease = 0.26 * exp(-along / (0.03 * w)) + 0.12 * exp(-along / (0.14 * w));
   col *= 1.0 - crease * open;
 
   if (uRecv > 0.5) {
-    float side = u >= 0.0 ? 1.0 : -1.0;
-    float ex = side > 0.0 ? vCast.x : vCast.z;
-    float ez = side > 0.0 ? vCast.y : vCast.w;
-    float s = (u - ex) * side;
-    float pen = 1.5 + ez * 0.5;
-    float off = ez * 0.22;
-    float dark = mix(0.38, 0.1, smoothstep(0.0, 0.55 * w, ez));
-    float cast = dark * (1.0 - smoothstep(off - pen * 0.4, off + pen, s));
-    float reach = 0.1 * w + 0.45 * vCastH;
-    float occl = 0.2 * smoothstep(0.0, 0.4 * w, vCastH) * exp(-max(s, 0.0) / reach);
-    col *= 1.0 - max(cast, occl);
+    float penL = 1.5 + vCast.y * 0.45;
+    float penR = 1.5 + vCast.w * 0.45;
+    float inside = (1.0 - smoothstep(-penL, penL, vCast.x - u))
+      * (1.0 - smoothstep(-penR, penR, u - vCast.z));
+    float z = u > 0.0 ? vCast.w : vCast.y;
+    float contact = inside * mix(0.46, 0.16, smoothstep(0.0, 0.6 * w, z));
+    float s = max(u - vCast.z, vCast.x - u);
+    float reach = 0.14 * w + 0.5 * vCastH;
+    float occl = 0.3 * smoothstep(0.0, 0.35 * w, vCastH) * exp(-max(s, 0.0) / reach);
+    col *= 1.0 - max(contact, occl);
   }
 
   gl_FragColor = vec4(col, 1.0);
