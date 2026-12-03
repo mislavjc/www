@@ -134,6 +134,16 @@ body:has(.bi-root) {
   pointer-events: none;
 }
 
+/*
+ * From the click on an issue until its page has closed again, the page is
+ * never snapshotted as a whole: it stays live under the morph, so the
+ * transition costs the cover's two snapshots instead of a full-viewport one
+ * (Safari pays for that one on every open and close).
+ */
+html[data-bi-issue] {
+  view-transition-name: none;
+}
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: 220ms;

@@ -75,6 +75,7 @@ export const returnToSource = () => {
   opened = null;
   const element = token?.ghost ? undefined : token?.element;
   afterTransition(() => {
+    delete document.documentElement.dataset.biIssue;
     if (marked === token) clearSource();
     element
       ?.closest<HTMLElement>('button, a, [tabindex]')

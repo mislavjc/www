@@ -35,6 +35,7 @@ export const ReaderProvider = ({ children }: { children: React.ReactNode }) => {
     (request: OpenRequest) => {
       if (document.querySelector('[data-fps-surface="issue"]')) return;
       markSource(findSource(request), request.issue);
+      document.documentElement.dataset.biIssue = '';
       preloadIssue(request.issue, 0);
       router.push(issuePath(request.run, request.issue) + variantQuery(), {
         scroll: false,
