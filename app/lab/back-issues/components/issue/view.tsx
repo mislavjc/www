@@ -201,11 +201,16 @@ const IssueStage = ({
   const face = useRef<HTMLDivElement>(null);
   const hi = useRef<HTMLImageElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const label = run.name + ', ' + longDate(issue);
 
-  /** Focus moves into the issue once the morph has landed; the reader takes it from there. */
+  /**
+   * Focus moves into the issue once the morph has landed: to Close, or for
+   * the reader, whose title is drawn in WebGL, to its hidden heading.
+   */
   useEffect(() => {
-    if (entered && !reading)
-      closeButton.current?.focus({ preventScroll: true });
+    if (!entered) return;
+    (reading ? heading : closeButton).current?.focus({ preventScroll: true });
   }, [entered, reading]);
   /**
    * The reader's source is this cover. The 3D reader fades it off itself; the
@@ -291,7 +296,7 @@ const IssueStage = ({
           <img
             ref={hi}
             src={coverUrl(issue.id, 600)}
-            alt={run.name + ', ' + longDate(issue)}
+            alt={label}
             draggable={false}
             decoding="async"
             className="absolute inset-0 h-full w-full"
@@ -301,63 +306,74 @@ const IssueStage = ({
         </div>
       </ViewTransition>
 
-      {readable ? null : (
-        <div
-          className="bi-rise fixed z-[111]"
-          style={{
-            left: layout.textX,
-            top: layout.textY,
-            width: layout.textRight - layout.textX,
-          }}
-        >
-          <h1
-            className="bi-display"
-            style={{ fontSize: layout.titleSize, lineHeight: 0.98 }}
-          >
-            {run.name}
-            <br />
-            <span className="text-(--bi-muted)">{longDate(issue)}</span>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={label}
+        className="contents"
+      >
+        {readable ? (
+          <h1 ref={heading} tabIndex={-1} className="sr-only">
+            {label}
           </h1>
-          <div style={{ marginTop: layout.titleSize * 0.36 }}>
-            <CoverMeta run={run} issue={issue} />
-          </div>
-        </div>
-      )}
-
-      {reading ? null : (
-        <div className="bi-label bi-rise fixed inset-x-0 top-0 z-[124] flex justify-end gap-6 px-6 py-4 md:px-12">
-          <button
-            ref={closeButton}
-            type="button"
-            className="bi-link bi-label"
-            onClick={onClose}
+        ) : (
+          <div
+            className="bi-rise fixed z-[111]"
+            style={{
+              left: layout.textX,
+              top: layout.textY,
+              width: layout.textRight - layout.textX,
+            }}
           >
-            Close
-          </button>
-        </div>
-      )}
+            <h1
+              className="bi-display"
+              style={{ fontSize: layout.titleSize, lineHeight: 0.98 }}
+            >
+              {run.name}
+              <br />
+              <span className="text-(--bi-muted)">{longDate(issue)}</span>
+            </h1>
+            <div style={{ marginTop: layout.titleSize * 0.36 }}>
+              <CoverMeta run={run} issue={issue} />
+            </div>
+          </div>
+        )}
 
-      {readable || !entered ? null : (
-        <div className="fixed inset-x-0 bottom-0 z-[111] h-12">
-          <ShelfStrip
-            run={run}
-            issue={issue}
-            shown
-            instant={false}
-            onPick={(next) => onSwitch(next)}
+        {reading ? null : (
+          <div className="bi-label bi-rise fixed inset-x-0 top-0 z-[124] flex justify-end gap-6 px-6 py-4 md:px-12">
+            <button
+              ref={closeButton}
+              type="button"
+              className="bi-link bi-label"
+              onClick={onClose}
+            >
+              Close
+            </button>
+          </div>
+        )}
+
+        {readable || !entered ? null : (
+          <div className="fixed inset-x-0 bottom-0 z-[111] h-12">
+            <ShelfStrip
+              run={run}
+              issue={issue}
+              shown
+              instant={false}
+              onPick={(next) => onSwitch(next)}
+            />
+          </div>
+        )}
+
+        {reading ? (
+          <Reader
+            request={{ run, issue, source: 'cover' }}
+            source={cover}
+            onClose={onClose}
+            onSwitch={(request) => onSwitch(request.issue)}
+            flight={flight}
           />
-        </div>
-      )}
-
-      {reading ? (
-        <Reader
-          request={{ run, issue, source: 'cover' }}
-          source={cover}
-          onClose={onClose}
-          onSwitch={(request) => onSwitch(request.issue)}
-          flight={flight}
-        />
-      ) : null}
+        ) : null}
+      </div>
     </>
   );
 };

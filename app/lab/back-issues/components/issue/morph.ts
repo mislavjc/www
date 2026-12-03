@@ -12,7 +12,12 @@ export const COVER = 'bi-cover';
 type Marked = { element: HTMLElement; ghost: boolean };
 let marked: Marked | null = null;
 /** The source of the issue on screen, for its page and the morph back. */
-let opened: { source: Source; issue: Issue } | null = null;
+let opened: {
+  source: Source;
+  issue: Issue;
+  /** What had focus when the issue opened, for sources with no element. */
+  trigger: Element | null;
+} | null = null;
 
 /**
  * A stand-in for a source the page has no element for, such as one slice of
@@ -39,7 +44,11 @@ const ghost = (rect: DOMRect, issue: Issue) => {
 /** Give the clicked element (or a stand-in over its rect) the cover's name. */
 export const markSource = (source: Source, issue: Issue) => {
   clearSource();
-  opened = { source, issue };
+  opened = {
+    source,
+    issue,
+    trigger: opened?.issue === issue ? opened.trigger : document.activeElement,
+  };
   const element = source.element();
   const stand = element ? undefined : source.stand?.();
   if (element) {
@@ -73,14 +82,18 @@ export const returnToSource = () => {
   if (!opened) return;
   markSource(opened.source, opened.issue);
   const token = marked;
+  const trigger = opened.trigger;
   opened = null;
   const element = token?.ghost ? undefined : token?.element;
   afterTransition(() => {
     delete document.documentElement.dataset.biIssue;
     if (marked === token) clearSource();
-    element
-      ?.closest<HTMLElement>('button, a, [tabindex]')
-      ?.focus({ preventScroll: true });
+    const target =
+      element?.closest<HTMLElement>('button, a, [tabindex]') ??
+      (trigger instanceof HTMLElement && trigger.isConnected
+        ? trigger
+        : undefined);
+    target?.focus({ preventScroll: true });
   });
 };
 
