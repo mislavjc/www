@@ -10,33 +10,9 @@ body:has(.bi-root) {
   z-index: 100;
   overflow-x: hidden;
   overflow-y: auto;
-  background: #fff;
-  color: #0a0a0a;
-  font-family: var(--bi-sans), system-ui, sans-serif;
   font-feature-settings: 'ss01';
   -webkit-font-smoothing: antialiased;
   overscroll-behavior: contain;
-}
-
-.bi-root h1,
-.bi-root h2,
-.bi-root h3 {
-  font-family: var(--bi-sans), system-ui, sans-serif;
-}
-
-.bi-mono {
-  font-family: var(--bi-mono), ui-monospace, monospace;
-  font-size: 12px;
-  line-height: 1.4;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.bi-display {
-  font-family: var(--bi-sans), system-ui, sans-serif;
-  font-weight: 600;
-  letter-spacing: -0.055em;
-  line-height: 0.86;
 }
 
 .bi-link {
