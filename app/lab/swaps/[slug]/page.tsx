@@ -1,0 +1,31 @@
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+
+import { findSwap, swaps } from '../data';
+
+export const dynamicParams = false;
+
+export const generateStaticParams = () =>
+  swaps.map((swap) => ({ slug: swap.slug }));
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}): Promise<Metadata> {
+  const swap = findSwap((await params).slug);
+  if (!swap) return {};
+  return {
+    title: `${swap.item}, for ${swap.ask.toLowerCase()}`,
+    description: `${swap.askLine} (${swap.platform}, ${swap.countryName})`,
+  };
+}
+
+export default async function SwapPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  if (!findSwap((await params).slug)) notFound();
+  return null;
+}
