@@ -286,7 +286,10 @@ export default function FlatReader({ request, source, onClose }: ReaderProps) {
       ? [at - 1, at + 1, at + 2]
       : [2 * at + 1, 2 * at + 2, 2 * at - 3, 2 * at - 2];
     for (const p of around) {
-      if (p > 0 && p < leaves) new Image().src = pageUrl(issue.id, p, 800);
+      if (!(p > 0 && p < leaves)) continue;
+      const img = new Image();
+      img.src = pageUrl(issue.id, p, 800);
+      img.decode().catch(() => {});
     }
   }, [at, narrow, readable, leaves, issue.id]);
 

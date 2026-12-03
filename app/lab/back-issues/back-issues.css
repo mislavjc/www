@@ -116,8 +116,9 @@ body:has(.bi-root) {
   }
 }
 
+/* SVG transforms repaint on the main thread, so step one unit at a time. */
 .bi-drift {
-  animation: bi-drift 160s linear infinite;
+  animation: bi-drift 160s steps(1000) infinite;
 }
 
 [data-paused] .bi-marquee,

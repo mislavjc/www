@@ -5,7 +5,7 @@ import { motion, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 
 import { atlasStyle } from '../../lib/atlas';
-import { runs, years, type Run } from '../../lib/data';
+import { runs, years, type Issue, type Run } from '../../lib/data';
 import { Cover } from '../cover';
 import { useOpenIssue } from '../reader/context';
 import { preloadIssue } from '../reader/gl-store';
@@ -104,6 +104,73 @@ export const WallBrowse = () => {
         ['transform', 300, EASE],
       ]);
 
+  const inWindow = (index: number) => index >= first && index < first + per;
+
+  /** One spine; the ones off the wall's window fade together as one layer. */
+  const spine = (issue: Issue, index: number) => {
+    const k = index - first;
+    const x = shelfX(index);
+    let transform = 'translate(' + x + 'px,' + shelfTop + 'px)';
+    if (isWall && inWindow(index)) {
+      const box = coverBox(k);
+      transform =
+        'translate(' +
+        box.x +
+        'px,' +
+        box.y +
+        'px) scale(' +
+        box.w / sliceW +
+        ',' +
+        coverH / shelfH +
+        ')';
+    }
+    return (
+      <button
+        key={issue.id}
+        type="button"
+        tabIndex={isWall ? -1 : 0}
+        aria-label={run.name + ', ' + issue.label}
+        className="absolute left-0 top-0 origin-top-left"
+        style={{
+          ...atlasStyle(run, index, shelfH, 6, 0.3),
+          width: sliceW + 0.5,
+          height: shelfH,
+          transform,
+          pointerEvents: isWall ? 'none' : 'auto',
+          ...(inWindow(index)
+            ? {
+                willChange: 'transform',
+                opacity: isWall ? 0 : 1,
+                transition: isWall
+                  ? transition([
+                      ['transform', MOVE, EASE],
+                      ['opacity', 100, ENTER],
+                    ])
+                  : transition([
+                      ['transform', MOVE, EASE],
+                      ['opacity', 160, ENTER, 160],
+                    ]),
+              }
+            : null),
+        }}
+        onPointerEnter={() => {
+          setHover(index);
+          preloadIssue(issue);
+        }}
+        onPointerLeave={() => setHover(null)}
+        onFocus={() => preloadIssue(issue)}
+        onPointerDown={() => preloadIssue(issue, 0)}
+        onClick={(event) =>
+          open({
+            run,
+            issue,
+            from: event.currentTarget.getBoundingClientRect(),
+            source: 'spine',
+          })
+        }
+      />
+    );
+  };
   return (
     <section id="browse" className="px-6 py-24 md:px-12 md:py-32">
       <div className="flex flex-col gap-8 md:flex-row md:items-end md:justify-between">
@@ -209,71 +276,23 @@ export const WallBrowse = () => {
               }}
             />
 
-            {run.issues.map((issue, index) => {
-              const k = index - first;
-              const inWindow = k >= 0 && k < per;
-              const x = shelfX(index);
-              let transform = 'translate(' + x + 'px,' + shelfTop + 'px)';
-              if (isWall && inWindow) {
-                const box = coverBox(k);
-                transform =
-                  'translate(' +
-                  box.x +
-                  'px,' +
-                  box.y +
-                  'px) scale(' +
-                  box.w / sliceW +
-                  ',' +
-                  coverH / shelfH +
-                  ')';
-              }
-              const ripple =
-                Math.min(Math.abs(k < 0 ? k : k - per + 1), 40) * 2;
-              return (
-                <button
-                  key={issue.id}
-                  type="button"
-                  tabIndex={isWall ? -1 : 0}
-                  aria-label={run.name + ', ' + issue.label}
-                  className="absolute left-0 top-0 origin-top-left"
-                  style={{
-                    ...atlasStyle(run, index, shelfH, 6, 0.3),
-                    willChange: inWindow ? 'transform' : undefined,
-                    width: sliceW + 0.5,
-                    height: shelfH,
-                    transform,
-                    opacity: isWall ? 0 : 1,
-                    pointerEvents: isWall ? 'none' : 'auto',
-                    transition: isWall
-                      ? transition([
-                          ['transform', MOVE, EASE],
-                          ['opacity', 100, ENTER],
-                        ])
-                      : inWindow
-                        ? transition([
-                            ['transform', MOVE, EASE],
-                            ['opacity', 160, ENTER, 160],
-                          ])
-                        : transition([['opacity', 200, ENTER, ripple]]),
-                  }}
-                  onPointerEnter={() => {
-                    setHover(index);
-                    preloadIssue(issue);
-                  }}
-                  onPointerLeave={() => setHover(null)}
-                  onFocus={() => preloadIssue(issue)}
-                  onPointerDown={() => preloadIssue(issue, 0)}
-                  onClick={(event) =>
-                    open({
-                      run,
-                      issue,
-                      from: event.currentTarget.getBoundingClientRect(),
-                      source: 'spine',
-                    })
-                  }
-                />
-              );
-            })}
+            <div
+              className="absolute inset-0"
+              style={{
+                pointerEvents: 'none',
+                opacity: isWall ? 0 : 1,
+                transition: isWall
+                  ? transition([['opacity', 100, ENTER]])
+                  : transition([['opacity', 200, ENTER, 40]]),
+              }}
+            >
+              {run.issues.map((issue, index) =>
+                inWindow(index) ? null : spine(issue, index),
+              )}
+            </div>
+            {run.issues.map((issue, index) =>
+              inWindow(index) ? spine(issue, index) : null,
+            )}
 
             {shown.map((issue, k) => {
               const box = coverBox(k);
