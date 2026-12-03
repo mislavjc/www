@@ -1,32 +1,34 @@
 'use client';
 
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import {
-  BackSide,
   BoxGeometry,
-  CanvasTexture,
   Color,
-  DoubleSide,
-  Float32BufferAttribute,
-  FrontSide,
+  Group,
+  Mesh,
   MeshBasicMaterial,
   PlaneGeometry,
-  type BufferAttribute,
-  type Group,
-  type Mesh,
+  type ShaderMaterial,
   type Texture,
 } from 'three';
 
 import { coverUrl, pageUrl, type Issue } from '../../lib/data';
 
+import { isTurning, stepSheet, type Drag, type Sim } from './paper';
+import {
+  createEdgeMaterial,
+  createSheetMaterial,
+  setSheetMaps,
+} from './paper-material';
 import { readerLayout, type ReaderLayout } from './stage';
 import { hasTexture, solidTexture, texKey, useAtlasCover } from './textures';
 
 export const PAPER = '#f4f1ea';
 const EDGE = '#e6e1d5';
-const SEG_X = 28;
-const SEG_Y = 6;
+/** Grid of every leaf: the curl is smooth across 48 columns. */
+const SEG_X = 48;
+const SEG_Y = 8;
 /**
  * Sheets mounted around the open spread. Keyed by slot, so a turn hands the
  * leaving sheet's geometry and materials to the arriving one.
@@ -34,16 +36,8 @@ const SEG_Y = 6;
 const SLOTS = 6;
 
 /** Mutable reader state shared by the scene, the pointer and the frame loop. */
-export type Ctl = {
-  N: number;
+export type Ctl = Sim & {
   K: number;
-  theta: Float32Array;
-  bend: Float32Array;
-  /** Angular velocity per sheet (rad/s), carried from a drag into the spring. */
-  vel: Float32Array;
-  /** Spring visualDuration per sheet: shorter for keys, longer for taps. */
-  vd: Float32Array;
-  drag: { sheet: number; theta: number; lift: number; dir: 1 | -1 } | null;
   closing: number;
   closeFrom: number;
   /** Cover hinge progress, or -1; openDir -1 swings it shut from where it is. */
@@ -52,19 +46,27 @@ export type Ctl = {
   f: number;
   shift: number;
   moving: boolean;
+  /** Reduced-motion crossfade of freshly revealed pages, 0..1. */
+  reveal: number;
   onClosed?: () => void;
   onOpened?: () => void;
   onShut?: () => void;
 };
 
+export type { Drag };
+
 export const createCtl = (K: number): Ctl => ({
   N: 0,
   K,
   theta: new Float32Array(K),
-  bend: new Float32Array(K),
   vel: new Float32Array(K),
+  bend: new Float32Array(K),
+  bendVel: new Float32Array(K),
+  tilt: new Float32Array(K),
   vd: new Float32Array(K).fill(FLIP.tap),
+  bounce: new Float32Array(K),
   drag: null,
+  reduced: false,
   closing: -1,
   closeFrom: 0,
   opening: -1,
@@ -72,6 +74,7 @@ export const createCtl = (K: number): Ctl => ({
   f: 0,
   shift: 0,
   moving: false,
+  reveal: 1,
 });
 
 /** Settle every sheet on spread N at once, e.g. after a jump from the grid. */
@@ -79,43 +82,24 @@ export const settleAt = (ctl: Ctl, N: number) => {
   ctl.N = N;
   for (let k = 0; k < ctl.K; k++) {
     ctl.theta[k] = k < N ? Math.PI : 0;
-    ctl.bend[k] = 0;
     ctl.vel[k] = 0;
+    ctl.bend[k] = 0;
+    ctl.bendVel[k] = 0;
+    ctl.tilt[k] = 0;
   }
 };
 
-/** Flip springs (visualDuration, bounce 0): keys shortest, then drag, then taps. */
-export const FLIP = { key: 0.3, drag: 0.4, tap: 0.45 };
-/** Math.PI as theta (a Float32Array) stores it, so a turned leaf compares equal. */
-const TURNED = Math.fround(Math.PI);
+/**
+ * Turn springs (visualDuration): keys shortest, a fall-back from a drag
+ * fast, taps a touch longer. Released drags add PAPER_PHYSICS.bounce.
+ */
+export const FLIP = { key: 0.32, drag: 0.42, back: 0.3, tap: 0.5 };
 const OPEN = 0.6;
 const SHUT = 0.45;
+const REVEAL = 0.18;
 
 const inOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
-/**
- * One step of Motion's visualDuration spring with bounce 0 (critically
- * damped), sub-stepped so a long frame cannot destabilise it.
- */
-const springStep = (
-  x: number,
-  v: number,
-  target: number,
-  visualDuration: number,
-  dt: number,
-) => {
-  const root = (2 * Math.PI) / (visualDuration * 1.2);
-  const stiffness = root * root;
-  const damping = 2 * root;
-  const steps = Math.ceil(dt / (1 / 240));
-  const h = dt / steps;
-  for (let i = 0; i < steps; i++) {
-    v += (stiffness * (target - x) - damping * v) * h;
-    x += v * h;
-  }
-  return [x, v] as const;
-};
 
 /**
  * Page image width: the landed page at the canvas's pixel ratio (capped at
@@ -195,21 +179,6 @@ export const windowKeys = (issue: Issue, N: number, K: number) => {
   return keys;
 };
 
-const gradient = (stops: [number, number][]) => {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 4;
-  const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#000';
-  ctx.fillRect(0, 0, 256, 4);
-  const g = ctx.createLinearGradient(0, 0, 256, 0);
-  for (const [at, alpha] of stops)
-    g.addColorStop(at, 'rgba(255,255,255,' + alpha + ')');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 256, 4);
-  return new CanvasTexture(canvas);
-};
-
 const spineSlice = (cover: Texture) => {
   const slice = cover.clone();
   slice.repeat.set(0.045, 1);
@@ -218,89 +187,10 @@ const spineSlice = (cover: Texture) => {
   return slice;
 };
 
-const Shade = ({
-  ref,
-  map,
-}: {
-  ref: React.Ref<MeshBasicMaterial>;
-  map: Texture;
-}) => (
-  <meshBasicMaterial
-    ref={ref}
-    color="#000000"
-    alphaMap={map}
-    transparent
-    depthWrite={false}
-    side={DoubleSide}
-    opacity={0}
-    toneMapped={false}
-  />
-);
-
 type SheetHandle = {
   k: number;
-  group: Group;
-  front: Mesh;
-  back: Mesh;
-  /** The bendable leaf, used only while this sheet turns. */
-  geometry: PlaneGeometry;
-  base: Float32Array;
-  colors: BufferAttribute;
-  last: number;
-};
-
-/** A leaf at rest is a flat quad hinged at x=0, turned by rotating it. */
-const flatLeaf = (w: number, h: number) => {
-  const g = new PlaneGeometry(w, h);
-  g.translate(w / 2, 0, 0);
-  g.setAttribute(
-    'color',
-    new Float32BufferAttribute(new Float32Array(12).fill(1), 3),
-  );
-  return g;
-};
-
-/** Bend a leaf hinged at x=0: the angle grows along the page, so it curls. */
-const deform = (
-  sheet: SheetHandle,
-  w: number,
-  h: number,
-  theta: number,
-  bend: number,
-  lift: number,
-) => {
-  const pos = sheet.geometry.attributes.position as BufferAttribute;
-  const k = Math.sin(theta);
-  const du = w / SEG_X;
-  for (let j = 0; j <= SEG_Y; j++) {
-    const v = sheet.base[j * (SEG_X + 1) * 3 + 1];
-    const vy = v / h;
-    let x = 0;
-    let z = 0;
-    for (let i = 0; i <= SEG_X; i++) {
-      const u = i / SEG_X;
-      const phi = Math.min(
-        Math.PI,
-        Math.max(0, theta + k * (bend * (u * u - 0.33) + lift * vy * u)),
-      );
-      const idx = j * (SEG_X + 1) + i;
-      pos.setXYZ(idx, x, v, z);
-      const shade = 0.55 + 0.45 * Math.abs(Math.cos(phi)) - 0.04 * k * u;
-      sheet.colors.setXYZ(idx, shade, shade, shade);
-      const nextPhi = Math.min(
-        Math.PI,
-        Math.max(
-          0,
-          theta + k * (bend * ((u + 0.5 / SEG_X) ** 2 - 0.33) + lift * vy * u),
-        ),
-      );
-      x += Math.cos(nextPhi) * du;
-      z += Math.sin(nextPhi) * du;
-    }
-  }
-  pos.needsUpdate = true;
-  sheet.colors.needsUpdate = true;
-  sheet.geometry.computeBoundingSphere();
+  mesh: Mesh;
+  material: ShaderMaterial;
 };
 
 const Sheet = ({
@@ -309,7 +199,8 @@ const Sheet = ({
   h,
   front,
   back,
-  flat,
+  geometry,
+  paper,
   register,
 }: {
   k: number;
@@ -317,56 +208,31 @@ const Sheet = ({
   h: number;
   front: Texture;
   back: Texture;
-  flat: PlaneGeometry;
+  geometry: PlaneGeometry;
+  paper: Color;
   register: (k: number, handle: SheetHandle | null) => void;
 }) => {
-  const group = useRef<Group>(null);
-  const frontMesh = useRef<Mesh>(null);
-  const backMesh = useRef<Mesh>(null);
-  const geometry = useMemo(() => {
-    const g = new PlaneGeometry(w, h, SEG_X, SEG_Y);
-    g.translate(w / 2, 0, 0);
-    const count = g.attributes.position.count;
-    g.setAttribute(
-      'color',
-      new Float32BufferAttribute(new Float32Array(count * 3).fill(1), 3),
-    );
-    return g;
-  }, [w, h]);
+  const mesh = useRef<Mesh>(null);
+  const material = useMemo(
+    () => createSheetMaterial(w, h, paper),
+    [w, h, paper],
+  );
+  useEffect(() => () => material.dispose(), [material]);
+  useLayoutEffect(() => {
+    setSheetMaps(material, front, back);
+  }, [material, front, back]);
   useEffect(() => {
-    if (!group.current || !frontMesh.current || !backMesh.current) return;
-    register(k, {
-      k,
-      group: group.current,
-      front: frontMesh.current,
-      back: backMesh.current,
-      geometry,
-      base: Float32Array.from(geometry.attributes.position.array),
-      colors: geometry.attributes.color as BufferAttribute,
-      last: -1,
-    });
+    if (!mesh.current) return;
+    register(k, { k, mesh: mesh.current, material });
     return () => register(k, null);
-  }, [k, geometry, register]);
-  useEffect(() => () => geometry.dispose(), [geometry]);
+  }, [k, material, register]);
   return (
-    <group ref={group}>
-      <mesh ref={frontMesh} geometry={flat}>
-        <meshBasicMaterial
-          map={front}
-          vertexColors
-          side={FrontSide}
-          toneMapped={false}
-        />
-      </mesh>
-      <mesh ref={backMesh} geometry={flat}>
-        <meshBasicMaterial
-          map={back}
-          vertexColors
-          side={BackSide}
-          toneMapped={false}
-        />
-      </mesh>
-    </group>
+    <mesh
+      ref={mesh}
+      geometry={geometry}
+      material={material}
+      frustumCulled={false}
+    />
   );
 };
 
@@ -390,57 +256,44 @@ export const Magazine = ({
   hi?: Map<string, string>;
 }) => {
   const invalidate = useThree((s) => s.invalidate);
+  const gl = useThree((s) => s.gl);
+  const camera = useThree((s) => s.camera);
+  const scene = useThree((s) => s.scene);
   const { w, h, thick: T, sheets: K } = layout;
   const closing = closeFrom >= 0;
-  const gutterMatR = useRef<MeshBasicMaterial>(null);
-  const gutterMatL = useRef<MeshBasicMaterial>(null);
-  const castMat = useRef<MeshBasicMaterial>(null);
   const shiftRef = useRef<Group>(null);
   const rightBlock = useRef<Mesh>(null);
   const leftBlock = useRef<Mesh>(null);
-  const gutterR = useRef<Mesh>(null);
-  const gutterL = useRef<Mesh>(null);
-  const flipShadow = useRef<Mesh>(null);
   const sheets = useRef(new Map<number, SheetHandle>());
+  const order = useRef<SheetHandle[]>([]);
 
   const assets = useMemo(() => {
     const paper = solidTexture(PAPER);
     const coverColour = solidTexture(issue.c);
     const backColour = solidTexture(issue.s);
     const box = new BoxGeometry(1, 1, 1);
+    const paperColour = new Color(PAPER);
+    const edgeColour = new Color(EDGE);
     const edge = new MeshBasicMaterial({
-      color: new Color(EDGE),
+      color: edgeColour,
       toneMapped: false,
     });
-    const top = new MeshBasicMaterial({
-      color: new Color(PAPER),
-      toneMapped: false,
-    });
+    const topR = createEdgeMaterial(1, paperColour, edgeColour);
+    const topL = createEdgeMaterial(-1, paperColour, edgeColour);
     const back = new MeshBasicMaterial({
       color: new Color(issue.s),
       toneMapped: false,
     });
-    const gutter = gradient([
-      [0, 0.34],
-      [0.18, 0.16],
-      [0.5, 0.04],
-      [1, 0],
-    ]);
-    const cast = gradient([
-      [0, 0.5],
-      [0.25, 0.22],
-      [1, 0],
-    ]);
     return {
       paper,
       coverColour,
       backColour,
       box,
+      paperColour,
       edge,
-      top,
+      topR,
+      topL,
       back,
-      gutter,
-      cast,
       dispose: () => {
         for (const d of [
           paper,
@@ -448,10 +301,9 @@ export const Magazine = ({
           backColour,
           box,
           edge,
-          top,
+          topR,
+          topL,
           back,
-          gutter,
-          cast,
         ])
           d.dispose();
       },
@@ -459,8 +311,34 @@ export const Magazine = ({
   }, [issue.c, issue.s]);
   useEffect(() => () => assets.dispose(), [assets]);
 
-  const flat = useMemo(() => flatLeaf(w, h), [w, h]);
-  useEffect(() => () => flat.dispose(), [flat]);
+  const geometry = useMemo(() => {
+    const g = new PlaneGeometry(w, h, SEG_X, SEG_Y);
+    g.translate(w / 2, 0, 0);
+    return g;
+  }, [w, h]);
+  useEffect(() => () => geometry.dispose(), [geometry]);
+
+  /**
+   * Link the leaf and fore-edge programs when the reader mounts, in parallel
+   * where the driver can, so no turn ever waits on a compile.
+   */
+  useEffect(() => {
+    const warm = new Group();
+    const material = createSheetMaterial(w, h, assets.paperColour);
+    setSheetMaps(material, assets.paper, assets.paper);
+    warm.add(new Mesh(geometry, material));
+    warm.add(new Mesh(assets.box, assets.topR));
+    let live = true;
+    gl.compileAsync(warm, camera, scene)
+      .catch(() => {})
+      .finally(() => {
+        if (live) invalidate();
+        material.dispose();
+      });
+    return () => {
+      live = false;
+    };
+  }, [gl, camera, scene, geometry, assets, w, h, invalidate]);
 
   const placeholder = useAtlasCover(issue);
   const cover = textures.get(frontKey(issue, 0)) ?? placeholder ?? undefined;
@@ -477,7 +355,7 @@ export const Magazine = ({
         material,
         assets.edge,
         assets.edge,
-        assets.top,
+        assets.topR,
         assets.back,
       ],
       left: [
@@ -485,7 +363,7 @@ export const Magazine = ({
         assets.edge,
         assets.edge,
         assets.edge,
-        assets.top,
+        assets.topL,
         assets.back,
       ],
       dispose: () => {
@@ -500,6 +378,7 @@ export const Magazine = ({
     () => (k: number, handle: SheetHandle | null) => {
       if (handle) sheets.current.set(k, handle);
       else sheets.current.delete(k);
+      order.current = [...sheets.current.values()];
       invalidate();
     },
     [invalidate],
@@ -508,9 +387,9 @@ export const Magazine = ({
   useFrame((_, delta) => {
     const ctl = ctlRef.current;
     const dt = Math.min(delta, 1 / 30);
+    const list = order.current;
     let moving = false;
     let f = ctl.N;
-    let castTheta = 0;
 
     let shiftOverride: number | null = null;
     if (ctl.opening >= 0) {
@@ -525,7 +404,6 @@ export const Magazine = ({
       ctl.theta[0] = Math.PI * inOut(x);
       ctl.bend[0] = 0.5 * Math.sin(Math.PI * x) * ctl.openDir;
       f = ctl.theta[0] / Math.PI;
-      castTheta = ctl.theta[0];
       const slide = 1 - Math.pow(1 - Math.min(1, x / 0.625), 3);
       shiftOverride = (-w / 2) * (1 - slide);
       moving = true;
@@ -549,9 +427,8 @@ export const Magazine = ({
       const p = ctl.closing;
       const e = inOut(p);
       ctl.theta[0] = Math.PI * (1 - e);
-      ctl.bend[0] = -0.45;
+      ctl.bend[0] = -0.45 * Math.sin(Math.PI * p);
       f = ctl.closeFrom * (1 - e);
-      castTheta = ctl.theta[0];
       moving = p < 1;
       if (p >= 1 && ctl.onClosed) {
         const done = ctl.onClosed;
@@ -559,46 +436,16 @@ export const Magazine = ({
         done();
       }
     } else {
-      for (const k of sheets.current.keys()) {
-        const target = k < ctl.N ? TURNED : 0;
-        const drag = ctl.drag && ctl.drag.sheet === k ? ctl.drag : null;
-        if (drag) {
-          const v = (drag.theta - ctl.theta[k]) / Math.max(dt, 1e-3);
-          ctl.vel[k] += (v - ctl.vel[k]) * 0.5;
-          ctl.theta[k] = drag.theta;
-          ctl.vd[k] = FLIP.drag;
-          ctl.bend[k] += (drag.dir * 0.5 - ctl.bend[k]) * Math.min(1, dt * 10);
-          moving = true;
-        } else if (ctl.theta[k] !== target || ctl.vel[k] !== 0) {
-          const [theta, vel] = springStep(
-            ctl.theta[k],
-            ctl.vel[k],
-            target,
-            ctl.vd[k],
-            dt,
-          );
-          const edge = theta <= 0 || theta >= Math.PI;
-          ctl.theta[k] = Math.min(Math.PI, Math.max(0, theta));
-          ctl.vel[k] = edge ? 0 : vel;
-          const curl =
-            Math.sign(target - ctl.theta[k]) * 0.55 * Math.sin(ctl.theta[k]);
-          ctl.bend[k] += (curl - ctl.bend[k]) * Math.min(1, dt * 14);
-          if (
-            Math.abs(target - ctl.theta[k]) < 1e-3 &&
-            Math.abs(ctl.vel[k]) < 0.05
-          ) {
-            ctl.theta[k] = target;
-            ctl.vel[k] = 0;
-            ctl.bend[k] = 0;
-          }
-          moving = true;
-        } else {
-          ctl.bend[k] = 0;
-        }
+      for (let i = 0; i < list.length; i++) {
+        const k = list[i].k;
+        if (stepSheet(ctl, k, dt, w)) moving = true;
         f += ctl.theta[k] / Math.PI - (k < ctl.N ? 1 : 0);
-        if (Math.sin(ctl.theta[k]) > Math.sin(castTheta))
-          castTheta = ctl.theta[k];
       }
+    }
+
+    if (ctl.reveal < 1) {
+      ctl.reveal = Math.min(1, ctl.reveal + dt / REVEAL);
+      moving = true;
     }
 
     ctl.f = f;
@@ -607,87 +454,72 @@ export const Magazine = ({
       (f < 1 ? (-w / 2) * (1 - f) : f > K - 1 ? (w / 2) * (f - (K - 1)) : 0);
     if (shiftRef.current) shiftRef.current.position.x = ctl.shift;
 
+    const open = Math.min(1, Math.max(0, Math.min(f, K - f)));
     const rightT = (T * (K - f)) / K;
     const leftT = (T * f) / K;
     const R = -T + rightT;
     const L = -T + leftT;
+    const eR = rightT * 0.6 * open;
+    const eL = leftT * 0.6 * open;
     if (rightBlock.current) {
       rightBlock.current.visible = rightT > 0.05;
-      rightBlock.current.scale.set(w, h, Math.max(rightT, 0.01));
-      rightBlock.current.position.set(w / 2, 0, -T + rightT / 2);
+      rightBlock.current.scale.set(w + eR, h, Math.max(rightT, 0.01));
+      rightBlock.current.position.set((w + eR) / 2, 0, -T + rightT / 2);
+      const top = (rightBlock.current.material as ShaderMaterial[])[4];
+      top.uniforms.uEdge.value.set(w, eR, 1);
+      top.uniforms.uLeaves.value = Math.max(1, K - f);
     }
     if (leftBlock.current) {
       leftBlock.current.visible = leftT > 0.05;
-      leftBlock.current.scale.set(w, h, Math.max(leftT, 0.01));
-      leftBlock.current.position.set(-w / 2, 0, -T + leftT / 2);
+      leftBlock.current.scale.set(w + eL, h, Math.max(leftT, 0.01));
+      leftBlock.current.position.set(-(w + eL) / 2, 0, -T + leftT / 2);
+      const top = (leftBlock.current.material as ShaderMaterial[])[4];
+      top.uniforms.uEdge.value.set(w, eL, -1);
+      top.uniforms.uLeaves.value = Math.max(1, f);
     }
 
     const N = ctl.N;
     const hinged = ctl.opening >= 0 || ctl.closing >= 0;
-    /** Only a sheet that is moving needs the bendable leaf; the rest are flat quads. */
-    const turning = (k: number) =>
-      k >= 0 &&
-      k < K &&
-      (ctl.bend[k] !== 0 ||
-        ctl.drag?.sheet === k ||
-        (ctl.theta[k] !== 0 && ctl.theta[k] !== TURNED));
-    for (const sheet of sheets.current.values()) {
+    let caster = -1;
+    let lift = 0;
+    for (let i = 0; i < list.length; i++) {
+      const k = list[i].k;
+      if (!hinged && !isTurning(ctl, k)) continue;
+      const amount = Math.sin(ctl.theta[k]) + Math.abs(ctl.bend[k]) * 0.4;
+      if (amount > lift) {
+        lift = amount;
+        caster = k;
+      }
+    }
+
+    for (let i = 0; i < list.length; i++) {
+      const sheet = list[i];
       const k = sheet.k;
       const theta = ctl.theta[k];
       const zr = R + 0.35 * Math.max(1, N + 3 - k);
       const zl = L + 0.35 * Math.max(1, k - N + 5);
-      sheet.group.position.z = zr + (zl - zr) * (theta / Math.PI);
-      const lift = ctl.drag && ctl.drag.sheet === k ? ctl.drag.lift : 0;
-      const resting = !turning(k);
-      sheet.group.visible =
-        !resting ||
+      sheet.mesh.position.z = zr + (zl - zr) * (theta / Math.PI);
+      const turning = hinged ? k === 0 : isTurning(ctl, k);
+      sheet.mesh.visible =
+        turning ||
         hinged ||
         k === N - 1 ||
         k === N ||
-        turning(k - 1) ||
-        turning(k + 1);
-      const leaf = resting ? flat : sheet.geometry;
-      if (sheet.front.geometry !== leaf) {
-        sheet.front.geometry = leaf;
-        sheet.back.geometry = leaf;
-      }
-      sheet.group.rotation.y = resting ? theta : 0;
-      if (resting) {
-        sheet.last = Number.NaN;
-        continue;
-      }
-      const signature = theta * 1000 + ctl.bend[k] * 10 + lift;
-      if (signature !== sheet.last) {
-        sheet.last = signature;
-        deform(sheet, w, h, theta, ctl.bend[k], lift);
-      }
-    }
-
-    const open = Math.min(1, Math.max(0, Math.min(f, K - f)));
-    if (gutterMatR.current) gutterMatR.current.opacity = open * 0.9;
-    if (gutterMatL.current) gutterMatL.current.opacity = open * 0.9;
-    if (gutterR.current) {
-      gutterR.current.visible = open > 0;
-      gutterR.current.position.z = R + 2.4;
-    }
-    if (gutterL.current) {
-      gutterL.current.visible = open > 0;
-      gutterL.current.position.z = L + 2.4;
-    }
-
-    const s = Math.sin(castTheta);
-    if (castMat.current) castMat.current.opacity = s > 0.02 ? s * 0.5 : 0;
-    if (flipShadow.current) flipShadow.current.visible = s > 0.02;
-    if (flipShadow.current && s > 0.02) {
-      const xe = w * Math.cos(castTheta);
-      const width = Math.max(1, Math.min(w * 0.5 * s, w - Math.abs(xe)));
-      const right = castTheta < Math.PI / 2;
-      flipShadow.current.scale.set(right ? width : -width, h, 1);
-      flipShadow.current.position.set(
-        right ? xe + width / 2 : xe - width / 2,
-        0,
-        (right ? R : L) + 2.8,
-      );
+        (k > 0 && isTurning(ctl, k - 1)) ||
+        (k < K - 1 && isTurning(ctl, k + 1));
+      const u = sheet.material.uniforms;
+      u.uShape.value.set(theta, ctl.bend[k], 0, ctl.tilt[k]);
+      u.uOpen.value = open;
+      u.uReveal.value = turning ? 1 : ctl.reveal;
+      const receives = caster >= 0 && caster !== k && !turning;
+      u.uRecv.value = receives ? 1 : 0;
+      if (receives)
+        u.uCast.value.set(
+          ctl.theta[caster],
+          ctl.bend[caster],
+          0,
+          ctl.tilt[caster],
+        );
     }
 
     ctl.moving = moving;
@@ -723,7 +555,8 @@ export const Magazine = ({
           w={w}
           h={h}
           register={register}
-          flat={flat}
+          geometry={geometry}
+          paper={assets.paperColour}
           front={tex(
             frontKey(issue, k),
             k === 0 ? (placeholder ?? assets.coverColour) : assets.paper,
@@ -741,27 +574,12 @@ export const Magazine = ({
           w={w}
           h={h}
           register={register}
-          flat={flat}
+          geometry={geometry}
+          paper={assets.paperColour}
           front={tex(frontKey(issue, 0), placeholder ?? assets.coverColour)}
           back={tex(backKey(issue, closeFrom - 1), assets.paper)}
         />
       ) : null}
-      <mesh ref={gutterR} position={[w * 0.09, 0, 0]} scale={[w * 0.18, h, 1]}>
-        <planeGeometry />
-        <Shade ref={gutterMatR} map={assets.gutter} />
-      </mesh>
-      <mesh
-        ref={gutterL}
-        position={[-w * 0.09, 0, 0]}
-        scale={[-w * 0.18, h, 1]}
-      >
-        <planeGeometry />
-        <Shade ref={gutterMatL} map={assets.gutter} />
-      </mesh>
-      <mesh ref={flipShadow}>
-        <planeGeometry />
-        <Shade ref={castMat} map={assets.cast} />
-      </mesh>
     </group>
   );
 };
