@@ -31,7 +31,8 @@ export const FieldHero = () => {
   const { width, height } = useBox(wrap, { width: 1440, height: 760 });
   const [mode, setMode] = useState<Mode>('s');
   const [hover, setHover] = useState<number | null>(null);
-  const [pointer, setPointer] = useState({ x: 0, y: 0 });
+  const tip = useRef<HTMLDivElement>(null);
+  const tipAt = useRef('');
   const mix = useRef(0);
   const narrow = width < 640;
   const rows = narrow ? 12 : 6;
@@ -56,6 +57,12 @@ export const FieldHero = () => {
     el.height = Math.round(height * dpr);
     const family = getComputedStyle(el).fontFamily;
     const goal = mode === 'p' ? 1 : 0;
+    const from = mix.current;
+    const reduced = window.matchMedia(
+      '(prefers-reduced-motion: reduce)',
+    ).matches;
+    const duration = Math.abs(goal - from) * (reduced ? 150 : 300);
+    let start = 0;
     let frame = 0;
     let live = true;
     const draw = () => {
@@ -110,14 +117,14 @@ export const FieldHero = () => {
         ctx.fillRect(x, y - 3, Math.max(w, 2), h + 6);
       }
     };
-    const animate = () => {
-      mix.current += (goal - mix.current) * 0.12;
-      if (Math.abs(goal - mix.current) < 0.002) mix.current = goal;
+    const animate = (now: number) => {
+      start ||= now;
+      const p = duration ? Math.min(1, (now - start) / duration) : 1;
+      const eased = p < 0.5 ? 4 * p * p * p : 1 - (-2 * p + 2) ** 3 / 2;
+      mix.current = from + (goal - from) * eased;
       draw();
-      if (mix.current !== goal) frame = requestAnimationFrame(animate);
+      if (p < 1) frame = requestAnimationFrame(animate);
     };
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches)
-      mix.current = goal;
     void document.fonts.ready.then(() => {
       if (live) frame = requestAnimationFrame(animate);
     });
@@ -169,10 +176,13 @@ export const FieldHero = () => {
         className="relative h-[84vh] min-h-[440px] w-full cursor-crosshair"
         onPointerMove={(event) => {
           const rect = event.currentTarget.getBoundingClientRect();
-          setPointer({
-            x: event.clientX - rect.left,
-            y: event.clientY - rect.top,
-          });
+          const x = Math.min(event.clientX - rect.left + 16, width - 136);
+          const y = Math.max(
+            0,
+            Math.min(event.clientY - rect.top - 90, height - 210),
+          );
+          tipAt.current = 'translate3d(' + x + 'px,' + y + 'px,0)';
+          if (tip.current) tip.current.style.transform = tipAt.current;
           setHover(indexAt(event.clientX, event.clientY));
         }}
         onPointerLeave={() => setHover(null)}
@@ -199,11 +209,11 @@ export const FieldHero = () => {
         />
         {entry ? (
           <div
-            className="pointer-events-none absolute z-10 w-[120px] bg-white p-2 shadow-[0_10px_40px_rgba(0,0,0,0.18)]"
-            style={{
-              left: Math.min(pointer.x + 16, width - 136),
-              top: Math.max(0, Math.min(pointer.y - 90, height - 210)),
+            ref={(el) => {
+              tip.current = el;
+              if (el) el.style.transform = tipAt.current;
             }}
+            className="pointer-events-none absolute top-0 left-0 z-10 w-[120px] bg-white p-2 shadow-[0_10px_40px_rgba(0,0,0,0.18)]"
           >
             {/* oxlint-disable-next-line nextjs/no-img-element */}
             <img

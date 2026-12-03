@@ -11,6 +11,10 @@ export const DARK_LABEL = '#9A9A9A';
 export const PLANK = '#2E2E2E';
 export const LIFT = '0 24px 60px rgba(0,0,0,.28)';
 export const SPRING = 'cubic-bezier(0.2, 0.8, 0.1, 1)';
+/** Enter and exit, and hover settling. */
+export const ENTER = 'cubic-bezier(0.32, 0.72, 0, 1)';
+/** Something already on screen moving or resizing. */
+export const MOVE = 'cubic-bezier(0.645, 0.045, 0.355, 1)';
 
 const hsl = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);

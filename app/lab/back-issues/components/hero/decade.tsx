@@ -7,8 +7,11 @@ import { coverUrl, getRun, runs, type Run } from '../../lib/data';
 import { Letters } from '../letters';
 import { useOpenIssue } from '../reader/context';
 
-import { useBox } from './util';
-import { LIFT, PLANK, SPRING, spineColor, spineHeights } from './v5';
+import { markInput, useBox } from './util';
+import { ENTER, LIFT, PLANK, spineColor, spineHeights } from './v5';
+
+const POP = [0.32, 0.72, 0, 1] as const;
+const SLIDE = [0.645, 0.045, 0.355, 1] as const;
 
 const GAP = 1;
 const YEAR_GAP = 6;
@@ -38,7 +41,11 @@ export const DecadeHero = () => {
   const [slug, setSlug] = useState('arts-architecture');
   const run = getRun(slug)!;
   const [decade, setDecade] = useState(() => densest(run));
-  const [hover, setHover] = useState<{ i: number; x: number } | null>(null);
+  const [hover, setHover] = useState<{
+    i: number;
+    x: number;
+    keyboard: boolean;
+  } | null>(null);
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const { width: stageW } = useBox(stage, { width: 1440, height: 0 });
@@ -84,6 +91,15 @@ export const DecadeHero = () => {
     hover === null
       ? 0
       : Math.max(16, Math.min(sectionW - cardW - 16, hover.x - cardW / 2));
+  const origin = hover === null ? cardW / 2 : hover.x - cardX;
+  const still = reduced || hover?.keyboard;
+
+  const pull = (el: HTMLElement, i: number, keyboard: boolean) => {
+    const rect = el.getBoundingClientRect();
+    const base = section.current!.getBoundingClientRect();
+    markInput(stage.current, keyboard);
+    setHover({ i, x: rect.left + rect.width / 2 - base.left, keyboard });
+  };
 
   const choose = (next: string) => {
     setSlug(next);
@@ -154,23 +170,31 @@ export const DecadeHero = () => {
               bottom: SHELF + 56 + 16,
               left: 0,
               boxShadow: LIFT,
-              transformOrigin: '50% 100%',
+              transformOrigin: origin + 'px 100%',
             }}
             initial={
-              reduced
+              still
                 ? { opacity: 0, x: cardX }
-                : { opacity: 0, x: cardX, y: 160, scale: 0.5 }
+                : { opacity: 0, x: cardX, y: 8, scale: 0.95 }
             }
             animate={{ opacity: 1, x: cardX, y: 0, scale: 1 }}
-            exit={reduced ? { opacity: 0 } : { opacity: 0, y: 140, scale: 0.6 }}
-            transition={
+            exit={
               reduced
-                ? { duration: 0.15 }
+                ? { opacity: 0, transition: { duration: 0.12 } }
                 : {
-                    type: 'spring',
-                    stiffness: 380,
-                    damping: 34,
-                    opacity: { duration: 0.16 },
+                    opacity: 0,
+                    y: 6,
+                    scale: 0.97,
+                    transition: { duration: 0.14, ease: POP },
+                  }
+            }
+            transition={
+              hover?.keyboard
+                ? { duration: 0 }
+                : {
+                    duration: reduced ? 0.15 : 0.2,
+                    ease: POP,
+                    x: { duration: reduced ? 0 : 0.2, ease: SLIDE },
                   }
             }
             onClick={(event) =>
@@ -246,18 +270,19 @@ export const DecadeHero = () => {
                     boxShadow: on ? 'inset 0 0 0 1px #e5e5e5' : undefined,
                     transform: near ? 'translateY(-8px)' : undefined,
                     transition:
-                      'transform 320ms ' + SPRING + ', background 160ms',
+                      'transform 150ms ' + ENTER + ', background 120ms',
                   }}
                   onPointerEnter={(event) => {
-                    const rect = event.currentTarget.getBoundingClientRect();
-                    const base = section.current!.getBoundingClientRect();
-                    setHover({ i, x: rect.left + rect.width / 2 - base.left });
+                    if (event.pointerType === 'mouse')
+                      pull(event.currentTarget, i, false);
                   }}
-                  onFocus={(event) => {
-                    const rect = event.currentTarget.getBoundingClientRect();
-                    const base = section.current!.getBoundingClientRect();
-                    setHover({ i, x: rect.left + rect.width / 2 - base.left });
-                  }}
+                  onFocus={(event) =>
+                    pull(
+                      event.currentTarget,
+                      i,
+                      event.currentTarget.matches(':focus-visible'),
+                    )
+                  }
                   onClick={(event) =>
                     open({
                       run,
@@ -295,7 +320,7 @@ export const DecadeHero = () => {
           {run.name} · {issues.length} spines at {Math.round(spine * 10) / 10}px
         </span>
         <span className="text-neutral-600" aria-live="polite">
-          {active ? active.issue.label : 'Hover a spine to pull its cover'}
+          {active ? active.issue.label : null}
         </span>
       </div>
     </section>

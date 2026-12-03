@@ -46,6 +46,33 @@ export const useBox = (
   return box;
 };
 
+/**
+ * Marks el data-instant while a change comes from the keyboard, so transitions
+ * under it land at once (back-issues.css), and clears it for pointer input.
+ */
+export const markInput = (el: HTMLElement | null, keyboard: boolean) => {
+  if (!el) return;
+  if (keyboard) el.dataset.instant = '';
+  else delete el.dataset.instant;
+};
+
+/** Pauses .bi-marquee and .bi-drift loops under el while it is off screen. */
+export const usePauseOffscreen = (ref: RefObject<HTMLElement | null>) => {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) delete el.dataset.paused;
+      else el.dataset.paused = '';
+    });
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+};
+
+/** Frame-rate independent share of the way to a target, for a lerp per frame. */
+export const approach = (rate: number, dt: number) => 1 - Math.exp(-rate * dt);
+
 /** The page scrolls inside .bi-root, not window. */
 export const scrollRoot = (el: Element | null) =>
   (el?.closest('.bi-root') as HTMLElement | null) ?? null;

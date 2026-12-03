@@ -5,8 +5,8 @@ import { useEffect, useRef, useState } from 'react';
 import { ATLAS, atlasUrl, runs } from '../../lib/data';
 import { useOpenIssue } from '../reader/context';
 
-import { useBox } from './util';
-import { PLANK, SPRING, spineColor, useDailyRun, yearTicks } from './v5';
+import { markInput, useBox } from './util';
+import { ENTER, PLANK, spineColor, useDailyRun, yearTicks } from './v5';
 
 const CELL_W = ATLAS.cellW * 2;
 const CELL_H = ATLAS.cellH * 2;
@@ -39,6 +39,7 @@ export const WordmarkHero = () => {
     null,
   );
   const [hover, setHover] = useState<number | null>(null);
+  const rail = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!box.width || !box.height) return;
@@ -143,7 +144,7 @@ export const WordmarkHero = () => {
   return (
     <section
       className="relative pt-10 md:pt-14"
-      style={{ opacity: daily === null ? 0 : 1, transition: 'opacity 400ms' }}
+      style={{ opacity: daily === null ? 0 : 1 }}
     >
       <div className="bi-mono flex items-baseline justify-between gap-6 px-6 md:px-12">
         <span className="text-neutral-600">
@@ -164,16 +165,22 @@ export const WordmarkHero = () => {
 
       <div
         key={run.slug}
-        className="relative mt-6 cursor-pointer md:mt-8 [animation:bi-wipe_1100ms_cubic-bezier(0.7,0,0.2,1)_both] motion-reduce:[animation:none]"
+        className={
+          'relative mt-6 cursor-pointer md:mt-8' + (shift ? ' bi-wipe' : '')
+        }
         role="button"
         tabIndex={0}
         aria-label={'Open an issue of ' + run.name + ', arrow keys to choose'}
-        onPointerMove={(event) => setHover(pick(event.clientX))}
+        onPointerMove={(event) => {
+          markInput(rail.current, false);
+          setHover(pick(event.clientX));
+        }}
         onPointerLeave={() => setHover(null)}
         onBlur={() => setHover(null)}
         onKeyDown={(event) => {
           if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
             event.preventDefault();
+            markInput(rail.current, true);
             const step = event.key === 'ArrowRight' ? 1 : -1;
             setHover((h) => Math.max(0, Math.min(n - 1, (h ?? -step) + step)));
           }
@@ -181,11 +188,6 @@ export const WordmarkHero = () => {
         }}
         onClick={(event) => openAt(pick(event.clientX))}
       >
-        <style>
-          {
-            '@keyframes bi-wipe{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}'
-          }
-        </style>
         <h1
           ref={mark}
           className={type}
@@ -201,7 +203,10 @@ export const WordmarkHero = () => {
         </h1>
         <div
           aria-hidden
-          className={type + ' absolute inset-0 transition-opacity duration-700'}
+          className={
+            type +
+            ' absolute inset-0 transition-opacity duration-300 ease-out motion-reduce:duration-200'
+          }
           style={{
             backgroundImage: ready ? 'url(' + shelf.url + ')' : undefined,
             backgroundSize: '100% 100%',
@@ -215,7 +220,7 @@ export const WordmarkHero = () => {
         </div>
       </div>
 
-      <div className="relative mt-3 md:mt-4" aria-hidden>
+      <div ref={rail} className="relative mt-3 md:mt-4" aria-hidden>
         <div className="h-[2px] w-full" style={{ background: PLANK }} />
         <div className="relative h-9">
           {ticks.map((tick) => (
@@ -237,11 +242,11 @@ export const WordmarkHero = () => {
           ))}
           {hover !== null ? (
             <span
-              className="pointer-events-none absolute -top-[2px] h-[12px] bg-[#0a0a0a]"
+              className="pointer-events-none absolute -top-[2px] left-0 h-[12px] bg-[#0a0a0a] motion-reduce:!transition-none"
               style={{
-                left: hover * unit,
                 width: Math.max(2, unit),
-                transition: 'left 120ms ' + SPRING,
+                transform: 'translateX(' + hover * unit + 'px)',
+                transition: 'transform 120ms ' + ENTER,
               }}
             />
           ) : null}
@@ -254,18 +259,12 @@ export const WordmarkHero = () => {
             <>
               {issue.label}{' '}
               <span className="text-neutral-600">
-                · No. {hover! + 1} of {n} · click to open
+                · No. {hover! + 1} of {n}
               </span>
             </>
           ) : (
-            <span className="text-neutral-600">
-              The shelf is the logo. One slice per issue, {run.from} to {run.to}
-              .
-            </span>
+            <span className="text-neutral-600">One slice per issue.</span>
           )}
-        </span>
-        <span className="text-neutral-600">
-          A different run every day · {runs.length} runs
         </span>
       </div>
     </section>

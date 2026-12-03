@@ -6,7 +6,7 @@ import { useReducedMotion } from 'motion/react';
 import { coverUrl, runs } from '../../lib/data';
 import { useOpenIssue } from '../reader/context';
 
-import { type Entry, scrollRoot, span, useBox } from './util';
+import { approach, type Entry, scrollRoot, span, useBox } from './util';
 
 const SPEED = 2.4;
 
@@ -45,25 +45,29 @@ export const LetterboxHero = () => {
     const el = section.current;
     const root = scrollRoot(el);
     if (!el || !root || !track.current) return;
-    const loop = { frame: 0, x: 0 };
+    const loop = { frame: 0, x: 0, last: 0 };
     const progress = () => {
       const rect = el.getBoundingClientRect();
       const max = rect.height - root.clientHeight;
       return max > 0 ? Math.max(0, Math.min(1, -rect.top / max)) : 0;
     };
-    const tick = () => {
+    const tick = (now: number) => {
+      const dt = loop.last ? Math.min(0.05, (now - loop.last) / 1000) : 1 / 60;
+      loop.last = now;
       const p = progress();
       const goal = -p * travel;
-      loop.x = reduced ? goal : loop.x + (goal - loop.x) * 0.1;
+      loop.x = reduced ? goal : loop.x + (goal - loop.x) * approach(7, dt);
       if (Math.abs(goal - loop.x) < 0.3) loop.x = goal;
       track.current!.style.transform = 'translate3d(' + loop.x + 'px,0,0)';
       setIndex(Math.round(p * (picks.length - 1)));
-      loop.frame = loop.x === goal ? 0 : requestAnimationFrame(tick);
+      const settled = loop.x === goal;
+      loop.frame = settled ? 0 : requestAnimationFrame(tick);
+      if (settled) loop.last = 0;
     };
     const kick = () => {
       if (!loop.frame) loop.frame = requestAnimationFrame(tick);
     };
-    tick();
+    tick(0);
     root.addEventListener('scroll', kick, { passive: true });
     return () => {
       cancelAnimationFrame(loop.frame);
@@ -102,18 +106,11 @@ export const LetterboxHero = () => {
             <br />
             one cover each.
           </h1>
-          <dl className="bi-mono hidden shrink-0 grid-cols-[auto_auto] gap-x-4 gap-y-1 md:grid">
-            <dt className="text-neutral-500">Years</dt>
-            <dd>
-              {span.from}–{span.to}
-            </dd>
-            <dt className="text-neutral-500">Runs</dt>
-            <dd>{runs.length}</dd>
-            <dt className="text-neutral-500">Now</dt>
-            <dd>
-              {current.issue.label}, {current.run.name}
-            </dd>
-          </dl>
+          <p className="bi-mono hidden shrink-0 text-right md:block">
+            {current.run.name}
+            <br />
+            <span className="text-neutral-500">{current.issue.label}</span>
+          </p>
         </div>
         <div ref={viewport} className="mt-8 min-h-0 flex-1 md:mt-12">
           <div
@@ -150,7 +147,7 @@ export const LetterboxHero = () => {
                     loading={Math.abs(i - index) < 6 ? 'eager' : 'lazy'}
                     decoding="async"
                     draggable={false}
-                    className="shadow-[0_18px_40px_-18px_rgba(0,0,0,0.45)] transition-transform duration-500 ease-out group-hover:-translate-y-1.5 motion-reduce:transition-none"
+                    className="shadow-[0_18px_40px_-18px_rgba(0,0,0,0.45)] transition-transform duration-150 ease-[var(--bi-enter)] group-hover:-translate-y-1.5 motion-reduce:transition-none"
                     style={{
                       height: Math.min(cardH * 0.8, (cardW * 0.84) / issue.a),
                       aspectRatio: String(issue.a),

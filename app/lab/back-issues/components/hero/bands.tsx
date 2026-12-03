@@ -7,7 +7,7 @@ import { atlasStyle } from '../../lib/atlas';
 import { runs } from '../../lib/data';
 import { useOpenIssue } from '../reader/context';
 
-import { scrollRoot, useBox } from './util';
+import { approach, scrollRoot, useBox } from './util';
 
 const SPINE = 12;
 const SPEEDS = [0.9, 1.25, 0.7, 1.1, 0.8, 1.35];
@@ -29,7 +29,7 @@ export const BandsHero = () => {
     if (!el || !root) return;
     const pointer = { x: 0.5 };
     const current = runs.map(() => 0.5);
-    const loop = { frame: 0 };
+    const loop = { frame: 0, last: 0 };
     const target = (i: number) => {
       const rect = el.getBoundingClientRect();
       const scroll = Math.max(0, Math.min(1, -rect.top / rect.height));
@@ -40,28 +40,33 @@ export const BandsHero = () => {
         dir * scroll * 0.9 * SPEEDS[i];
       return Math.max(0, Math.min(1, value));
     };
-    const tick = () => {
+    const tick = (now: number) => {
+      const dt = loop.last ? Math.min(0.05, (now - loop.last) / 1000) : 1 / 60;
+      loop.last = now;
+      const share = approach(4.5, dt);
       let moving = false;
       runs.forEach((run, i) => {
         const track = tracks.current[i];
         if (!track) return;
         const goal = reduced ? 0.5 : target(i);
-        current[i] += (goal - current[i]) * 0.07;
+        current[i] += (goal - current[i]) * share;
         if (Math.abs(goal - current[i]) > 0.0005) moving = true;
         const overflow = run.issues.length * SPINE - width;
         track.style.transform =
           'translate3d(' + -Math.max(0, overflow) * current[i] + 'px,0,0)';
       });
       loop.frame = moving ? requestAnimationFrame(tick) : 0;
+      if (!moving) loop.last = 0;
     };
     const kick = () => {
       if (!loop.frame) loop.frame = requestAnimationFrame(tick);
     };
     const onMove = (event: PointerEvent) => {
+      if (event.pointerType !== 'mouse' || reduced) return;
       pointer.x = event.clientX / window.innerWidth;
       kick();
     };
-    tick();
+    tick(0);
     root.addEventListener('scroll', kick, { passive: true });
     window.addEventListener('pointermove', onMove, { passive: true });
     return () => {
@@ -77,10 +82,8 @@ export const BandsHero = () => {
     <section ref={section} className="pt-10 md:pt-14">
       <div className="bi-mono flex items-baseline justify-between px-6 pb-5 md:px-12">
         <span>Six runs, start to finish</span>
-        <span className="hidden text-neutral-500 md:inline">
-          {hovered
-            ? runs[hover.run].name + ' · ' + hovered.label
-            : 'Move the pointer, scroll the page'}
+        <span className="hidden md:inline" aria-live="polite">
+          {hovered ? runs[hover.run].name + ' · ' + hovered.label : null}
         </span>
         <span>{runs.reduce((n, run) => n + run.issues.length, 0)} issues</span>
       </div>
@@ -103,7 +106,7 @@ export const BandsHero = () => {
                   key={issue.id}
                   type="button"
                   aria-label={run.name + ', ' + issue.label}
-                  className="h-full shrink-0 transition-[filter] duration-200 hover:brightness-110"
+                  className="h-full shrink-0 transition-[filter] duration-[120ms] ease-out hover:brightness-110"
                   style={{
                     width: SPINE,
                     ...atlasStyle(run, index, height, SPINE, 0.4),

@@ -14,6 +14,8 @@ import { atlasRows, atlasUV } from '../../lib/atlas';
 import { ATLAS, atlasUrl, type Run, runs } from '../../lib/data';
 import { type OpenRequest, useOpenIssue } from '../reader/context';
 
+import { approach } from './util';
+
 const hash = (text: string) => {
   let h = 2166136261;
   for (let i = 0; i < text.length; i++)
@@ -133,11 +135,13 @@ type Hover = { r: number; i: number } | null;
 
 const ShelfMesh = ({
   r,
+  reduced,
   hovered,
   onHover,
   onPick,
 }: {
   r: number;
+  reduced: boolean;
   hovered: () => Hover;
   onHover: (hover: Hover) => void;
   onPick: (r: number, i: number, rect: DOMRect) => void;
@@ -205,14 +209,15 @@ const ShelfMesh = ({
 
   useFrame((_, delta) => {
     const u = material.uniforms.uLoaded;
-    if (texture && u.value < 1) u.value = Math.min(1, u.value + delta * 1.5);
+    if (texture && u.value < 1) u.value = Math.min(1, u.value + delta * 5);
+    const share = reduced ? 1 : approach(14, delta);
     let dirty = false;
     const now = hovered();
     const target = now?.r === r ? now.i : -1;
     for (let i = 0; i < books.length; i++) {
       const goal = i === target ? 1 : 0;
       if (pull[i] === goal) continue;
-      pull[i] += (goal - pull[i]) * Math.min(1, delta * 10);
+      pull[i] += (goal - pull[i]) * share;
       if (Math.abs(goal - pull[i]) < 0.002) pull[i] = goal;
       place(i);
       dirty = true;
@@ -357,6 +362,7 @@ export const ShelfHero = () => {
           <ShelfMesh
             key={shelf.run.slug}
             r={r}
+            reduced={reduced}
             hovered={() => hover.current}
             onHover={(next) => {
               hover.current = next;
@@ -408,9 +414,6 @@ export const ShelfHero = () => {
             </button>
           ))}
         </nav>
-        <span className="bi-mono hidden text-neutral-500 md:inline">
-          1,456 issues · hover to pull one out · click to open
-        </span>
       </div>
     </section>
   );

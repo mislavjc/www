@@ -6,9 +6,10 @@ import { ATLAS, coverUrl, getRun } from '../../lib/data';
 import { Letters } from '../letters';
 import { useOpenIssue } from '../reader/context';
 
-import { hiAtlasStyle, useBox } from './util';
+import { hiAtlasStyle, markInput, useBox } from './util';
+import { MOVE } from './v5';
 
-const EASE = '650ms cubic-bezier(0.2, 0.8, 0.1, 1)';
+const EASE = '240ms ' + MOVE;
 
 export const SpinesHero = () => {
   const run = getRun('arts-architecture')!;
@@ -44,7 +45,7 @@ export const SpinesHero = () => {
         <h1 className="bi-display text-[clamp(64px,12vw,200px)]">
           <Letters text="Every issue," />
           <br />
-          <Letters text="in order." delay={260} />
+          <Letters text="in order." delay={60} />
         </h1>
         <dl className="bi-mono hidden grid-cols-[auto_auto] gap-x-4 gap-y-1 md:grid">
           <dt className="text-neutral-500">Run</dt>
@@ -53,17 +54,15 @@ export const SpinesHero = () => {
           <dd>{run.place}</dd>
           <dt className="text-neutral-500">Issues</dt>
           <dd>{n}</dd>
-          <dt className="text-neutral-500">Years</dt>
-          <dd>
-            {run.from}–{run.to}
-          </dd>
         </dl>
       </div>
       <div
         ref={strip}
         className="mt-12 flex h-[62vh] min-h-[320px] w-full overflow-x-auto overflow-y-hidden [scrollbar-width:none] md:mt-16"
         onPointerMove={(event) => {
-          if (event.pointerType === 'mouse') pick(event.clientX);
+          if (event.pointerType !== 'mouse') return;
+          markInput(strip.current, false);
+          pick(event.clientX);
         }}
         onPointerLeave={() => setActive(null)}
       >
@@ -89,7 +88,13 @@ export const SpinesHero = () => {
                 transition:
                   'flex-basis ' + EASE + ', background-position ' + EASE,
               }}
-              onFocus={() => setActive(index)}
+              onFocus={(event) => {
+                markInput(
+                  strip.current,
+                  event.currentTarget.matches(':focus-visible'),
+                );
+                setActive(index);
+              }}
               onBlur={() => setActive(null)}
               onClick={(event) =>
                 open({
@@ -116,12 +121,10 @@ export const SpinesHero = () => {
       </div>
       <div className="bi-mono mt-4 flex items-baseline justify-between px-6 md:px-12">
         <span>{run.from}</span>
-        <span className={current ? '' : 'text-neutral-500'}>
+        <span aria-live="polite">
           {current
             ? current.label + ' · No. ' + (active! + 1) + ' of ' + n
-            : box.width > 640
-              ? 'Hover the run · click an issue to open it'
-              : 'Swipe the run · tap an issue'}
+            : null}
         </span>
         <span>{run.to}</span>
       </div>
