@@ -3,13 +3,13 @@
 import { useSyncExternalStore } from 'react';
 
 import { type Issue, type Run, runs } from '../../lib/data';
-import { INK, MUTED, SURFACE } from '../../tokens';
+import { INK, MUTED_DARK, SURFACE } from '../../tokens';
 
 export { INK };
 /** Dark sections are ink with surface text and muted labels. */
 export const DARK = INK;
 export const DARK_INK = SURFACE;
-export const DARK_LABEL = MUTED;
+export const DARK_LABEL = MUTED_DARK;
 export const PLANK = INK;
 export const LIFT = '0 24px 60px rgba(0,0,0,.28)';
 export const SPRING = 'cubic-bezier(0.2, 0.8, 0.1, 1)';

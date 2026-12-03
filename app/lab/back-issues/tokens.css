@@ -21,8 +21,9 @@
  * Spacing: Tailwind's 4px grid, limited to 4 8 12 16 24 32 48 64 96 128
  * (steps 1 2 3 4 6 8 12 16 24 32). Page gutters are 24px, 48px from md.
  *
- * Greys: ink and paper, plus surface (tables and cards), rule (hairlines)
- * and muted (secondary text). Cover and spine colours are content and are
+ * Greys: ink and paper, plus surface (tables and cards), rule (hairlines),
+ * muted (secondary text) and muted-dark (labels on ink, 5.7:1 where muted
+ * only reaches 4.2:1). Cover and spine colours are content and are
  * never replaced by these.
  */
 
@@ -32,6 +33,7 @@
   --bi-surface: #f3f3f3;
   --bi-rule: #e5e5e5;
   --bi-muted: #737373;
+  --bi-muted-dark: #8a8a8a;
 
   --bi-radius: 16px;
 

@@ -93,7 +93,7 @@ const Shelf = ({ run, index }: { run: Run; index: number }) => {
           aria-valuemax={n}
           aria-valuenow={(hover ?? 0) + 1}
           aria-valuetext={issue?.label}
-          className="relative flex cursor-pointer items-end outline-none focus-visible:ring-1 focus-visible:ring-(--bi-muted)"
+          className="relative flex cursor-pointer items-end outline-none focus-visible:ring-1 focus-visible:ring-(--bi-muted-dark)"
           style={{ height: SHELF, gap }}
           onPointerMove={(event) => {
             if (event.pointerType === 'touch') return;

@@ -34,6 +34,11 @@ const SPACE = [1, 2, 3, 4, 6, 8, 12, 16, 24, 32];
 const GREYS = [
   { name: 'Ink', token: '--bi-ink', use: 'Text, rules that carry weight' },
   { name: 'Muted', token: '--bi-muted', use: 'Secondary text, ticks' },
+  {
+    name: 'Muted on ink',
+    token: '--bi-muted-dark',
+    use: 'Labels on dark sections, 5.7:1',
+  },
   { name: 'Rule', token: '--bi-rule', use: 'Hairlines, progress tracks' },
   { name: 'Surface', token: '--bi-surface', use: 'Tables and cards' },
   { name: 'Paper', token: '--bi-paper', use: 'Page' },
@@ -100,7 +105,7 @@ export const Specimen = () => (
   <main className="px-6 pt-12 pb-24 md:px-12 md:pt-16 md:pb-32">
     <h1 className="bi-display">Specimen</h1>
     <p className="bi-label mt-6 text-(--bi-muted)">
-      Four steps, two weights, one 4px grid, three greys. Defined once in
+      Four steps, two weights, one 4px grid, four greys. Defined once in
       tokens.css.
     </p>
 
