@@ -7,7 +7,7 @@ import Link from 'next/link';
 import { atlasStyle } from '../../lib/atlas';
 import { getRun, runs, type Run } from '../../lib/data';
 import { scrollRoot } from '../hero/util';
-import { DARK, DARK_INK, DARK_LABEL, SPRING } from '../hero/v5';
+import { DARK, DARK_INK, DARK_LABEL } from '../hero/v5';
 import { useOpenIssue } from '../reader/context';
 
 const W = 116;
@@ -19,12 +19,10 @@ const DRIFT = 260;
 const Row = ({
   run,
   dir,
-  hovered,
   onHover,
 }: {
   run: Run;
   dir: 1 | -1;
-  hovered: number | null;
   onHover: (index: number | null) => void;
 }) => {
   const open = useOpenIssue();
@@ -81,37 +79,31 @@ const Row = ({
         className="flex w-max will-change-transform"
         style={{ gap: GAP, paddingInline: DRIFT + 8 }}
       >
-        {run.issues.map((issue, index) => {
-          const on = hovered === index;
-          return (
-            <button
-              key={issue.id}
-              type="button"
-              aria-label={run.name + ', ' + issue.label}
-              className="relative shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:!transition-none"
-              style={{
-                ...atlasStyle(run, index, H, W, 0),
-                width: W,
-                height: H,
-                transform: on ? 'translateY(-12px) scale(1.06)' : undefined,
-                boxShadow: on ? '0 24px 40px -12px rgba(0,0,0,.9)' : undefined,
-                zIndex: on ? 2 : undefined,
-                transition: 'transform 380ms ' + SPRING + ', box-shadow 380ms',
-              }}
-              onPointerEnter={() => onHover(index)}
-              onFocus={() => onHover(index)}
-              onBlur={() => onHover(null)}
-              onClick={(event) =>
-                open({
-                  run,
-                  issue,
-                  from: event.currentTarget.getBoundingClientRect(),
-                  source: 'cover',
-                })
-              }
+        {run.issues.map((issue, index) => (
+          <button
+            key={issue.id}
+            type="button"
+            aria-label={run.name + ', ' + issue.label}
+            className="group relative shrink-0 outline-none focus-visible:ring-2 focus-visible:ring-white"
+            style={{ width: W, height: H }}
+            onPointerEnter={() => onHover(index)}
+            onFocus={() => onHover(index)}
+            onBlur={() => onHover(null)}
+            onClick={(event) =>
+              open({
+                run,
+                issue,
+                from: event.currentTarget.getBoundingClientRect(),
+                source: 'cover',
+              })
+            }
+          >
+            <span
+              className="absolute inset-0 transition-transform duration-150 ease-[cubic-bezier(0.32,0.72,0,1)] group-hover:-translate-y-2.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0"
+              style={atlasStyle(run, index, H, W, 0)}
             />
-          );
-        })}
+          </button>
+        ))}
       </div>
     </div>
   );
@@ -130,15 +122,9 @@ export const LetterboxBrowse = () => {
       className="mt-24 md:mt-32"
       style={{ background: DARK, color: DARK_INK }}
     >
-      <div className="flex flex-col gap-6 px-6 pt-16 pb-10 md:flex-row md:items-end md:justify-between md:px-12 md:pt-24 md:pb-14">
-        <h2 className="text-[clamp(56px,7.8vw,112px)] font-medium leading-[0.93] tracking-[-0.055em]">
-          Facing out.
-        </h2>
-        <p className="bi-mono max-w-[46ch]" style={{ color: DARK_LABEL }}>
-          Four runs, every cover, edge to edge. Scroll sideways along a row, or
-          click a cover to open it.
-        </p>
-      </div>
+      <h2 className="px-6 pt-16 pb-10 text-[clamp(56px,7.8vw,112px)] font-medium leading-[0.93] tracking-[-0.055em] md:px-12 md:pt-24 md:pb-14">
+        Facing out.
+      </h2>
       {shown.map((run, r) => {
         const active =
           hover?.slug === run.slug ? run.issues[hover.index] : null;
@@ -173,7 +159,6 @@ export const LetterboxBrowse = () => {
             <Row
               run={run}
               dir={r % 2 ? -1 : 1}
-              hovered={hover?.slug === run.slug ? hover.index : null}
               onHover={(index) =>
                 setHover(index === null ? null : { slug: run.slug, index })
               }
@@ -182,7 +167,7 @@ export const LetterboxBrowse = () => {
         );
       })}
       <div
-        className="bi-mono flex flex-wrap justify-between gap-4 px-6 pt-6 pb-16 md:px-12 md:pb-24"
+        className="bi-mono px-6 pt-6 pb-16 md:px-12 md:pb-24"
         style={{ color: DARK_LABEL }}
       >
         <span>
@@ -200,7 +185,6 @@ export const LetterboxBrowse = () => {
             </span>
           ))}
         </span>
-        <span>{shown.reduce((n, run) => n + run.issues.length, 0)} covers</span>
       </div>
     </section>
   );

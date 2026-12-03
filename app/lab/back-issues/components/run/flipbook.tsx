@@ -8,6 +8,8 @@ import { useOpenIssue } from '../reader/context';
 
 import { clampAspect, monthIndex, RunHeader, runMonths } from './header';
 
+const FRAME = 140;
+
 export const FlipbookRun = ({ run }: { run: Run }) => {
   const open = useOpenIssue();
   const n = run.issues.length;
@@ -17,6 +19,7 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
   const [loaded, setLoaded] = useState<string | null>(null);
   const track = useRef<HTMLDivElement>(null);
   const scrubbing = useRef(false);
+  const startAt = useRef(0);
   const issue = run.issues[index];
   const aspect = clampAspect(issue.a);
 
@@ -29,18 +32,19 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
 
   useEffect(() => {
     if (!playing) return;
-    const timer = setInterval(
-      () =>
-        setIndex((i) => {
-          if (i >= n - 1) {
-            setPlaying(false);
-            return i;
-          }
-          return i + 1;
-        }),
-      140,
-    );
-    return () => clearInterval(timer);
+    const clock = { from: -1, frame: 0 };
+    const step = (now: number) => {
+      if (clock.from < 0) clock.from = now;
+      const next = Math.min(
+        n - 1,
+        startAt.current + Math.floor((now - clock.from) / FRAME),
+      );
+      setIndex(next);
+      if (next >= n - 1) setPlaying(false);
+      else clock.frame = requestAnimationFrame(step);
+    };
+    clock.frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(clock.frame);
   }, [playing, n]);
 
   const at = (clientX: number) => {
@@ -57,6 +61,14 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
       if (d < b) best = i;
     }
     return best;
+  };
+
+  const toggle = () => {
+    if (playing) return setPlaying(false);
+    const from = index >= n - 1 ? 0 : index;
+    startAt.current = from;
+    setIndex(from);
+    setPlaying(true);
   };
 
   const onDown = (event: PointerEvent) => {
@@ -116,8 +128,11 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
               draggable={false}
               decoding="async"
               onLoad={() => setLoaded(issue.id)}
-              className="absolute inset-0 h-full w-full object-cover transition-opacity duration-150"
-              style={{ opacity: loaded === issue.id ? 1 : 0 }}
+              className="absolute inset-0 h-full w-full object-cover"
+              style={{
+                opacity: loaded === issue.id ? 1 : 0,
+                transition: playing ? 'none' : 'opacity 150ms ease-out',
+              }}
             />
           </button>
           <div className="flex min-w-0 flex-1 flex-col gap-8">
@@ -140,7 +155,10 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
               <button
                 type="button"
                 className="bi-link"
-                onClick={() => setIndex((i) => Math.max(0, i - 1))}
+                onClick={() => {
+                  setPlaying(false);
+                  setIndex((i) => Math.max(0, i - 1));
+                }}
               >
                 Prev
               </button>
@@ -148,17 +166,17 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
                 type="button"
                 className="bi-link"
                 aria-current={playing}
-                onClick={() => {
-                  if (index >= n - 1) setIndex(0);
-                  setPlaying((p) => !p);
-                }}
+                onClick={toggle}
               >
                 {playing ? 'Pause' : 'Play the run'}
               </button>
               <button
                 type="button"
                 className="bi-link"
-                onClick={() => setIndex((i) => Math.min(n - 1, i + 1))}
+                onClick={() => {
+                  setPlaying(false);
+                  setIndex((i) => Math.min(n - 1, i + 1));
+                }}
               >
                 Next
               </button>
@@ -194,7 +212,7 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
             }
             if (event.key === ' ') {
               event.preventDefault();
-              setPlaying((p) => !p);
+              toggle();
             }
           }}
         >
@@ -202,7 +220,7 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
             <span
               key={item.id}
               aria-hidden
-              className="absolute bottom-0 top-0 transition-opacity duration-300"
+              className="absolute bottom-0 top-0"
               style={{
                 ...atlasStyle(run, i, 112, 6, 0.3),
                 left: (monthIndex(run, item.y, item.m) * 100) / total + '%',
@@ -222,9 +240,6 @@ export const FlipbookRun = ({ run }: { run: Run }) => {
         </div>
         <div className="bi-mono mt-4 flex justify-between text-neutral-500">
           <span>{run.from}</span>
-          <span className="hidden md:inline">
-            Drag the run, ← → to step, space to play
-          </span>
           <span>{run.to}</span>
         </div>
       </section>

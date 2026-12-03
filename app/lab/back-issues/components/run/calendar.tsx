@@ -5,8 +5,9 @@ import Link from 'next/link';
 
 import { atlasStyle } from '../../lib/atlas';
 import { MONTHS, runs, years, type Issue } from '../../lib/data';
+import { ENTER } from '../browse/shared';
 import { useBox } from '../hero/util';
-import { DARK, DARK_INK, DARK_LABEL, SPRING } from '../hero/v5';
+import { DARK, DARK_INK, DARK_LABEL } from '../hero/v5';
 import { Letters } from '../letters';
 import { useOpenIssue } from '../reader/context';
 
@@ -31,6 +32,7 @@ export const CalendarRun = ({ run }: RunProps) => {
   );
   const cellH = Math.round((cellW * 75) / 56);
   const [hover, setHover] = useState<number | null>(null);
+  const [keyed, setKeyed] = useState(false);
   const active = hover === null ? null : run.issues[hover];
   const slots = new Map<string, number>();
   run.issues.forEach((issue, index) =>
@@ -112,7 +114,7 @@ export const CalendarRun = ({ run }: RunProps) => {
               {cols.map((y) => (
                 <span
                   key={y}
-                  className="transition-colors duration-200"
+                  className="transition-colors duration-150"
                   style={{
                     color: active || y % 5 ? hot(active, y) : DARK_INK,
                   }}
@@ -133,7 +135,7 @@ export const CalendarRun = ({ run }: RunProps) => {
                 }}
               >
                 <span
-                  className="bi-mono self-center transition-colors duration-200"
+                  className="bi-mono self-center transition-colors duration-150"
                   style={{ color: hot(active, undefined, mi + 1) }}
                 >
                   {month}
@@ -172,17 +174,23 @@ export const CalendarRun = ({ run }: RunProps) => {
                           ' ' +
                           (mi === 0 ? '0%' : mi === 11 ? '100%' : '50%'),
                         zIndex: on ? 5 : undefined,
-                        boxShadow: on
-                          ? '0 18px 40px rgba(0,0,0,.7)'
-                          : undefined,
                         opacity: hover !== null && !on ? 0.55 : 1,
-                        transition:
-                          'transform 320ms ' +
-                          SPRING +
-                          ', opacity 240ms, box-shadow 320ms',
+                        transition: keyed
+                          ? 'none'
+                          : 'transform 150ms ' +
+                            ENTER +
+                            ', opacity 150ms ' +
+                            ENTER,
                       }}
-                      onPointerEnter={() => setHover(index)}
-                      onFocus={() => setHover(index)}
+                      onPointerEnter={(event) => {
+                        if (event.pointerType === 'touch') return;
+                        setKeyed(false);
+                        setHover(index);
+                      }}
+                      onFocus={() => {
+                        setKeyed(true);
+                        setHover(index);
+                      }}
                       onBlur={() => setHover(null)}
                       onClick={(event) =>
                         open({
@@ -208,7 +216,7 @@ export const CalendarRun = ({ run }: RunProps) => {
             {active ? (
               <span style={{ color: DARK_INK }}>{active.label}</span>
             ) : (
-              'Hover a cover · dashed slots are months the archive is missing'
+              'Dashed slots are months the archive is missing'
             )}
           </span>
           <span className="tabular-nums">

@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useReducedMotion } from 'motion/react';
 
 import { atlasStyle } from '../../lib/atlas';
 import {
@@ -10,30 +11,20 @@ import {
   type Issue,
   type Run,
 } from '../../lib/data';
+import { EASE, ENTER, useWidth } from '../browse/shared';
 import { Cover } from '../cover';
 import { useOpenIssue } from '../reader/context';
 
 import { clampAspect, monthIndex, RunHeader, runMonths } from './header';
 
-const EASE = 'cubic-bezier(0.65, 0, 0.15, 1)';
-
-const useWidth = () => {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const node = ref.current!;
-    const observer = new ResizeObserver(([entry]) =>
-      setWidth(entry.contentRect.width),
-    );
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, []);
-  return [ref, width] as const;
-};
+const MOVE = 320;
+const RIPPLE = 80;
 
 export const MapRun = ({ run }: { run: Run }) => {
   const open = useOpenIssue();
+  const reduce = useReducedMotion();
   const [mode, setMode] = useState<'map' | 'strip'>('map');
+  const [instant, setInstant] = useState(false);
   const [focus, setFocus] = useState<Issue>(run.issues[0]);
   const [canvas, width] = useWidth();
   const all = years(run);
@@ -56,7 +47,18 @@ export const MapRun = ({ run }: { run: Run }) => {
   const height = isMap ? mapHeight : stripHeight + 40;
 
   const delay = (y: number) =>
-    (isMap ? y - run.from : run.to - y) * (small ? 14 : 22) + 'ms';
+    reduce
+      ? 0
+      : ((isMap ? y - run.from : run.to - y) / Math.max(1, all.length - 1)) *
+        RIPPLE;
+  const move = (y: number) =>
+    instant || reduce
+      ? 'none'
+      : 'transform ' + MOVE + 'ms ' + EASE + ' ' + delay(y) + 'ms';
+  const fade = (ms: number, wait = 0) =>
+    instant
+      ? 'none'
+      : 'opacity ' + ms + 'ms ' + ENTER + ' ' + (reduce ? 0 : wait) + 'ms';
 
   return (
     <>
@@ -73,7 +75,10 @@ export const MapRun = ({ run }: { run: Run }) => {
                 type="button"
                 className="bi-link uppercase"
                 aria-current={mode === key}
-                onClick={() => setMode(key)}
+                onClick={(event) => {
+                  setInstant(event.detail === 0);
+                  setMode(key);
+                }}
               >
                 {key}
               </button>
@@ -83,17 +88,20 @@ export const MapRun = ({ run }: { run: Run }) => {
         <div className="mt-8 flex gap-12">
           <div
             ref={canvas}
-            className="relative min-w-0 flex-1 transition-[height] duration-[900ms] motion-reduce:transition-none"
+            className="relative min-w-0 flex-1"
             style={{
               height: width ? height : 600,
-              transitionTimingFunction: EASE,
+              transition:
+                isMap || instant || reduce
+                  ? 'none'
+                  : 'height 0s linear ' + (MOVE + RIPPLE) + 'ms',
             }}
           >
             {width
               ? all.map((y) => (
                   <span
                     key={y}
-                    className="bi-mono absolute left-0 text-neutral-500 tabular-nums transition-[transform,opacity] duration-[900ms] motion-reduce:transition-none"
+                    className="bi-mono absolute left-0 text-neutral-500 tabular-nums"
                     style={{
                       transform: isMap
                         ? 'translate(0,' +
@@ -108,8 +116,10 @@ export const MapRun = ({ run }: { run: Run }) => {
                         isMap || 12 * sw >= 40 || (y - run.from) % 5 === 0
                           ? 1
                           : 0,
-                      transitionTimingFunction: EASE,
-                      transitionDelay: delay(y),
+                      transition:
+                        [move(y), fade(150)]
+                          .filter((part) => part !== 'none')
+                          .join(', ') || 'none',
                       fontSize: small && isMap ? 9 : undefined,
                     }}
                   >
@@ -121,10 +131,11 @@ export const MapRun = ({ run }: { run: Run }) => {
               ? MONTHS.map((month, m) => (
                   <span
                     key={month}
-                    className="bi-mono absolute top-0 text-neutral-500 transition-opacity duration-500 motion-reduce:transition-none"
+                    className="bi-mono absolute top-0 text-neutral-500"
                     style={{
                       left: label + m * (cw + gap),
                       opacity: isMap ? 1 : 0,
+                      transition: isMap ? fade(150, 250) : fade(100),
                       fontSize: small ? 9 : undefined,
                     }}
                   >
@@ -139,7 +150,7 @@ export const MapRun = ({ run }: { run: Run }) => {
                       <span
                         key={y + '-' + m}
                         aria-hidden
-                        className="absolute left-0 top-0 rounded-[2px] bg-[#F3F3F3] transition-opacity duration-500 motion-reduce:transition-none"
+                        className="absolute left-0 top-0 rounded-[2px] bg-[#F3F3F3]"
                         style={{
                           width: cw,
                           height: ch,
@@ -150,7 +161,7 @@ export const MapRun = ({ run }: { run: Run }) => {
                             (top + (y - run.from) * (ch + gap)) +
                             'px)',
                           opacity: isMap ? 1 : 0,
-                          transitionDelay: isMap ? '600ms' : '0ms',
+                          transition: isMap ? fade(150, 250) : fade(100),
                         }}
                       />
                     ),
@@ -179,7 +190,7 @@ export const MapRun = ({ run }: { run: Run }) => {
                       type="button"
                       aria-label={run.name + ', ' + issue.label}
                       className={
-                        'absolute left-0 top-0 origin-top-left transition-transform duration-[900ms] will-change-transform motion-reduce:transition-none ' +
+                        'absolute left-0 top-0 origin-top-left will-change-transform ' +
                         (isMap
                           ? 'rounded-[2px] hover:z-10 hover:outline hover:outline-1 hover:outline-offset-2 hover:outline-neutral-900'
                           : '')
@@ -189,8 +200,7 @@ export const MapRun = ({ run }: { run: Run }) => {
                         width: cw,
                         height: ch,
                         transform,
-                        transitionTimingFunction: EASE,
-                        transitionDelay: delay(issue.y),
+                        transition: move(issue.y),
                       }}
                       onPointerEnter={() => setFocus(issue)}
                       onFocus={() => setFocus(issue)}
