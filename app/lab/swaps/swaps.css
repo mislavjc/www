@@ -91,6 +91,7 @@ body:has(.sw-root) {
   font-family: var(--font-marks);
   font-size: var(--t-1);
   letter-spacing: var(--track-marks);
+  white-space: nowrap;
 }
 
 .sw-ink {

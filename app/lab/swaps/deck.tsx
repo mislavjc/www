@@ -6,6 +6,7 @@ import {
   type AnimationPlaybackControls,
   m,
   useMotionValue,
+  useReducedMotion,
 } from 'motion/react';
 
 import { Card, type Direction } from './cards';
@@ -40,6 +41,7 @@ export function Deck({
   const x = useMotionValue(0);
   const box = useRef<HTMLDivElement>(null);
   const flight = useRef<AnimationPlaybackControls | null>(null);
+  const reduce = useReducedMotion();
 
   useLayoutEffect(() => {
     x.jump(0);
@@ -54,6 +56,12 @@ export function Deck({
 
   const settle = (step: -1 | 0 | 1, velocity: number) => {
     flight.current?.stop();
+    if (reduce) {
+      flight.current = null;
+      if (step === 0) x.jump(0);
+      else onCommit(step);
+      return;
+    }
     const width = box.current?.offsetWidth ?? 1;
     flight.current = animate(x, -step * width, {
       ...SPRING,
