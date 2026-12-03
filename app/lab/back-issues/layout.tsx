@@ -11,7 +11,7 @@ import './back-issues.css';
 const geist = Geist({ subsets: ['latin', 'latin-ext'], variable: '--bi-sans' });
 const geistMono = Geist_Mono({
   subsets: ['latin', 'latin-ext'],
-  variable: '--bi-label',
+  variable: '--bi-mono',
 });
 
 export const metadata: Metadata = {
