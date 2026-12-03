@@ -1,15 +1,17 @@
 'use client';
 
-import { useState } from 'react';
+import { memo, useState } from 'react';
 
 import type { Issue, Run } from '../../lib/data';
+
+import { preloadIssue } from './gl-store';
 
 /**
  * Storyboard S1, frame 4: the shelf collapses into a 24px strip of colour
  * spines along the bottom, which becomes the nav. The open issue leaves an
  * empty slot; any other spine opens that issue.
  */
-export const ShelfStrip = ({
+export const ShelfStrip = memo(function ShelfStrip({
   run,
   issue,
   shown,
@@ -22,7 +24,7 @@ export const ShelfStrip = ({
   /** Skip the slide-in, when the strip was already on screen. */
   instant: boolean;
   onPick: (issue: Issue, rect: DOMRect) => void;
-}) => {
+}) {
   const [hover, setHover] = useState<number | null>(null);
   const maxAR = Math.max(...run.issues.map((i) => 1 / i.a));
   const current = hover === null ? null : run.issues[hover];
@@ -68,8 +70,15 @@ export const ShelfStrip = ({
                 height: h,
                 backgroundColor: self ? 'transparent' : item.c,
               }}
-              onPointerEnter={() => setHover(index)}
-              onFocus={() => setHover(index)}
+              onPointerEnter={() => {
+                setHover(index);
+                preloadIssue(item);
+              }}
+              onFocus={() => {
+                setHover(index);
+                preloadIssue(item);
+              }}
+              onPointerDown={() => preloadIssue(item, 0)}
               onClick={(event) =>
                 onPick(item, event.currentTarget.getBoundingClientRect())
               }
@@ -80,4 +89,4 @@ export const ShelfStrip = ({
       <div className="h-0.5 bg-[#2e2e2e]" />
     </nav>
   );
-};
+});

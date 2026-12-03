@@ -117,10 +117,14 @@ export const LetterLine = ({
         visible={false}
         onSync={(t: { textRenderInfo?: { caretPositions?: Float32Array } }) => {
           const next = t.textRenderInfo?.caretPositions;
-          if (next) {
-            setCarets(next.slice());
-            invalidate();
-          }
+          if (!next) return;
+          setCarets((prev) =>
+            prev &&
+            prev.length === next.length &&
+            prev.every((value, i) => value === next[i])
+              ? prev
+              : next.slice(),
+          );
         }}
       >
         {text}

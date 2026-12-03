@@ -19,10 +19,14 @@ const useMedia = (query: string) =>
     () => false,
   );
 
-/**
- * Picks the reader: the switcher's choice, except that phones and reduced
- * motion always get the quiet 2D one.
- */
+/** Phones and reduced motion always get the quiet 2D reader. */
+export const use3D = (choice: string) => {
+  const narrow = useMedia('(max-width: 767px)');
+  const reduced = useMedia('(prefers-reduced-motion: reduce)');
+  return choice === '3d' && !narrow && !reduced;
+};
+
+/** Picks the reader: the switcher's choice, unless use3D rules it out. */
 export const ReaderHost = ({
   request,
   onClose,
@@ -33,11 +37,9 @@ export const ReaderHost = ({
   onSwitch: (request: OpenRequest) => void;
 }) => {
   const choice = useVariant('reader', readers);
-  const narrow = useMedia('(max-width: 767px)');
-  const reduced = useMedia('(prefers-reduced-motion: reduce)');
+  const three = use3D(choice);
   const source = useMemo(() => findSource(request), [request]);
-  const { Component } =
-    readers[choice === '3d' && (narrow || reduced) ? '2d' : choice];
+  const { Component } = readers[three || choice !== '3d' ? choice : '2d'];
   return (
     <Component
       request={request}

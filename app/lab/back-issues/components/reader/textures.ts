@@ -1,31 +1,14 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   ClampToEdgeWrapping,
   DataTexture,
   RepeatWrapping,
   SRGBColorSpace,
-  TextureLoader,
-  type Texture,
+  Texture,
+  type WebGLRenderer,
 } from 'three';
-
-const loader = new TextureLoader();
-loader.setCrossOrigin('anonymous');
-
-const prepare = (texture: Texture, mirror: boolean, anisotropy: number) => {
-  texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = anisotropy;
-  if (mirror) {
-    texture.wrapS = RepeatWrapping;
-    texture.repeat.x = -1;
-    texture.offset.x = 1;
-  } else {
-    texture.wrapS = ClampToEdgeWrapping;
-  }
-  texture.needsUpdate = true;
-  return texture;
-};
 
 /** 1x1 placeholder in a CSS colour, so materials always have a map. */
 export const solidTexture = (hex: string) => {
@@ -42,80 +25,178 @@ export const solidTexture = (hex: string) => {
 export const texKey = (url: string, mirror = false) =>
   (mirror ? '~' : '') + url;
 
-const prune = (prev: Map<string, Texture>, wanted: string[]) => {
-  let changed = false;
-  const next = new Map(prev);
-  for (const [id, texture] of prev) {
-    if (wanted.includes(id)) continue;
-    texture.dispose();
-    next.delete(id);
-    changed = true;
-  }
-  return changed ? next : prev;
+type Entry = {
+  key: string;
+  texture?: Texture;
+  /** On the GPU: materials only ever see uploaded textures. */
+  ready: boolean;
+  failed: boolean;
 };
 
 /**
- * Streams the requested textures, keeps the ones still wanted and disposes of
- * the rest, so only the window around the current spread lives on the GPU.
+ * One cache for every open: images are fetched and decoded off the main thread
+ * (createImageBitmap, flipped for WebGL), then uploaded one per frame with
+ * initTexture while nothing is animating, so no flight or flip ever waits on
+ * a texture upload. Covers jump the queue, since the flight shows them.
+ */
+const cache = new Map<string, Entry>();
+const queue: Entry[] = [];
+const holders = new Map<symbol, Set<string>>();
+const listeners = new Set<() => void>();
+const LIMIT = 40;
+let renderer: WebGLRenderer | null = null;
+let busy: () => boolean = () => false;
+let frame = 0;
+
+const urgent = (entry: Entry) => entry.key.includes('/back-issues/cover/');
+
+const emit = () => listeners.forEach((listener) => listener());
+
+const held = (key: string) => {
+  for (const keys of holders.values()) if (keys.has(key)) return true;
+  return false;
+};
+
+const evict = () => {
+  if (cache.size <= LIMIT) return;
+  for (const entry of cache.values()) {
+    if (cache.size <= LIMIT) break;
+    if (held(entry.key) || (!entry.ready && !entry.failed)) continue;
+    cache.delete(entry.key);
+    entry.texture?.dispose();
+    (entry.texture?.image as ImageBitmap | undefined)?.close?.();
+  }
+};
+
+const step = () => {
+  frame = 0;
+  if (!queue.length) return;
+  const index = queue.findIndex(urgent);
+  if (!renderer || (index < 0 && busy())) {
+    frame = requestAnimationFrame(step);
+    return;
+  }
+  const [entry] = queue.splice(Math.max(0, index), 1);
+  if (cache.get(entry.key) === entry && entry.texture) {
+    renderer.initTexture(entry.texture);
+    entry.ready = true;
+    emit();
+  }
+  if (queue.length) frame = requestAnimationFrame(step);
+};
+
+const pump = () => {
+  if (!frame && queue.length) frame = requestAnimationFrame(step);
+};
+
+/** The persistent canvas hands over its renderer once it exists. */
+export const setRenderer = (next: WebGLRenderer | null) => {
+  renderer = next;
+  pump();
+};
+
+/** The scene reports whether it is mid-flight or mid-flip. */
+export const setBusy = (check: () => boolean) => {
+  busy = check;
+};
+
+const decode = async (url: string) => {
+  const response = await fetch(url, { mode: 'cors', credentials: 'omit' });
+  if (!response.ok) throw new Error(String(response.status));
+  return createImageBitmap(await response.blob(), {
+    imageOrientation: 'flipY',
+    premultiplyAlpha: 'none',
+  });
+};
+
+/** Start loading a texture if it is not cached; returns its cache entry. */
+export const requestTexture = (key: string, anisotropy = 8) => {
+  const cached = cache.get(key);
+  if (cached) {
+    cache.delete(key);
+    cache.set(key, cached);
+    if (cached.failed) {
+      cached.failed = false;
+    } else return cached;
+  }
+  const entry: Entry = cached ?? { key, ready: false, failed: false };
+  cache.set(key, entry);
+  const mirror = key.startsWith('~');
+  decode(mirror ? key.slice(1) : key).then(
+    (bitmap) => {
+      if (cache.get(key) !== entry) {
+        bitmap.close();
+        return;
+      }
+      const texture = new Texture(bitmap);
+      texture.flipY = false;
+      texture.colorSpace = SRGBColorSpace;
+      texture.anisotropy = anisotropy;
+      if (mirror) {
+        texture.wrapS = RepeatWrapping;
+        texture.repeat.x = -1;
+        texture.offset.x = 1;
+      } else {
+        texture.wrapS = ClampToEdgeWrapping;
+      }
+      texture.needsUpdate = true;
+      entry.texture = texture;
+      queue.push(entry);
+      pump();
+    },
+    () => {
+      entry.failed = true;
+    },
+  );
+  evict();
+  return entry;
+};
+
+const subscribe = (listener: () => void) => {
+  listeners.add(listener);
+  return () => {
+    listeners.delete(listener);
+  };
+};
+
+/**
+ * The uploaded textures among keys. Re-renders only when one of these keys
+ * lands, and keeps them cached past unmount, so reopening an issue is instant.
  */
 export const useTextures = (keys: string[], anisotropy = 8) => {
   const joined = keys.join('|');
-  const wanted = useMemo(() => (joined ? joined.split('|') : []), [joined]);
-  const [loaded, setLoaded] = useState<Map<string, Texture>>(() => new Map());
-  const pending = useRef(new Set<string>());
-  const live = useRef<string[]>([]);
+  const [id] = useState(() => Symbol('textures'));
 
   useEffect(() => {
-    live.current = wanted;
-    for (const id of wanted) {
-      if (loaded.has(id) || pending.current.has(id)) continue;
-      pending.current.add(id);
-      const mirror = id.startsWith('~');
-      loader.load(
-        mirror ? id.slice(1) : id,
-        (texture) => {
-          pending.current.delete(id);
-          if (!live.current.includes(id)) {
-            texture.dispose();
-            return;
-          }
-          prepare(texture, mirror, anisotropy);
-          setLoaded((prev) => {
-            if (prev.has(id)) {
-              texture.dispose();
-              return prev;
-            }
-            const next = prune(prev, live.current);
-            const out = next === prev ? new Map(prev) : next;
-            out.set(id, texture);
-            return out;
-          });
-        },
-        undefined,
-        () => pending.current.delete(id),
-      );
+    const wanted = joined ? joined.split('|') : [];
+    holders.set(id, new Set(wanted));
+    for (const key of wanted) requestTexture(key, anisotropy);
+    evict();
+  }, [joined, id, anisotropy]);
+  useEffect(
+    () => () => {
+      holders.delete(id);
+      evict();
+    },
+    [id],
+  );
+
+  const ready = useSyncExternalStore(
+    subscribe,
+    () =>
+      joined
+        .split('|')
+        .filter((key) => cache.get(key)?.ready)
+        .join('|'),
+    () => '',
+  );
+
+  return useMemo(() => {
+    const out = new Map<string, Texture>();
+    for (const key of ready ? ready.split('|') : []) {
+      const texture = cache.get(key)?.texture;
+      if (texture) out.set(key, texture);
     }
-    const stale = [...loaded.keys()].some((id) => !wanted.includes(id));
-    if (!stale) return;
-    const frame = requestAnimationFrame(() =>
-      setLoaded((prev) => prune(prev, live.current)),
-    );
-    return () => cancelAnimationFrame(frame);
-  }, [wanted, loaded, anisotropy]);
-
-  const latest = useRef(loaded);
-  useEffect(() => {
-    latest.current = loaded;
-  }, [loaded]);
-
-  useEffect(() => {
-    const liveRef = live;
-    const latestRef = latest;
-    return () => {
-      liveRef.current = [];
-      for (const texture of latestRef.current.values()) texture.dispose();
-    };
-  }, []);
-
-  return loaded;
+    return out;
+  }, [ready]);
 };

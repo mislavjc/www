@@ -8,6 +8,7 @@ import { atlasStyle } from '../../lib/atlas';
 import { runs, years, type Run } from '../../lib/data';
 import { Cover } from '../cover';
 import { useOpenIssue } from '../reader/context';
+import { preloadIssue } from '../reader/gl-store';
 
 import { clampAspect, EASE, ENTER, useWidth } from './shared';
 
@@ -234,9 +235,10 @@ export const WallBrowse = () => {
                   type="button"
                   tabIndex={isWall ? -1 : 0}
                   aria-label={run.name + ', ' + issue.label}
-                  className="absolute left-0 top-0 origin-top-left will-change-transform"
+                  className="absolute left-0 top-0 origin-top-left"
                   style={{
                     ...atlasStyle(run, index, shelfH, 6, 0.3),
+                    willChange: inWindow ? 'transform' : undefined,
                     width: sliceW + 0.5,
                     height: shelfH,
                     transform,
@@ -254,8 +256,13 @@ export const WallBrowse = () => {
                           ])
                         : transition([['opacity', 200, ENTER, ripple]]),
                   }}
-                  onPointerEnter={() => setHover(index)}
+                  onPointerEnter={() => {
+                    setHover(index);
+                    preloadIssue(issue);
+                  }}
                   onPointerLeave={() => setHover(null)}
+                  onFocus={() => preloadIssue(issue)}
+                  onPointerDown={() => preloadIssue(issue, 0)}
                   onClick={(event) =>
                     open({
                       run,
@@ -312,6 +319,9 @@ export const WallBrowse = () => {
                       delay: reduce ? 0 : k * 0.03,
                       ease: [0.32, 0.72, 0, 1],
                     }}
+                    onPointerEnter={() => preloadIssue(issue)}
+                    onFocus={() => preloadIssue(issue)}
+                    onPointerDown={() => preloadIssue(issue, 0)}
                     onClick={(event) =>
                       open({
                         run,

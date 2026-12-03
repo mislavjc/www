@@ -1,7 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence } from 'motion/react';
 import {
   CanvasTexture,
@@ -20,6 +27,7 @@ import {
   type Ends,
   type Pose,
 } from './choreography';
+import { glStore } from './gl-store';
 import { PageGrid } from './grid';
 import { LetterLine } from './letters3d';
 import {
@@ -35,7 +43,7 @@ import { CoverMeta } from './meta';
 import { paperSound, setSound } from './sound';
 import { readerLayout, type ReaderLayout } from './stage';
 import { ShelfStrip } from './strip';
-import { useTextures } from './textures';
+import { setBusy, useTextures } from './textures';
 import {
   longDate,
   progressLabel,
@@ -431,6 +439,20 @@ export default function Scene3D({
     setSound(sound);
   }, [sound]);
 
+  useEffect(() => {
+    glStore.warmUp();
+    const ctl = ctlRef.current;
+    setBusy(
+      () =>
+        timelineRef.current.dir !== 0 ||
+        ctl.moving ||
+        ctl.opening >= 0 ||
+        ctl.closing >= 0 ||
+        ctl.drag !== null,
+    );
+    return () => setBusy(() => false);
+  }, []);
+
   const setZoom = useCallback(
     (on: boolean, x = 0, y = 0, instant = false) => {
       const zm = zoomRef.current;
@@ -797,241 +819,236 @@ export default function Scene3D({
   const progress = turned / layout.sheets;
   const letter = { fade: true };
 
-  return (
-    <div data-reader-overlay className="fixed inset-0 z-[120]">
-      <div
-        ref={whitenRef}
-        className="absolute inset-0"
-        style={{
-          opacity: request.chained ? 0.985 : 0,
-          backgroundColor:
-            readable && landed && phase !== 'back' ? TABLE : '#fff',
-          transition: 'background-color 300ms cubic-bezier(0.32, 0.72, 0, 1)',
-        }}
-      />
-      <Canvas
-        className="!absolute inset-0"
-        dpr={[1, 2]}
-        frameloop="demand"
-        flat
-        gl={{
-          antialias: true,
-          alpha: true,
-          powerPreference: 'high-performance',
-        }}
-        camera={{ fov: 30, near: 10, far: 20000, position: [0, 0, 1600] }}
-        onCreated={({ gl }) => {
-          gl.localClippingEnabled = true;
-        }}
-      >
-        <Rig
-          layout={layout}
-          endsRef={endsRef}
-          timelineRef={timelineRef}
-          choreo={choreo}
-          ctlRef={ctlRef}
-          turned={turned}
-          closeFrom={closeFrom}
-          textures={textures}
-          whitenRef={whitenRef}
-          tiltRef={tiltRef}
-          zoomRef={zoomRef}
-          chainedRef={chainedRef}
-          hi={hi}
-          onArrive={onArrive}
-          onFirstFrame={onFirstFrame}
-          invalidateRef={invalidateRef}
-          issue={issue}
-        >
-          {readable ? (
-            <>
-              <LetterLine
-                text={run.name}
-                x={layout.textX - W / 2}
-                y={titleBaseline}
-                size={layout.titleSize}
-                shown={shown}
-                {...letter}
-              />
-              <LetterLine
-                text={dateText}
-                x={layout.textRight - W / 2}
-                y={titleBaseline}
-                size={layout.titleSize}
-                align="right"
-                color="#6e6e6e"
-                delay={0.06}
-                shown={shown}
-                {...letter}
-              />
-            </>
-          ) : (
-            <>
-              <LetterLine
-                text={run.name}
-                x={layout.textX - W / 2}
-                y={titleBaseline}
-                size={layout.titleSize}
-                shown={shown}
-                {...letter}
-              />
-              <LetterLine
-                text={dateText}
-                x={layout.textX - W / 2}
-                y={titleBaseline - layout.titleSize * 0.98}
-                size={layout.titleSize}
-                color="#6e6e6e"
-                delay={0.06}
-                shown={shown}
-                {...letter}
-              />
-            </>
-          )}
-        </Rig>
-      </Canvas>
-
-      <div
-        className="absolute inset-0"
-        style={{
-          cursor: readable && chrome ? (zoomed ? 'move' : 'grab') : 'default',
-          touchAction: 'none',
-        }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        onDoubleClick={onDoubleClick}
-        onPointerLeave={() => {
-          tiltRef.current.x = 0;
-          tiltRef.current.y = 0;
-          invalidateRef.current();
-        }}
-      />
-
-      <div
-        className="bi-mono pointer-events-none absolute inset-x-0 top-0 flex items-baseline justify-end px-6 py-5 transition-[opacity,background-color] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-12"
-        style={{
-          opacity: chrome ? 1 : 0,
-          backgroundColor: zoomed ? 'rgba(255,255,255,0.88)' : 'transparent',
-        }}
-      >
-        <span
-          className="flex gap-6"
-          style={{ pointerEvents: chrome ? 'auto' : 'none' }}
-        >
-          {readable ? (
-            <>
-              <button
-                type="button"
-                className="bi-link uppercase"
-                aria-pressed={sound}
-                onClick={() => setSoundOn((s) => !s)}
-              >
-                Sound {sound ? 'on' : 'off'}
-              </button>
-              <a
-                className="bi-link"
-                href={iaUrl(issue.id)}
-                target="_blank"
-                rel="noreferrer"
-              >
-                archive.org ↗
-              </a>
-            </>
-          ) : null}
-          <button type="button" className="bi-link uppercase" onClick={close}>
-            Close
-          </button>
-        </span>
-      </div>
-
+  const scene = (
+    <Rig
+      layout={layout}
+      endsRef={endsRef}
+      timelineRef={timelineRef}
+      choreo={choreo}
+      ctlRef={ctlRef}
+      turned={turned}
+      closeFrom={closeFrom}
+      textures={textures}
+      whitenRef={whitenRef}
+      tiltRef={tiltRef}
+      zoomRef={zoomRef}
+      chainedRef={chainedRef}
+      hi={hi}
+      onArrive={onArrive}
+      onFirstFrame={onFirstFrame}
+      invalidateRef={invalidateRef}
+      issue={issue}
+    >
       {readable ? (
-        <div
-          className="bi-mono pointer-events-none absolute transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
-          style={{
-            opacity: chrome && !zoomed ? 1 : 0,
-            left: layout.cx - layout.w,
-            width: layout.w * 2,
-            top: layout.cy + layout.h / 2 + 26,
-          }}
-        >
-          <div className="h-px w-full bg-neutral-300">
-            <div
-              className="h-px origin-left bg-neutral-900 transition-transform duration-300 ease-[cubic-bezier(0.645,0.045,0.355,1)]"
-              style={{ transform: 'scaleX(' + progress + ')' }}
-            />
-          </div>
-          <div className="mt-3 flex justify-between gap-6">
-            <span>{progressLabel(turned, leaves)}</span>
-            <span
-              className="flex gap-6"
-              style={{ pointerEvents: chrome && !zoomed ? 'auto' : 'none' }}
-            >
-              <button
-                type="button"
-                className="bi-link uppercase"
-                onClick={() => setZoom(true)}
-              >
-                Zoom (z)
-              </button>
-              <button
-                type="button"
-                className="bi-link uppercase"
-                onClick={() => openGrid(true)}
-              >
-                Pages (g)
-              </button>
-            </span>
-          </div>
-        </div>
+        <>
+          <LetterLine
+            text={run.name}
+            x={layout.textX - W / 2}
+            y={titleBaseline}
+            size={layout.titleSize}
+            shown={shown}
+            {...letter}
+          />
+          <LetterLine
+            text={dateText}
+            x={layout.textRight - W / 2}
+            y={titleBaseline}
+            size={layout.titleSize}
+            align="right"
+            color="#6e6e6e"
+            delay={0.06}
+            shown={shown}
+            {...letter}
+          />
+        </>
       ) : (
+        <>
+          <LetterLine
+            text={run.name}
+            x={layout.textX - W / 2}
+            y={titleBaseline}
+            size={layout.titleSize}
+            shown={shown}
+            {...letter}
+          />
+          <LetterLine
+            text={dateText}
+            x={layout.textX - W / 2}
+            y={titleBaseline - layout.titleSize * 0.98}
+            size={layout.titleSize}
+            color="#6e6e6e"
+            delay={0.06}
+            shown={shown}
+            {...letter}
+          />
+        </>
+      )}
+    </Rig>
+  );
+
+  useLayoutEffect(() => {
+    glStore.setNode(scene);
+  });
+  useLayoutEffect(() => () => glStore.setNode(null), []);
+
+  return (
+    <>
+      <div data-reader-overlay className="fixed inset-0 z-[120]">
         <div
-          className="absolute transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
+          ref={whitenRef}
+          className="absolute inset-0"
+          style={{
+            opacity: request.chained ? 0.985 : 0,
+            backgroundColor:
+              readable && landed && phase !== 'back' ? TABLE : '#fff',
+            transition: 'background-color 300ms cubic-bezier(0.32, 0.72, 0, 1)',
+          }}
+        />
+      </div>
+      <div data-reader-overlay className="fixed inset-0 z-[122]">
+        <div
+          className="absolute inset-0"
+          style={{
+            cursor: readable && chrome ? (zoomed ? 'move' : 'grab') : 'default',
+            touchAction: 'none',
+          }}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={onPointerUp}
+          onPointerCancel={onPointerUp}
+          onDoubleClick={onDoubleClick}
+          onPointerLeave={() => {
+            tiltRef.current.x = 0;
+            tiltRef.current.y = 0;
+            invalidateRef.current();
+          }}
+        />
+
+        <div
+          className="bi-mono pointer-events-none absolute inset-x-0 top-0 flex items-baseline justify-end px-6 py-5 transition-[opacity,background-color] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-12"
           style={{
             opacity: chrome ? 1 : 0,
-            pointerEvents: chrome ? 'auto' : 'none',
-            left: layout.textX,
-            width: layout.textRight - layout.textX,
-            top: layout.textY + layout.titleSize * 2.3,
+            backgroundColor: zoomed ? 'rgba(255,255,255,0.88)' : 'transparent',
           }}
         >
-          <CoverMeta run={run} issue={issue} />
-        </div>
-      )}
-
-      {zoomed ? (
-        <div className="bi-mono pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-5">
-          <button
-            type="button"
-            className="bi-link pointer-events-auto bg-white px-2 py-1 uppercase"
-            onClick={() => setZoom(false)}
+          <span
+            className="flex gap-6"
+            style={{ pointerEvents: chrome ? 'auto' : 'none' }}
           >
-            Zoom out (z)
-          </button>
+            {readable ? (
+              <>
+                <button
+                  type="button"
+                  className="bi-link uppercase"
+                  aria-pressed={sound}
+                  onClick={() => setSoundOn((s) => !s)}
+                >
+                  Sound {sound ? 'on' : 'off'}
+                </button>
+                <a
+                  className="bi-link"
+                  href={iaUrl(issue.id)}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  archive.org ↗
+                </a>
+              </>
+            ) : null}
+            <button type="button" className="bi-link uppercase" onClick={close}>
+              Close
+            </button>
+          </span>
         </div>
-      ) : null}
 
-      {storyboard ? (
-        <ShelfStrip
-          run={run}
-          issue={issue}
-          shown={landed && phase !== 'back' && !zoomed && !grid}
-          instant={Boolean(request.chained)}
-          onPick={pick}
-        />
-      ) : null}
+        {readable ? (
+          <div
+            className="bi-mono pointer-events-none absolute transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
+            style={{
+              opacity: chrome && !zoomed ? 1 : 0,
+              left: layout.cx - layout.w,
+              width: layout.w * 2,
+              top: layout.cy + layout.h / 2 + 26,
+            }}
+          >
+            <div className="h-px w-full bg-neutral-300">
+              <div
+                className="h-px origin-left bg-neutral-900 transition-transform duration-300 ease-[cubic-bezier(0.645,0.045,0.355,1)]"
+                style={{ transform: 'scaleX(' + progress + ')' }}
+              />
+            </div>
+            <div className="mt-3 flex justify-between gap-6">
+              <span>{progressLabel(turned, leaves)}</span>
+              <span
+                className="flex gap-6"
+                style={{ pointerEvents: chrome && !zoomed ? 'auto' : 'none' }}
+              >
+                <button
+                  type="button"
+                  className="bi-link uppercase"
+                  onClick={() => setZoom(true)}
+                >
+                  Zoom (z)
+                </button>
+                <button
+                  type="button"
+                  className="bi-link uppercase"
+                  onClick={() => openGrid(true)}
+                >
+                  Pages (g)
+                </button>
+              </span>
+            </div>
+          </div>
+        ) : (
+          <div
+            className="absolute transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
+            style={{
+              opacity: chrome ? 1 : 0,
+              pointerEvents: chrome ? 'auto' : 'none',
+              left: layout.textX,
+              width: layout.textRight - layout.textX,
+              top: layout.textY + layout.titleSize * 2.3,
+            }}
+          >
+            <CoverMeta run={run} issue={issue} />
+          </div>
+        )}
 
-      <AnimatePresence custom={gridInstant}>
-        {grid ? (
-          <PageGrid
+        {zoomed ? (
+          <div className="bi-mono pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-5">
+            <button
+              type="button"
+              className="bi-link pointer-events-auto bg-white px-2 py-1 uppercase"
+              onClick={() => setZoom(false)}
+            >
+              Zoom out (z)
+            </button>
+          </div>
+        ) : null}
+
+        {storyboard ? (
+          <ShelfStrip
+            run={run}
             issue={issue}
-            current={spreadLeaves(turned, leaves)}
-            instant={gridInstant}
-            onJump={jump}
-            onClose={() => openGrid(false)}
+            shown={landed && phase !== 'back' && !zoomed && !grid}
+            instant={Boolean(request.chained)}
+            onPick={pick}
           />
         ) : null}
-      </AnimatePresence>
-    </div>
+
+        <AnimatePresence custom={gridInstant}>
+          {grid ? (
+            <PageGrid
+              issue={issue}
+              current={spreadLeaves(turned, leaves)}
+              instant={gridInstant}
+              onJump={jump}
+              onClose={() => openGrid(false)}
+            />
+          ) : null}
+        </AnimatePresence>
+      </div>
+    </>
   );
 }

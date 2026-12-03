@@ -20,7 +20,7 @@ import {
 
 import { coverUrl, pageUrl, type Issue } from '../../lib/data';
 
-import type { ReaderLayout } from './stage';
+import { readerLayout, type ReaderLayout } from './stage';
 import { solidTexture, texKey } from './textures';
 
 export const PAPER = '#f4f1ea';
@@ -81,6 +81,8 @@ export const settleAt = (ctl: Ctl, N: number) => {
 
 /** Flip springs (visualDuration, bounce 0): keys shortest, then drag, then taps. */
 export const FLIP = { key: 0.3, drag: 0.4, tap: 0.45 };
+/** Math.PI as theta (a Float32Array) stores it, so a turned leaf compares equal. */
+const TURNED = Math.fround(Math.PI);
 const OPEN = 0.6;
 const SHUT = 0.45;
 
@@ -110,9 +112,18 @@ const springStep = (
   return [x, v] as const;
 };
 
-/** Page image width: IIIF serves by width, so cap it to keep textures ≤1024px. */
-export const pageWidth = (issue: Issue) =>
-  Math.min(800, Math.floor(1024 * (issue.pageAspect ?? 0.7)));
+/**
+ * Page image width: the landed page at the screen's density, rounded up to
+ * 400, 600 or 800 so IIIF and the texture cache see few sizes, and capped so
+ * textures stay within 1024px. Zoom loads its own 1400px pages.
+ */
+export const pageWidth = (issue: Issue) => {
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  const want =
+    readerLayout(window.innerWidth, window.innerHeight, issue, '').w * dpr;
+  const size = want <= 400 ? 400 : want <= 600 ? 600 : 800;
+  return Math.min(size, Math.floor(1024 * (issue.pageAspect ?? 0.7)));
+};
 
 export const frontKey = (issue: Issue, sheet: number) =>
   sheet === 0
@@ -496,7 +507,7 @@ export const Magazine = ({
       }
     } else {
       for (const k of sheets.current.keys()) {
-        const target = k < ctl.N ? Math.PI : 0;
+        const target = k < ctl.N ? TURNED : 0;
         const drag = ctl.drag && ctl.drag.sheet === k ? ctl.drag : null;
         if (drag) {
           const v = (drag.theta - ctl.theta[k]) / Math.max(dt, 1e-3);

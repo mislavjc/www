@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { ATLAS, atlasUrl, runs } from '../../lib/data';
 import { useOpenIssue } from '../reader/context';
+import { preloadIssue } from '../reader/gl-store';
 
 import { markInput, useBox } from './util';
 import { ENTER, PLANK, spineColor, useDailyRun, yearTicks } from './v5';
@@ -101,6 +102,10 @@ export const WordmarkHero = () => {
     })
     .join(', ');
 
+  useEffect(() => {
+    if (hover !== null) preloadIssue(run.issues[hover]);
+  }, [hover, run]);
+
   const ticks = yearTicks(run.issues, unit, box.width < 640 ? 26 : 34);
   const issue = hover === null ? null : run.issues[hover];
   const ready = shelf?.slug === run.slug;
@@ -176,6 +181,9 @@ export const WordmarkHero = () => {
           setHover(pick(event.clientX));
         }}
         onPointerLeave={() => setHover(null)}
+        onPointerDown={(event) =>
+          preloadIssue(run.issues[pick(event.clientX)], 0)
+        }
         onBlur={() => setHover(null)}
         onKeyDown={(event) => {
           if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
