@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { motion, useMotionValue } from 'motion/react';
 
 import { atlasUrl } from '../../lib/atlas-files';
 import { ATLAS, runs } from '../../lib/data';
@@ -8,7 +9,7 @@ import { useOpenIssue } from '../reader/context';
 import { preloadIssue } from '../reader/gl-store';
 
 import { markInput, useBox } from './util';
-import { ENTER, PLANK, spineColor, useDailyRun, yearTicks } from './v5';
+import { PLANK, spineColor, useDailyRun, yearTicks } from './v5';
 
 const loaded = new Map<string, Promise<HTMLImageElement>>();
 const loadAtlas = (slug: string, scale: 1 | 2) => {
@@ -41,6 +42,9 @@ export const WordmarkHero = () => {
   );
   const [hover, setHover] = useState<number | null>(null);
   const rail = useRef<HTMLDivElement>(null);
+  /** The rail's marker follows the pointer in the same frame, outside React. */
+  const caretX = useMotionValue(0);
+  const caretOpacity = useMotionValue(0);
 
   useEffect(() => {
     if (!box.width || !box.height) return;
@@ -133,6 +137,11 @@ export const WordmarkHero = () => {
   const issue = hover === null ? null : run.issues[hover];
   const ready = shelf?.slug === run.slug;
 
+  /**
+   * The slices span the heading's whole box, padding included, so every
+   * position here is a fraction of that box: picking, the marker and the
+   * slice an issue opens from.
+   */
   const pick = (clientX: number) => {
     const rect = mark.current!.getBoundingClientRect();
     return Math.max(
@@ -141,18 +150,59 @@ export const WordmarkHero = () => {
     );
   };
 
+  const moveCaret = (index: number | null) => {
+    const width = mark.current?.offsetWidth ?? 0;
+    caretOpacity.set(index === null ? 0 : 1);
+    if (index !== null) caretX.set((index * width) / n);
+  };
+
+  useLayoutEffect(() => moveCaret(hover));
+
+  /**
+   * The slice itself, for the cover to grow out of: a fixed window over the
+   * slice holding a copy of the wordmark, so the first frame of the morph is
+   * the same pixels, glyph edges included.
+   */
+  const slice = (index: number) => () => {
+    const wrap = mark.current?.parentElement;
+    if (!wrap) return undefined;
+    const rect = wrap.getBoundingClientRect();
+    const w = rect.width / n;
+    const box = document.createElement('div');
+    box.setAttribute('aria-hidden', 'true');
+    Object.assign(box.style, {
+      position: 'fixed',
+      left: rect.left + index * w + 'px',
+      top: rect.top + 'px',
+      width: w + 'px',
+      height: rect.height + 'px',
+      overflow: 'hidden',
+      pointerEvents: 'none',
+      zIndex: '1',
+    });
+    const copy = wrap.cloneNode(true) as HTMLElement;
+    for (const name of ['role', 'tabindex', 'aria-label'])
+      copy.removeAttribute(name);
+    copy.className = 'absolute';
+    Object.assign(copy.style, {
+      left: -index * w + 'px',
+      top: '0',
+      width: rect.width + 'px',
+    });
+    box.append(copy);
+    (wrap.closest('.bi-root') ?? document.body).append(box);
+    return box;
+  };
+
   const openAt = (index: number) => {
     const rect = mark.current!.getBoundingClientRect();
+    const w = rect.width / n;
     open({
       run,
       issue: run.issues[index],
-      from: new DOMRect(
-        rect.left + index * unit,
-        rect.top,
-        Math.max(unit, 4),
-        rect.height,
-      ),
+      from: new DOMRect(rect.left + index * w, rect.top, w, rect.height),
       source: 'spine',
+      stand: slice(index),
     });
   };
 
@@ -203,9 +253,14 @@ export const WordmarkHero = () => {
         aria-label={'Open an issue of ' + run.name + ', arrow keys to choose'}
         onPointerMove={(event) => {
           markInput(rail.current, false);
-          setHover(pick(event.clientX));
+          const index = pick(event.clientX);
+          moveCaret(index);
+          setHover(index);
         }}
-        onPointerLeave={() => setHover(null)}
+        onPointerLeave={() => {
+          moveCaret(null);
+          setHover(null);
+        }}
         onPointerDown={(event) =>
           preloadIssue(run.issues[pick(event.clientX)], 0)
         }
@@ -253,11 +308,7 @@ export const WordmarkHero = () => {
         </div>
       </div>
 
-      <div
-        ref={rail}
-        className="relative mt-3 [--pad:16px] md:mt-4 md:[--pad:32px]"
-        aria-hidden
-      >
+      <div ref={rail} className="relative mt-3 md:mt-4" aria-hidden>
         <div className="h-[2px] w-full" style={{ background: PLANK }} />
         <div className="relative h-9">
           {ticks.map((tick) => (
@@ -265,7 +316,7 @@ export const WordmarkHero = () => {
               key={tick.index}
               className="absolute top-0 flex flex-col"
               style={{
-                left: 'calc(' + tick.index / n + ' * (100% - 2 * var(--pad)))',
+                left: (tick.index / n) * 100 + '%',
               }}
             >
               <span
@@ -279,20 +330,14 @@ export const WordmarkHero = () => {
               ) : null}
             </span>
           ))}
-          {hover !== null ? (
-            <span
-              className="pointer-events-none absolute -top-[2px] left-0 h-[12px] w-[calc(100%-2*var(--pad))] motion-reduce:!transition-none"
-              style={{
-                transform: 'translateX(' + (hover / n) * 100 + '%)',
-                transition: 'transform 120ms ' + ENTER,
-              }}
-            >
-              <span
-                className="block h-full bg-(--bi-ink)"
-                style={{ width: 'max(2px, 100% / ' + n + ')' }}
-              />
-            </span>
-          ) : null}
+          <motion.span
+            className="pointer-events-none absolute -top-[2px] left-0 block h-[12px] bg-(--bi-ink)"
+            style={{
+              x: caretX,
+              opacity: caretOpacity,
+              width: 'max(2px, ' + 100 / n + '%)',
+            }}
+          />
         </div>
       </div>
 

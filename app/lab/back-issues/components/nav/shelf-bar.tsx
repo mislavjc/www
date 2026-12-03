@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { motion, useMotionValue } from 'motion/react';
 import Link from 'next/link';
 
 import { runs } from '../../lib/data';
@@ -23,6 +24,9 @@ export const ShelfBarNav = ({ current }: { current?: string }) => {
   const [hover, setHover] = useState<{ run: number; issue: number } | null>(
     null,
   );
+  /** The marker tracks the pointer in the same frame, outside React. */
+  const caretX = useMotionValue(0);
+  const caretOpacity = useMotionValue(0);
 
   useEffect(() => {
     const root = scrollRoot(header.current);
@@ -110,9 +114,12 @@ export const ShelfBarNav = ({ current }: { current?: string }) => {
         </div>
         <div
           ref={strip}
-          className="flex h-[28px] w-full"
+          className="relative flex h-[28px] w-full"
           style={{ gap: GAP }}
-          onPointerLeave={() => setHover(null)}
+          onPointerLeave={() => {
+            caretOpacity.set(0);
+            setHover(null);
+          }}
         >
           {runs.map((run, i) => (
             <Link
@@ -126,7 +133,8 @@ export const ShelfBarNav = ({ current }: { current?: string }) => {
                 opacity: focus === -1 || focus === i ? 1 : 0.32,
               }}
               onPointerMove={(event) => {
-                const rect = event.currentTarget.getBoundingClientRect();
+                const link = event.currentTarget;
+                const rect = link.getBoundingClientRect();
                 const n = run.issues.length;
                 const issue = Math.max(
                   0,
@@ -135,18 +143,25 @@ export const ShelfBarNav = ({ current }: { current?: string }) => {
                     Math.floor(((event.clientX - rect.left) / rect.width) * n),
                   ),
                 );
-                setHover({ run: i, issue });
+                caretX.set(
+                  link.offsetLeft + ((issue + 0.5) * link.offsetWidth) / n - 1,
+                );
+                caretOpacity.set(1);
+                setHover((prev) =>
+                  prev?.run === i && prev.issue === issue
+                    ? prev
+                    : { run: i, issue },
+                );
               }}
             >
               <SpineCanvas issues={run.issues} />
-              {hover?.run === i ? (
-                <span
-                  className="pointer-events-none absolute -top-1 bottom-0 w-[2px] bg-(--bi-ink)"
-                  style={{ left: (hover.issue + 0.5) * unit - 1 }}
-                />
-              ) : null}
             </Link>
           ))}
+          <motion.span
+            aria-hidden
+            className="pointer-events-none absolute -top-1 bottom-0 left-0 w-[2px] bg-(--bi-ink)"
+            style={{ x: caretX, opacity: caretOpacity }}
+          />
         </div>
       </nav>
     </header>

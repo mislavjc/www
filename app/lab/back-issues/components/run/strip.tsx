@@ -1,12 +1,7 @@
 'use client';
 
 import { useMemo, useRef, useState, type PointerEvent } from 'react';
-import {
-  motion,
-  useReducedMotion,
-  useSpring,
-  useTransform,
-} from 'motion/react';
+import { motion, useMotionValue, useTransform } from 'motion/react';
 
 import { atlasStyle } from '../../lib/atlas';
 import { byYear, MONTHS, years, type Run } from '../../lib/data';
@@ -17,7 +12,6 @@ import { clampAspect, monthIndex, RunHeader, runMonths } from './header';
 
 export const StripRun = ({ run }: { run: Run }) => {
   const open = useOpenIssue();
-  const reduce = useReducedMotion();
   const all = years(run);
   const grouped = useMemo(() => byYear(run), [run]);
   const total = runMonths(run);
@@ -30,14 +24,14 @@ export const StripRun = ({ run }: { run: Run }) => {
     null,
   );
 
-  const spring = useSpring(year, { visualDuration: 0.25, bounce: 0 });
-  const x = useTransform(spring, (v) => (v - run.from) * 100 + '%');
+  /** The year bracket sits under the pointer in the same frame, outside React. */
+  const at = useMotionValue(year);
+  const x = useTransform(at, (v) => (v - run.from) * 100 + '%');
 
-  const pick = (y: number, glide: boolean) => {
+  const pick = (y: number) => {
     const next = Math.min(run.to, Math.max(run.from, y));
+    at.set(next);
     setYear(next);
-    if (glide && !reduce) spring.set(next);
-    else spring.jump(next);
   };
 
   const yearAt = (clientX: number) => {
@@ -52,7 +46,7 @@ export const StripRun = ({ run }: { run: Run }) => {
     drag.current = { x: event.clientX, moved: false, scrub };
     if (scrub) {
       event.currentTarget.setPointerCapture(event.pointerId);
-      pick(yearAt(event.clientX), true);
+      pick(yearAt(event.clientX));
     }
   };
   const onMove = (event: PointerEvent) => {
@@ -60,7 +54,7 @@ export const StripRun = ({ run }: { run: Run }) => {
     if (!state) return;
     if (Math.abs(event.clientX - state.x) > 4 && event.pointerType !== 'touch')
       state.moved = state.scrub = true;
-    if (state.scrub) pick(yearAt(event.clientX), true);
+    if (state.scrub) pick(yearAt(event.clientX));
   };
   const onUp = () => {
     drag.current = null;
@@ -100,10 +94,10 @@ export const StripRun = ({ run }: { run: Run }) => {
               }[event.key];
               if (step) {
                 event.preventDefault();
-                pick(year + step * (event.shiftKey ? 5 : 1), false);
+                pick(year + step * (event.shiftKey ? 5 : 1));
               }
-              if (event.key === 'Home') pick(run.from, false);
-              if (event.key === 'End') pick(run.to, false);
+              if (event.key === 'Home') pick(run.from);
+              if (event.key === 'End') pick(run.to);
             }}
             onPointerMove={onMove}
             onPointerUp={onUp}
@@ -114,7 +108,7 @@ export const StripRun = ({ run }: { run: Run }) => {
               onPointerDown={(event) => onDown(event, true)}
             >
               <motion.div
-                className="absolute bottom-0 left-0 h-5 border-x border-t border-(--bi-ink) will-change-transform"
+                className="absolute bottom-0 left-0 h-5 border-x border-t border-(--bi-ink)"
                 style={{ x, width: 1200 / total + '%' }}
               >
                 <span className="bi-label absolute -top-5 left-0 tabular-nums">
