@@ -25,6 +25,7 @@ export const hiAtlasStyle = (
 export const useBox = (
   ref: RefObject<HTMLElement | null>,
   fallback: { width: number; height: number },
+  element?: unknown,
 ) => {
   const [box, setBox] = useState(fallback);
   useEffect(() => {
@@ -38,7 +39,7 @@ export const useBox = (
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, [ref]);
+  }, [ref, element]);
   return box;
 };
 

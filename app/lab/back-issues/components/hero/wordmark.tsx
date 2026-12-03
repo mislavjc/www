@@ -34,7 +34,7 @@ export const WordmarkHero = () => {
   const n = run.issues.length;
   const open = useOpenIssue();
   const mark = useRef<HTMLHeadingElement>(null);
-  const box = useBox(mark, { width: 1440, height: 300 });
+  const box = useBox(mark, { width: 1440, height: 300 }, run.slug);
   const unit = box.width / n;
   const [shelf, setShelf] = useState<{ slug: string; url: string } | null>(
     null,
