@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { findIssue } from '../../lib/data';
@@ -20,6 +20,8 @@ import { findSource } from './source';
  * same URL is the issue's full page. Hovering a cover prefetches its route,
  * so the navigation commits without a round trip.
  */
+const COVER_PATH = '/api/back-issues/cover/';
+
 export const ReaderProvider = ({ children }: { children: React.ReactNode }) => {
   const router = useRouter();
 
@@ -29,6 +31,61 @@ export const ReaderProvider = ({ children }: { children: React.ReactNode }) => {
       if (found) router.prefetch(issuePath(found.run, issue) + variantQuery());
     });
     return () => setRoutePrefetch(null);
+  }, [router]);
+
+  /**
+   * Viewport prefetching, the way <Link> does it: once the page is idle, the
+   * routes of the covers scrolled into view are prefetched one idle slice at
+   * a time, capped at the first screenful or so, so a cold click commits
+   * without a round trip for the issue's payload.
+   */
+  const page = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = page.current;
+    if (!root) return;
+    const idle = (fn: () => void) =>
+      window.requestIdleCallback
+        ? window.requestIdleCallback(fn, { timeout: 2000 })
+        : window.setTimeout(fn, 300);
+    const cancel = (id: number) =>
+      window.cancelIdleCallback
+        ? window.cancelIdleCallback(id)
+        : window.clearTimeout(id);
+    const queue: string[] = [];
+    const seen = new Set<string>();
+    const job = { id: 0 };
+    const flush = () => {
+      job.id = 0;
+      const id = queue.shift();
+      const found = id && findIssue(id);
+      if (found)
+        router.prefetch(issuePath(found.run, found.issue) + variantQuery());
+      if (queue.length) job.id = idle(flush);
+    };
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || seen.size >= 16) continue;
+        observer.unobserve(entry.target);
+        const src = entry.target.getAttribute('src') ?? '';
+        const id = decodeURIComponent(
+          src.split(COVER_PATH)[1]?.split('?')[0] ?? '',
+        );
+        if (!id || seen.has(id)) continue;
+        seen.add(id);
+        queue.push(id);
+      }
+      if (seen.size >= 16) observer.disconnect();
+      if (queue.length && !job.id) job.id = idle(flush);
+    });
+    const start = idle(() => {
+      for (const img of root.querySelectorAll(`img[src*="${COVER_PATH}"]`))
+        observer.observe(img);
+    });
+    return () => {
+      cancel(start);
+      if (job.id) cancel(job.id);
+      observer.disconnect();
+    };
   }, [router]);
 
   const openIssue = useCallback(
@@ -47,7 +104,9 @@ export const ReaderProvider = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <ReaderContext value={openIssue}>
-      <div data-bi-page>{children}</div>
+      <div ref={page} data-bi-page>
+        {children}
+      </div>
     </ReaderContext>
   );
 };

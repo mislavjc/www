@@ -11,7 +11,7 @@ import dynamic from 'next/dynamic';
 
 import { coverUrl, isReadable, type Issue, type Run } from '../../lib/data';
 import { useVariant } from '../../lib/variants';
-import { reader3d } from '../reader/chunks';
+import { loadReader3d, reader3d } from '../reader/chunks';
 import {
   bindFlight,
   createFlight,
@@ -182,6 +182,22 @@ const IssueStage = ({
   useEffect(() => {
     if (entered) landFlight(flight);
   }, [entered, flight]);
+
+  /**
+   * three.js evaluates once the morph is already running, on the compositor,
+   * instead of in the click's frame, where it held back the morph's start.
+   */
+  useEffect(() => {
+    if (!three || !readable) return;
+    const load = () => void loadReader3d();
+    const active = (
+      document as Document & {
+        activeViewTransition?: { ready: Promise<void> } | null;
+      }
+    ).activeViewTransition;
+    if (active) active.ready.then(load, load);
+    else load();
+  }, [three, readable]);
   const face = useRef<HTMLDivElement>(null);
   const hi = useRef<HTMLImageElement>(null);
   const closeButton = useRef<HTMLButtonElement>(null);

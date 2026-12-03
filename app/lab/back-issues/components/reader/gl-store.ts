@@ -60,7 +60,7 @@ export const preloadIssue = (issue: Issue, delay = 180) => {
     prefetchRoute?.(issue);
     prefetch(coverUrl(issue.id, 600));
     if (!isReadable(issue)) return;
-    void loadReader3d();
+    if (delay > 0) void loadReader3d();
     for (const leaf of [1, 2])
       if (leaf < (issue.leaves ?? 0)) prefetch(pageUrl(issue.id, leaf, 400));
   };

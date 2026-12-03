@@ -15,7 +15,10 @@ export const reader3d: {
 
 let loading: Promise<void> | null = null;
 
-/** Loads the 3D reader's code; called on hover or focus of a readable issue. */
+/**
+ * Loads the 3D reader's code: on hover or focus of a readable issue, or on a
+ * cold click once the morph is running.
+ */
 export const loadReader3d = () => {
   loading ??= Promise.all([import('./gl'), import('./scene')]).then(
     ([gl, scene]) => {
