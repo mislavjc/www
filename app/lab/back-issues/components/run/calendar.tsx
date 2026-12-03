@@ -1,13 +1,13 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import Link from 'next/link';
 
 import { atlasStyle } from '../../lib/atlas';
 import { MONTHS, runs, years, type Issue } from '../../lib/data';
 import { ENTER } from '../browse/shared';
 import { useBox } from '../hero/util';
 import { DARK, DARK_INK, DARK_LABEL } from '../hero/v5';
+import { LabLink as Link } from '../lab-link';
 import { Letters } from '../letters';
 import { useOpenIssue } from '../reader/context';
 

@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 
 import { FpsOverlay } from './components/fps';
+import { ScrollMemory } from './components/scroll-memory';
 
 import './tokens.css';
 import './back-issues.css';
@@ -21,13 +22,18 @@ export const metadata: Metadata = {
 
 export default function BackIssuesLayout({
   children,
+  modal,
 }: {
   children: React.ReactNode;
+  /** An issue opened over the page, through the intercepted issue route. */
+  modal: React.ReactNode;
 }) {
   preconnect('https://iiif.archive.org', { crossOrigin: 'anonymous' });
   return (
     <div className={'bi-root ' + geist.variable + ' ' + geistMono.variable}>
       {children}
+      {modal}
+      <ScrollMemory />
       <FpsOverlay />
     </div>
   );

@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
-import Link from 'next/link';
 
 import { runs } from '../../lib/data';
 import { markInput } from '../hero/util';
+import { LabLink as Link } from '../lab-link';
 
 const HEIGHTS = [24, 19, 21, 17, 26, 22];
 

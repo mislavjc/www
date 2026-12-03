@@ -1,9 +1,9 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import Link from 'next/link';
 
 import { isReadable, publicDomainBefore, runs, type Run } from '../../lib/data';
+import { LabLink as Link } from '../lab-link';
 import { Letters } from '../letters';
 
 export const monthIndex = (run: Run, y: number, m: number) =>

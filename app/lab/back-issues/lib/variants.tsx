@@ -28,12 +28,40 @@ export const subscribe = (notify: () => void) => {
 const read = (key: string) =>
   new URLSearchParams(window.location.search).get(key);
 
-export const setVariant = (key: string, value: string) => {
+/** Write one URL parameter in place (null removes it), keeping the router's history state. */
+export const setParam = (key: string, value: string | null) => {
   const url = new URL(window.location.href);
-  url.searchParams.set(key, value);
+  if (url.searchParams.get(key) === value) return;
+  if (value === null) url.searchParams.delete(key);
+  else url.searchParams.set(key, value);
   window.history.replaceState(window.history.state, '', url);
   window.dispatchEvent(new Event('bi-variant'));
 };
+
+export const setVariant = (key: string, value: string) => setParam(key, value);
+
+/** A URL parameter as state that survives reloads, Back and shared links. */
+export const useParam = (key: string) =>
+  useSyncExternalStore(
+    subscribe,
+    () => read(key),
+    () => null,
+  );
+
+/** The variant choices in the URL, as a query string for links to carry. */
+export const variantQuery = () => {
+  const params = new URLSearchParams(window.location.search);
+  const kept = new URLSearchParams();
+  for (const key of Object.keys(DEFAULTS)) {
+    const value = params.get(key);
+    if (value) kept.set(key, value);
+  }
+  const query = kept.toString();
+  return query ? '?' + query : '';
+};
+
+export const useVariantQuery = () =>
+  useSyncExternalStore(subscribe, variantQuery, () => '');
 
 /**
  * Mislav's approved combination. Without a URL choice these render, on the

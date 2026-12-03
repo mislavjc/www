@@ -20,7 +20,11 @@ import { ShelfStrip } from '../reader/strip';
 import { longDate } from '../reader/types';
 import { readers } from '../reader/variants';
 
-import { COVER } from './morph';
+import { afterTransition, clearSource, COVER, returnToSource } from './morph';
+
+/** The page the issue opened over, when it opened over one. */
+const pageRoot = () => document.querySelector<HTMLElement>('[data-bi-page]');
+const biRoot = () => document.querySelector<HTMLElement>('.bi-root');
 
 const ReaderGL = dynamic(() => import('../reader/gl'), { ssr: false });
 
@@ -63,14 +67,45 @@ export const IssueView = ({ run, issue, source, onClose, onSwitch }: Props) => {
   const [entered, setEntered] = useState(false);
   const reading = entered && isReadable(issue);
 
-  /** Effects run after the view transition, so this is the morph landing. */
+  /**
+   * Layout effects run inside the view transition's update: on the way in
+   * the clicked element gives the cover's name to this page's cover; on the
+   * way out the page underneath shows again and takes the name back, so the
+   * morph lands on it.
+   */
+  useLayoutEffect(() => {
+    clearSource();
+    return () => {
+      const page = pageRoot();
+      if (page) {
+        page.style.visibility = '';
+        page.inert = false;
+      }
+      biRoot()?.style.removeProperty('overflow');
+      returnToSource();
+    };
+  }, []);
+
+  /**
+   * Once the morph has landed the page underneath stops painting and the
+   * reader may mount; until then it only stops taking input and scrolling.
+   */
   useEffect(() => {
-    const id = requestAnimationFrame(() => setEntered(true));
-    return () => cancelAnimationFrame(id);
+    const page = pageRoot();
+    if (page) page.inert = true;
+    biRoot()?.style.setProperty('overflow', 'hidden');
+    return afterTransition(() => {
+      if (page) page.style.visibility = 'hidden';
+      setEntered(true);
+    });
   }, []);
 
   return (
-    <>
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-label={run.name + ', ' + longDate(issue)}
+    >
       {/*
        * The page underneath stays live through the transition, so the veil
        * fades in over it by itself, and on the way out its snapshot fades off
@@ -102,7 +137,7 @@ export const IssueView = ({ run, issue, source, onClose, onSwitch }: Props) => {
         onClose={onClose}
         onSwitch={onSwitch}
       />
-    </>
+    </div>
   );
 };
 
@@ -130,6 +165,13 @@ const IssueStage = ({
   const [flight] = useState<Flight>(createFlight);
   const face = useRef<HTMLDivElement>(null);
   const hi = useRef<HTMLImageElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+
+  /** Focus moves into the issue once the morph has landed; the reader takes it from there. */
+  useEffect(() => {
+    if (entered && !reading)
+      closeButton.current?.focus({ preventScroll: true });
+  }, [entered, reading]);
   /**
    * The reader's source is this cover. The 3D reader fades it off itself; the
    * 2D reader flies its own copy, so the cover hides under it.
@@ -249,7 +291,12 @@ const IssueStage = ({
 
       {reading ? null : (
         <div className="bi-label bi-rise fixed inset-x-0 top-0 z-[124] flex justify-end gap-6 px-6 py-4 md:px-12">
-          <button type="button" className="bi-link bi-label" onClick={onClose}>
+          <button
+            ref={closeButton}
+            type="button"
+            className="bi-link bi-label"
+            onClick={onClose}
+          >
             Close
           </button>
         </div>

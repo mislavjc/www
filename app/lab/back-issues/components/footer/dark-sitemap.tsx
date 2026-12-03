@@ -1,7 +1,5 @@
 'use client';
 
-import Link from 'next/link';
-
 import data from '../../data/runs.json';
 import {
   isReadable,
@@ -12,6 +10,7 @@ import {
 import { SpineCanvas } from '../hero/spine-canvas';
 import { chronological, span } from '../hero/util';
 import { DARK, DARK_INK, DARK_LABEL } from '../hero/v5';
+import { LabLink as Link } from '../lab-link';
 import { useQuery } from '../run/header';
 
 const IA = 'https://archive.org/details/';

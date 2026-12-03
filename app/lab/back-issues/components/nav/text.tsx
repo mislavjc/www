@@ -1,6 +1,5 @@
-import Link from 'next/link';
-
 import { runs } from '../../lib/data';
+import { LabLink as Link } from '../lab-link';
 
 export const TextNav = ({ current }: { current?: string }) => (
   <header className="bi-label flex items-baseline justify-between px-6 pt-6 md:px-12 md:pt-8">

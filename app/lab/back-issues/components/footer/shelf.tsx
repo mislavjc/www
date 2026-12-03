@@ -1,12 +1,12 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
 
 import { issueCount, runs } from '../../lib/data';
 import { SpineCanvas } from '../hero/spine-canvas';
 import { markInput } from '../hero/util';
 import { ENTER, PLANK, abbreviate } from '../hero/v5';
+import { LabLink as Link } from '../lab-link';
 
 const GAP = 6;
 

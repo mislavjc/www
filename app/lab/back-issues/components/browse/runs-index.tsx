@@ -1,11 +1,11 @@
 'use client';
 
 import { useRef } from 'react';
-import Link from 'next/link';
 
 import { atlasFor, atlasStyle } from '../../lib/atlas';
 import { isReadable, runs } from '../../lib/data';
 import { useNearDecoded } from '../hero/util';
+import { LabLink as Link } from '../lab-link';
 
 export const RunsIndex = () => {
   const section = useRef<HTMLElement>(null);

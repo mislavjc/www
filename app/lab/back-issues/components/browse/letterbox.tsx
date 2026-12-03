@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
-import Link from 'next/link';
 
 import { atlasStyle } from '../../lib/atlas';
 import { getRun, runs, type Run } from '../../lib/data';
 import { scrollRoot } from '../hero/util';
 import { DARK, DARK_INK, DARK_LABEL } from '../hero/v5';
+import { LabLink as Link } from '../lab-link';
 import { useOpenIssue } from '../reader/context';
 
 const W = 116;

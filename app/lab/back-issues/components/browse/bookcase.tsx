@@ -1,7 +1,6 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import Link from 'next/link';
 
 import { coverUrl, runs, type Run } from '../../lib/data';
 import { useBox } from '../hero/util';
@@ -13,6 +12,7 @@ import {
   spineColor,
   spineHeights,
 } from '../hero/v5';
+import { LabLink as Link } from '../lab-link';
 import { useOpenIssue } from '../reader/context';
 
 import { ENTER } from './shared';

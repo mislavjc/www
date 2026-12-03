@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import Link from 'next/link';
 
 import { runs } from '../../lib/data';
 import { chronological } from '../hero/util';
+import { LabLink as Link } from '../lab-link';
 
 const hue = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);

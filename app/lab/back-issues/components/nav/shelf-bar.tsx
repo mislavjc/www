@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { motion, useMotionValue } from 'motion/react';
-import Link from 'next/link';
 
 import { runs } from '../../lib/data';
 import { SpineCanvas } from '../hero/spine-canvas';
 import { scrollRoot, useBox } from '../hero/util';
 import { abbreviate } from '../hero/v5';
+import { LabLink as Link } from '../lab-link';
 import { useQuery } from '../run/header';
 
 const GAP = 2;

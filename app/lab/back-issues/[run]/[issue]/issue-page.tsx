@@ -32,11 +32,10 @@ export const IssuePage = ({ slug, id }: { slug: string; id: string }) => {
         onSwitch={(next) =>
           startTransition(() => {
             addTransitionType('bi-switch');
-            window.history.replaceState(
-              null,
-              '',
-              issuePath(run, next) + window.location.search,
-            );
+            const url = new URL(window.location.href);
+            url.pathname = issuePath(run, next);
+            url.searchParams.delete('p');
+            window.history.replaceState(window.history.state, '', url);
             setIssue(next);
           })
         }

@@ -44,11 +44,18 @@ let pending: { id: string; timer: number } | null = null;
  * WebGL loads. Debounced so sweeping across a shelf only fetches where the
  * pointer rests.
  */
+/** Set by the page: prefetches an issue's route so opening it commits at once. */
+let prefetchRoute: ((issue: Issue) => void) | null = null;
+export const setRoutePrefetch = (fn: ((issue: Issue) => void) | null) => {
+  prefetchRoute = fn;
+};
+
 export const preloadIssue = (issue: Issue, delay = 180) => {
   if (pending?.id === issue.id && delay > 0) return;
   if (pending) window.clearTimeout(pending.timer);
   const run = () => {
     pending = null;
+    prefetchRoute?.(issue);
     prefetch(coverUrl(issue.id, 600));
     if (!isReadable(issue)) return;
     for (const leaf of [1, 2])

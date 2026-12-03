@@ -2,10 +2,10 @@
 
 import { useState } from 'react';
 import { spring, useReducedMotion } from 'motion/react';
-import Link from 'next/link';
 
 import { atlasStyle } from '../../lib/atlas';
 import { coverUrl, runs, type Run } from '../../lib/data';
+import { LabLink as Link } from '../lab-link';
 import { useOpenIssue } from '../reader/context';
 
 import { ENTER, useWidth } from './shared';

@@ -1,8 +1,13 @@
 import { notFound } from 'next/navigation';
 
-import { getRun } from '../../lib/data';
+import { getRun, runs } from '../../lib/data';
 
 import { IssuePage } from './issue-page';
+
+export const generateStaticParams = () =>
+  runs.flatMap((run) =>
+    run.issues.map((issue) => ({ run: run.slug, issue: issue.id })),
+  );
 
 export default async function Page({
   params,

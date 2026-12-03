@@ -1,10 +1,10 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import Link from 'next/link';
 
 import { getRun, runs } from '../../lib/data';
 import { span, useBox } from '../hero/util';
+import { LabLink as Link } from '../lab-link';
 
 const GAP = 4;
 
