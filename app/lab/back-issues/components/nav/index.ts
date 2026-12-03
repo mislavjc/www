@@ -1,6 +1,7 @@
 import type { VariantMap } from '../../lib/variants';
 
 import { ScrubberNav } from './scrubber';
+import { ShelfBarNav } from './shelf-bar';
 import { ShelfLogoNav } from './shelf-logo';
 import { SortingNav } from './sorting';
 import { TextNav } from './text';
@@ -15,4 +16,5 @@ export const navs: VariantMap<NavProps> = {
     Component: ScrubberNav,
   },
   d: { label: 'Stacked logo that re-sorts by colour', Component: SortingNav },
+  e: { label: 'The shelf is the nav bar, sticky', Component: ShelfBarNav },
 };
