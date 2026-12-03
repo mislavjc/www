@@ -5,6 +5,8 @@ export type Source = {
   rect: () => DOMRect | undefined;
   /** Hide the original while its 3D or flying twin is on screen. */
   hide: (hidden: boolean) => void;
+  /** The clicked cover image, already decoded, when the click was on one. */
+  image: () => string | undefined;
 };
 
 const inside = (r: DOMRect, outer: DOMRect) =>
@@ -70,5 +72,9 @@ export const findSource = (request: OpenRequest): Source => {
     hide: (hidden) => {
       if (element) element.style.visibility = hidden ? 'hidden' : '';
     },
+    image: () =>
+      element instanceof HTMLImageElement && element.complete
+        ? element.currentSrc || element.src
+        : undefined,
   };
 };

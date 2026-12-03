@@ -18,7 +18,8 @@ import {
   type MeshBasicMaterial,
 } from 'three';
 
-import { iaUrl, isReadable } from '../../lib/data';
+import { atlasCell } from '../../lib/atlas';
+import { coverUrl, iaUrl, isReadable } from '../../lib/data';
 import { useVariant } from '../../lib/variants';
 
 import {
@@ -27,12 +28,16 @@ import {
   type Ends,
   type Pose,
 } from './choreography';
+import { EASE_OUT, perspective, s1Frames, type Box } from './flight';
 import { glStore } from './gl-store';
 import { PageGrid } from './grid';
 import { LetterLine } from './letters3d';
 import {
+  backKey,
   createCtl,
   FLIP,
+  frontKey,
+  lowKey,
   lowKeys,
   Magazine,
   settleAt,
@@ -151,6 +156,9 @@ const Rig = ({
   onArrive,
   onFirstFrame,
   invalidateRef,
+  showRef,
+  shownRef,
+  domVeil,
   children,
   issue,
 }: {
@@ -170,6 +178,12 @@ const Rig = ({
   onArrive: (dir: 1 | -1) => void;
   onFirstFrame: () => void;
   invalidateRef: React.RefObject<() => void>;
+  /** Draw the magazine; false while the DOM card stands in for it. */
+  showRef: React.RefObject<boolean>;
+  /** Called once from the first frame that draws the magazine. */
+  shownRef: React.RefObject<(() => void) | null>;
+  /** The DOM flight drives the veil, so the frame loop leaves it alone. */
+  domVeil: boolean;
   children: React.ReactNode;
   issue: ReaderProps['request']['issue'];
 }) => {
@@ -257,7 +271,9 @@ const Rig = ({
     const settled = tl.dir === 0 && tl.t >= 1 ? 1 : 0;
 
     const pivot = choreo.pivot === 'bottom' ? h / 2 : 0;
+    const show = showRef.current;
     if (outer.current && inner.current) {
+      outer.current.visible = show;
       outer.current.position.set(pose.x, pose.y - pivot * pose.s, pose.z);
       outer.current.rotation.set(
         pose.rx + tv.cy * 0.1 * settled,
@@ -269,7 +285,8 @@ const Rig = ({
     }
 
     const white = chainedRef.current ? 0.985 : choreo.veil(tl.t);
-    if (whitenRef.current) whitenRef.current.style.opacity = String(white);
+    if (whitenRef.current && !domVeil)
+      whitenRef.current.style.opacity = String(white);
     const land = tl.t;
 
     if (shadow.current) {
@@ -296,7 +313,7 @@ const Rig = ({
         pose.y - lift * h * 0.16 - 8 * pose.s,
         -thick - 4,
       );
-      shadow.current.visible = land > 0.05;
+      shadow.current.visible = show && land > 0.05;
       if (shadowMat.current)
         shadowMat.current.opacity = (land * land * 0.16) / (1 + lift * 2.5);
     }
@@ -304,6 +321,11 @@ const Rig = ({
     if (first.current) {
       first.current = false;
       onFirstFrame();
+    }
+    if (show && shownRef.current) {
+      const shown = shownRef.current;
+      shownRef.current = null;
+      shown();
     }
     if (tl.dir !== 0 || tiltMoving || zMoving) invalidate();
   });
@@ -383,7 +405,14 @@ export default function Scene3D({
   /** The grid was toggled from the keyboard, so it opens and closes instantly. */
   const [gridInstant, setGridInstant] = useState(false);
   const [sound, setSoundOn] = useState(true);
-  const timelineRef = useRef<Timeline>({ t: 0, dir: 1 });
+  /**
+   * Fly d: a DOM card flies on the compositor while the scene mounts, then
+   * hands over to WebGL once the magazine has drawn with its textures.
+   */
+  const dom = storyboard;
+  const timelineRef = useRef<Timeline>(
+    dom ? { t: 1, dir: 0 } : { t: 0, dir: 1 },
+  );
   const whitenRef = useRef<HTMLDivElement>(null);
   const shown = useRef(0);
   const invalidateRef = useRef<() => void>(() => {});
@@ -400,6 +429,25 @@ export default function Scene3D({
     vy: 0,
   });
   const chainedRef = useRef(Boolean(request.chained));
+  const showRef = useRef(!dom);
+  const shownRef = useRef<(() => void) | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const faceRef = useRef<HTMLDivElement>(null);
+  const spineRef = useRef<HTMLDivElement>(null);
+  const hiRef = useRef<HTMLImageElement>(null);
+  const flightRef = useRef<{
+    card?: Animation;
+    spine?: Animation;
+    veil?: Animation;
+    fade?: Animation;
+    handing?: boolean;
+  }>({});
+  const [domLanded, setDomLanded] = useState(false);
+  const [waited, setWaited] = useState(false);
+  const [thumb] = useState(() => (dom ? source.image() : undefined));
+  const landRef = useRef(() => {});
+  const handRef = useRef(() => {});
+  const doneRef = useRef(() => {});
 
   const to = useMemo<Pose>(
     () => ({
@@ -438,6 +486,30 @@ export default function Scene3D({
     ];
   }, [issue, turned, layout.sheets, zoomPairs]);
   const textures = useTextures(readable ? keys : keys.slice(0, 1));
+  const firstKeys = readable
+    ? [backKey(issue, 0), layout.sheets > 1 ? frontKey(issue, 1) : null]
+    : [];
+  const glReady =
+    textures.has(frontKey(issue, 0)) &&
+    firstKeys.every(
+      (key) => !key || textures.has(key) || textures.has(lowKey(key)),
+    );
+  const land: Box = {
+    left: layout.cx - layout.w / 2,
+    top: layout.cy - layout.h / 2,
+    width: layout.w,
+    height: layout.h,
+  };
+  const framesFor = (from: Box | undefined, chained: boolean) =>
+    s1Frames({
+      from,
+      land,
+      spine: request.source === 'spine',
+      thick: layout.thick,
+      W,
+      H,
+      chained,
+    });
 
   useEffect(() => {
     setSound(sound);
@@ -477,7 +549,7 @@ export default function Scene3D({
     [layout.w, layout.h, W, H],
   );
 
-  const flyBack = useCallback(() => {
+  const glFlyBack = useCallback(() => {
     endsRef.current = {
       ...endsRef.current,
       from: poseFrom(
@@ -494,6 +566,45 @@ export default function Scene3D({
     setPhase('back');
     invalidateRef.current();
   }, [source, W, H, layout, request.source, to]);
+
+  /**
+   * DOM return: crossfade the WebGL cover back to the DOM card, then play the
+   * flight backwards to wherever the clicked element is now. Mid-flight it
+   * simply reverses from where it is.
+   */
+  const domBack = () => {
+    const flight = flightRef.current;
+    const { card, spine, veil, fade } = flight;
+    chainedRef.current = false;
+    setPhase('back');
+    if (!card || !spine || !veil) {
+      doneRef.current();
+      return;
+    }
+    const fly = () => {
+      showRef.current = false;
+      shownRef.current = null;
+      invalidateRef.current();
+      const frames = framesFor(source.rect(), false);
+      if (card.playState !== 'running') {
+        (card.effect as KeyframeEffect).setKeyframes(frames.card);
+        (spine.effect as KeyframeEffect).setKeyframes(frames.spine);
+      }
+      (veil.effect as KeyframeEffect).setKeyframes(frames.veil);
+      for (const animation of [card, spine, veil]) {
+        animation.updatePlaybackRate(-EXIT_SPEED);
+        animation.play();
+      }
+    };
+    if (fade) {
+      fade.updatePlaybackRate(-1.5);
+      fade.play();
+      fade.finished.then(fly, () => {});
+      return;
+    }
+    fly();
+  };
+  const flyBack = dom ? domBack : glFlyBack;
 
   const close = useCallback(() => {
     if (phase === 'back') return;
@@ -570,6 +681,112 @@ export default function Scene3D({
   );
 
   useEffect(() => () => source.hide(false), [source]);
+
+  useEffect(() => {
+    landRef.current = () => {
+      setDomLanded(true);
+      if (!readable) {
+        onArrive(1);
+        return;
+      }
+      shown.current = 1;
+      setLanded(true);
+      invalidateRef.current();
+    };
+    handRef.current = () => {
+      if (readable) onArrive(1);
+    };
+    doneRef.current = () => {
+      source.hide(false);
+      onClose();
+    };
+  });
+
+  useLayoutEffect(() => {
+    const card = cardRef.current;
+    const spine = spineRef.current;
+    const veil = whitenRef.current;
+    if (!card || !spine || !veil) return;
+    const frames = framesFor(source.rect(), Boolean(request.chained));
+    const timing = { duration: choreo.duration * 1000, fill: 'both' as const };
+    const flight = flightRef.current;
+    const flown = card.animate(frames.card, timing);
+    flight.card = flown;
+    flight.spine = spine.animate(frames.spine, timing);
+    flight.veil = veil.animate(frames.veil, timing);
+    source.hide(true);
+    flown.onfinish = () => {
+      if (flown.playbackRate < 0) doneRef.current();
+      else landRef.current();
+    };
+    return () => {
+      for (const animation of [flight.card, flight.spine, flight.veil])
+        animation?.cancel();
+    };
+    // The flight starts once, from the rect that was clicked.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  /** The clicked thumbnail flies first; the 600px cover fades in once decoded. */
+  useLayoutEffect(() => {
+    const hi = hiRef.current;
+    if (!hi) return;
+    if (hi.complete && hi.naturalWidth) {
+      hi.style.opacity = '1';
+      return;
+    }
+    const job = { live: true };
+    hi.decode().then(
+      () => {
+        if (job.live)
+          hi.animate([{ opacity: 0 }, { opacity: 1 }], {
+            duration: 200,
+            easing: EASE_OUT,
+            fill: 'forwards',
+          });
+      },
+      () => {},
+    );
+    return () => {
+      job.live = false;
+    };
+  }, []);
+
+  /** A readable issue whose pages never arrive still opens, on paper. */
+  useEffect(() => {
+    if (!domLanded || !readable || glReady) return;
+    const timer = window.setTimeout(() => setWaited(true), 5000);
+    return () => window.clearTimeout(timer);
+  }, [domLanded, readable, glReady]);
+
+  /**
+   * Hand over: draw the magazine under the landed card, and once that frame
+   * is on screen fade the card out. A cover that is not on the GPU yet keeps
+   * the DOM card in place, so nothing ever shows a placeholder.
+   */
+  useEffect(() => {
+    const flight = flightRef.current;
+    if (!dom || !domLanded || flight.handing || phase === 'back') return;
+    if (!glReady && !waited) return;
+    flight.handing = true;
+    tiltRef.current = { x: 0, y: 0, cx: 0, cy: 0 };
+    showRef.current = true;
+    shownRef.current = () =>
+      requestAnimationFrame(() => {
+        const face = faceRef.current;
+        if (!face || !showRef.current) return;
+        const fade = face.animate([{ opacity: 1 }, { opacity: 0 }], {
+          duration: 150,
+          easing: EASE_OUT,
+          fill: 'forwards',
+        });
+        flight.fade = fade;
+        fade.onfinish = () => {
+          if (fade.playbackRate > 0) handRef.current();
+        };
+      });
+    invalidateRef.current();
+  }, [dom, domLanded, glReady, waited, phase]);
 
   const turn = useCallback(
     (dir: 1 | -1, spring: number) => {
@@ -715,6 +932,7 @@ export default function Scene3D({
   const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     const ctl = ctlRef.current;
     if (!readable) {
+      if (!showRef.current) return;
       tiltRef.current.x = (event.clientX - layout.cx) / W;
       tiltRef.current.y = (event.clientY - layout.cy) / H;
       invalidateRef.current();
@@ -847,6 +1065,8 @@ export default function Scene3D({
     : H / 2 - (layout.textY + layout.titleSize * 0.92);
   const progress = turned / layout.sheets;
   const letter = { fade: true };
+  const index = run.issues.indexOf(issue);
+  const cell = index < 0 ? { backgroundColor: issue.c } : atlasCell(run, index);
 
   const scene = (
     <Rig
@@ -866,6 +1086,9 @@ export default function Scene3D({
       onArrive={onArrive}
       onFirstFrame={onFirstFrame}
       invalidateRef={invalidateRef}
+      showRef={showRef}
+      shownRef={shownRef}
+      domVeil={dom}
       issue={issue}
     >
       {readable ? (
@@ -934,6 +1157,76 @@ export default function Scene3D({
           }}
         />
       </div>
+      {dom ? (
+        <div
+          data-reader-overlay
+          className="pointer-events-none fixed inset-0 z-[122]"
+          style={{ perspective: perspective(H) }}
+        >
+          <div
+            ref={cardRef}
+            className="absolute will-change-transform"
+            style={{
+              left: land.left,
+              top: land.top,
+              width: land.width,
+              height: land.height,
+              transformStyle: 'preserve-3d',
+            }}
+          >
+            <div
+              ref={faceRef}
+              className="absolute inset-0"
+              style={{
+                ...cell,
+                backfaceVisibility: 'hidden',
+                boxShadow: '0 10px 30px -8px rgba(0,0,0,0.22)',
+              }}
+            >
+              {thumb ? (
+                // oxlint-disable-next-line nextjs/no-img-element
+                <img
+                  src={thumb}
+                  alt=""
+                  draggable={false}
+                  className="absolute inset-0 h-full w-full"
+                />
+              ) : null}
+              {/* oxlint-disable-next-line nextjs/no-img-element */}
+              <img
+                ref={hiRef}
+                src={coverUrl(issue.id, 600)}
+                alt=""
+                draggable={false}
+                decoding="async"
+                className="absolute inset-0 h-full w-full"
+                style={{ opacity: 0 }}
+              />
+            </div>
+            <div
+              ref={spineRef}
+              className="absolute top-0 h-full overflow-hidden"
+              style={{
+                left: -layout.thick,
+                width: layout.thick,
+                transformOrigin: 'right center',
+                transform: 'rotateY(-90deg)',
+                backfaceVisibility: 'hidden',
+                backgroundColor: issue.s,
+              }}
+            >
+              <div
+                className="absolute top-0 h-full"
+                style={{
+                  ...cell,
+                  width: layout.thick / 0.045,
+                  left: (-0.33 * layout.thick) / 0.045,
+                }}
+              />
+            </div>
+          </div>
+        </div>
+      ) : null}
       <div data-reader-overlay className="fixed inset-0 z-[122]">
         <div
           className="absolute inset-0"
