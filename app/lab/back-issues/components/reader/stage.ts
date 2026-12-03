@@ -71,6 +71,26 @@ export const readerLayout = (
       titleSize: size,
     };
   }
+  if (storyboard && W < 768) {
+    const col = W - 48;
+    const h = Math.round(Math.min(H * 0.44, col / issue.a));
+    const w = Math.round(h * issue.a);
+    const top = 64;
+    const longest = Math.max(title.length, 10);
+    return {
+      readable,
+      w,
+      h,
+      thick: Math.round(w * 0.022),
+      sheets: 1,
+      cx: 24 + w / 2,
+      cy: top + h / 2,
+      textX: 24,
+      textRight: 24 + col,
+      textY: top + h + 32,
+      titleSize: Math.round(Math.min(displaySize(W), col / (longest * 0.56))),
+    };
+  }
   if (storyboard) {
     const h = Math.round(Math.min(H * 0.678, (W * 0.33) / issue.a));
     const w = Math.round(h * issue.a);
