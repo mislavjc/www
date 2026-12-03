@@ -11,7 +11,8 @@ import {
   type WebGLRenderer,
 } from 'three';
 
-import { ATLAS, atlasUrl, findIssue, type Issue } from '../../lib/data';
+import { atlasUrl } from '../../lib/atlas-files';
+import { ATLAS, findIssue, type Issue } from '../../lib/data';
 
 /** 1x1 placeholder in a CSS colour, so materials always have a map. */
 export const solidTexture = (hex: string) => {
@@ -241,7 +242,7 @@ export const useAtlasCover = (issue: Issue) => {
     const found = findIssue(issue.id);
     if (!found) return null;
     const image = new Image();
-    image.src = atlasUrl(found.run.slug) + '?h=' + CELL_H;
+    image.src = atlasUrl(found.run.slug, 2);
     return { image, index: found.run.issues.indexOf(found.issue) };
   });
   const [texture, setTexture] = useState(() =>

@@ -35,12 +35,29 @@ export const setVariant = (key: string, value: string) => {
   window.dispatchEvent(new Event('bi-variant'));
 };
 
+/**
+ * Mislav's approved combination. Without a URL choice these render, on the
+ * server too, so the prerendered HTML is the page people see and fetches only
+ * its images, not those of a variant that hydration swaps out.
+ */
+const DEFAULTS: Record<string, string> = {
+  hero: 'f',
+  nav: 'e',
+  browse: 'a',
+  run: 'a',
+  fly: 'd',
+  reader: '3d',
+  footer: 'c',
+};
+
 /** The chosen option for a group, read from the URL (?hero=b) so links share. */
 export const useVariant = <T extends Record<string, unknown>>(
   key: string,
   options: T,
 ): keyof T & string => {
-  const fallback = Object.keys(options)[0];
+  const preferred = DEFAULTS[key];
+  const fallback =
+    preferred && preferred in options ? preferred : Object.keys(options)[0];
   const value = useSyncExternalStore(
     subscribe,
     () => read(key),

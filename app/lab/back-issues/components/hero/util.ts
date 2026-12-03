@@ -3,7 +3,8 @@
 import { type RefObject, useEffect, useState } from 'react';
 
 import { atlasStyle } from '../../lib/atlas';
-import { ATLAS, atlasUrl, type Issue, type Run, runs } from '../../lib/data';
+import { atlasUrl } from '../../lib/atlas-files';
+import { type Issue, type Run, runs } from '../../lib/data';
 
 /**
  * atlasStyle with a sharper atlas (2x or 4x cells) layered over the 1x one,
@@ -17,12 +18,7 @@ export const hiAtlasStyle = (
   return {
     ...style,
     backgroundImage:
-      'url(' +
-      atlasUrl(args[0].slug) +
-      '?h=' +
-      ATLAS.cellH * scale +
-      '), ' +
-      style.backgroundImage,
+      'url(' + atlasUrl(args[0].slug, scale) + '), ' + style.backgroundImage,
   };
 };
 
@@ -54,6 +50,28 @@ export const markInput = (el: HTMLElement | null, keyboard: boolean) => {
   if (!el) return;
   if (keyboard) el.dataset.instant = '';
   else delete el.dataset.instant;
+};
+
+/**
+ * Turns true once el comes within a screen of the viewport, and stays true:
+ * below-the-fold atlases wait for it so the first paint only fetches what is
+ * on screen.
+ */
+export const useNear = (ref: RefObject<HTMLElement | null>) => {
+  const [near, setNear] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || near) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) setNear(true);
+      },
+      { rootMargin: '100% 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, near]);
+  return near;
 };
 
 /** Pauses .bi-marquee and .bi-drift loops under el while it is off screen. */

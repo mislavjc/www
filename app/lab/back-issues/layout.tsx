@@ -1,3 +1,4 @@
+import { preconnect } from 'react-dom';
 import type { Metadata } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 
@@ -21,6 +22,7 @@ export default function BackIssuesLayout({
 }: {
   children: React.ReactNode;
 }) {
+  preconnect('https://iiif.archive.org', { crossOrigin: 'anonymous' });
   return (
     <div className={'bi-root ' + geist.variable + ' ' + geistMono.variable}>
       {children}

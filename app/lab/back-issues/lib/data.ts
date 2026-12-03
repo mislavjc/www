@@ -61,8 +61,6 @@ export const iaUrl = (id: string) => 'https://archive.org/details/' + id;
 
 export const ATLAS = { cols: 32, cellW: 64, cellH: 88 } as const;
 
-export const atlasUrl = (slug: string) => '/api/back-issues/atlas/' + slug;
-
 export const years = (run: Run) => {
   const out: number[] = [];
   for (let y = run.from; y <= run.to; y++) out.push(y);

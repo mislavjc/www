@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 
-import { ATLAS, atlasUrl, type Run } from './data';
+import { atlasUrl } from './atlas-files';
+import { ATLAS, type Run } from './data';
 
 /**
  * Background style that shows one cover from a run's sprite atlas at the given
@@ -20,11 +21,7 @@ export const atlasStyle = (
   const cellW = ATLAS.cellW * scale;
   const offset = Math.max(0, Math.min(cellW - width, cellW * sliceX));
   return {
-    backgroundImage:
-      'url(' +
-      atlasUrl(run.slug) +
-      (height > 100 ? '?h=' + ATLAS.cellH * 2 : '') +
-      ')',
+    backgroundImage: 'url(' + atlasUrl(run.slug, height > 100 ? 2 : 1) + ')',
     backgroundSize: ATLAS.cols * cellW + 'px auto',
     backgroundPosition:
       -(col * cellW + offset) + 'px ' + -(row * height) + 'px',

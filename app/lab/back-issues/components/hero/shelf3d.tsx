@@ -11,7 +11,8 @@ import { useReducedMotion } from 'motion/react';
 import * as THREE from 'three';
 
 import { atlasRows, atlasUV } from '../../lib/atlas';
-import { ATLAS, atlasUrl, type Run, runs } from '../../lib/data';
+import { atlasUrl } from '../../lib/atlas-files';
+import { ATLAS, type Run, runs } from '../../lib/data';
 import { PAPER, SURFACE } from '../../tokens';
 import { type OpenRequest, useOpenIssue } from '../reader/context';
 

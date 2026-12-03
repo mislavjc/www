@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { atlasStyle } from '../../lib/atlas';
 import { runs, years, type Issue, type Run } from '../../lib/data';
 import { Cover } from '../cover';
+import { useNear } from '../hero/util';
 import { useOpenIssue } from '../reader/context';
 import { preloadIssue } from '../reader/gl-store';
 
@@ -28,6 +29,7 @@ export const WallBrowse = () => {
   const [instant, setInstant] = useState(false);
   const [enter, setEnter] = useState(false);
   const [stage, width] = useWidth();
+  const near = useNear(stage);
   const run = runs[runIndex];
   const n = run.issues.length;
 
@@ -132,7 +134,9 @@ export const WallBrowse = () => {
         aria-label={run.name + ', ' + issue.label}
         className="absolute left-0 top-0 origin-top-left"
         style={{
-          ...atlasStyle(run, index, shelfH, 6, 0.3),
+          ...(near
+            ? atlasStyle(run, index, shelfH, 6, 0.3)
+            : { backgroundColor: issue.s }),
           width: sliceW + 0.5,
           height: shelfH,
           transform,

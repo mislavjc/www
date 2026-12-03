@@ -2,28 +2,28 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { ATLAS, atlasUrl, runs } from '../../lib/data';
+import { atlasUrl } from '../../lib/atlas-files';
+import { ATLAS, runs } from '../../lib/data';
 import { useOpenIssue } from '../reader/context';
 import { preloadIssue } from '../reader/gl-store';
 
 import { markInput, useBox } from './util';
 import { ENTER, PLANK, spineColor, useDailyRun, yearTicks } from './v5';
 
-const CELL_W = ATLAS.cellW * 2;
-const CELL_H = ATLAS.cellH * 2;
-
 const loaded = new Map<string, Promise<HTMLImageElement>>();
-const loadAtlas = (slug: string) => {
-  const cached = loaded.get(slug);
+const loadAtlas = (slug: string, scale: 1 | 2) => {
+  const key = slug + '@' + scale;
+  const cached = loaded.get(key);
   if (cached) return cached;
   const promise = new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
     image.decoding = 'async';
+    image.fetchPriority = 'high';
     image.onload = () => resolve(image);
     image.onerror = reject;
-    image.src = atlasUrl(slug) + '?h=' + CELL_H;
+    image.src = atlasUrl(slug, scale);
   });
-  loaded.set(slug, promise);
+  loaded.set(key, promise);
   return promise;
 };
 
@@ -44,17 +44,18 @@ export const WordmarkHero = () => {
 
   useEffect(() => {
     if (!box.width || !box.height) return;
-    const job = { cancelled: false };
-    const timer = setTimeout(async () => {
-      const image = await loadAtlas(run.slug).catch(() => null);
-      if (!image || job.cancelled) return;
+    const job = { cancelled: false, best: 0 };
+    /** Slice the atlas into the wordmark; the 1x shows first, the 2x replaces it. */
+    const draw = (image: HTMLImageElement, scale: 1 | 2) => {
+      const cellW = ATLAS.cellW * scale;
+      const cellH = ATLAS.cellH * scale;
       const dpr = Math.min(2, window.devicePixelRatio || 1);
       const canvas = document.createElement('canvas');
       canvas.width = Math.round(box.width * dpr);
       canvas.height = Math.round(box.height * dpr);
       const ctx = canvas.getContext('2d')!;
       const w = canvas.width / n;
-      const srcW = Math.max(1, Math.min(CELL_W, (w * CELL_H) / canvas.height));
+      const srcW = Math.max(1, Math.min(cellW, (w * cellH) / canvas.height));
       run.issues.forEach((issue, index) => {
         const col = index % ATLAS.cols;
         const row = Math.floor(index / ATLAS.cols);
@@ -63,10 +64,10 @@ export const WordmarkHero = () => {
         ctx.fillRect(x, 0, Math.ceil(w) + 1, canvas.height);
         ctx.drawImage(
           image,
-          col * CELL_W + CELL_W / 2 - srcW / 2,
-          row * CELL_H,
+          col * cellW + cellW / 2 - srcW / 2,
+          row * cellH,
           srcW,
-          CELL_H,
+          cellH,
           x,
           0,
           Math.ceil(w) + 1,
@@ -74,13 +75,23 @@ export const WordmarkHero = () => {
         );
       });
       canvas.toBlob((blob) => {
-        if (!blob || job.cancelled) return;
+        if (!blob || job.cancelled || scale < job.best) return;
+        job.best = scale;
         const url = URL.createObjectURL(blob);
         setShelf((previous) => {
           if (previous) URL.revokeObjectURL(previous.url);
           return { slug: run.slug, url };
         });
       }, 'image/png');
+    };
+    const timer = setTimeout(() => {
+      for (const scale of [1, 2] as const)
+        loadAtlas(run.slug, scale).then(
+          (image) => {
+            if (!job.cancelled && scale > job.best) draw(image, scale);
+          },
+          () => {},
+        );
     }, 120);
     return () => {
       job.cancelled = true;
