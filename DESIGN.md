@@ -5,6 +5,7 @@ The lab routes (`/lab/*`: Back Issues, Will Swap For, the `/lab/ds` specimen) sh
 - Tokens: [lib/lab/tokens.css](lib/lab/tokens.css) (CSS custom properties, every one `--ds-*`) and [lib/lab/tokens.ts](lib/lab/tokens.ts) (the same values for canvas, three.js and Motion).
 - Fonts: [lib/lab/fonts.ts](lib/lab/fonts.ts).
 - Specimen: `/lab/ds` ([app/lab/ds](app/lab/ds)). Look at it before inventing anything.
+- Paper: [Lab Design System](https://app.paper.design/file/01M8YJBMJATDATEQK35ZSDN01M/p-1-0) (file `01M8YJBMJATDATEQK35ZSDN01M`, page `p-1-0`) holds the same tokens under the same names and specimen artboards. Code wins when they disagree; change tokens.css first, then Paper. Paper has no token type for shadows, durations or easings, and holds the desktop end of the fluid display and title sizes.
 - Moving a lab onto the tokens: [lib/lab/MIGRATION.md](lib/lab/MIGRATION.md).
 
 ## Setup and the token layer
