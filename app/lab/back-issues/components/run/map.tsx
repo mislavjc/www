@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 
-import { atlasStyle } from '../../lib/atlas';
+import { atlasCell, atlasStyle } from '../../lib/atlas';
 import {
   isReadable,
   MONTHS,
@@ -235,7 +235,10 @@ export const MapRun = ({ run }: { run: Run }) => {
                   width={384}
                   eager
                   className="w-full object-cover"
-                  style={{ aspectRatio: String(clampAspect(focus.a)) }}
+                  style={{
+                    ...atlasCell(run, run.issues.indexOf(focus)),
+                    aspectRatio: String(clampAspect(focus.a)),
+                  }}
                 />
               </button>
               <div className="bi-label mt-3 flex justify-between">

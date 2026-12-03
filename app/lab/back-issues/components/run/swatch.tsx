@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 
+import { atlasCell } from '../../lib/atlas';
 import { coverUrl, MONTHS, years, type Issue } from '../../lib/data';
 import { spineColor } from '../hero/v5';
 import { useOpenIssue } from '../reader/context';
@@ -127,7 +128,7 @@ export const SwatchRun = ({ run }: RunProps) => {
                 >
                   <span
                     className="block w-full overflow-hidden bg-(--bi-surface) md:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)]"
-                    style={{ aspectRatio: '0.77', background: issue.c }}
+                    style={{ aspectRatio: '0.77', ...atlasCell(run, current) }}
                   >
                     {/* oxlint-disable-next-line nextjs/no-img-element */}
                     <img
