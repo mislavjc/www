@@ -146,11 +146,11 @@ export default function ReaderGL() {
     >
       <Canvas
         className="!absolute inset-0"
-        dpr={[1, 2]}
+        dpr={[1, 1.5]}
         frameloop="demand"
         flat
         gl={{
-          antialias: window.devicePixelRatio < 2,
+          antialias: window.devicePixelRatio < 1.5,
           alpha: true,
           powerPreference: 'high-performance',
         }}

@@ -52,16 +52,17 @@ export const LetterLine = ({
   const invalidate = useThree((s) => s.invalidate);
   const [carets, setCarets] = useState<Float32Array | null>(null);
   const meshes = useRef<(Mesh | null)[]>([]);
+  const line = useRef<Mesh>(null);
   const clock = useRef({ value: 0, last: -1 });
 
   const materials = useMemo(() => {
     const plane = new Plane(new Vector3(0, 1, 0), -(y - size * 0.28));
-    return text.split('').map(
-      () =>
+    return [...text.split(''), 'line'].map(
+      (char) =>
         new MeshBasicMaterial({
           color,
           transparent: true,
-          opacity: fade ? 0 : 1,
+          opacity: fade && char !== 'line' ? 0 : 1,
           clippingPlanes: [plane],
           depthWrite: false,
         }),
@@ -102,17 +103,26 @@ export const LetterLine = ({
       mesh.position.y = y - (1 - eased) * size * 1.05;
       if (fade) materials[i].opacity = Math.min(1, p * 1.4);
     });
+    /** Landed, the whole line is one mesh: one draw call instead of one per letter. */
+    const landed = !leaving && c.value === total;
+    if (line.current) line.current.visible = landed;
+    meshes.current.forEach((mesh) => {
+      if (mesh) mesh.visible = !landed;
+    });
     invalidate();
   });
 
   return (
     <group>
       <Text
+        ref={line}
         font={font}
         fontSize={size}
         letterSpacing={tracking}
         anchorX="left"
         anchorY="top-baseline"
+        material={materials[text.length]}
+        position={[x + offset, y, 0]}
         visible={false}
         onSync={(t: { textRenderInfo?: { caretPositions?: Float32Array } }) => {
           const next = t.textRenderInfo?.caretPositions;

@@ -117,7 +117,7 @@ const poseFrom = (
 const SHADOW_INSET = 0.1;
 
 const shadowTexture = () => {
-  const size = 512;
+  const size = 128;
   const inset = size * SHADOW_INSET;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -295,6 +295,7 @@ const Rig = ({
         pose.y - lift * h * 0.16 - 8 * pose.s,
         -thick - 4,
       );
+      shadow.current.visible = land > 0.05;
       if (shadowMat.current)
         shadowMat.current.opacity = (land * land * 0.16) / (1 + lift * 2.5);
     }

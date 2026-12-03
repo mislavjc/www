@@ -21,7 +21,7 @@ import {
 import { coverUrl, pageUrl, type Issue } from '../../lib/data';
 
 import { readerLayout, type ReaderLayout } from './stage';
-import { solidTexture, texKey } from './textures';
+import { solidTexture, texKey, useAtlasCover } from './textures';
 
 export const PAPER = '#f4f1ea';
 const EDGE = '#e6e1d5';
@@ -216,10 +216,24 @@ const Shade = ({
 type SheetHandle = {
   k: number;
   group: Group;
+  front: Mesh;
+  back: Mesh;
+  /** The bendable leaf, used only while this sheet turns. */
   geometry: PlaneGeometry;
   base: Float32Array;
   colors: BufferAttribute;
   last: number;
+};
+
+/** A leaf at rest is a flat quad hinged at x=0, turned by rotating it. */
+const flatLeaf = (w: number, h: number) => {
+  const g = new PlaneGeometry(w, h);
+  g.translate(w / 2, 0, 0);
+  g.setAttribute(
+    'color',
+    new Float32BufferAttribute(new Float32Array(12).fill(1), 3),
+  );
+  return g;
 };
 
 /** Bend a leaf hinged at x=0: the angle grows along the page, so it curls. */
@@ -271,6 +285,7 @@ const Sheet = ({
   h,
   front,
   back,
+  flat,
   register,
 }: {
   k: number;
@@ -278,9 +293,12 @@ const Sheet = ({
   h: number;
   front: Texture;
   back: Texture;
+  flat: PlaneGeometry;
   register: (k: number, handle: SheetHandle | null) => void;
 }) => {
   const group = useRef<Group>(null);
+  const frontMesh = useRef<Mesh>(null);
+  const backMesh = useRef<Mesh>(null);
   const geometry = useMemo(() => {
     const g = new PlaneGeometry(w, h, SEG_X, SEG_Y);
     g.translate(w / 2, 0, 0);
@@ -292,10 +310,12 @@ const Sheet = ({
     return g;
   }, [w, h]);
   useEffect(() => {
-    if (!group.current) return;
+    if (!group.current || !frontMesh.current || !backMesh.current) return;
     register(k, {
       k,
       group: group.current,
+      front: frontMesh.current,
+      back: backMesh.current,
       geometry,
       base: Float32Array.from(geometry.attributes.position.array),
       colors: geometry.attributes.color as BufferAttribute,
@@ -306,7 +326,7 @@ const Sheet = ({
   useEffect(() => () => geometry.dispose(), [geometry]);
   return (
     <group ref={group}>
-      <mesh geometry={geometry}>
+      <mesh ref={frontMesh} geometry={flat}>
         <meshBasicMaterial
           map={front}
           vertexColors
@@ -314,7 +334,7 @@ const Sheet = ({
           toneMapped={false}
         />
       </mesh>
-      <mesh geometry={geometry}>
+      <mesh ref={backMesh} geometry={flat}>
         <meshBasicMaterial
           map={back}
           vertexColors
@@ -415,7 +435,11 @@ export const Magazine = ({
   }, [issue.c, issue.s]);
   useEffect(() => () => assets.dispose(), [assets]);
 
-  const cover = textures.get(frontKey(issue, 0));
+  const flat = useMemo(() => flatLeaf(w, h), [w, h]);
+  useEffect(() => () => flat.dispose(), [flat]);
+
+  const placeholder = useAtlasCover(issue);
+  const cover = textures.get(frontKey(issue, 0)) ?? placeholder ?? undefined;
   const spine = useMemo(() => {
     const slice = cover ? spineSlice(cover) : null;
     const material = new MeshBasicMaterial(
@@ -575,6 +599,14 @@ export const Magazine = ({
     }
 
     const N = ctl.N;
+    const hinged = ctl.opening >= 0 || ctl.closing >= 0;
+    /** Only a sheet that is moving needs the bendable leaf; the rest are flat quads. */
+    const turning = (k: number) =>
+      k >= 0 &&
+      k < K &&
+      (ctl.bend[k] !== 0 ||
+        ctl.drag?.sheet === k ||
+        (ctl.theta[k] !== 0 && ctl.theta[k] !== TURNED));
     for (const sheet of sheets.current.values()) {
       const k = sheet.k;
       const theta = ctl.theta[k];
@@ -582,6 +614,24 @@ export const Magazine = ({
       const zl = L + 0.35 * Math.max(1, k - N + 5);
       sheet.group.position.z = zr + (zl - zr) * (theta / Math.PI);
       const lift = ctl.drag && ctl.drag.sheet === k ? ctl.drag.lift : 0;
+      const resting = !turning(k);
+      sheet.group.visible =
+        !resting ||
+        hinged ||
+        k === N - 1 ||
+        k === N ||
+        turning(k - 1) ||
+        turning(k + 1);
+      const leaf = resting ? flat : sheet.geometry;
+      if (sheet.front.geometry !== leaf) {
+        sheet.front.geometry = leaf;
+        sheet.back.geometry = leaf;
+      }
+      sheet.group.rotation.y = resting ? theta : 0;
+      if (resting) {
+        sheet.last = Number.NaN;
+        continue;
+      }
       const signature = theta * 1000 + ctl.bend[k] * 10 + lift;
       if (signature !== sheet.last) {
         sheet.last = signature;
@@ -592,11 +642,18 @@ export const Magazine = ({
     const open = Math.min(1, Math.max(0, Math.min(f, K - f)));
     if (gutterMatR.current) gutterMatR.current.opacity = open * 0.9;
     if (gutterMatL.current) gutterMatL.current.opacity = open * 0.9;
-    if (gutterR.current) gutterR.current.position.z = R + 2.4;
-    if (gutterL.current) gutterL.current.position.z = L + 2.4;
+    if (gutterR.current) {
+      gutterR.current.visible = open > 0;
+      gutterR.current.position.z = R + 2.4;
+    }
+    if (gutterL.current) {
+      gutterL.current.visible = open > 0;
+      gutterL.current.position.z = L + 2.4;
+    }
 
     const s = Math.sin(castTheta);
     if (castMat.current) castMat.current.opacity = s > 0.02 ? s * 0.5 : 0;
+    if (flipShadow.current) flipShadow.current.visible = s > 0.02;
     if (flipShadow.current && s > 0.02) {
       const xe = w * Math.cos(castTheta);
       const width = Math.max(1, Math.min(w * 0.5 * s, w - Math.abs(xe)));
@@ -641,9 +698,10 @@ export const Magazine = ({
           w={w}
           h={h}
           register={register}
+          flat={flat}
           front={tex(
             frontKey(issue, k),
-            k === 0 ? assets.coverColour : assets.paper,
+            k === 0 ? (placeholder ?? assets.coverColour) : assets.paper,
           )}
           back={tex(
             backKey(issue, k),
@@ -658,7 +716,8 @@ export const Magazine = ({
           w={w}
           h={h}
           register={register}
-          front={tex(frontKey(issue, 0), assets.coverColour)}
+          flat={flat}
+          front={tex(frontKey(issue, 0), placeholder ?? assets.coverColour)}
           back={tex(backKey(issue, closeFrom - 1), assets.paper)}
         />
       ) : null}
