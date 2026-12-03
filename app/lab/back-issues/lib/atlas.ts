@@ -3,6 +3,10 @@ import type { CSSProperties } from 'react';
 import { atlasUrl } from './atlas-files';
 import { ATLAS, type Run } from './data';
 
+/** The atlas atlasStyle uses for covers this tall: 2x past 100px. */
+export const atlasFor = (run: Run, height: number) =>
+  atlasUrl(run.slug, height > 100 ? 2 : 1);
+
 /**
  * Background style that shows one cover from a run's sprite atlas at the given
  * height. sliceX (0..1) picks which vertical slice of the cover a narrow box
@@ -21,7 +25,7 @@ export const atlasStyle = (
   const cellW = ATLAS.cellW * scale;
   const offset = Math.max(0, Math.min(cellW - width, cellW * sliceX));
   return {
-    backgroundImage: 'url(' + atlasUrl(run.slug, height > 100 ? 2 : 1) + ')',
+    backgroundImage: 'url(' + atlasFor(run, height) + ')',
     backgroundSize: ATLAS.cols * cellW + 'px auto',
     backgroundPosition:
       -(col * cellW + offset) + 'px ' + -(row * height) + 'px',

@@ -4,10 +4,10 @@ import { useState, type MouseEvent } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 import Link from 'next/link';
 
-import { atlasStyle } from '../../lib/atlas';
+import { atlasFor, atlasStyle } from '../../lib/atlas';
 import { runs, years, type Issue, type Run } from '../../lib/data';
 import { Cover } from '../cover';
-import { useNear } from '../hero/util';
+import { useNearDecoded } from '../hero/util';
 import { useOpenIssue } from '../reader/context';
 import { preloadIssue } from '../reader/gl-store';
 
@@ -29,7 +29,6 @@ export const WallBrowse = () => {
   const [instant, setInstant] = useState(false);
   const [enter, setEnter] = useState(false);
   const [stage, width] = useWidth();
-  const near = useNear(stage);
   const run = runs[runIndex];
   const n = run.issues.length;
 
@@ -44,6 +43,7 @@ export const WallBrowse = () => {
   const cardH = coverH + pad * 2;
   const stageH = cardH + 34;
   const shelfH = small ? 170 : 300;
+  const near = useNearDecoded(stage, [atlasFor(run, shelfH)]);
   const shelfTop = Math.max(26, (stageH - shelfH) / 2 - 14);
   const total = months(run);
   const sliceW = width / total;

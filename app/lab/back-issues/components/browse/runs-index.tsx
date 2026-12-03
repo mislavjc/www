@@ -3,13 +3,16 @@
 import { useRef } from 'react';
 import Link from 'next/link';
 
-import { atlasStyle } from '../../lib/atlas';
+import { atlasFor, atlasStyle } from '../../lib/atlas';
 import { isReadable, runs } from '../../lib/data';
-import { useNear } from '../hero/util';
+import { useNearDecoded } from '../hero/util';
 
 export const RunsIndex = () => {
   const section = useRef<HTMLElement>(null);
-  const near = useNear(section);
+  const near = useNearDecoded(
+    section,
+    runs.map((run) => atlasFor(run, 80)),
+  );
   return (
     <section ref={section} id="runs" className="px-6 pb-24 md:px-12 md:pb-32">
       <div className="bi-label flex justify-between border-b border-(--bi-rule) pb-3">

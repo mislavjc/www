@@ -53,13 +53,33 @@ export const markInput = (el: HTMLElement | null, keyboard: boolean) => {
   else delete el.dataset.instant;
 };
 
+const decoded = new Map<string, Promise<unknown>>();
+const decodeImage = (url: string) => {
+  let promise = decoded.get(url);
+  if (!promise) {
+    const image = new Image();
+    image.src = url;
+    promise = image.decode().then(
+      () => image,
+      () => null,
+    );
+    decoded.set(url, promise);
+  }
+  return promise;
+};
+
 /**
- * Turns true once el comes within a screen of the viewport, and stays true:
- * below-the-fold atlases wait for it so the first paint only fetches what is
- * on screen.
+ * Turns true once el is within 1.5 screens of the viewport and every url has
+ * been fetched and decoded off the main thread, so below-the-fold atlases
+ * cost nothing on first paint and swap in without a decode during scroll.
  */
-export const useNear = (ref: RefObject<HTMLElement | null>) => {
+export const useNearDecoded = (
+  ref: RefObject<HTMLElement | null>,
+  urls: string[],
+) => {
   const [near, setNear] = useState(false);
+  const joined = urls.join('|');
+  const [done, setDone] = useState('');
   useEffect(() => {
     const el = ref.current;
     if (!el || near) return;
@@ -67,12 +87,22 @@ export const useNear = (ref: RefObject<HTMLElement | null>) => {
       ([entry]) => {
         if (entry.isIntersecting) setNear(true);
       },
-      { rootMargin: '100% 0px' },
+      { rootMargin: '150% 0px' },
     );
     observer.observe(el);
     return () => observer.disconnect();
   }, [ref, near]);
-  return near;
+  useEffect(() => {
+    if (!near) return;
+    const job = { live: true };
+    void Promise.all(joined.split('|').map(decodeImage)).then(() => {
+      if (job.live) setDone(joined);
+    });
+    return () => {
+      job.live = false;
+    };
+  }, [near, joined]);
+  return done === joined;
 };
 
 /** Pauses .bi-marquee and .bi-drift loops under el while it is off screen. */
