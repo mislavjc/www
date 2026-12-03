@@ -50,7 +50,11 @@ export const preload = (issue: Issue) => {
  */
 const Prewarm = () => {
   const invalidate = useThree((state) => state.invalidate);
+  const gl = useThree((state) => state.gl);
+  const scene = useThree((state) => state.scene);
+  const camera = useThree((state) => state.camera);
   const [synced, setSynced] = useState(false);
+  const [compiled, setCompiled] = useState(false);
   const [done, setDone] = useState(false);
   const frames = useRef(0);
   const [assets] = useState(() => {
@@ -99,8 +103,21 @@ const Prewarm = () => {
   });
   useEffect(() => () => assets.dispose(), [assets]);
 
+  /**
+   * Link the programs in parallel first (KHR_parallel_shader_compile), so the
+   * frames below only bind them instead of stalling on a synchronous link.
+   */
+  useEffect(() => {
+    if (!synced) return;
+    const ready = () => {
+      setCompiled(true);
+      invalidate();
+    };
+    gl.compileAsync(scene, camera).then(ready, ready);
+  }, [synced, gl, scene, camera, invalidate]);
+
   useFrame(() => {
-    if (!synced || done) return;
+    if (!compiled || done) return;
     frames.current++;
     if (frames.current >= 2) setDone(true);
     invalidate();

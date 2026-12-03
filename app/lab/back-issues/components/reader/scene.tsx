@@ -158,6 +158,8 @@ const Rig = ({
   invalidateRef,
   showRef,
   warmRef,
+  compiled,
+  onCompiled,
   shownRef,
   domVeil,
   children,
@@ -183,6 +185,9 @@ const Rig = ({
   showRef: React.RefObject<boolean>;
   /** Draw the hidden magazine once, off screen, to warm it for the hand-over. */
   warmRef: React.RefObject<boolean>;
+  /** Every program the magazine draws with is compiled and linked. */
+  compiled: React.RefObject<boolean>;
+  onCompiled: () => void;
   /** Called once from the first frame that draws the magazine. */
   shownRef: React.RefObject<(() => void) | null>;
   /** The DOM flight drives the veil, so the frame loop leaves it alone. */
@@ -286,18 +291,31 @@ const Rig = ({
       outer.current.scale.set(pose.s, pose.s, pose.s * pose.dz);
       inner.current.position.y = pivot;
       /**
-       * While the DOM card still flies, draw the hidden magazine once into a
-       * one-pixel scissor: buffers, programs and textures are all bound
-       * before the hand-over frame, which then only draws.
+       * While the cover's morph still plays, compile every program the
+       * magazine uses with compileAsync, which links them in parallel where
+       * the GPU allows (KHR_parallel_shader_compile) instead of stalling a
+       * frame on the link. Once they are linked, draw the hidden magazine
+       * once into a one-pixel scissor so buffers and textures are bound too,
+       * and the hand-over frame only draws.
        */
       if (!show && warmRef.current) {
         warmRef.current = false;
-        outer.current.visible = true;
-        gl.setScissorTest(true);
-        gl.setScissor(0, 0, 1, 1);
-        gl.render(scene, camera);
-        gl.setScissorTest(false);
-        outer.current.visible = false;
+        const outerGroup = outer.current;
+        outerGroup.visible = true;
+        if (!compiled.current) {
+          const ready = () => {
+            compiled.current = true;
+            warmRef.current = true;
+            onCompiled();
+          };
+          gl.compileAsync(scene, camera).then(ready, ready);
+        } else {
+          gl.setScissorTest(true);
+          gl.setScissor(0, 0, 1, 1);
+          gl.render(scene, camera);
+          gl.setScissorTest(false);
+        }
+        outerGroup.visible = false;
       }
     }
 
@@ -440,6 +458,7 @@ export default function Scene3D({
   const chainedRef = useRef(Boolean(request.chained));
   const showRef = useRef(!dom);
   const warmRef = useRef(false);
+  const compiledRef = useRef(false);
   const shownRef = useRef<(() => void) | null>(null);
   const landRef = useRef(() => {});
   const handRef = useRef((force: boolean) => {
@@ -666,7 +685,7 @@ export default function Scene3D({
     };
     handRef.current = (force) => {
       if (!flight?.landed || flight.handing || phase === 'back') return;
-      if (!glReady && !force) return;
+      if ((!glReady || !compiledRef.current) && !force) return;
       handOver(flight);
       tiltRef.current = { x: 0, y: 0, cx: 0, cy: 0 };
       showRef.current = true;
@@ -1142,6 +1161,11 @@ export default function Scene3D({
       invalidateRef={invalidateRef}
       showRef={showRef}
       warmRef={warmRef}
+      compiled={compiledRef}
+      onCompiled={() => {
+        invalidateRef.current();
+        handRef.current(false);
+      }}
       shownRef={shownRef}
       domVeil={dom}
       issue={issue}
