@@ -7,6 +7,7 @@ import {
   PunchCard,
   Shelf,
 } from './patterns';
+import { FontPrototype } from './proto-fonts/harness';
 import sample from './sample.json';
 import { Section } from './section';
 import { Space } from './space';
@@ -121,6 +122,7 @@ export default function DesignSystemPage() {
           ))}
         </ul>
       </Section>
+      <FontPrototype />
     </main>
   );
 }

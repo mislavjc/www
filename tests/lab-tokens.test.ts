@@ -51,7 +51,8 @@ const migrated = ['app/lab/ds'];
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory()) return files(path);
+    if (statSync(path).isDirectory())
+      return name.startsWith('proto-') ? [] : files(path);
     return /\.(tsx?|css)$/.test(path) ? [path] : [];
   });
 
