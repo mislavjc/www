@@ -1,0 +1,228 @@
+/*
+ * Lab design system: the one place type, colour, space, surfaces and motion
+ * are defined for /lab routes. A lab puts .ds-root on its outermost element
+ * and the Geist variables from lib/lab/fonts.ts on the same element.
+ * tokens.ts mirrors these values for canvas, three.js and Motion, and
+ * tests/lab-tokens.test.ts fails when the two drift. DESIGN.md says which
+ * token goes where.
+ *
+ * Every custom property is --ds-* so nothing collides with Tailwind's theme
+ * namespaces (--color-*, --text-*, --ease-*, --radius-*) or the main site.
+ */
+
+.ds-root {
+  --ds-gray-0: oklch(1 0 0);
+  --ds-gray-50: oklch(0.965 0 0);
+  --ds-gray-100: oklch(0.922 0 0);
+  --ds-gray-200: oklch(0.8 0 0);
+  --ds-gray-400: oklch(0.62 0 0);
+  --ds-gray-600: oklch(0.48 0 0);
+  --ds-gray-950: oklch(0.145 0 0);
+
+  --ds-paper: var(--ds-gray-0);
+  --ds-ink: var(--ds-gray-950);
+  --ds-surface: var(--ds-gray-50);
+  --ds-rule: var(--ds-gray-100);
+  --ds-muted: var(--ds-gray-600);
+  --ds-faint: var(--ds-gray-400);
+  --ds-muted-on-ink: var(--ds-gray-200);
+  --ds-stock: oklch(0.959 0.01 87.5);
+  --ds-stock-edge: oklch(0.91 0.017 88);
+
+  --ds-font-sans: var(--ds-geist), system-ui, sans-serif;
+  --ds-font-mono: var(--ds-geist-mono), ui-monospace, monospace;
+  --ds-regular: 400;
+  --ds-strong: 600;
+
+  --ds-display-size: clamp(3rem, 1rem + 8vw, 8rem);
+  --ds-display-leading: 0.92;
+  --ds-display-tracking: -0.045em;
+
+  --ds-title-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
+  --ds-title-leading: 1.1;
+  --ds-title-tracking: -0.025em;
+
+  --ds-body-size: 1rem;
+  --ds-body-leading: 1.5;
+
+  --ds-label-size: 0.75rem;
+  --ds-label-leading: 1.334;
+  --ds-label-tracking: 0.06em;
+
+  --ds-measure: 65ch;
+
+  --ds-space-1: 4px;
+  --ds-space-2: 8px;
+  --ds-space-3: 12px;
+  --ds-space-4: 16px;
+  --ds-space-6: 24px;
+  --ds-space-8: 32px;
+  --ds-space-12: 48px;
+  --ds-space-16: 64px;
+  --ds-space-24: 96px;
+  --ds-space-32: 128px;
+  --ds-gutter: var(--ds-space-6);
+
+  --ds-radius-object: 2px;
+  --ds-radius-card: 12px;
+  --ds-radius-panel: 24px;
+
+  --ds-hairline: 1px;
+  --ds-rule-line: var(--ds-hairline) solid var(--ds-rule);
+  --ds-rule-ink: 1px solid var(--ds-ink);
+  --ds-outline: oklch(0 0 0 / 0.1);
+  --ds-shadow-lift: 0 18px 40px -18px oklch(0 0 0 / 0.45);
+  --ds-shadow-float: 0 24px 56px -24px oklch(0 0 0 / 0.4);
+  --ds-edge-spine: inset -1px 0 oklch(0 0 0 / 0.18);
+  --ds-focus: 2px solid var(--ds-ink);
+
+  --ds-ease-enter: cubic-bezier(0.32, 0.72, 0, 1);
+  --ds-ease-move: cubic-bezier(0.645, 0.045, 0.355, 1);
+  --ds-duration-press: 150ms;
+  --ds-duration-fade: 200ms;
+  --ds-duration-move: 300ms;
+  --ds-duration-page: 400ms;
+  --ds-duration-reveal: 480ms;
+
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-body-size);
+  font-weight: var(--ds-regular);
+  line-height: var(--ds-body-leading);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.ds-shell {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+body:has(.ds-shell) {
+  overflow: hidden;
+}
+
+@media (min-resolution: 2dppx) {
+  .ds-root {
+    --ds-hairline: 0.5px;
+  }
+}
+
+@media (min-width: 768px) {
+  .ds-root {
+    --ds-gutter: var(--ds-space-12);
+  }
+}
+
+:where(.ds-root) :is(button, h1, h2, h3, h4, h5, h6) {
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+}
+
+:where(.ds-root) :focus-visible {
+  outline: var(--ds-focus);
+  outline-offset: 3px;
+}
+
+:where(.ds-root) ::selection {
+  background: var(--ds-ink);
+  color: var(--ds-paper);
+}
+
+.ds-display {
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-display-size);
+  font-weight: var(--ds-strong);
+  line-height: var(--ds-display-leading);
+  letter-spacing: var(--ds-display-tracking);
+  text-transform: none;
+  text-wrap: balance;
+}
+
+.ds-title {
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-title-size);
+  font-weight: var(--ds-strong);
+  line-height: var(--ds-title-leading);
+  letter-spacing: var(--ds-title-tracking);
+  text-transform: none;
+  text-wrap: balance;
+}
+
+.ds-body {
+  font-family: var(--ds-font-sans);
+  font-size: var(--ds-body-size);
+  font-weight: var(--ds-regular);
+  line-height: var(--ds-body-leading);
+  letter-spacing: 0;
+  text-transform: none;
+  text-wrap: pretty;
+}
+
+.ds-label,
+.ds-num {
+  font-family: var(--ds-font-mono);
+  font-size: var(--ds-label-size);
+  font-weight: var(--ds-regular);
+  line-height: var(--ds-label-leading);
+  letter-spacing: var(--ds-label-tracking);
+  font-variant-numeric: tabular-nums;
+}
+
+.ds-label {
+  text-transform: uppercase;
+}
+
+.ds-num {
+  white-space: nowrap;
+}
+
+.ds-measure {
+  max-width: var(--ds-measure);
+}
+
+.ds-link {
+  color: inherit;
+  text-decoration-line: none;
+  text-decoration-thickness: 0.09em;
+  text-underline-offset: 0.2em;
+  text-decoration-skip-ink: auto;
+}
+
+.ds-link[aria-current='page'],
+.ds-link[aria-current='true'] {
+  text-decoration-line: underline;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ds-link:hover {
+    text-decoration-line: underline;
+  }
+}
+
+.ds-img {
+  display: block;
+  outline: 1px solid var(--ds-outline);
+  outline-offset: -1px;
+}
+
+.ds-press {
+  transition: scale var(--ds-duration-press) ease-out;
+}
+
+.ds-press:active {
+  scale: 0.97;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ds-press {
+    transition: none;
+  }
+}
