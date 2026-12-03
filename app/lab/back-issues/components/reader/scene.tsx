@@ -47,6 +47,7 @@ import {
   type Ctl,
 } from './magazine';
 import { CoverMeta } from './meta';
+import { bendRow, isTurning, PAPER_PHYSICS } from './paper';
 import { paperSound, setSound } from './sound';
 import { CHROME, readerLayout, type ReaderLayout } from './stage';
 import { ShelfStrip } from './strip';
@@ -515,6 +516,16 @@ export default function Scene3D({
   }, [sound]);
 
   useEffect(() => {
+    const query = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const sync = () => {
+      ctlRef.current.reduced = query.matches;
+    };
+    sync();
+    query.addEventListener('change', sync);
+    return () => query.removeEventListener('change', sync);
+  }, []);
+
+  useEffect(() => {
     glStore.warmUp();
     const ctl = ctlRef.current;
     setBusy(
@@ -721,7 +732,14 @@ export default function Scene3D({
       if (ctl.opening >= 0) return;
       const next = ctl.N + dir;
       if (next < 0 || next > ctl.K) return;
-      ctl.vd[dir > 0 ? ctl.N : next] = spring;
+      const k = dir > 0 ? ctl.N : next;
+      ctl.vd[k] = spring;
+      ctl.bounce[k] = 0;
+      if (ctl.reduced) {
+        ctl.theta[k] = dir > 0 ? Math.PI : 0;
+        ctl.vel[k] = ctl.bend[k] = ctl.bendVel[k] = ctl.tilt[k] = 0;
+        ctl.reveal = 0;
+      }
       ctl.N = next;
       setTurned(next);
       paperSound();
@@ -740,8 +758,10 @@ export default function Scene3D({
       if (N === ctl.N) return;
       const near = N > ctl.N ? N - 1 : N;
       settleAt(ctl, N);
-      ctl.theta[near] = N > near ? 0 : Math.PI;
+      if (ctl.reduced) ctl.reveal = 0;
+      else ctl.theta[near] = N > near ? 0 : Math.PI;
       ctl.vd[near] = FLIP.tap;
+      ctl.bounce[near] = 0;
       setTurned(N);
       paperSound(0.8);
       invalidateRef.current();
@@ -793,14 +813,29 @@ export default function Scene3D({
     x: number;
     y: number;
     time: number;
-    span: number;
+    touch: boolean;
+    /** Side a tap turns towards, which a grabbed leaf's dir need not be. */
+    side: 1 | -1;
     dir: 1 | -1;
     sheet: number;
-    p: number;
-    vx: number;
-    lastX: number;
-    lastT: number;
+    /** Grabbed point: distance from the spine and row, page px. */
+    u: number;
+    row: number;
+    /** Pointer and grabbed point where the drag crossed its threshold. */
+    ax: number;
+    ay: number;
+    x0: number;
+    p0: number;
+    /** Furthest travel in the turning direction, px. */
+    far: number;
+    travel: number;
   } | null>(null);
+  /** Last pointer samples of a drag, for the release velocity. */
+  const samples = useRef({
+    x: new Float64Array(8),
+    t: new Float64Array(8),
+    n: 0,
+  });
   const pan = useRef<{
     id: number;
     x: number;
@@ -808,6 +843,67 @@ export default function Scene3D({
     zx: number;
     zy: number;
   } | null>(null);
+
+  /**
+   * Let go of a dragged leaf. A commit decides on distance or release
+   * velocity: back towards rest, or pulled back 10px from the furthest point,
+   * falls back; a flick over 0.5 px/ms or a leaf past half way turns. A
+   * cancel (pointercancel, lost capture, Escape) always falls back. Either
+   * way the spring starts from the leaf's own speed.
+   */
+  const endDrag = (commit: boolean) => {
+    const ctl = ctlRef.current;
+    const g = grab.current;
+    grab.current = null;
+    const drag = ctl.drag;
+    if (!g || !drag) return;
+    ctl.drag = null;
+    const k = drag.sheet;
+    const sm = samples.current;
+    const now = performance.now();
+    const last = (sm.n + 7) % 8;
+    const still = sm.n === 0 || now - sm.t[last] >= 90;
+    let from = last;
+    for (let i = 1; i < Math.min(sm.n, 8); i++) {
+      const j = (last - i + 8) % 8;
+      from = j;
+      if (sm.t[last] - sm.t[j] >= 100) break;
+    }
+    const span = sm.t[last] - sm.t[from];
+    const speed =
+      still || span <= 0 ? 0 : ((sm.x[from] - sm.x[last]) * g.dir) / span;
+    const progress =
+      g.dir > 0 ? ctl.theta[k] / Math.PI : 1 - ctl.theta[k] / Math.PI;
+    const go =
+      commit &&
+      speed > -0.1 &&
+      g.far - g.travel < 10 &&
+      (speed > 0.5 || progress > 0.5);
+    const turnedLeaf = go === g.dir > 0;
+    const before = ctl.N;
+    if (turnedLeaf) ctl.N = Math.max(ctl.N, k + 1);
+    else ctl.N = Math.min(ctl.N, k);
+    ctl.vd[k] = go ? FLIP.drag : FLIP.back;
+    ctl.bounce[k] = go ? PAPER_PHYSICS.bounce : 0;
+    if (still) ctl.vel[k] = 0;
+    if (ctl.N !== before) {
+      setTurned(ctl.N);
+      paperSound(0.8);
+    }
+    invalidateRef.current();
+  };
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !grab.current || !ctlRef.current.drag)
+        return;
+      event.stopImmediatePropagation();
+      endDrag(false);
+    };
+    window.addEventListener('keydown', onKey, { capture: true });
+    return () =>
+      window.removeEventListener('keydown', onKey, { capture: true });
+  });
 
   const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
     const ctl = ctlRef.current;
@@ -825,33 +921,58 @@ export default function Scene3D({
       };
       return;
     }
+    if (grab.current) return;
     if (pendingTap.current) {
       clearTimeout(pendingTap.current);
       pendingTap.current = null;
       return;
     }
-    const spineX = layout.cx + ctl.shift;
-    const dx = event.clientX - spineX;
-    if (Math.abs(event.clientY - layout.cy) > layout.h / 2 + 24) return;
-    if (Math.abs(dx) > layout.w + 24) return;
-    let dir: 1 | -1;
-    if (dx > 0 && ctl.N < ctl.K) dir = 1;
-    else if (dx <= 0 && ctl.N > 0) dir = -1;
+    const { w, h } = layout;
+    const px = event.clientX - (layout.cx + ctl.shift);
+    const row = Math.max(-h / 2, Math.min(h / 2, layout.cy - event.clientY));
+    if (Math.abs(layout.cy - event.clientY) > h / 2 + 24) return;
+    if (Math.abs(px) > w + 24) return;
+    let side: 1 | -1;
+    if (px > 0 && ctl.N < ctl.K) side = 1;
+    else if (px <= 0 && ctl.N > 0) side = -1;
     else return;
-    const sheet = dir > 0 ? ctl.N : ctl.N - 1;
+    let sheet = -1;
+    let dir: 1 | -1 = side;
+    let u = w;
+    let best = w * 0.3;
+    for (let k = Math.max(0, ctl.N - 3); k < Math.min(ctl.K, ctl.N + 3); k++) {
+      if (!isTurning(ctl, k)) continue;
+      const edge = bendRow(w, row, ctl.theta[k], ctl.bend[k], ctl.tilt[k], w);
+      const gap = Math.abs(px - edge.x);
+      if (gap < best) {
+        best = gap;
+        sheet = k;
+        dir = ctl.theta[k] < Math.PI / 2 ? 1 : -1;
+      }
+    }
+    if (sheet < 0) {
+      sheet = side > 0 ? ctl.N : ctl.N - 1;
+      u = Math.min(w, Math.max(w * 0.35, Math.abs(px)));
+    }
     event.currentTarget.setPointerCapture(event.pointerId);
+    samples.current.n = 0;
     grab.current = {
       id: event.pointerId,
       x: event.clientX,
       y: event.clientY,
       time: performance.now(),
-      span: 2 * Math.max(Math.abs(dx), layout.w * 0.35),
+      touch: event.pointerType === 'touch',
+      side,
       dir,
       sheet,
-      p: 0,
-      vx: 0,
-      lastX: event.clientX,
-      lastT: performance.now(),
+      u,
+      row,
+      ax: 0,
+      ay: 0,
+      x0: 0,
+      p0: 0,
+      far: 0,
+      travel: 0,
     };
   };
 
@@ -879,59 +1000,72 @@ export default function Scene3D({
     }
     const g = grab.current;
     if (!g || g.id !== event.pointerId) return;
+    const { w, h } = layout;
+    const k = g.sheet;
     if (!ctl.drag) {
-      if (Math.hypot(event.clientX - g.x, event.clientY - g.y) < 6) return;
+      const threshold = g.touch ? 10 : 2;
+      if (Math.hypot(event.clientX - g.x, event.clientY - g.y) < threshold)
+        return;
+      g.ax = event.clientX;
+      g.ay = event.clientY;
+      g.x0 = bendRow(g.u, g.row, ctl.theta[k], ctl.bend[k], ctl.tilt[k], w).x;
+      g.p0 = g.dir > 0 ? ctl.theta[k] / Math.PI : 1 - ctl.theta[k] / Math.PI;
       ctl.drag = {
-        sheet: g.sheet,
-        theta: ctl.theta[g.sheet],
-        lift: 0,
+        sheet: k,
         dir: g.dir,
+        u: g.u,
+        y: g.row,
+        x: g.x0,
+        p: g.p0,
+        tilt: ctl.tilt[k],
       };
+      window.getSelection()?.removeAllRanges();
     }
-    const now = performance.now();
-    const travel = g.dir > 0 ? g.x - event.clientX : event.clientX - g.x;
-    g.p = Math.min(1, Math.max(0, travel / g.span));
-    const vx =
-      (g.dir > 0 ? g.lastX - event.clientX : event.clientX - g.lastX) /
-      Math.max(1, now - g.lastT);
-    g.vx = g.vx * 0.6 + vx * 0.4;
-    g.lastX = event.clientX;
-    g.lastT = now;
-    const angle = Math.acos(1 - 2 * g.p);
-    ctl.drag.theta = g.dir > 0 ? angle : Math.PI - angle;
-    const vy = Math.max(
-      -1,
-      Math.min(1, (event.clientY - layout.cy) / (layout.h / 2)),
+    const drag = ctl.drag;
+    const dx = event.clientX - g.ax;
+    g.travel = -dx * g.dir;
+    g.far = Math.max(g.far, g.travel);
+    drag.x = g.x0 + dx;
+    drag.p = Math.min(1, Math.max(0, g.p0 + g.travel / (2 * g.u)));
+    const corner = g.row / (h / 2);
+    const rise = (g.ay - event.clientY) / h;
+    const C = PAPER_PHYSICS;
+    drag.tilt = Math.max(
+      -C.tiltMax,
+      Math.min(
+        C.tiltMax,
+        Math.sign(corner) *
+          C.tiltCorner *
+          Math.min(1, Math.max(0, (Math.abs(corner) - 0.25) / 0.75)) -
+          C.tiltDrag * rise,
+      ),
     );
-    ctl.drag.lift = -vy * 0.5 * g.dir;
+    const sm = samples.current;
+    sm.x[sm.n % 8] = event.clientX;
+    sm.t[sm.n % 8] = performance.now();
+    sm.n++;
     invalidateRef.current();
   };
 
   const onPointerUp = (event: React.PointerEvent<HTMLDivElement>) => {
-    const ctl = ctlRef.current;
     if (pan.current?.id === event.pointerId) {
       pan.current = null;
       return;
     }
     const g = grab.current;
     if (!g || g.id !== event.pointerId) return;
-    grab.current = null;
-    const moved = Math.hypot(event.clientX - g.x, event.clientY - g.y);
-    const tap = moved < 6 && performance.now() - g.time < 400;
-    ctl.drag = null;
-    if (tap) {
-      pendingTap.current = window.setTimeout(() => {
-        pendingTap.current = null;
-        turn(g.dir, FLIP.tap);
-      }, 240);
+    if (ctlRef.current.drag) {
+      endDrag(event.type === 'pointerup');
       return;
     }
-    if (g.p > 0.5 || (g.vx > 0.35 && g.p > 0.03)) {
-      ctl.N += g.dir;
-      setTurned(ctl.N);
-      paperSound(0.8);
-    }
-    invalidateRef.current();
+    grab.current = null;
+    if (event.type !== 'pointerup') return;
+    const tap = performance.now() - g.time < 400;
+    if (!tap) return;
+    pendingTap.current = window.setTimeout(() => {
+      pendingTap.current = null;
+      turn(g.side, FLIP.tap);
+    }, 240);
   };
 
   const onDoubleClick = (event: React.MouseEvent<HTMLDivElement>) => {
@@ -1096,6 +1230,7 @@ export default function Scene3D({
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
           onPointerCancel={onPointerUp}
+          onLostPointerCapture={onPointerUp}
           onDoubleClick={onDoubleClick}
           onPointerLeave={() => {
             tiltRef.current.x = 0;
