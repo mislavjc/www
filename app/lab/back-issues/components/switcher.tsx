@@ -64,22 +64,34 @@ export const Switcher = () => {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+  if (!open)
+    return (
+      <button
+        type="button"
+        title="Variants (v)"
+        aria-label="Variants (v)"
+        aria-expanded={false}
+        className="bi-label bi-link fixed bottom-2 right-2 z-[110] flex size-6 items-center justify-center border border-(--bi-rule) bg-(--bi-paper)"
+        onClick={() => setOpen(true)}
+      >
+        v
+      </button>
+    );
   return (
-    <div className="bi-label fixed bottom-4 left-4 z-[110] max-w-[calc(100vw-2rem)] border border-(--bi-rule) bg-(--bi-paper) px-4 py-3">
+    <div className="bi-label fixed bottom-2 right-2 z-[110] max-w-[calc(100vw-1rem)] border border-(--bi-rule) bg-(--bi-paper) px-4 py-3">
       <button
         type="button"
         className="bi-link"
-        onClick={() => setOpen((o) => !o)}
+        aria-expanded
+        onClick={() => setOpen(false)}
       >
-        Variants (v) {open ? '−' : '+'}
+        Variants (v) −
       </button>
-      {open ? (
-        <div className="mt-2 flex flex-col gap-1">
-          {groups.map((group) => (
-            <Row key={group.key} group={group} />
-          ))}
-        </div>
-      ) : null}
+      <div className="mt-2 flex flex-col gap-1">
+        {groups.map((group) => (
+          <Row key={group.key} group={group} />
+        ))}
+      </div>
     </div>
   );
 };
