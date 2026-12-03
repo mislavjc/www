@@ -49,15 +49,23 @@ export const Switcher = () => {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'v' && !(event.target instanceof HTMLInputElement)) {
-        setOpen((o) => !o);
-      }
+      const target = event.target as HTMLElement;
+      if (
+        event.key !== 'v' ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey ||
+        target.isContentEditable ||
+        target.closest('input, textarea, select')
+      )
+        return;
+      setOpen((o) => !o);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
   return (
-    <div className="bi-mono fixed bottom-4 left-4 z-[110] max-w-[calc(100vw-2rem)] bg-white/90 px-4 py-3 shadow-[0_0_0_1px_rgba(0,0,0,0.08)] backdrop-blur">
+    <div className="bi-mono fixed bottom-4 left-4 z-[110] max-w-[calc(100vw-2rem)] border border-neutral-200 bg-white px-4 py-3">
       <button
         type="button"
         className="bi-link"

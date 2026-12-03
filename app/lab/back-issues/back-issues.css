@@ -3,6 +3,8 @@ body:has(.bi-root) {
 }
 
 .bi-root {
+  --bi-enter: cubic-bezier(0.32, 0.72, 0, 1);
+  --bi-move: cubic-bezier(0.645, 0.045, 0.355, 1);
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -42,11 +44,24 @@ body:has(.bi-root) {
   color: inherit;
 }
 
-.bi-link:hover,
 .bi-link[aria-current='true'] {
   text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+  }
+}
+
+/* Keyboard-driven changes land instantly. */
+[data-instant] *,
+[data-instant] {
+  transition-duration: 0ms !important;
 }
 
 .bi-letter {
@@ -59,19 +74,72 @@ body:has(.bi-root) {
 
 .bi-letter > span {
   display: inline-block;
-  transform: translateY(105%);
-  animation: bi-letter-up 900ms cubic-bezier(0.2, 0.8, 0.1, 1) forwards;
+  animation: bi-letter-up 480ms var(--bi-enter) backwards;
 }
 
 @keyframes bi-letter-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@keyframes bi-wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+}
+
+@keyframes bi-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.bi-wipe {
+  animation: bi-wipe 400ms var(--bi-enter) backwards;
+}
+
+@keyframes bi-marquee {
   to {
-    transform: translateY(0);
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.bi-marquee {
+  animation: bi-marquee 140s linear infinite;
+}
+
+@keyframes bi-drift {
+  to {
+    transform: translateX(-1000px);
+  }
+}
+
+.bi-drift {
+  animation: bi-drift 160s linear infinite;
+}
+
+[data-paused] .bi-marquee,
+[data-paused] .bi-drift {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-marquee-host:hover .bi-marquee {
+    animation-play-state: paused;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .bi-letter > span {
     animation: none;
-    transform: none;
+  }
+  .bi-wipe {
+    animation: bi-fade 200ms ease-out backwards;
+  }
+  .bi-marquee,
+  .bi-drift {
+    animation: none;
   }
 }
