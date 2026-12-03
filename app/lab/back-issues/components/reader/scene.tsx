@@ -14,11 +14,17 @@ import {
 import { iaUrl, isReadable } from '../../lib/data';
 import { useVariant } from '../../lib/variants';
 
-import { choreographies, type Ends, type Pose } from './choreography';
+import {
+  choreographies,
+  EXIT_SPEED,
+  type Ends,
+  type Pose,
+} from './choreography';
 import { PageGrid } from './grid';
 import { LetterLine } from './letters3d';
 import {
   createCtl,
+  FLIP,
   Magazine,
   settleAt,
   windowKeys,
@@ -43,7 +49,10 @@ type Phase = 'fly' | 'read' | 'back';
 
 type Timeline = { t: number; dir: -1 | 0 | 1 };
 
-/** Camera zoom: target and current amount (0..1) and pan in world px. */
+/**
+ * Camera zoom: target, current amount (0..1) and pan in world px, with
+ * velocities so a zoom reversed mid-way carries on from where it is.
+ */
 type Zoom = {
   on: boolean;
   k: number;
@@ -51,9 +60,14 @@ type Zoom = {
   y: number;
   cx: number;
   cy: number;
+  vk: number;
+  vx: number;
+  vy: number;
 };
 
 const ZOOM = 2.2;
+/** Zoom spring: visualDuration 0.35s, bounce 0 (critically damped). */
+const ZOOM_ROOT = (2 * Math.PI) / (0.35 * 1.2);
 const TABLE = '#f3f3f3';
 
 const useViewport = () => {
@@ -126,7 +140,6 @@ const Rig = ({
   chainedRef,
   hi,
   onArrive,
-  onLand,
   onFirstFrame,
   invalidateRef,
   children,
@@ -146,7 +159,6 @@ const Rig = ({
   chainedRef: React.RefObject<boolean>;
   hi: Map<string, string>;
   onArrive: (dir: 1 | -1) => void;
-  onLand: () => void;
   onFirstFrame: () => void;
   invalidateRef: React.RefObject<() => void>;
   children: React.ReactNode;
@@ -160,7 +172,6 @@ const Rig = ({
   const shadow = useRef<Mesh>(null);
   const shadowMat = useRef<MeshBasicMaterial>(null);
   const first = useRef(true);
-  const landed = useRef(false);
   const shadowMap = useMemo(() => shadowTexture(), []);
   useEffect(() => () => shadowMap.dispose(), [shadowMap]);
 
@@ -187,32 +198,40 @@ const Rig = ({
 
     const zm = zoomRef.current;
     const zTarget = zm.on ? 1 : 0;
-    const ease = Math.min(1, dt * 7);
+    const xTarget = zm.on ? zm.x : 0;
+    const yTarget = zm.on ? zm.y : 0;
     const zMoving =
       Math.abs(zm.k - zTarget) > 1e-3 ||
-      Math.abs(zm.cx - (zm.on ? zm.x : 0)) > 0.1 ||
-      Math.abs(zm.cy - (zm.on ? zm.y : 0)) > 0.1;
+      Math.abs(zm.cx - xTarget) > 0.1 ||
+      Math.abs(zm.cy - yTarget) > 0.1 ||
+      Math.abs(zm.vk) > 1e-3;
     if (zMoving) {
-      zm.k += (zTarget - zm.k) * ease;
-      zm.cx += ((zm.on ? zm.x : 0) - zm.cx) * ease;
-      zm.cy += ((zm.on ? zm.y : 0) - zm.cy) * ease;
+      const steps = Math.ceil(dt * 240);
+      const step = dt / steps;
+      const stiff = ZOOM_ROOT * ZOOM_ROOT;
+      const damp = 2 * ZOOM_ROOT;
+      for (let i = 0; i < steps; i++) {
+        zm.vk += (stiff * (zTarget - zm.k) - damp * zm.vk) * step;
+        zm.vx += (stiff * (xTarget - zm.cx) - damp * zm.vx) * step;
+        zm.vy += (stiff * (yTarget - zm.cy) - damp * zm.vy) * step;
+        zm.k += zm.vk * step;
+        zm.cx += zm.vx * step;
+        zm.cy += zm.vy * step;
+      }
     } else {
       zm.k = zTarget;
-      zm.cx = zm.on ? zm.x : 0;
-      zm.cy = zm.on ? zm.y : 0;
+      zm.cx = xTarget;
+      zm.cy = yTarget;
+      zm.vk = zm.vx = zm.vy = 0;
     }
     camera.position.set(zm.cx, zm.cy, baseZ / (1 + (ZOOM - 1) * zm.k));
 
     if (tl.dir !== 0) {
-      const speed = tl.dir > 0 ? 1 : 1.25;
+      const speed = tl.dir > 0 ? 1 : EXIT_SPEED;
       tl.t = Math.min(
         1,
         Math.max(0, tl.t + ((dt * speed) / choreo.duration) * tl.dir),
       );
-      if (tl.dir > 0 && tl.t >= choreo.landAt && !landed.current) {
-        landed.current = true;
-        onLand();
-      }
       if ((tl.dir > 0 && tl.t >= 1) || (tl.dir < 0 && tl.t <= 0)) {
         const dir = tl.dir;
         tl.dir = 0;
@@ -242,7 +261,7 @@ const Rig = ({
 
     const white = chainedRef.current ? 0.985 : choreo.veil(tl.t);
     if (whitenRef.current) whitenRef.current.style.opacity = String(white);
-    const land = Math.min(1, tl.t / choreo.landAt);
+    const land = tl.t;
 
     if (shadow.current) {
       const f = ctl.f;
@@ -351,16 +370,26 @@ export default function Scene3D({
   const [opened, setOpened] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [grid, setGrid] = useState(false);
+  /** The grid was toggled from the keyboard, so it opens and closes instantly. */
+  const [gridInstant, setGridInstant] = useState(false);
   const [sound, setSoundOn] = useState(true);
   const timelineRef = useRef<Timeline>({ t: 0, dir: 1 });
   const whitenRef = useRef<HTMLDivElement>(null);
   const shown = useRef(0);
   const invalidateRef = useRef<() => void>(() => {});
   const tiltRef = useRef({ x: 0, y: 0, cx: 0, cy: 0 });
-  const zoomRef = useRef<Zoom>({ on: false, k: 0, x: 0, y: 0, cx: 0, cy: 0 });
+  const zoomRef = useRef<Zoom>({
+    on: false,
+    k: 0,
+    x: 0,
+    y: 0,
+    cx: 0,
+    cy: 0,
+    vk: 0,
+    vx: 0,
+    vy: 0,
+  });
   const chainedRef = useRef(Boolean(request.chained));
-  const pendingClose = useRef(false);
-  const closeRef = useRef<() => void>(() => {});
 
   const to = useMemo<Pose>(
     () => ({
@@ -403,13 +432,19 @@ export default function Scene3D({
   }, [sound]);
 
   const setZoom = useCallback(
-    (on: boolean, x = 0, y = 0) => {
+    (on: boolean, x = 0, y = 0, instant = false) => {
       const zm = zoomRef.current;
       const mx = Math.max(0, layout.w - W / (2 * ZOOM)) + 24;
       const my = Math.max(0, layout.h / 2 - H / (2 * ZOOM)) + 24;
       zm.on = on;
       zm.x = Math.min(mx, Math.max(-mx, x));
       zm.y = Math.min(my, Math.max(-my, y));
+      if (instant) {
+        zm.k = on ? 1 : 0;
+        zm.cx = on ? zm.x : 0;
+        zm.cy = on ? zm.y : 0;
+        zm.vk = zm.vx = zm.vy = 0;
+      }
       setZoomed(on);
       invalidateRef.current();
     },
@@ -428,25 +463,27 @@ export default function Scene3D({
         to,
       ),
     };
-    const tl = timelineRef.current;
-    tl.t = Math.min(tl.t, choreo.landAt);
-    tl.dir = -1;
+    timelineRef.current.dir = -1;
     chainedRef.current = false;
     setPhase('back');
     invalidateRef.current();
-  }, [source, W, H, layout, request.source, to, choreo.landAt]);
+  }, [source, W, H, layout, request.source, to]);
 
   const close = useCallback(() => {
     if (phase === 'back') return;
     const ctl = ctlRef.current;
-    if (ctl.opening >= 0) {
-      pendingClose.current = true;
-      return;
-    }
     shown.current = 0;
     setGrid(false);
     setZoom(false);
     setOpened(false);
+    if (ctl.opening >= 0) {
+      setPhase('back');
+      ctl.openDir = -1;
+      ctl.onOpened = undefined;
+      ctl.onShut = flyBack;
+      invalidateRef.current();
+      return;
+    }
     if (phase === 'fly') {
       flyBack();
       return;
@@ -471,34 +508,32 @@ export default function Scene3D({
     flyBack();
   }, [phase, readable, flyBack, setZoom]);
 
-  useEffect(() => {
-    closeRef.current = close;
-  }, [close]);
-
-  const onLand = useCallback(() => {
-    shown.current = 1;
-    setLanded(true);
-    const ctl = ctlRef.current;
-    if (readable && ctl.N === 0 && ctl.opening < 0) {
-      ctl.opening = 0;
-      ctl.onOpened = () => {
-        setTurned(1);
-        setOpened(true);
-        if (pendingClose.current) {
-          pendingClose.current = false;
-          requestAnimationFrame(() => closeRef.current());
-        }
-      };
-      paperSound(0.7);
-    }
-    invalidateRef.current();
-  }, [readable]);
+  /**
+   * Keyboard close from rest: no flight, the issue is simply back on the
+   * shelf. Mid-flight or mid-hinge, Escape reverses the motion instead.
+   */
+  const closeNow = useCallback(() => {
+    source.hide(false);
+    onClose();
+  }, [source, onClose]);
 
   const onArrive = useCallback(
     (dir: 1 | -1) => {
       if (dir > 0) {
+        shown.current = 1;
+        setLanded(true);
         setPhase('read');
+        const ctl = ctlRef.current;
         if (!readable) setOpened(true);
+        else if (ctl.N === 0 && ctl.opening < 0) {
+          ctl.opening = 0;
+          ctl.openDir = 1;
+          ctl.onOpened = () => {
+            setTurned(1);
+            setOpened(true);
+          };
+          paperSound(0.7);
+        }
         invalidateRef.current();
       } else {
         source.hide(false);
@@ -511,12 +546,13 @@ export default function Scene3D({
   useEffect(() => () => source.hide(false), [source]);
 
   const turn = useCallback(
-    (dir: 1 | -1) => {
+    (dir: 1 | -1, spring: number) => {
       const ctl = ctlRef.current;
       if (phase !== 'read' || !readable || ctl.closing >= 0) return;
       if (ctl.opening >= 0) return;
       const next = ctl.N + dir;
       if (next < 0 || next > ctl.K) return;
+      ctl.vd[dir > 0 ? ctl.N : next] = spring;
       ctl.N = next;
       setTurned(next);
       paperSound();
@@ -528,6 +564,7 @@ export default function Scene3D({
   const jump = useCallback(
     (leaf: number) => {
       const ctl = ctlRef.current;
+      setGridInstant(false);
       setGrid(false);
       if (!readable || ctl.closing >= 0 || ctl.opening >= 0) return;
       const N = Math.min(ctl.K, spreadOf(leaf));
@@ -535,6 +572,7 @@ export default function Scene3D({
       const near = N > ctl.N ? N - 1 : N;
       settleAt(ctl, N);
       ctl.theta[near] = N > near ? 0 : Math.PI;
+      ctl.vd[near] = FLIP.tap;
       setTurned(N);
       paperSound(0.8);
       invalidateRef.current();
@@ -554,24 +592,32 @@ export default function Scene3D({
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === 'Escape') {
+        setGridInstant(true);
         if (grid) setGrid(false);
-        else if (zoomed) setZoom(false);
-        else close();
+        else if (zoomed) setZoom(false, 0, 0, true);
+        else if (phase !== 'read' || ctlRef.current.opening >= 0) close();
+        else closeNow();
         return;
       }
       if (!readable || phase !== 'read') return;
       if (event.key === 'g') {
-        setZoom(false);
+        setZoom(false, 0, 0, true);
+        setGridInstant(true);
         setGrid((g) => !g);
       }
       if (grid) return;
-      if (event.key === 'z' && opened) setZoom(!zoomed);
-      if (event.key === 'ArrowRight') turn(1);
-      if (event.key === 'ArrowLeft') turn(-1);
+      if (event.key === 'z' && opened) setZoom(!zoomed, 0, 0, true);
+      if (event.key === 'ArrowRight') turn(1, FLIP.key);
+      if (event.key === 'ArrowLeft') turn(-1, FLIP.key);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [close, turn, grid, zoomed, setZoom, readable, phase, opened]);
+  }, [close, closeNow, turn, grid, zoomed, setZoom, readable, phase, opened]);
+
+  const openGrid = (open: boolean) => {
+    setGridInstant(false);
+    setGrid(open);
+  };
 
   const grab = useRef<{
     id: number;
@@ -657,6 +703,7 @@ export default function Scene3D({
       zm.y = Math.min(my, Math.max(-my, pn.zy + (event.clientY - pn.y) / ZOOM));
       zm.cx = zm.x;
       zm.cy = zm.y;
+      zm.vk = zm.vx = zm.vy = 0;
       invalidateRef.current();
       return;
     }
@@ -705,7 +752,7 @@ export default function Scene3D({
     if (tap) {
       pendingTap.current = window.setTimeout(() => {
         pendingTap.current = null;
-        turn(g.dir);
+        turn(g.dir, FLIP.tap);
       }, 240);
       return;
     }
@@ -748,7 +795,7 @@ export default function Scene3D({
     ? H / 2 - layout.textY
     : H / 2 - (layout.textY + layout.titleSize * 0.92);
   const progress = turned / layout.sheets;
-  const letter = { stagger: 0.04, duration: 0.5, fade: true };
+  const letter = { fade: true };
 
   return (
     <div data-reader-overlay className="fixed inset-0 z-[120]">
@@ -759,7 +806,7 @@ export default function Scene3D({
           opacity: request.chained ? 0.985 : 0,
           backgroundColor:
             readable && landed && phase !== 'back' ? TABLE : '#fff',
-          transition: 'background-color 600ms cubic-bezier(0.2, 0.8, 0.2, 1)',
+          transition: 'background-color 300ms cubic-bezier(0.32, 0.72, 0, 1)',
         }}
       />
       <Canvas
@@ -792,7 +839,6 @@ export default function Scene3D({
           chainedRef={chainedRef}
           hi={hi}
           onArrive={onArrive}
-          onLand={onLand}
           onFirstFrame={onFirstFrame}
           invalidateRef={invalidateRef}
           issue={issue}
@@ -814,7 +860,7 @@ export default function Scene3D({
                 size={layout.titleSize}
                 align="right"
                 color="#6e6e6e"
-                delay={0.12}
+                delay={0.06}
                 shown={shown}
                 {...letter}
               />
@@ -835,7 +881,7 @@ export default function Scene3D({
                 y={titleBaseline - layout.titleSize * 0.98}
                 size={layout.titleSize}
                 color="#6e6e6e"
-                delay={0.14}
+                delay={0.06}
                 shown={shown}
                 {...letter}
               />
@@ -863,15 +909,12 @@ export default function Scene3D({
       />
 
       <div
-        className="bi-mono pointer-events-none absolute inset-x-0 top-0 flex items-baseline justify-between px-6 py-5 transition-[opacity,background-color] duration-500 md:px-12"
+        className="bi-mono pointer-events-none absolute inset-x-0 top-0 flex items-baseline justify-end px-6 py-5 transition-[opacity,background-color] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-12"
         style={{
           opacity: chrome ? 1 : 0,
           backgroundColor: zoomed ? 'rgba(255,255,255,0.88)' : 'transparent',
         }}
       >
-        <span>
-          {run.name} <span className="text-neutral-600">· {issue.label}</span>
-        </span>
         <span
           className="flex gap-6"
           style={{ pointerEvents: chrome ? 'auto' : 'none' }}
@@ -904,7 +947,7 @@ export default function Scene3D({
 
       {readable ? (
         <div
-          className="bi-mono pointer-events-none absolute transition-opacity duration-500"
+          className="bi-mono pointer-events-none absolute transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
           style={{
             opacity: chrome && !zoomed ? 1 : 0,
             left: layout.cx - layout.w,
@@ -914,15 +957,12 @@ export default function Scene3D({
         >
           <div className="h-px w-full bg-neutral-300">
             <div
-              className="h-px bg-neutral-900 transition-[width] duration-500 ease-out"
-              style={{ width: progress * 100 + '%' }}
+              className="h-px origin-left bg-neutral-900 transition-transform duration-300 ease-[cubic-bezier(0.645,0.045,0.355,1)]"
+              style={{ transform: 'scaleX(' + progress + ')' }}
             />
           </div>
           <div className="mt-3 flex justify-between gap-6">
             <span>{progressLabel(turned, leaves)}</span>
-            <span className="hidden text-neutral-600 lg:inline">
-              Drag a page or ← → · double-click to zoom
-            </span>
             <span
               className="flex gap-6"
               style={{ pointerEvents: chrome && !zoomed ? 'auto' : 'none' }}
@@ -937,7 +977,7 @@ export default function Scene3D({
               <button
                 type="button"
                 className="bi-link uppercase"
-                onClick={() => setGrid(true)}
+                onClick={() => openGrid(true)}
               >
                 Pages (g)
               </button>
@@ -946,7 +986,7 @@ export default function Scene3D({
         </div>
       ) : (
         <div
-          className="absolute transition-opacity duration-700"
+          className="absolute transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
           style={{
             opacity: chrome ? 1 : 0,
             pointerEvents: chrome ? 'auto' : 'none',
@@ -955,7 +995,7 @@ export default function Scene3D({
             top: layout.textY + layout.titleSize * 2.3,
           }}
         >
-          <CoverMeta run={run} issue={issue} onClose={close} />
+          <CoverMeta run={run} issue={issue} />
         </div>
       )}
 
@@ -963,10 +1003,10 @@ export default function Scene3D({
         <div className="bi-mono pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-5">
           <button
             type="button"
-            className="bi-link pointer-events-auto bg-white/80 px-2 py-1 uppercase backdrop-blur"
+            className="bi-link pointer-events-auto bg-white px-2 py-1 uppercase"
             onClick={() => setZoom(false)}
           >
-            Zoom out (z) · drag to pan
+            Zoom out (z)
           </button>
         </div>
       ) : null}
@@ -981,13 +1021,14 @@ export default function Scene3D({
         />
       ) : null}
 
-      <AnimatePresence>
+      <AnimatePresence custom={gridInstant}>
         {grid ? (
           <PageGrid
             issue={issue}
             current={spreadLeaves(turned, leaves)}
+            instant={gridInstant}
             onJump={jump}
-            onClose={() => setGrid(false)}
+            onClose={() => openGrid(false)}
           />
         ) : null}
       </AnimatePresence>

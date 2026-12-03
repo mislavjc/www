@@ -5,25 +5,33 @@ import { motion, useReducedMotion } from 'motion/react';
 
 /**
  * Storyboard "letter up" in the DOM: each letter rises from its own baseline
- * mask, translateY 100% → 0 and opacity 0 → 1, 500ms each, 40ms apart.
- * Words stay unbroken so lines wrap where the text would.
+ * mask, translateY 100% → 0 and opacity 0 → 1. The stagger shrinks with the
+ * text so the whole line, delay included, lands within the budget. Reduced
+ * motion keeps a short fade and drops the rise. Words stay unbroken so lines
+ * wrap where the text would.
  */
 export const LetterUp = ({
   text,
   delay = 0,
-  stagger = 40,
-  duration = 500,
+  budget = 500,
+  duration = 260,
 }: {
   text: string;
   /** Milliseconds before the first letter. */
   delay?: number;
-  stagger?: number;
+  /** Milliseconds from the start until the last letter has landed. */
+  budget?: number;
   duration?: number;
 }) => {
   const reduced = useReducedMotion() ?? false;
   const words = text.split(' ');
   const starts = words.map((_, w) =>
     words.slice(0, w).reduce((n, word) => n + word.length, 0),
+  );
+  const count = starts[words.length - 1] + words[words.length - 1].length;
+  const stagger = Math.min(
+    30,
+    Math.max(0, budget - delay - duration) / Math.max(1, count - 1),
   );
   return (
     <span aria-label={text}>
@@ -38,13 +46,17 @@ export const LetterUp = ({
               >
                 <motion.span
                   className="inline-block"
-                  initial={reduced ? false : { y: '100%', opacity: 0 }}
+                  initial={{ y: reduced ? '0%' : '100%', opacity: 0 }}
                   animate={{ y: '0%', opacity: 1 }}
-                  transition={{
-                    duration: duration / 1000,
-                    delay: (delay + (starts[w] + c) * stagger) / 1000,
-                    ease: [0.2, 0.8, 0.2, 1],
-                  }}
+                  transition={
+                    reduced
+                      ? { duration: 0.15, ease: 'easeOut' }
+                      : {
+                          duration: duration / 1000,
+                          delay: (delay + (starts[w] + c) * stagger) / 1000,
+                          ease: [0.32, 0.72, 0, 1],
+                        }
+                  }
                 >
                   {char}
                 </motion.span>

@@ -5,19 +5,26 @@ import { motion, useReducedMotion } from 'motion/react';
 
 import { coverUrl, pageUrl, type Issue } from '../../lib/data';
 
+const EASE = [0.32, 0.72, 0, 1] as const;
+
 /**
  * Every leaf as a 200px thumbnail, loaded lazily, on 'g'. Leaves pair up as
  * they do in the reader (cover alone, then 1–2, 3–4 …); a click jumps there.
+ * Opens like a modal: fade and an 8px rise in 220ms, out in 160ms. Toggled
+ * from the keyboard it appears and goes instantly; the parent's
+ * AnimatePresence custom carries that to the exit.
  */
 export const PageGrid = ({
   issue,
   current,
+  instant,
   onJump,
   onClose,
 }: {
   issue: Issue;
   /** Leaves currently on screen, to mark in the grid. */
   current: number[];
+  instant: boolean;
   onJump: (leaf: number) => void;
   onClose: () => void;
 }) => {
@@ -35,10 +42,25 @@ export const PageGrid = ({
     <motion.section
       aria-label="Pages"
       className="fixed inset-0 z-10 flex flex-col bg-white"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: reduced ? 0.12 : 0.3, ease: [0.2, 0.8, 0.2, 1] }}
+      custom={instant}
+      variants={{
+        hidden: (skip: boolean) => ({
+          opacity: 0,
+          y: reduced ? 0 : 8,
+          transition: { duration: skip ? 0 : 0.16, ease: EASE },
+        }),
+        shown: {
+          opacity: 1,
+          y: 0,
+          transition: {
+            duration: instant ? 0 : reduced ? 0.15 : 0.22,
+            ease: EASE,
+          },
+        },
+      }}
+      initial={instant ? false : 'hidden'}
+      animate="shown"
+      exit="hidden"
     >
       <div className="bi-mono flex items-baseline justify-between px-6 py-5 md:px-12">
         <span>
@@ -74,7 +96,7 @@ export const PageGrid = ({
                 loading="lazy"
                 decoding="async"
                 draggable={false}
-                className="block w-full object-cover transition-opacity duration-200 group-hover:opacity-80 group-focus-visible:opacity-80"
+                className="block w-full object-cover transition-opacity duration-150 ease-out group-hover:opacity-80 group-focus-visible:opacity-80"
                 style={{
                   aspectRatio: String(leaf === 0 ? issue.a : aspect),
                   backgroundColor: leaf === 0 ? issue.c : '#f4f1ea',

@@ -1,7 +1,8 @@
 /**
  * Fly-off choreographies. Each maps fly progress t (0..1) to a pose of the
  * closed magazine, from the clicked shelf rect to its place in the reader.
- * Closing plays the same curve backwards, so the issue returns into the shelf.
+ * Closing plays the same curve backwards from wherever the flight is, about
+ * 30% faster, so the issue returns into the shelf without waiting.
  * Units are CSS pixels in world space (y up, z towards the camera).
  */
 
@@ -30,9 +31,7 @@ export type Choreography = {
   /** Rotation pivot: centre of the magazine or its bottom edge. */
   pivot: 'centre' | 'bottom';
   pose: (t: number, ends: Ends) => Pose;
-  /** Progress at which the issue lies still in place and the title plays. */
-  landAt: number;
-  /** Opacity of the white veil over the page, from fly progress. */
+  /** Opacity of the white veil, on the same curve as the flight's travel. */
   veil: (t: number) => number;
 };
 
@@ -44,8 +43,8 @@ const inOut = (t: number) =>
 const out = (t: number) => 1 - Math.pow(1 - t, 3);
 const outQuint = (t: number) => 1 - Math.pow(1 - t, 5);
 const inCubic = (t: number) => t * t * t;
-/** Damped spring from 0 to 1 with a soft overshoot. */
-const spring = (t: number, bounce = 0.35) => {
+/** Damped spring from 0 to 1; bounce stays at 0.1–0.2 for physical moves. */
+const spring = (t: number, bounce: number) => {
   if (t >= 1) return 1;
   const zeta = 1 - bounce;
   const omega = 9;
@@ -69,11 +68,13 @@ const mix = (from: Pose, to: Pose, p: number): Pose => ({
 });
 
 /** (a) Slide out towards the camera, turn from spine to cover, glide and grow. */
-const slide: Omit<Choreography, 'landAt' | 'veil'> = {
-  duration: 1.3,
+const slideTravel = (t: number) => inOut(seg(t, 0.22, 1));
+const slide: Choreography = {
+  duration: 0.9,
   pivot: 'centre',
+  veil: (t) => 0.985 * slideTravel(t),
   pose: (t, { from, to, h }) => {
-    const glide = inOut(seg(t, 0.22, 1));
+    const glide = slideTravel(t);
     const lift = out(seg(t, 0, 0.32)) * (1 - inOut(seg(t, 0.55, 1)));
     const turn = inOut(seg(t, 0.14, 0.62));
     const swing =
@@ -91,15 +92,17 @@ const slide: Omit<Choreography, 'landAt' | 'veil'> = {
 };
 
 /** (b) Tip forward off the shelf, pulled by the top edge, arc up and settle. */
-const tip: Omit<Choreography, 'landAt' | 'veil'> = {
-  duration: 1.45,
+const tipTravel = (t: number) => inOut(seg(t, 0.12, 0.82));
+const tip: Choreography = {
+  duration: 1,
   pivot: 'bottom',
+  veil: (t) => 0.985 * tipTravel(t),
   pose: (t, { from, to, h }) => {
     const tipIn = out(seg(t, 0, 0.28));
-    const tipOut = spring(seg(t, 0.26, 1), 0.45);
-    const travel = inOut(seg(t, 0.12, 0.82));
+    const tipOut = spring(seg(t, 0.26, 1), 0.15);
+    const travel = tipTravel(t);
     const arc = Math.sin(Math.PI * travel) * h * 0.28;
-    const grow = spring(seg(t, 0.14, 1), 0.3);
+    const grow = spring(seg(t, 0.14, 1), 0.1);
     const p = mix(from, to, travel);
     return {
       ...p,
@@ -115,9 +118,11 @@ const tip: Omit<Choreography, 'landAt' | 'veil'> = {
 };
 
 /** (c) A spine that spins as it rises, then lands flat like a record. */
-const record: Omit<Choreography, 'landAt' | 'veil'> = {
-  duration: 1.7,
+const recordTravel = (t: number) => inOut(seg(t, 0.08, 0.78));
+const record: Choreography = {
+  duration: 1.1,
   pivot: 'centre',
+  veil: (t) => 0.985 * recordTravel(t),
   pose: (t, { from, to, h }) => {
     const spin = inOut(seg(t, 0, 0.74));
     const rise = out(seg(t, 0, 0.42));
@@ -125,8 +130,7 @@ const record: Omit<Choreography, 'landAt' | 'veil'> = {
     const zMax = h * 0.42;
     const bounce = Math.sin(Math.PI * seg(t, 0.86, 1)) * zMax * 0.035;
     const z = fall > 0 ? zMax * (1 - inCubic(fall)) + bounce : zMax * rise;
-    const travel = inOut(seg(t, 0.08, 0.78));
-    const p = mix(from, to, travel);
+    const p = mix(from, to, recordTravel(t));
     const settle = seg(t, 0.84, 1);
     return {
       ...p,
@@ -142,8 +146,11 @@ const record: Omit<Choreography, 'landAt' | 'veil'> = {
 };
 
 const DEG = Math.PI / 180;
-/** Storyboard S1 runs 1400ms; the pose is final at 820ms and the title plays after. */
-const S1 = { hover: 120 / 1400, pull: 420 / 1400, land: 820 / 1400 };
+/**
+ * Storyboard S1, tightened to 700ms of movement with no hold after landing:
+ * the title starts the frame the pose is final.
+ */
+const S1 = { hover: 80 / 700, pull: 340 / 700 };
 
 /**
  * (d) Storyboard S1: lift 24px, pull ~170px up and out while the spine turns
@@ -151,18 +158,16 @@ const S1 = { hover: 120 / 1400, pull: 420 / 1400, land: 820 / 1400 };
  * goes 72° → 28° → 0°. Covers that were already facing out get a small tilt.
  */
 const pull: Choreography = {
-  duration: 1.4,
+  duration: 0.7,
   pivot: 'centre',
-  landAt: S1.land,
   veil: (t) =>
-    0.6 * out(seg(t, S1.hover, S1.pull)) +
-    0.385 * inOut(seg(t, S1.land - 0.06, S1.land + 0.1)),
+    0.6 * inOut(seg(t, S1.hover, S1.pull)) + 0.385 * out(seg(t, S1.pull, 1)),
   pose: (t, { from, to, h }) => {
     const spine = from.ry !== 0;
     const k = h / 610;
     const hover = out(seg(t, 0, S1.hover));
     const pulled = inOut(seg(t, S1.hover, S1.pull));
-    const fly = seg(t, S1.pull, S1.land);
+    const fly = seg(t, S1.pull, 1);
     const path = out(fly);
     const lift = 24 * k * hover + 170 * k * pulled;
     const sPull = from.s + (to.s - from.s) * 0.28;
@@ -191,12 +196,12 @@ const pull: Choreography = {
   },
 };
 
-/** Whitening of the page behind the overlay, as a function of fly progress. */
-const whiten = (t: number) => 0.985 * out(seg(t, 0, 0.55));
+/** The return trip runs this much faster than the flight in. */
+export const EXIT_SPEED = 1.4;
 
 export const choreographies: Record<string, Choreography> = {
-  a: { ...slide, landAt: 1, veil: whiten },
-  b: { ...tip, landAt: 1, veil: whiten },
-  c: { ...record, landAt: 1, veil: whiten },
+  a: slide,
+  b: tip,
+  c: record,
   d: pull,
 };

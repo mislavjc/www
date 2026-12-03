@@ -13,7 +13,8 @@ type Shown = { current: number };
 /**
  * "Letter up" in the scene: crisp SDF glyphs (troika) laid out once as a whole
  * line for real kerning, then drawn one mesh per letter so each can rise out
- * of a clipping plane at the baseline, staggered.
+ * of a clipping plane at the baseline. The stagger shrinks with the line so
+ * the whole sequence, delay included, ends within its budget.
  */
 export const LetterLine = ({
   text,
@@ -25,8 +26,8 @@ export const LetterLine = ({
   font = GEIST,
   tracking = -0.04,
   delay = 0,
-  stagger = 0.028,
-  duration = 0.9,
+  budget = 0.5,
+  duration = 0.26,
   fade = false,
   shown,
 }: {
@@ -40,7 +41,8 @@ export const LetterLine = ({
   font?: string;
   tracking?: number;
   delay?: number;
-  stagger?: number;
+  /** Seconds from the start until the last letter has landed. */
+  budget?: number;
   /** Seconds each letter takes to rise. */
   duration?: number;
   /** Fade each letter in as it rises, opacity 0 → 1. */
@@ -73,7 +75,11 @@ export const LetterLine = ({
 
   const width = carets ? carets[(text.length - 1) * 4 + 1] : 0;
   const offset = align === 'right' ? -width : 0;
-  const total = delay + stagger * text.length + duration;
+  const stagger = Math.min(
+    0.03,
+    Math.max(0, budget - delay - duration) / Math.max(1, text.length - 1),
+  );
+  const total = delay + stagger * (text.length - 1) + duration;
 
   useFrame((_, dt) => {
     if (!carets || meshes.current.length === 0) return;
