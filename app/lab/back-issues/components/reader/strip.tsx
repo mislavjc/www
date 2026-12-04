@@ -51,8 +51,14 @@ export const ShelfStrip = memo(function ShelfStrip({
         </span>
         <span>{run.to}</span>
       </div>
+      {/*
+       * Each spine's button spans the strip's full 24px height, plus 12px of
+       * invisible reach above, and the buttons tile the row with no gaps, so a
+       * tap anywhere lands on the spine under it, the nearest one. The bar
+       * inside keeps the spine's look.
+       */}
       <div
-        className="mt-1 flex h-6 items-end gap-px"
+        className="mt-1 flex h-6 items-end"
         onPointerLeave={() => setHover(null)}
       >
         {run.issues.map((item, index) => {
@@ -66,11 +72,7 @@ export const ShelfStrip = memo(function ShelfStrip({
               aria-label={run.name + ', ' + item.label}
               aria-current={self}
               disabled={self}
-              className="min-w-0 flex-1 outline-none transition-transform duration-150 ease-out hover:-translate-y-1 focus-visible:-translate-y-1 focus-visible:transition-none motion-reduce:transition-none"
-              style={{
-                height: h,
-                backgroundColor: self ? 'transparent' : item.c,
-              }}
+              className="relative flex h-full min-w-0 flex-1 items-end px-[0.5px] outline-none transition-transform duration-150 ease-out before:absolute before:inset-x-0 before:-top-3 before:bottom-0 hover:-translate-y-1 focus-visible:-translate-y-1 focus-visible:transition-none motion-reduce:transition-none"
               onPointerEnter={() => {
                 setHover(index);
                 preloadIssue(item);
@@ -81,9 +83,20 @@ export const ShelfStrip = memo(function ShelfStrip({
               }}
               onPointerDown={() => preloadIssue(item, 0)}
               onClick={(event) =>
-                onPick(item, event.currentTarget.getBoundingClientRect())
+                onPick(
+                  item,
+                  event.currentTarget.firstElementChild!.getBoundingClientRect(),
+                )
               }
-            />
+            >
+              <span
+                className="block w-full"
+                style={{
+                  height: h,
+                  backgroundColor: self ? 'transparent' : item.c,
+                }}
+              />
+            </button>
           );
         })}
       </div>

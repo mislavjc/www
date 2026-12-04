@@ -219,14 +219,7 @@ export const StripRun = ({ run }: { run: Run }) => {
                 ) : (
                   <div className="aspect-[0.76] w-full rounded-[3px] border border-dashed border-(--bi-rule)" />
                 )}
-                <span
-                  className={
-                    'bi-label mt-2 ' +
-                    (issue ? 'text-(--bi-ink)' : 'text-(--bi-muted)')
-                  }
-                >
-                  {month}
-                </span>
+                <span className="bi-label mt-2 text-(--bi-ink)">{month}</span>
               </div>
             );
           })}
