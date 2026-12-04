@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { findIssue } from '../../lib/data';
+import { findIssue, getRun, runs } from '../../lib/data';
 import { variantQuery } from '../../lib/variants';
 import { markSource } from '../issue/morph';
 import { issuePath } from '../issue/paths';
@@ -37,7 +37,10 @@ export const ReaderProvider = ({ children }: { children: React.ReactNode }) => {
    * Viewport prefetching, the way <Link> does it: once the page is idle, the
    * routes of the covers scrolled into view are prefetched one idle slice at
    * a time, capped at the first screenful or so, so a cold click commits
-   * without a round trip for the issue's payload.
+   * without a round trip for the issue's payload. One issue of this page's
+   * run goes first, at mount: any issue's payload brings the issue page's
+   * code with it, so even a click before idle, or on a shelf of spines
+   * with no cover images, never waits on that chunk.
    */
   const page = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -54,6 +57,11 @@ export const ReaderProvider = ({ children }: { children: React.ReactNode }) => {
     const queue: string[] = [];
     const seen = new Set<string>();
     const job = { id: 0 };
+    const first = (
+      getRun(window.location.pathname.split('/')[3] ?? '') ?? runs[0]
+    ).issues[0];
+    seen.add(first.id);
+    queue.push(first.id);
     const flush = () => {
       job.id = 0;
       const id = queue.shift();
@@ -77,13 +85,17 @@ export const ReaderProvider = ({ children }: { children: React.ReactNode }) => {
       if (seen.size >= 16) observer.disconnect();
       if (queue.length && !job.id) job.id = idle(flush);
     });
+    job.id = window.setTimeout(flush, 0);
     const start = idle(() => {
       for (const img of root.querySelectorAll(`img[src*="${COVER_PATH}"]`))
         observer.observe(img);
     });
     return () => {
       cancel(start);
-      if (job.id) cancel(job.id);
+      if (job.id) {
+        cancel(job.id);
+        window.clearTimeout(job.id);
+      }
       observer.disconnect();
     };
   }, [router]);
