@@ -33,11 +33,19 @@ export const prepareSound = () => {
   idle(load, { timeout: 2000 });
 };
 
+/**
+ * Plays once the turn's first frame is out: Safari can spend a long task in
+ * play() on a take it has not played yet, and that frame belongs to the page.
+ */
 export const paperSound = (strength = 1) => {
   if (!enabled || typeof window === 'undefined') return;
   load();
   const audio = pool[Math.floor(Math.random() * pool.length)];
-  audio.volume = Math.min(1, LEVEL * strength);
-  audio.currentTime = 0;
-  void audio.play().catch(() => {});
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      audio.volume = Math.min(1, LEVEL * strength);
+      audio.currentTime = 0;
+      void audio.play().catch(() => {});
+    }, 0),
+  );
 };
