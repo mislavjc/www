@@ -1,0 +1,172 @@
+'use client';
+
+import { useState } from 'react';
+
+import { atlasCell } from '../../lib/atlas';
+import { coverUrl, MONTHS, years, type Issue } from '../../lib/data';
+import { spineColor } from '../hero/v5';
+import { useOpenIssue } from '../reader/context';
+
+import type { RunProps } from '.';
+import { RunHeader } from './header';
+
+const Swatch = ({ color, label }: { color: string; label: string }) => (
+  <span className="flex items-center gap-2">
+    <span
+      className="inline-block size-3 shadow-[inset_0_0_0_1px_rgba(0,0,0,0.08)]"
+      style={{ background: color }}
+    />
+    <span className="text-(--bi-muted)">{label}</span>
+    <span>{color}</span>
+  </span>
+);
+
+export const SwatchRun = ({ run }: RunProps) => {
+  const open = useOpenIssue();
+  const [current, setCurrent] = useState(0);
+  const issue = run.issues[current];
+  const rows = years(run).map((y) => {
+    const months: (Issue | null)[] = Array.from({ length: 12 }, () => null);
+    for (const item of run.issues) if (item.y === y) months[item.m - 1] = item;
+    return { y, months };
+  });
+
+  const openCurrent = (from?: DOMRect) =>
+    open({ run, issue, from, source: 'cover' });
+
+  return (
+    <>
+      <RunHeader run={run} />
+      <section className="px-6 pt-16 pb-32 md:px-12 md:pt-24">
+        <div className="bi-label border-b border-(--bi-rule) pb-3">
+          Swatch book
+        </div>
+        <div className="mt-8 grid gap-12 md:grid-cols-[minmax(0,1fr)_minmax(280px,34%)] md:gap-16">
+          <div>
+            <div className="bi-label mb-2 grid grid-cols-[5ch_repeat(12,minmax(0,40px))] gap-1 text-(--bi-muted) max-md:grid-cols-[3.5ch_repeat(12,minmax(0,1fr))]">
+              <span />
+              {MONTHS.map((m) => (
+                <span key={m} className="truncate">
+                  {m.slice(0, 1)}
+                  <span className="max-md:hidden">{m.slice(1)}</span>
+                </span>
+              ))}
+            </div>
+            {rows.map(({ y, months }) => (
+              <div
+                key={y}
+                className="grid grid-cols-[5ch_repeat(12,minmax(0,40px))] items-center gap-1 py-[2px] max-md:grid-cols-[3.5ch_repeat(12,minmax(0,1fr))]"
+              >
+                <span
+                  className={
+                    'bi-label tabular-nums ' +
+                    (issue.y === y ? '' : 'text-(--bi-muted)')
+                  }
+                >
+                  <span className="max-md:hidden">{y}</span>
+                  <span className="md:hidden">{String(y).slice(2)}</span>
+                </span>
+                {months.map((item, m) => {
+                  if (!item)
+                    return (
+                      <span
+                        key={m}
+                        className="h-6 border border-dashed border-(--bi-rule)"
+                      />
+                    );
+                  const index = run.issues.indexOf(item);
+                  const on = index === current;
+                  return (
+                    <button
+                      key={m}
+                      type="button"
+                      aria-label={run.name + ', ' + item.label}
+                      aria-pressed={on}
+                      className="relative h-6 outline-none focus-visible:ring-2 focus-visible:ring-(--bi-ink) focus-visible:ring-offset-2"
+                      style={{
+                        background: spineColor(item),
+                        boxShadow: on
+                          ? '0 0 0 2px var(--bi-paper), 0 0 0 3px var(--bi-ink)'
+                          : 'inset 0 0 0 1px rgba(0,0,0,0.06)',
+                        zIndex: on ? 1 : undefined,
+                      }}
+                      onPointerEnter={(event) => {
+                        if (event.pointerType === 'mouse') setCurrent(index);
+                      }}
+                      onFocus={() => setCurrent(index)}
+                      onClick={(event) => {
+                        if (on)
+                          open({
+                            run,
+                            issue: item,
+                            from: event.currentTarget.getBoundingClientRect(),
+                            source: 'cover',
+                          });
+                        else setCurrent(index);
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
+
+          <aside className="max-md:sticky max-md:bottom-0 max-md:-mx-6 max-md:border-t max-md:border-(--bi-rule) max-md:bg-(--bi-paper) max-md:px-6 max-md:py-3 md:block">
+            <div className="md:sticky md:top-8">
+              <div className="flex gap-4 md:block">
+                <button
+                  type="button"
+                  aria-label={'Open ' + run.name + ', ' + issue.label}
+                  className="block shrink-0 max-md:w-16 md:w-full"
+                  onClick={(event) =>
+                    openCurrent(
+                      event.currentTarget
+                        .querySelector('img')!
+                        .getBoundingClientRect(),
+                    )
+                  }
+                >
+                  <span
+                    className="block w-full overflow-hidden bg-(--bi-surface) md:shadow-[0_24px_60px_-24px_rgba(0,0,0,0.35)]"
+                    style={{ aspectRatio: '0.77', ...atlasCell(run, current) }}
+                  >
+                    {/* oxlint-disable-next-line nextjs/no-img-element */}
+                    <img
+                      key={issue.id}
+                      src={coverUrl(issue.id, 600)}
+                      alt=""
+                      decoding="async"
+                      draggable={false}
+                      className="h-full w-full object-cover [animation:bi-fade_150ms_cubic-bezier(0.32,0.72,0,1)_both]"
+                    />
+                  </span>
+                </button>
+                <div className="bi-label flex min-w-0 flex-1 flex-col gap-2 md:mt-4">
+                  <div className="flex items-baseline justify-between gap-4">
+                    <span className="bi-body">{issue.label}</span>
+                    <span className="text-(--bi-muted) tabular-nums">
+                      No. {current + 1} / {run.issues.length}
+                    </span>
+                  </div>
+                  <div className="flex flex-col gap-1 max-md:hidden">
+                    <Swatch color={spineColor(issue)} label="Chip" />
+                    <Swatch color={issue.s} label="Edge" />
+                    <Swatch color={issue.c} label="Mean" />
+                  </div>
+                  <button
+                    type="button"
+                    className="bi-body self-start underline decoration-1 underline-offset-[5px]"
+                    onClick={() => openCurrent()}
+                  >
+                    Open issue
+                  </button>
+                </div>
+              </div>
+            </div>
+            <style>{'@keyframes bi-fade{from{opacity:0}}'}</style>
+          </aside>
+        </div>
+      </section>
+    </>
+  );
+};
