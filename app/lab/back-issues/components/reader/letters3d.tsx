@@ -3,7 +3,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Text } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
-import { MeshBasicMaterial, Plane, Vector3, type Mesh } from 'three';
+import {
+  MeshBasicMaterial,
+  Plane,
+  Vector3,
+  type Group,
+  type Mesh,
+} from 'three';
 
 import { DISPLAY_TRACKING, GEIST, INK } from '../../tokens';
 
@@ -50,7 +56,12 @@ export const LetterLine = ({
   shown: Shown;
 }) => {
   const invalidate = useThree((s) => s.invalidate);
+  const gl = useThree((s) => s.gl);
+  const camera = useThree((s) => s.camera);
+  const scene = useThree((s) => s.scene);
   const [carets, setCarets] = useState<Float32Array | null>(null);
+  const [linked, setLinked] = useState(false);
+  const group = useRef<Group>(null);
   const meshes = useRef<(Mesh | null)[]>([]);
   const line = useRef<Mesh>(null);
   const clock = useRef({ value: 0, last: -1 });
@@ -81,8 +92,30 @@ export const LetterLine = ({
   );
   const total = delay + stagger * (text.length - 1) + duration;
 
+  /**
+   * The glyph program links in parallel before any letter draws: the line
+   * mounts as the reader lands, often before the canvas's prewarm finished
+   * that link, and a first draw mid-link stalls the frame on it.
+   */
+  useEffect(() => {
+    const root = group.current;
+    if (!carets || !root) return;
+    const mounted = { live: true };
+    root.visible = true;
+    const done = () => {
+      if (!mounted.live) return;
+      setLinked(true);
+      invalidate();
+    };
+    gl.compileAsync(root, camera, scene).then(done, done);
+    root.visible = false;
+    return () => {
+      mounted.live = false;
+    };
+  }, [carets, gl, camera, scene, invalidate]);
+
   useFrame((_, dt) => {
-    if (!carets || meshes.current.length === 0) return;
+    if (!carets || !linked || meshes.current.length === 0) return;
     const c = clock.current;
     const target = shown.current > 0.5 ? total : 0;
     if (c.value === target && c.last === target) return;
@@ -113,7 +146,7 @@ export const LetterLine = ({
   });
 
   return (
-    <group>
+    <group ref={group} visible={linked}>
       <Text
         ref={line}
         font={font}
