@@ -9,7 +9,7 @@ const steps = [
       ['Token', '--ds-display-*'],
       ['Size', '48 → 128px, 8vw'],
       ['Leading', '0.92'],
-      ['Tracking', '-0.045em'],
+      ['Tracking', '-0.04em'],
       ['Weight', 'strong'],
       ['Use', 'One per screen'],
     ],
@@ -47,10 +47,10 @@ const steps = [
     sample: 'Weird Tales · Apr 1924 · 98 leaves',
     rows: [
       ['Token', '--ds-label-*'],
-      ['Size', '12px Geist Mono'],
+      ['Size', '12px'],
       ['Leading', '16px'],
       ['Tracking', '0.06em, caps'],
-      ['Weight', 'regular'],
+      ['Weight', 'medium'],
       ['Use', 'Labels, nav, numbers'],
     ],
   },
@@ -77,6 +77,8 @@ export const TypeScale = () => (
           rows={[
             ['Class', '.ds-num'],
             ['Figures', 'tabular'],
+            ['Tracking', '0'],
+            ['Weight', 'medium'],
             ['Use', 'Prices, years, counts'],
           ]}
         />

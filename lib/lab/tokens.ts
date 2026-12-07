@@ -33,7 +33,7 @@ export const hex = {
   stockEdge: '#e6e1d5',
 } as const;
 
-export const weight = { regular: 400, strong: 600 } as const;
+export const weight = { regular: 400, medium: 500, strong: 700 } as const;
 
 /** Display and title steps in px at a viewport width, as tokens.css clamps them. */
 const fluid =
@@ -44,7 +44,7 @@ export const type = {
   display: {
     size: fluid(48, 16, 8, 128),
     leading: 0.92,
-    tracking: -0.045,
+    tracking: -0.04,
   },
   title: {
     size: fluid(28, 19.2, 2.2, 48),
@@ -53,6 +53,7 @@ export const type = {
   },
   body: { size: 16, leading: 1.5, tracking: 0 },
   label: { size: 12, leading: 1.334, tracking: 0.06 },
+  num: { size: 12, leading: 1.334, tracking: 0 },
 } as const;
 
 export const space = {

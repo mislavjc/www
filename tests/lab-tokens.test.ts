@@ -51,8 +51,7 @@ const migrated = ['app/lab/ds'];
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {
     const path = join(dir, name);
-    if (statSync(path).isDirectory())
-      return name.startsWith('proto-') ? [] : files(path);
+    if (statSync(path).isDirectory()) return files(path);
     return /\.(tsx?|css)$/.test(path) ? [path] : [];
   });
 
@@ -105,7 +104,9 @@ describe('lab tokens', () => {
       Number.parseFloat(token('label-tracking')),
       type.label.tracking,
     );
+    assert.equal(Number.parseFloat(token('num-tracking')), type.num.tracking);
     assert.equal(Number(token('regular')), weight.regular);
+    assert.equal(Number(token('medium')), weight.medium);
     assert.equal(Number(token('strong')), weight.strong);
   });
 

@@ -7,7 +7,6 @@ import {
   PunchCard,
   Shelf,
 } from './patterns';
-import { FontPrototype } from './proto-fonts/harness';
 import sample from './sample.json';
 import { Section } from './section';
 import { Space } from './space';
@@ -47,12 +46,12 @@ export default function DesignSystemPage() {
           </nav>
         </div>
         <div className="flex flex-col gap-6">
-          <h1 className="ds-display">Four sizes, two faces, no accent.</h1>
+          <h1 className="ds-display">Four sizes, one face, no accent.</h1>
           <p className="ds-body ds-measure text-(--ds-muted)">
             The shared system behind Back Issues and Will Swap For. White paper,
-            Geist for words, Geist Mono for labels and numbers, colour only from
-            the content. Tokens live in lib/lab/tokens.css and
-            lib/lab/tokens.ts; rules live in DESIGN.md.
+            one face for every word, label and number, colour only from the
+            content. Tokens live in lib/lab/tokens.css and lib/lab/tokens.ts;
+            rules live in DESIGN.md.
           </p>
         </div>
       </header>
@@ -122,7 +121,6 @@ export default function DesignSystemPage() {
           ))}
         </ul>
       </Section>
-      <FontPrototype />
     </main>
   );
 }

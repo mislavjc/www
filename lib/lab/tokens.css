@@ -1,7 +1,7 @@
 /*
  * Lab design system: the one place type, colour, space, surfaces and motion
  * are defined for /lab routes. A lab puts .ds-root on its outermost element
- * and the Geist variables from lib/lab/fonts.ts on the same element.
+ * and the Allo variable from lib/lab/fonts.ts on the same element.
  * tokens.ts mirrors these values for canvas, three.js and Motion, and
  * tests/lab-tokens.test.ts fails when the two drift. DESIGN.md says which
  * token goes where.
@@ -29,14 +29,15 @@
   --ds-stock: oklch(0.959 0.01 87.5);
   --ds-stock-edge: oklch(0.91 0.017 88);
 
-  --ds-font-sans: var(--ds-geist), system-ui, sans-serif;
-  --ds-font-mono: var(--ds-geist-mono), ui-monospace, monospace;
+  --ds-font: var(--ds-allo), system-ui, sans-serif;
+  --ds-font-features: 'ss01' 1, 'ss03' 1;
   --ds-regular: 400;
-  --ds-strong: 600;
+  --ds-medium: 500;
+  --ds-strong: 700;
 
   --ds-display-size: clamp(3rem, 1rem + 8vw, 8rem);
   --ds-display-leading: 0.92;
-  --ds-display-tracking: -0.045em;
+  --ds-display-tracking: -0.04em;
 
   --ds-title-size: clamp(1.75rem, 1.2rem + 2.2vw, 3rem);
   --ds-title-leading: 1.1;
@@ -48,6 +49,7 @@
   --ds-label-size: 0.75rem;
   --ds-label-leading: 1.334;
   --ds-label-tracking: 0.06em;
+  --ds-num-tracking: 0;
 
   --ds-measure: 65ch;
 
@@ -86,10 +88,12 @@
 
   background: var(--ds-paper);
   color: var(--ds-ink);
-  font-family: var(--ds-font-sans);
+  font-family: var(--ds-font);
   font-size: var(--ds-body-size);
   font-weight: var(--ds-regular);
   line-height: var(--ds-body-leading);
+  font-feature-settings: var(--ds-font-features);
+  font-optical-sizing: auto;
   font-synthesis: none;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -137,7 +141,7 @@ body:has(.ds-shell) {
 }
 
 .ds-display {
-  font-family: var(--ds-font-sans);
+  font-family: var(--ds-font);
   font-size: var(--ds-display-size);
   font-weight: var(--ds-strong);
   line-height: var(--ds-display-leading);
@@ -147,7 +151,7 @@ body:has(.ds-shell) {
 }
 
 .ds-title {
-  font-family: var(--ds-font-sans);
+  font-family: var(--ds-font);
   font-size: var(--ds-title-size);
   font-weight: var(--ds-strong);
   line-height: var(--ds-title-leading);
@@ -157,7 +161,7 @@ body:has(.ds-shell) {
 }
 
 .ds-body {
-  font-family: var(--ds-font-sans);
+  font-family: var(--ds-font);
   font-size: var(--ds-body-size);
   font-weight: var(--ds-regular);
   line-height: var(--ds-body-leading);
@@ -168,19 +172,23 @@ body:has(.ds-shell) {
 
 .ds-label,
 .ds-num {
-  font-family: var(--ds-font-mono);
+  font-family: var(--ds-font);
   font-size: var(--ds-label-size);
-  font-weight: var(--ds-regular);
+  font-weight: var(--ds-medium);
   line-height: var(--ds-label-leading);
-  letter-spacing: var(--ds-label-tracking);
   font-variant-numeric: tabular-nums;
 }
 
 .ds-label {
+  letter-spacing: var(--ds-label-tracking);
   text-transform: uppercase;
+  font-feature-settings:
+    var(--ds-font-features),
+    'case' 1;
 }
 
 .ds-num {
+  letter-spacing: var(--ds-num-tracking);
   white-space: nowrap;
 }
 

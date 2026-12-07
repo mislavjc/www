@@ -1,16 +1,16 @@
-import { Geist, Geist_Mono } from 'next/font/google';
+import localFont from 'next/font/local';
 
-const geist = Geist({
-  subsets: ['latin', 'latin-ext', 'cyrillic'],
-  variable: '--ds-geist',
+/**
+ * Allo (SIL OFL 1.1, lib/lab/allo/OFL.txt), subset to Latin, Croatian and
+ * Cyrillic with the roundness axis pinned at 20. wght and opsz stay variable.
+ */
+const allo = localFont({
+  src: './allo/Allo-Lab.woff2',
+  weight: '100 900',
+  variable: '--ds-allo',
   display: 'swap',
+  preload: true,
 });
 
-const geistMono = Geist_Mono({
-  subsets: ['latin', 'latin-ext', 'cyrillic'],
-  variable: '--ds-geist-mono',
-  display: 'swap',
-});
-
-/** Put on the same element as .ds-root so --ds-font-sans and --ds-font-mono resolve. */
-export const labFonts = geist.variable + ' ' + geistMono.variable;
+/** Put on the same element as .ds-root so --ds-font resolves. */
+export const labFonts = allo.variable;

@@ -200,7 +200,7 @@ export const Navigation = () => (
       </div>
     </div>
     <figcaption className="ds-label text-(--ds-muted)">
-      Text navigation, mono, underline marks the current page
+      Text navigation, labels, underline marks the current page
     </figcaption>
   </figure>
 );
