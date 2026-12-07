@@ -40,10 +40,12 @@ export const isListField = (field: Field): field is ListField =>
 
 export type Operator = 'is' | 'not';
 
-export type Filter =
-  | { field: ListField; op: Operator; values: string[] }
-  | { field: 'read' | 'first' }
-  | { field: 'month'; value: number };
+export type ListFilter = { field: ListField; op: Operator; values: string[] };
+export type ToggleFilter = { field: 'read' | 'first' };
+export type MonthFilter = { field: 'month'; value: number };
+export type Filter = ListFilter | ToggleFilter | MonthFilter;
+
+export const isList = (f: Filter): f is ListFilter => isListField(f.field);
 
 export type Sort = 'oldest' | 'newest';
 export type Layout = 'calendar' | 'wall';
@@ -101,9 +103,9 @@ export const serialize = (state: FilterState): string => {
   const parts: string[] = [];
   const enc = (v: string) => encodeURIComponent(v).replace(/%2C/gi, ',');
   for (const f of state.filters) {
-    if (f.field === 'read' || f.field === 'first') parts.push(f.field + '=1');
+    if (isList(f)) parts.push(f.field + (f.op === 'not' ? '!' : '') + '=' + f.values.map(enc).join(','));
     else if (f.field === 'month') parts.push('month=' + f.value);
-    else parts.push(f.field + (f.op === 'not' ? '!' : '') + '=' + f.values.map(enc).join(','));
+    else parts.push(f.field + '=1');
   }
   if (state.shuffle) parts.push('shuffle=' + enc(state.shuffle));
   if (state.sort !== 'oldest') parts.push('sort=' + state.sort);
@@ -162,9 +164,10 @@ const valueMatches = (field: ListField, facts: Facts, value: string) => {
 };
 
 export const matchOne = (filter: Filter, facts: Facts): boolean => {
-  if (filter.field === 'read') return facts.readable;
-  if (filter.field === 'first') return facts.first;
-  if (filter.field === 'month') return facts.m === filter.value;
+  if (!isList(filter)) {
+    if (filter.field === 'month') return facts.m === filter.value;
+    return filter.field === 'read' ? facts.readable : facts.first;
+  }
   const any = filter.values.some((v) => valueMatches(filter.field, facts, v));
   return filter.op === 'is' ? any : !any;
 };
