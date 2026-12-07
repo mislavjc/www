@@ -1,19 +1,13 @@
 import { preconnect } from 'react-dom';
 import type { Metadata } from 'next';
-import { Geist, Geist_Mono } from 'next/font/google';
 
-import { FpsOverlay } from './components/fps';
+import { labFonts } from 'lib/lab/fonts';
+import 'lib/lab/tokens.css';
+
 import { ScrollMemory } from './components/scroll-memory';
 import { SiteInert } from './components/site-inert';
 
-import './tokens.css';
 import './back-issues.css';
-
-const geist = Geist({ subsets: ['latin', 'latin-ext'], variable: '--bi-sans' });
-const geistMono = Geist_Mono({
-  subsets: ['latin', 'latin-ext'],
-  variable: '--bi-mono',
-});
 
 export const metadata: Metadata = {
   title: 'Back Issues (lab)',
@@ -31,12 +25,11 @@ export default function BackIssuesLayout({
 }) {
   preconnect('https://iiif.archive.org', { crossOrigin: 'anonymous' });
   return (
-    <div className={'bi-root ' + geist.variable + ' ' + geistMono.variable}>
+    <div className={'bi-root ds-root ds-shell ' + labFonts}>
       {children}
       {modal}
       <ScrollMemory />
       <SiteInert />
-      <FpsOverlay />
     </div>
   );
 }

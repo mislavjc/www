@@ -57,14 +57,25 @@ export type FilterState = {
   shuffle?: string;
 };
 
-export const EMPTY: FilterState = { filters: [], sort: 'oldest', layout: 'calendar' };
+export const EMPTY: FilterState = {
+  filters: [],
+  sort: 'oldest',
+  layout: 'calendar',
+};
 
 /** "is", "is not", "is any of", "is none of" as the chip's operator reads. */
 export const operatorLabel = (op: Operator, count: number) =>
-  op === 'is' ? (count > 1 ? 'is any of' : 'is') : count > 1 ? 'is none of' : 'is not';
+  op === 'is'
+    ? count > 1
+      ? 'is any of'
+      : 'is'
+    : count > 1
+      ? 'is none of'
+      : 'is not';
 
 export const parse = (search: string | URLSearchParams): FilterState => {
-  const params = typeof search === 'string' ? new URLSearchParams(search) : search;
+  const params =
+    typeof search === 'string' ? new URLSearchParams(search) : search;
   const state: FilterState = { ...EMPTY, filters: [] };
   for (const [rawKey, raw] of params) {
     const not = rawKey.endsWith('!');
@@ -93,8 +104,12 @@ export const parse = (search: string | URLSearchParams): FilterState => {
       if (value >= 1 && value <= 12) state.filters.push({ field, value });
       continue;
     }
-    const values = raw.split(',').map((v) => v.trim()).filter(Boolean);
-    if (values.length) state.filters.push({ field, op: not ? 'not' : 'is', values });
+    const values = raw
+      .split(',')
+      .map((v) => v.trim())
+      .filter(Boolean);
+    if (values.length)
+      state.filters.push({ field, op: not ? 'not' : 'is', values });
   }
   return state;
 };
@@ -103,7 +118,13 @@ export const serialize = (state: FilterState): string => {
   const parts: string[] = [];
   const enc = (v: string) => encodeURIComponent(v).replace(/%2C/gi, ',');
   for (const f of state.filters) {
-    if (isList(f)) parts.push(f.field + (f.op === 'not' ? '!' : '') + '=' + f.values.map(enc).join(','));
+    if (isList(f))
+      parts.push(
+        f.field +
+          (f.op === 'not' ? '!' : '') +
+          '=' +
+          f.values.map(enc).join(','),
+      );
     else if (f.field === 'month') parts.push('month=' + f.value);
     else parts.push(f.field + '=1');
   }
@@ -114,7 +135,9 @@ export const serialize = (state: FilterState): string => {
 };
 
 export const getFilter = <F extends Field>(state: FilterState, field: F) =>
-  state.filters.find((f) => f.field === field) as Extract<Filter, { field: F }> | undefined;
+  state.filters.find((f) => f.field === field) as
+    | Extract<Filter, { field: F }>
+    | undefined;
 
 /** Put a filter in place of the one on the same field, or append it. */
 export const setFilter = (state: FilterState, filter: Filter): FilterState => {
@@ -125,7 +148,10 @@ export const setFilter = (state: FilterState, filter: Filter): FilterState => {
   return { ...state, filters };
 };
 
-export const removeFilter = (state: FilterState, field: Field): FilterState => ({
+export const removeFilter = (
+  state: FilterState,
+  field: Field,
+): FilterState => ({
   ...state,
   filters: state.filters.filter((f) => f.field !== field),
 });

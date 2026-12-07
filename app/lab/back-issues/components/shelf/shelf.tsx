@@ -1,0 +1,176 @@
+'use client';
+
+import { useEffect, useMemo, useRef, useState } from 'react';
+import Link from 'next/link';
+
+import { type Issue, type Run, runs } from '../../lib/data';
+import { issueHref, monthYear } from '../browse/meta';
+
+import { spineColor, spineShares } from './spines';
+import { useBox } from './use-box';
+
+/** Run names that fit a phone's shelf. */
+const SHORT: Record<string, string> = {
+  'arts-architecture': 'A&A',
+  'amazing-stories': 'Amazing',
+  'worlds-of-if': 'If',
+  gradjevinar: 'Građ.',
+};
+
+const all = runs.flatMap((run) => run.issues);
+const shares = new Map(
+  runs.flatMap((run) =>
+    spineShares(run.issues).map(
+      (share, i) => [run.issues[i].id, share] as const,
+    ),
+  ),
+);
+const colours = new Map(all.map((issue) => [issue.id, spineColor(issue)]));
+
+/** Spines a share of the run's width, every run on one baseline. */
+const RunSpines = ({
+  run,
+  lit,
+  label,
+}: {
+  run: Run;
+  lit: Set<string> | null;
+  label: string;
+}) => {
+  const host = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const box = useBox(host);
+  const [hover, setHover] = useState<number | null>(null);
+  const n = run.issues.length;
+
+  useEffect(() => {
+    const el = canvas.current;
+    if (!el || !box.width || !box.height) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    el.width = Math.round(box.width * dpr);
+    el.height = Math.round(box.height * dpr);
+    const ctx = el.getContext('2d')!;
+    ctx.clearRect(0, 0, el.width, el.height);
+    const unit = el.width / n;
+    const width = Math.max(dpr, unit * 1.06);
+    run.issues.forEach((issue, i) => {
+      const h = el.height * (shares.get(issue.id) ?? 1);
+      ctx.globalAlpha = !lit || lit.has(issue.id) ? 1 : 0.2;
+      ctx.fillStyle = colours.get(issue.id)!;
+      ctx.fillRect(i * unit, el.height - h, width, h);
+    });
+  }, [box.width, box.height, n, run, lit]);
+
+  const unit = box.width / n;
+  const issue: Issue | undefined =
+    hover === null ? undefined : run.issues[hover];
+  const share = issue ? (shares.get(issue.id) ?? 1) : 1;
+
+  return (
+    <div
+      ref={host}
+      className="relative h-full min-w-0"
+      style={{ flex: n + ' 1 0' }}
+      onPointerMove={(event) => {
+        if (event.pointerType === 'touch' || !box.width) return;
+        const x =
+          event.clientX - event.currentTarget.getBoundingClientRect().left;
+        setHover(Math.max(0, Math.min(n - 1, Math.floor(x / unit))));
+      }}
+      onPointerLeave={() => setHover(null)}
+    >
+      <canvas ref={canvas} aria-hidden className="absolute inset-0 size-full" />
+      {issue && (
+        <Link
+          href={issueHref(run, issue)}
+          data-bi-spine={issue.id}
+          aria-label={run.name + ', ' + issue.label}
+          className="absolute bottom-0"
+          style={{
+            left: hover! * unit,
+            width: Math.max(unit, 3),
+            height: share * 100 + '%',
+            backgroundColor: colours.get(issue.id),
+          }}
+        >
+          <span
+            className="ds-label pointer-events-none absolute bottom-full mb-2 whitespace-nowrap"
+            style={hover! > n / 2 ? { right: 0 } : { left: 0 }}
+          >
+            {label} · {monthYear(issue)}
+          </span>
+        </Link>
+      )}
+    </div>
+  );
+};
+
+/**
+ * Every issue as a spine in its own colour, runs side by side on one
+ * baseline. With `lit`, the issues in it stay full colour and the rest
+ * drop to 20% of their own colour (never grey), and each run counts its
+ * lit issues under its name.
+ */
+export const Shelf = ({
+  lit = null,
+  className = 'h-60 md:h-[500px]',
+}: {
+  lit?: Set<string> | null;
+  className?: string;
+}) => {
+  const counts = useMemo(
+    () =>
+      runs.map((run) =>
+        lit
+          ? run.issues.reduce((n, i) => n + (lit.has(i.id) ? 1 : 0), 0)
+          : null,
+      ),
+    [lit],
+  );
+  return (
+    <section aria-label="Shelf">
+      <div className={'flex gap-2 md:gap-4 ' + className}>
+        {runs.map((run) => (
+          <RunSpines key={run.slug} run={run} lit={lit} label={run.name} />
+        ))}
+      </div>
+      <div className="h-px bg-(--ds-ink)" />
+      <ul className="flex gap-2 pt-3 md:gap-4">
+        {runs.map((run, i) => {
+          const count = counts[i];
+          const on = count === null || count > 0;
+          return (
+            <li
+              key={run.slug}
+              className="flex min-w-0 flex-col gap-1"
+              style={{ flex: run.issues.length + ' 1 0' }}
+            >
+              <Link
+                href={'/lab/back-issues?run=' + run.slug}
+                className={
+                  'ds-label ds-link truncate ' +
+                  (on ? 'text-(--ds-ink)' : 'text-(--ds-muted)')
+                }
+              >
+                <span className="max-md:hidden">{run.name}</span>
+                <span className="md:hidden">{SHORT[run.slug] ?? run.name}</span>
+              </Link>
+              <span
+                className={
+                  'ds-num max-md:hidden ' +
+                  (count ? 'text-(--ds-ink)' : 'text-(--ds-muted)')
+                }
+              >
+                {count === null
+                  ? run.from + '–' + run.to
+                  : count.toLocaleString('en-US') +
+                    ' / ' +
+                    run.issues.length.toLocaleString('en-US')}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+};
