@@ -57,7 +57,7 @@ const SwatchCard = ({ swatch }: { swatch: Swatch }) => (
       style={{ background: 'var(--ds-' + swatch.token + ')' }}
     />
     <figcaption className="flex flex-col gap-2">
-      <span className="ds-label">--ds-{swatch.token}</span>
+      <span className="ds-num">--ds-{swatch.token}</span>
       <Spec
         rows={[
           ['Value', swatch.value],

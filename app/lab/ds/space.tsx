@@ -23,7 +23,7 @@ export const Space = () => (
         <dt className="ds-label flex flex-wrap gap-x-4">
           <span>--ds-space-{step}</span>
           <span className="text-(--ds-muted)">{px}px</span>
-          <span className="hidden normal-case text-(--ds-muted) md:block md:basis-full">
+          <span className="hidden normal-case tracking-normal text-(--ds-muted) md:block md:basis-full">
             {uses[Number(step)]}
           </span>
         </dt>

@@ -32,7 +32,7 @@ export const Spec = ({ rows }: { rows: [string, string][] }) => (
     {rows.map(([term, value]) => (
       <div key={term} className="contents">
         <dt className="text-(--ds-muted)">{term}</dt>
-        <dd className="normal-case">{value}</dd>
+        <dd className="normal-case tracking-normal">{value}</dd>
       </div>
     ))}
   </dl>

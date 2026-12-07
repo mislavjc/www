@@ -166,9 +166,7 @@ export const Navigation = () => (
   <figure className="flex flex-col gap-4 px-(--ds-gutter)">
     <div className="flex flex-col gap-12">
       <div className="flex items-baseline justify-between gap-4 border-b-(length:--ds-hairline) border-(--ds-rule) pb-4">
-        <span className="font-(--ds-strong) tracking-[-0.025em]">
-          Will Swap For
-        </span>
+        <span className="font-(--ds-strong)">Will Swap For</span>
         <nav aria-label="Direction" className="ds-label flex gap-4">
           <a href="#components" aria-current="page" className="ds-link">
             Punch

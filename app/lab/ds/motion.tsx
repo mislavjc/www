@@ -50,7 +50,9 @@ const Track = ({
     <div className="ds-label flex flex-wrap gap-x-4">
       <span>{name}</span>
       <span className="text-(--ds-muted)">{detail}</span>
-      <span className="normal-case text-(--ds-muted) md:basis-full">{use}</span>
+      <span className="normal-case tracking-normal text-(--ds-muted) md:basis-full">
+        {use}
+      </span>
     </div>
     <div className="relative h-12 rounded-(--ds-radius-object) bg-(--ds-surface)">
       {children}
