@@ -9,7 +9,7 @@ Each lab migrates in its own PR on its own branch, after WWW-27 lands for Back I
 
 ## Back Issues (`lab/back-issues`, PR #12)
 
-Bug to fix during the move: `layout.tsx` loads Geist Mono into `--bi-label`, but `.bi-label` reads `--bi-mono`, which is never defined, so on the current branch every label falls back to Geist sans. `labFonts` fixes it.
+Labels move from Geist Mono to Allo `.ds-label` (12px caps, medium, tabular). Delete every Geist and Geist Mono load; `labFonts` loads the only face, so the old `--bi-label`/`--bi-mono` mismatch goes away with them.
 
 | Now                                                                                              | Token                                                                       | Change                                                   |
 | ------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------- | -------------------------------------------------------- |
@@ -25,7 +25,7 @@ Bug to fix during the move: `layout.tsx` loads Geist Mono into `--bi-label`, but
 | `--bi-title-*`, `.bi-title`                                                                      | `.ds-title`                                                                 | leading 1 → 1.1, tracking -0.04 → -0.025em, size same    |
 | `--bi-body-*` 15px / 20px / -0.01em                                                              | `.ds-body`                                                                  | 16px / 1.5 / 0                                           |
 | `--bi-label-*` 12px / 16px / 0.04em                                                              | `.ds-label`                                                                 | tracking 0.04 → 0.06em                                   |
-| `--bi-strong` 600, `--bi-regular` 400                                                            | `--ds-strong`, `--ds-regular`                                               | same                                                     |
+| `--bi-strong` 600, `--bi-regular` 400                                                            | `--ds-strong`, `--ds-regular`                                               | 600 → 700                                                |
 | `--bi-wordmark`, `.bi-wordmark`                                                                  | keep, local                                                                 | the fitted-wordmark exception in DESIGN.md               |
 | `displaySize()`, `titleSize()`, `DISPLAY_*` in tokens.ts                                         | `type.display.size()`, `type.title.size()`, `type.display.leading/tracking` |                                                          |
 | `fontSize={10}` (reader/gl.tsx), `fontSize={232}` (footer/wordmark.tsx)                          | `type.label.size`; wordmark stays fitted                                    |                                                          |
@@ -52,34 +52,34 @@ Bug to fix during the move: `layout.tsx` loads Geist Mono into `--bi-label`, but
 
 ## Will Swap For (`lab/swaps`, PR #13)
 
-| Now                                                                  | Token                                                      | Change                                        |
-| -------------------------------------------------------------------- | ---------------------------------------------------------- | --------------------------------------------- |
-| `.sw-root`, `--sw-sans`, `--sw-mono`, `--font-words`, `--font-marks` | `.ds-root`, `labFonts`, `--ds-font-sans`, `--ds-font-mono` |                                               |
-| `--ink`                                                              | `--ds-ink`                                                 | same                                          |
-| `--paper`                                                            | `--ds-paper`                                               | same                                          |
-| `--mid` `#6b6b6b`, `.sw-mid`                                         | `--ds-muted`                                               | darker, `#5d5d5d`: 5.3:1 → 6.5:1              |
-| `--faint` `#a6a6a6` at title/display                                 | `--ds-faint`                                               | darker, `#868686`: 2.4:1 → 3.6:1              |
-| `.sw-faint` on `.sw-t2` (`askOrig`, Photo caption item line)         | `--ds-muted`                                               | faint fails at 16px                           |
-| `--surface` `#f0f0f0`                                                | `--ds-surface`                                             | `#f3f3f3`                                     |
-| `--rule` (1px `--surface`)                                           | `--ds-rule-line`                                           | rule colour `#e5e5e5`, visible now            |
-| `--rule-ink`                                                         | `--ds-rule-ink`                                            | same                                          |
-| `--t-1`, `.sw-t1`, `.sw-label`                                       | `.ds-label`                                                | leading 1.45 → 16px                           |
-| `.sw-num`                                                            | `.ds-num`                                                  | adds tabular figures                          |
-| `--t-2`, `.sw-t2`, `--lh-body` 1.45                                  | `.ds-body`                                                 | leading 1.45 → 1.5                            |
-| `--t-3` 24 → 40px, `--lh-heading` 1.08, `--track-heading`            | `.ds-title`                                                | 28 → 48px, leading 1.1                        |
-| `--t-4`, `--lh-display`, `--track-display` -0.05em                   | `.ds-display`                                              | tracking -0.045em, size same                  |
-| `--w-medium` 500, `.sw-medium`                                       | `--ds-strong`                                              | 500 → 600                                     |
-| `--w-regular`                                                        | `--ds-regular`                                             | same                                          |
-| `--sp-N`                                                             | `--ds-space-N`                                             | same steps                                    |
-| `--gutter` 16px, 48px from 1024px                                    | `--ds-gutter`                                              | 24px, 48px from 768px                         |
-| `--r-1` 12px                                                         | `--ds-radius-card`                                         | same                                          |
-| `--r-2` 24px                                                         | `--ds-radius-panel`                                        | same                                          |
-| `--ease-out` `cubic-bezier(0.23,1,0.32,1)`                           | `--ds-ease-enter`                                          |                                               |
-| `--dur-press`                                                        | `--ds-duration-press`                                      | same                                          |
-| `--dur-fade`, the 240ms stage fade                                   | `--ds-duration-fade`                                       | 240 → 200ms                                   |
-| 650ms reveal beat, 120ms stage delay                                 | keep, local                                                | content timing, not a token                   |
-| spring 0.42 (deck), 0.45 (photo), 0.5 (reveal)                       | `spring.move`                                              | 0.45s                                         |
-| `.sw-press`                                                          | `.ds-press`                                                | same                                          |
-| `.sw-link` (1px, 4px offset)                                         | `.ds-link`                                                 | 0.09em, 0.2em                                 |
-| `:focus-visible` 1px ink                                             | `--ds-focus`                                               | 2px                                           |
-| share card `fontSize` 15/18/19/26, radii 22/36 (OG images)           | `type.*.size`, `radius.*`, `hex.*`                         | OG images are 1200×630; use the nearest steps |
+| Now                                                                  | Token                                                   | Change                                        |
+| -------------------------------------------------------------------- | ------------------------------------------------------- | --------------------------------------------- |
+| `.sw-root`, `--sw-sans`, `--sw-mono`, `--font-words`, `--font-marks` | `.ds-root`, `labFonts`, `--ds-font` (one face for both) |                                               |
+| `--ink`                                                              | `--ds-ink`                                              | same                                          |
+| `--paper`                                                            | `--ds-paper`                                            | same                                          |
+| `--mid` `#6b6b6b`, `.sw-mid`                                         | `--ds-muted`                                            | darker, `#5d5d5d`: 5.3:1 → 6.5:1              |
+| `--faint` `#a6a6a6` at title/display                                 | `--ds-faint`                                            | darker, `#868686`: 2.4:1 → 3.6:1              |
+| `.sw-faint` on `.sw-t2` (`askOrig`, Photo caption item line)         | `--ds-muted`                                            | faint fails at 16px                           |
+| `--surface` `#f0f0f0`                                                | `--ds-surface`                                          | `#f3f3f3`                                     |
+| `--rule` (1px `--surface`)                                           | `--ds-rule-line`                                        | rule colour `#e5e5e5`, visible now            |
+| `--rule-ink`                                                         | `--ds-rule-ink`                                         | same                                          |
+| `--t-1`, `.sw-t1`, `.sw-label`                                       | `.ds-label`                                             | leading 1.45 → 16px                           |
+| `.sw-num`                                                            | `.ds-num`                                               | adds tabular figures                          |
+| `--t-2`, `.sw-t2`, `--lh-body` 1.45                                  | `.ds-body`                                              | leading 1.45 → 1.5                            |
+| `--t-3` 24 → 40px, `--lh-heading` 1.08, `--track-heading`            | `.ds-title`                                             | 28 → 48px, leading 1.1                        |
+| `--t-4`, `--lh-display`, `--track-display` -0.05em                   | `.ds-display`                                           | tracking -0.045em, size same                  |
+| `--w-medium` 500, `.sw-medium`                                       | `--ds-strong`                                           | 500 → 700                                     |
+| `--w-regular`                                                        | `--ds-regular`                                          | same                                          |
+| `--sp-N`                                                             | `--ds-space-N`                                          | same steps                                    |
+| `--gutter` 16px, 48px from 1024px                                    | `--ds-gutter`                                           | 24px, 48px from 768px                         |
+| `--r-1` 12px                                                         | `--ds-radius-card`                                      | same                                          |
+| `--r-2` 24px                                                         | `--ds-radius-panel`                                     | same                                          |
+| `--ease-out` `cubic-bezier(0.23,1,0.32,1)`                           | `--ds-ease-enter`                                       |                                               |
+| `--dur-press`                                                        | `--ds-duration-press`                                   | same                                          |
+| `--dur-fade`, the 240ms stage fade                                   | `--ds-duration-fade`                                    | 240 → 200ms                                   |
+| 650ms reveal beat, 120ms stage delay                                 | keep, local                                             | content timing, not a token                   |
+| spring 0.42 (deck), 0.45 (photo), 0.5 (reveal)                       | `spring.move`                                           | 0.45s                                         |
+| `.sw-press`                                                          | `.ds-press`                                             | same                                          |
+| `.sw-link` (1px, 4px offset)                                         | `.ds-link`                                              | 0.09em, 0.2em                                 |
+| `:focus-visible` 1px ink                                             | `--ds-focus`                                            | 2px                                           |
+| share card `fontSize` 15/18/19/26, radii 22/36 (OG images)           | `type.*.size`, `radius.*`, `hex.*`                      | OG images are 1200×630; use the nearest steps |
