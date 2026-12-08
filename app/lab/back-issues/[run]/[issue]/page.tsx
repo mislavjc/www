@@ -1,5 +1,6 @@
 import { notFound } from 'next/navigation';
 
+import { loadIssue } from '../../components/issue-page/load';
 import { IssueDetailView } from '../../components/issue-page/view';
 import { getRun, runs } from '../../lib/data';
 
@@ -20,7 +21,7 @@ export default async function Page({
   if (!run || !issue) notFound();
   return (
     <main className="px-(--ds-gutter)">
-      <IssueDetailView run={run} issue={issue} people={{}} mode="page" />
+      <IssueDetailView run={run} issue={issue} {...loadIssue(id)} mode="page" />
     </main>
   );
 }

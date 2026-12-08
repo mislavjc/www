@@ -3,7 +3,6 @@ import {
   type Issue,
   isReadable,
   MONTHS,
-  publicDomainBefore,
   type Run,
   runs,
 } from '../../lib/data';
@@ -22,14 +21,11 @@ export const MONTH_NAMES =
     ' ',
   );
 
-/** The rights tier, from the pipeline when it has run, else from the year. */
-export const tierOf = (issue: Issue): Tier =>
-  (issue as Issue & { t?: Tier }).t ??
-  (issue.y < publicDomainBefore ? 'A' : 'D');
+/** The rights tier (WWW-34). */
+export const tierOf = (issue: Issue): Tier => issue.t;
 
 /** Tier A with scanned leaves: the paper reader opens it here. */
-export const readableHere = (issue: Issue) =>
-  tierOf(issue) === 'A' && isReadable(issue);
+export const readableHere = (issue: Issue) => isReadable(issue);
 
 const owner = new Map(
   runs.flatMap((run) => run.issues.map((issue) => [issue.id, run] as const)),

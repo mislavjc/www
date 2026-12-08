@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 
-import { runs } from './data';
+import { credits, people, runs } from './data';
 import {
   type Facts,
   type FilterState,
@@ -12,17 +12,26 @@ import {
   serialize,
 } from './filters';
 
+const slugs = new Map(people.map((p) => [p.id, p.slug]));
+const named = (ids: number[] = []) =>
+  new Set(
+    ids.map((id) => slugs.get(id)).filter((s): s is string => Boolean(s)),
+  );
+
 const facts: Facts[] = runs.flatMap((run) =>
   run.issues.map((issue, i) => ({
     id: issue.id,
     run: run.slug,
     y: issue.y,
     m: issue.m,
-    hue: (issue as { h?: string }).h ?? '',
-    readable: Boolean(issue.leaves) && issue.y <= 1930,
+    hue: issue.h,
+    readable: issue.t === 'A' && Boolean(issue.leaves),
     first: i === 0,
-    artists: new Set<string>(),
-    writers: new Set<string>(),
+    artists: named([
+      ...(credits[issue.id]?.artist ?? []),
+      ...(credits[issue.id]?.cover ?? []),
+    ]),
+    writers: named(credits[issue.id]?.writer),
     stories: new Set<string>(),
   })),
 );

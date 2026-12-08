@@ -1,12 +1,18 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { IconArrowLeft } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconArrowLeft';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { atlasCell } from '../../lib/atlas';
-import { iaUrl, type Issue, type Run, runs } from '../../lib/data';
+import {
+  iaUrl,
+  type Issue,
+  ISFDB_CREDIT,
+  type Run,
+  runs,
+} from '../../lib/data';
 import type { ContentsEntry, IssueDetail, PersonRef } from '../../lib/model';
 import {
   BASE,
@@ -17,7 +23,6 @@ import {
   runOf,
   tierOf,
 } from '../browse/meta';
-import { ISFDB_CREDIT } from '../footer/footer';
 import useReader from '../reader/context';
 
 import { IssueCover } from './cover';
@@ -33,6 +38,14 @@ type Props = {
   mode: 'page' | 'overlay';
   onClose?: () => void;
 };
+
+/** House names that are not people: they get no card in People in this issue. */
+const PSEUDONYMS = new Set([
+  'the-editor',
+  'various',
+  'uncredited',
+  'anonymous',
+]);
 
 const personHref = (person: IssuePerson) => BASE + '/people/' + person.slug;
 
@@ -50,7 +63,7 @@ const Name = ({
 }) => {
   const found = people[person.id];
   const text = person.as ?? found?.name ?? 'Unknown';
-  if (!found) return <span className={className}>{text}</span>;
+  if (!found || found.minor) return <span className={className}>{text}</span>;
   return (
     <Link
       href={personHref(found)}
@@ -205,6 +218,7 @@ export const IssueDetailView = ({
 }: Props) => {
   const router = useRouter();
   const { openReader } = useReader();
+  const [allPeople, setAllPeople] = useState(false);
   const tier = tierOf(issue);
   const readable = readableHere(issue);
   const index = run.issues.findIndex((i) => i.id === issue.id);
@@ -251,7 +265,10 @@ export const IssueDetailView = ({
     ...contents.flatMap((e) => [...e.writers, ...e.artists]),
   ])
     ids.add(ref.id);
-  const cast = [...ids].map((id) => people[id]).filter(Boolean);
+  const cast = [...ids]
+    .map((id) => people[id])
+    .filter((p) => p && !p.minor && !PSEUDONYMS.has(p.slug));
+  const shownCast = allPeople ? cast : cast.slice(0, 12);
 
   const sameMonth = runs
     .filter((r) => r.slug !== run.slug)
@@ -591,7 +608,7 @@ export const IssueDetailView = ({
           note="Every name links to its person page"
         >
           <ul className="grid gap-x-6 md:grid-cols-3">
-            {cast.map((person) => (
+            {shownCast.map((person) => (
               <li
                 key={person.id}
                 className="flex flex-col gap-2 border-b border-(--ds-rule) py-4"
@@ -627,6 +644,15 @@ export const IssueDetailView = ({
               </li>
             ))}
           </ul>
+          {cast.length > shownCast.length && (
+            <button
+              type="button"
+              onClick={() => setAllPeople(true)}
+              className="ds-label ds-link mt-4 min-h-10"
+            >
+              All {cast.length} people
+            </button>
+          )}
         </Section>
       )}
 
@@ -757,7 +783,7 @@ export const IssueDetailView = ({
                 href={
                   detail.isfdbPub
                     ? 'https://www.isfdb.org/cgi-bin/pl.cgi?' + detail.isfdbPub
-                    : ISFDB_CREDIT.site
+                    : ISFDB_CREDIT.href
                 }
                 target="_blank"
                 rel="noreferrer"
@@ -767,7 +793,7 @@ export const IssueDetailView = ({
               </a>
               {' · '}
               <a
-                href={ISFDB_CREDIT.href}
+                href={ISFDB_CREDIT.license}
                 target="_blank"
                 rel="noreferrer"
                 className="ds-link underline"

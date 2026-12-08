@@ -7,7 +7,10 @@ export type IssuePerson = PersonLite &
       PersonDetail,
       'summary' | 'wikipedia' | 'wikidata' | 'born' | 'died' | 'isfdb'
     >
-  >;
+  > & {
+    /** Only in letter columns: named, but without a person page. */
+    minor?: boolean;
+  };
 
 /** Everyone the issue's detail names, by id. */
 export type IssuePeople = Record<number, IssuePerson>;

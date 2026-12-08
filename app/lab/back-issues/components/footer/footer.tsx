@@ -1,12 +1,7 @@
 import Link from 'next/link';
 
+import { ISFDB_CREDIT } from '../../lib/data';
 import { BASE } from '../browse/meta';
-
-export const ISFDB_CREDIT = {
-  text: 'Contents and credits: ISFDB, CC BY 4.0',
-  href: 'https://creativecommons.org/licenses/by/4.0/',
-  site: 'https://www.isfdb.org',
-};
 
 /** Where the scans and the credits come from, and the way back out. */
 export const Footer = () => (
@@ -14,7 +9,7 @@ export const Footer = () => (
     <p className="ds-body max-w-(--ds-measure) text-(--ds-muted)">
       Scans from the Internet Archive.{' '}
       <a
-        href={ISFDB_CREDIT.site}
+        href={ISFDB_CREDIT.href}
         target="_blank"
         rel="noreferrer"
         className="ds-link text-(--ds-ink) underline"
@@ -23,7 +18,7 @@ export const Footer = () => (
       </a>
       ,{' '}
       <a
-        href={ISFDB_CREDIT.href}
+        href={ISFDB_CREDIT.license}
         target="_blank"
         rel="noreferrer"
         className="ds-link underline"
