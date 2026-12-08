@@ -103,7 +103,7 @@ export const PeopleIndex = () => {
             </button>
           ))}
         </fieldset>
-        <label className="flex items-center gap-3 border-b border-(--ds-ink) pb-2 md:w-80">
+        <label className="flex items-center gap-3 border-b border-(--ds-ink) pb-2 has-focus-visible:shadow-[0_1px_0_var(--ds-ink)] md:w-80">
           <span className="sr-only">Find a person</span>
           <input
             type="search"

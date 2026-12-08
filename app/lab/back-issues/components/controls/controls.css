@@ -320,6 +320,14 @@
   color: var(--ds-ink);
 }
 
+/* iOS zooms into any field under 16px: on touch the picker's caps field reads at body size. */
+@media (pointer: coarse) {
+  .bi-c-input {
+    font: var(--ds-medium) var(--ds-body-size) / var(--ds-body-leading)
+      var(--ds-font);
+  }
+}
+
 .bi-c-input::placeholder {
   color: var(--ds-muted);
   opacity: 1;
@@ -668,6 +676,11 @@
 
 .bi-s-field-page {
   padding-block: var(--ds-space-6);
+}
+
+/* The field's own outline is off; its rule thickens instead. */
+.bi-s-field-page:has(:focus-visible) {
+  box-shadow: 0 1px 0 var(--ds-ink);
 }
 
 .bi-s-field-dialog {

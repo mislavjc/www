@@ -297,7 +297,7 @@ export const SearchPage = () => {
               },
             );
           }}
-          className="flex items-center gap-4 border-b border-(--ds-ink) pb-6"
+          className="flex items-center gap-4 border-b border-(--ds-ink) pb-6 has-focus-visible:shadow-[0_1px_0_var(--ds-ink)]"
         >
           <IconMagnifyingGlass aria-hidden className="size-6 shrink-0" />
           <label htmlFor="bi-pages" className="sr-only">
