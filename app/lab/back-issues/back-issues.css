@@ -89,6 +89,19 @@
   }
 }
 
+/* The same target grown upward only, for a big action with a row right under it. */
+.bi-hit-up {
+  padding-top: calc(40px - 1lh);
+  margin-top: calc(1lh - 40px);
+}
+
+@media (pointer: coarse) {
+  .bi-hit-up {
+    padding-top: calc(44px - 1lh);
+    margin-top: calc(1lh - 44px);
+  }
+}
+
 /* Keyboard-driven changes land instantly. */
 [data-instant] *,
 [data-instant] {

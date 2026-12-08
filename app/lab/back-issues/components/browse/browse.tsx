@@ -45,7 +45,7 @@ export const Browse = () => {
     <div className="flex flex-col gap-8 md:gap-12">
       <TopNav current="shelf" />
       <Shelf lit={matching} className="h-20 md:h-[150px]" />
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5 pointer-coarse:gap-6">
         <ViewsRow />
         <FilterBar />
       </div>

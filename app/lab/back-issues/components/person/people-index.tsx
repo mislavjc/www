@@ -63,7 +63,7 @@ export const PeopleIndex = () => {
     if (!el || !more) return;
     const observer = new IntersectionObserver(
       ([entry]) => entry.isIntersecting && setShown((n) => n + PAGE),
-      { rootMargin: '1200px 0px' },
+      { root: el.closest('.ds-shell'), rootMargin: '1200px 0px' },
     );
     observer.observe(el);
     return () => observer.disconnect();
@@ -103,7 +103,7 @@ export const PeopleIndex = () => {
             </button>
           ))}
         </fieldset>
-        <label className="flex items-center gap-3 border-b border-(--ds-ink) pb-2 has-focus-visible:shadow-[0_1px_0_var(--ds-ink)] md:w-80">
+        <label className="-mt-2 flex items-center gap-3 border-b border-(--ds-ink) pt-2 pb-2 pointer-coarse:-mt-3 pointer-coarse:pt-3 has-focus-visible:shadow-[0_1px_0_var(--ds-ink)] md:w-80">
           <span className="sr-only">Find a person</span>
           <input
             type="search"
@@ -115,7 +115,7 @@ export const PeopleIndex = () => {
             placeholder="Find a person"
             autoComplete="off"
             spellCheck={false}
-            className="ds-body min-w-0 flex-1 bg-transparent outline-none placeholder:text-(--ds-faint)"
+            className="ds-body min-w-0 flex-1 bg-transparent outline-none placeholder:text-(--ds-muted)"
           />
           <span className="ds-num text-(--ds-muted)" aria-live="polite">
             {fmt(list.length)}

@@ -56,7 +56,7 @@ const Cover = ({ id }: { id: string }) => {
       href={issueHref(run, issue)}
       data-bi-thumb={issue.id}
       aria-label={run.name + ', ' + issue.label}
-      className="ds-img block w-10 shrink-0 self-start rounded-(--ds-radius-object) bg-cover"
+      className="ds-img block w-10 shrink-0 self-start rounded-(--ds-radius-object) bg-cover pointer-coarse:w-11"
       style={{
         ...atlasCell(
           run,
@@ -119,7 +119,7 @@ const HitRow = ({
                       issues,
                     })
                   }
-                  className="ds-num ds-link w-12 shrink-0 pt-0.5 text-left text-(--ds-ink)"
+                  className="ds-num ds-link w-12 shrink-0 -my-1.5 pt-2 pb-1.5 text-left text-(--ds-ink)"
                 >
                   {at(hit)}
                 </button>
@@ -128,7 +128,7 @@ const HitRow = ({
                   href={hitHref(issue.id, hit.leaf, query)}
                   target="_blank"
                   rel="noreferrer"
-                  className="ds-num ds-link w-12 shrink-0 pt-0.5 text-(--ds-ink)"
+                  className="ds-num ds-link w-12 shrink-0 -my-1.5 pt-2 pb-1.5 text-(--ds-ink)"
                 >
                   {at(hit)}
                 </a>
@@ -179,7 +179,7 @@ const HitRow = ({
 
 const Placeholder = () => (
   <li aria-hidden className="flex gap-6 border-t border-(--ds-rule) py-6">
-    <span className="block h-14 w-10 rounded-(--ds-radius-object) bg-(--ds-surface)" />
+    <span className="block h-14 w-10 rounded-(--ds-radius-object) bg-(--ds-surface) pointer-coarse:h-15 pointer-coarse:w-11" />
     <span className="flex flex-1 flex-col gap-3">
       <span className="block h-3 w-56 rounded-(--ds-radius-object) bg-(--ds-surface)" />
       <span className="block h-3 w-full rounded-(--ds-radius-object) bg-(--ds-surface)" />
@@ -326,7 +326,7 @@ export const SearchPage = () => {
             placeholder="Search inside the pages…"
             autoComplete="off"
             spellCheck={false}
-            className="ds-title min-w-0 flex-1 bg-transparent outline-none placeholder:text-(--ds-faint)"
+            className="ds-title -my-2.5 min-w-0 flex-1 bg-transparent py-2.5 outline-none placeholder:text-(--ds-faint) pointer-coarse:-my-3 pointer-coarse:py-3"
           />
           {full.status === 'done' ? (
             <span className="ds-num shrink-0 text-(--ds-ink)">

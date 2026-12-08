@@ -61,7 +61,7 @@ export const Landing = () => {
         <SearchField />
       </div>
 
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5 pointer-coarse:gap-6">
         <ViewsRow />
         <FilterBar />
       </div>

@@ -40,7 +40,7 @@ export const Calendar = ({
       {title}
       <div
         aria-hidden
-        className="grid grid-cols-[40px_repeat(12,minmax(0,1fr))] gap-1.5 max-md:hidden"
+        className="grid grid-cols-[40px_repeat(12,minmax(0,1fr))] gap-2 max-md:hidden"
       >
         <span />
         {MONTHS.map((m) => (
@@ -49,11 +49,11 @@ export const Calendar = ({
           </span>
         ))}
       </div>
-      <ol className="flex flex-col gap-3 md:gap-1.5">
+      <ol className="flex flex-col gap-3 md:gap-2">
         {years.map((year) => (
           <li
             key={year}
-            className="grid grid-cols-6 gap-1 [content-visibility:auto] [contain-intrinsic-size:auto_100px] md:grid-cols-[40px_repeat(12,minmax(0,1fr))] md:gap-1.5"
+            className="grid grid-cols-6 gap-1 [content-visibility:auto] [contain-intrinsic-size:auto_100px] md:grid-cols-[40px_repeat(12,minmax(0,1fr))] md:gap-2"
           >
             <span className="ds-num col-span-6 text-(--ds-ink) md:col-span-1">
               {year}

@@ -44,7 +44,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--ds-space-2);
+  gap: var(--ds-space-3);
 }
 
 .bi-chip {
@@ -118,7 +118,7 @@
 
 .bi-chip-main {
   min-width: 0;
-  padding-inline: var(--ds-space-1);
+  padding-inline: var(--ds-space-1) 0;
 }
 
 .bi-chip-toggle {
@@ -142,10 +142,15 @@
 
 .bi-chip-remove {
   justify-content: center;
-  padding-inline: var(--ds-space-1) var(--ds-space-2);
+  padding-inline: var(--ds-space-2);
 }
 
-/* 40px hit areas on desktop, 44px on touch; the chip itself stays 28px. */
+/*
+ * 40px hit areas on desktop, 44px on touch; the chip itself stays 28px.
+ * Targets grow up and down into the row gap, the remove button right into
+ * the column gap, and the operator back over its field label; none of them
+ * overlap a neighbour's.
+ */
 .bi-chip-remove::after,
 .bi-chip-op::after,
 .bi-chip-main::after,
@@ -156,13 +161,12 @@
 }
 
 .bi-chip-remove::after {
-  inset: -6px -4px -6px 0;
-  min-width: 40px;
+  inset: -6px calc(-1 * var(--ds-space-3)) -6px 0;
 }
 
 /* The operator is a short word: its target reaches back over the field label. */
 .bi-chip-op::after {
-  inset: -6px 0 -6px -12px;
+  inset: -6px 0 -6px -20px;
 }
 
 .bi-chip-add {
@@ -199,7 +203,7 @@
 
 @media (pointer: coarse) {
   .bi-chips {
-    gap: var(--ds-space-4) var(--ds-space-2);
+    gap: var(--ds-space-4);
   }
 
   .bi-chip-remove::after,
@@ -210,11 +214,11 @@
   }
 
   .bi-chip-remove::after {
-    min-width: 44px;
+    inset: -8px calc(-1 * var(--ds-space-4)) -8px 0;
   }
 
   .bi-chip-op::after {
-    inset: -8px 0 -8px -16px;
+    inset: -8px 0 -8px -24px;
   }
 
   .bi-chip-add .bi-c-kbd {
@@ -430,7 +434,11 @@
   background: var(--ds-paper);
 }
 
-.bi-c-row[data-zero] .bi-c-row-label,
+/* Zero-count rows still pick, so they stay legible: muted, never faint (DESIGN.md). */
+.bi-c-row[data-zero] .bi-c-row-label {
+  color: var(--ds-muted);
+}
+
 .bi-c-row[data-disabled] .bi-c-row-label {
   color: var(--ds-faint);
 }
@@ -599,7 +607,7 @@
 .bi-c-view::after {
   content: '';
   position: absolute;
-  inset: -12px -4px;
+  inset: -13px -8px;
 }
 
 .bi-c-view-label {
@@ -704,13 +712,13 @@
 .bi-c-action::after {
   content: '';
   position: absolute;
-  inset: -12px -4px;
+  inset: -13px -4px;
 }
 
 @media (pointer: coarse) {
   .bi-c-view::after,
   .bi-c-action::after {
-    inset-block: -14px;
+    inset-block: -15px;
   }
 }
 
@@ -754,7 +762,11 @@
 
 .bi-s-field-page {
   min-height: 48px;
-  padding-block: var(--ds-space-2);
+}
+
+/* The whole 48px row takes the tap, not just the line of text. */
+.bi-s-field-page .bi-s-input {
+  align-self: stretch;
 }
 
 /* The field's own outline is off; its hairline turns ink instead. */
@@ -782,8 +794,13 @@
 }
 
 .bi-s-input::placeholder {
-  color: var(--ds-faint);
+  color: var(--ds-muted);
   opacity: 1;
+}
+
+/* Faint passes only at the title step. */
+.bi-s-input.ds-title::placeholder {
+  color: var(--ds-faint);
 }
 
 .bi-s-input::-webkit-search-cancel-button {

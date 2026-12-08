@@ -159,7 +159,9 @@ const Tile = ({ issue, sub }: { issue: Issue; sub?: string }) => (
   <li className="flex min-w-0 flex-col gap-1">
     <Thumb issue={issue} />
     <span className="ds-label text-(--ds-ink)">{monthYear(issue)}</span>
-    {sub && <span className="ds-label truncate text-(--ds-muted)">{sub}</span>}
+    {sub && (
+      <span className="ds-label line-clamp-2 text-(--ds-muted)">{sub}</span>
+    )}
   </li>
 );
 
@@ -340,7 +342,7 @@ export const IssueDetailView = ({
             type="button"
             onClick={onClose}
             aria-keyshortcuts="Escape"
-            className="flex h-10 items-center gap-2 max-md:h-11"
+            className="flex h-10 items-center justify-end gap-2 max-md:h-11 max-md:min-w-11"
           >
             <span className="ds-label ds-link">Close</span>
             <kbd className="ds-label flex h-5 min-w-5 items-center justify-center rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted) max-md:hidden">
@@ -351,7 +353,7 @@ export const IssueDetailView = ({
           <Link
             href={closeHref}
             aria-keyshortcuts="Escape"
-            className="flex h-10 items-center gap-2 max-md:h-11"
+            className="flex h-10 items-center justify-end gap-2 max-md:h-11 max-md:min-w-11"
           >
             <span className="ds-label ds-link">Close</span>
             <kbd className="ds-label flex h-5 min-w-5 items-center justify-center rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted) max-md:hidden">
@@ -436,7 +438,7 @@ export const IssueDetailView = ({
                   type="button"
                   onClick={() => openReader(issue.id)}
                   aria-keyshortcuts="R"
-                  className="ds-title ds-link self-start text-left underline decoration-1 underline-offset-4 max-md:hidden"
+                  className="ds-title ds-link bi-hit-up self-start text-left underline decoration-1 underline-offset-4 max-md:hidden"
                 >
                   Read the issue →
                 </button>
@@ -472,7 +474,7 @@ export const IssueDetailView = ({
                   href={iaUrl(issue.id)}
                   target="_blank"
                   rel="noreferrer"
-                  className="ds-title ds-link self-start underline decoration-1 underline-offset-4 max-md:hidden"
+                  className="ds-title ds-link bi-hit-up self-start underline decoration-1 underline-offset-4 max-md:hidden"
                 >
                   Open on archive.org ↗
                 </a>
@@ -521,7 +523,7 @@ export const IssueDetailView = ({
                 <button
                   type="button"
                   onClick={() => openReader(issue.id, entry.leaf)}
-                  className="ds-label ds-link bi-hit whitespace-nowrap pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
+                  className="ds-label ds-link -mx-1 -my-2.5 px-1 py-2.5 whitespace-nowrap max-md:-my-3 max-md:py-3 pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
                   aria-label={
                     'Read ' +
                     entry.title +
@@ -538,7 +540,7 @@ export const IssueDetailView = ({
                   href={archivePage(issue.id, entry.leaf)}
                   target="_blank"
                   rel="noreferrer"
-                  className="ds-label ds-link bi-hit whitespace-nowrap pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
+                  className="ds-label ds-link -mx-1 -my-2.5 px-1 py-2.5 whitespace-nowrap max-md:-my-3 max-md:py-3 pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
                   aria-label={entry.title + ' on archive.org'}
                 >
                   <span className="max-md:hidden">
@@ -550,13 +552,13 @@ export const IssueDetailView = ({
               return (
                 <li
                   key={i}
-                  className="flex items-baseline gap-4 border-b border-(--ds-rule) py-1.5 max-md:py-3"
+                  className="flex items-baseline gap-4 border-b border-(--ds-rule) py-2 max-md:py-3"
                 >
                   <span className="ds-num w-8 shrink-0 text-(--ds-muted)">
                     {entry.page}
                   </span>
-                  <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:flex-row md:items-baseline md:gap-6">
-                    <div className="flex min-w-0 flex-col gap-0.5 md:w-1/2 md:shrink-0 md:flex-row md:items-baseline md:gap-3">
+                  <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-baseline md:gap-6">
+                    <div className="flex min-w-0 flex-col gap-1 md:w-1/2 md:shrink-0 md:flex-row md:items-baseline md:gap-3">
                       <span className="ds-body text-(--ds-ink)">
                         {entry.title}
                         {entry.part ? ' (' + entry.part + ')' : ''}
@@ -572,7 +574,7 @@ export const IssueDetailView = ({
                       {entry.artists.length > 0 && (
                         <span className="max-md:hidden">
                           {entry.writers.length > 0 && (
-                            <span className="text-(--ds-faint)"> · ill. </span>
+                            <span className="text-(--ds-muted)"> · ill. </span>
                           )}
                           <Names refs={entry.artists} people={people} />
                         </span>

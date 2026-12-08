@@ -84,7 +84,7 @@ export const CoverCard = ({
         {read ? (
           <Link
             href={href}
-            className="ds-label ds-link bi-hit shrink-0 text-(--ds-muted)"
+            className="ds-label ds-link bi-hit inline-flex min-w-10 shrink-0 justify-end text-(--ds-muted) pointer-coarse:min-w-11"
             aria-label={'Read ' + run.name + ', ' + issue.label}
           >
             Read
@@ -95,7 +95,7 @@ export const CoverCard = ({
             target="_blank"
             rel="noreferrer"
             title="Open on archive.org"
-            className="ds-label ds-link bi-hit shrink-0 text-(--ds-muted)"
+            className="ds-label ds-link bi-hit inline-flex min-w-10 shrink-0 justify-end text-(--ds-muted) pointer-coarse:min-w-11"
             aria-label={run.name + ', ' + issue.label + ' on archive.org'}
           >
             ↗
@@ -103,7 +103,7 @@ export const CoverCard = ({
         )}
       </div>
       {withRun && (
-        <p className="ds-label truncate text-(--ds-muted)">{run.name}</p>
+        <p className="ds-label line-clamp-2 text-(--ds-muted)">{run.name}</p>
       )}
     </article>
   );

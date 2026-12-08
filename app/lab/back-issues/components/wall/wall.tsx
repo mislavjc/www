@@ -33,7 +33,7 @@ export const Wall = ({
     if (!el || !more) return;
     const observer = new IntersectionObserver(
       ([entry]) => entry.isIntersecting && setShown((n) => n + PAGE),
-      { rootMargin: '1200px 0px' },
+      { root: el.closest('.ds-shell'), rootMargin: '1200px 0px' },
     );
     observer.observe(el);
     return () => observer.disconnect();

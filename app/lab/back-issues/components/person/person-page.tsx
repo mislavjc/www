@@ -267,7 +267,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
               return (
                 <li
                   key={i}
-                  className="flex items-baseline gap-4 border-b border-(--ds-rule) py-1.5"
+                  className="flex items-baseline gap-4 border-b border-(--ds-rule) py-2"
                 >
                   <Link
                     href={
@@ -277,14 +277,16 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
                       '/' +
                       encodeURIComponent(line.id)
                     }
-                    className="ds-num ds-link -my-3 w-16 shrink-0 py-3 text-(--ds-ink)"
+                    className="ds-num ds-link -my-2.5 w-16 shrink-0 py-2.5 text-(--ds-ink)"
                   >
                     {monthYear(hit.issue)}
                   </Link>
                   <span className="ds-body min-w-0">
                     {line.title}
                     {line.with.length > 0 && (
-                      <span className="text-(--ds-faint)"> · </span>
+                      <span aria-hidden className="text-(--ds-faint)">
+                        {' · '}
+                      </span>
                     )}
                     {line.with.map((w, j) => (
                       <span key={j} className="text-(--ds-muted)">

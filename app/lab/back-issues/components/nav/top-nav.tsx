@@ -16,7 +16,7 @@ export const TopNav = ({
     <Link
       href={BASE}
       aria-label="Back Issues"
-      className="-my-2 py-2 text-(--ds-ink)"
+      className="flex min-h-10 items-center text-(--ds-ink) pointer-coarse:min-h-11"
     >
       <span
         aria-hidden
