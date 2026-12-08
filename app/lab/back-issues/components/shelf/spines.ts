@@ -1,6 +1,6 @@
 import type { Issue } from '../../lib/data';
 
-const hsl = (hex: string) => {
+const tone = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
   const r = (n >> 16) / 255;
   const g = ((n >> 8) & 255) / 255;
@@ -17,9 +17,9 @@ const hsl = (hex: string) => {
  * loudest colour on the cover, else the cover mean. Near-white is skipped.
  */
 export const spineColor = (issue: Issue) => {
-  const edge = hsl(issue.s);
+  const edge = tone(issue.s);
   if (edge.l < 0.9 && edge.s > 0.22) return issue.s;
-  const loud = hsl(issue.p);
+  const loud = tone(issue.p);
   if (loud.l < 0.92 && loud.s > 0.3) return issue.p;
   return edge.l < 0.94 ? issue.s : issue.c;
 };

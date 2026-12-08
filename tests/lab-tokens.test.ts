@@ -46,7 +46,21 @@ const clampAt = (value: string, width: number) => {
  * the same change that migrates it, and from then on may not hardcode colour,
  * font size, easing or duration.
  */
-const migrated = ['app/lab/ds'];
+const migrated = [
+  'app/lab/ds',
+  ...[
+    'components/browse',
+    'components/footer',
+    'components/issue-page',
+    'components/nav',
+    'components/person',
+    'components/search',
+    'components/shelf',
+    'components/wall',
+    'people',
+    'search',
+  ].map((dir) => 'app/lab/back-issues/' + dir),
+];
 
 const files = (dir: string): string[] =>
   readdirSync(dir).flatMap((name) => {

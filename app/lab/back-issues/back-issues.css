@@ -19,30 +19,27 @@
 }
 
 .bi-display {
-  font-size: var(--ds-display-size);
-  font-weight: var(--ds-strong);
-  line-height: var(--ds-display-leading);
+  font: var(--ds-strong) var(--ds-display-size) / var(--ds-display-leading)
+    var(--ds-font);
   letter-spacing: var(--ds-display-tracking);
   text-wrap: balance;
 }
 
 .bi-title {
-  font-size: var(--ds-title-size);
-  font-weight: var(--ds-strong);
-  line-height: var(--ds-title-leading);
+  font: var(--ds-strong) var(--ds-title-size) / var(--ds-title-leading)
+    var(--ds-font);
   letter-spacing: var(--ds-title-tracking);
   text-wrap: balance;
 }
 
 .bi-body {
-  font-size: var(--ds-body-size);
-  line-height: var(--ds-body-leading);
+  font: var(--ds-regular) var(--ds-body-size) / var(--ds-body-leading)
+    var(--ds-font);
 }
 
 .bi-label {
-  font-size: var(--ds-label-size);
-  font-weight: var(--ds-medium);
-  line-height: var(--ds-label-leading);
+  font: var(--ds-medium) var(--ds-label-size) / var(--ds-label-leading)
+    var(--ds-font);
   letter-spacing: var(--ds-label-tracking);
   text-transform: uppercase;
   font-variant-numeric: tabular-nums;
