@@ -1,11 +1,5 @@
 import { people, runs } from '../../lib/data';
-import {
-  type Field,
-  type FilterState,
-  isList,
-  type ListField,
-  type ListFilter,
-} from '../../lib/filters';
+import type { Field } from '../../lib/filters';
 
 const names = new Map(people.map((p) => [p.slug, p.name]));
 
@@ -25,7 +19,3 @@ export const valueName = (field: Field, value: string) => {
   if (field === 'colour') return value;
   return value;
 };
-
-/** The list filter on a field. (getFilter's Extract collapses to never for list fields.) */
-export const listFilter = (state: FilterState, field: ListField) =>
-  state.filters.find((f): f is ListFilter => isList(f) && f.field === field);

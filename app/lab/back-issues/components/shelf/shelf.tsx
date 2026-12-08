@@ -141,7 +141,12 @@ export const Shelf = ({
     [lit],
   );
   return (
-    <section aria-label="Shelf">
+    <section
+      aria-label="Shelf"
+      data-bi-shelf=""
+      tabIndex={-1}
+      className="outline-none"
+    >
       <div className={'flex gap-2 md:gap-4 ' + className}>
         {runs.map((run) => (
           <RunSpines key={run.slug} run={run} lit={lit} label={run.name} />

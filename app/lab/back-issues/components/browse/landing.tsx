@@ -4,14 +4,12 @@ import { useSyncExternalStore } from 'react';
 import Link from 'next/link';
 
 import { runs } from '../../lib/data';
-import { useFilterState } from '../../lib/use-filters';
 import { FilterBar, SearchField, ViewsRow } from '../controls';
 import { Shelf } from '../shelf/shelf';
 import { CoverCard } from '../wall/cover-card';
 
 import { fmt, MONTH_NAMES, totals, totalsLine } from './meta';
 import { PeopleInView } from './people-in-view';
-import { UrlLine } from './url-line';
 
 const NUMBERS = 'no one two three four five six seven eight nine ten'.split(
   ' ',
@@ -40,7 +38,6 @@ const onTheStands = (month: number) => {
 
 /** The landing (PJC): the name, the whole shelf in colour, search, views, this month. */
 export const Landing = () => {
-  const { state, count } = useFilterState();
   const month = useMonth();
   const stands = onTheStands(month);
 
@@ -67,9 +64,6 @@ export const Landing = () => {
       <div className="flex flex-col gap-4">
         <ViewsRow />
         <FilterBar />
-        <div className="max-md:hidden">
-          <UrlLine state={state} count={count} />
-        </div>
       </div>
 
       <PeopleInView />

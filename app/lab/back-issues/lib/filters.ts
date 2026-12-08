@@ -134,10 +134,15 @@ export const serialize = (state: FilterState): string => {
   return parts.length ? '?' + parts.join('&') : '';
 };
 
+/** The filter type a field holds: getFilter(state, 'run') is a ListFilter. */
+export type FilterFor<F extends Field> = F extends ListField
+  ? ListFilter
+  : F extends 'month'
+    ? MonthFilter
+    : ToggleFilter;
+
 export const getFilter = <F extends Field>(state: FilterState, field: F) =>
-  state.filters.find((f) => f.field === field) as
-    | Extract<Filter, { field: F }>
-    | undefined;
+  state.filters.find((f) => f.field === field) as FilterFor<F> | undefined;
 
 /** Put a filter in place of the one on the same field, or append it. */
 export const setFilter = (state: FilterState, filter: Filter): FilterState => {

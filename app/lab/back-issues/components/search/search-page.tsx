@@ -1,68 +1,93 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { IconMagnifyingGlass } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconMagnifyingGlass';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 import { atlasCell } from '../../lib/atlas';
-import { iaUrl, runs } from '../../lib/data';
 import {
+  type FullTextHit,
+  type FullTextIssue,
+  hitHref,
+  progressLine,
+  useFullText,
+} from '../../lib/fulltext';
+import {
+  BASE,
   fmt,
   issueHref,
   lookup,
   monthYear,
   readableHere,
 } from '../browse/meta';
+import { useInstantSearch } from '../controls';
 import { TopNav } from '../nav/top-nav';
 import useReader from '../reader/context';
 import { Shelf } from '../shelf/shelf';
 
-import { Snippet } from './snippet';
-import { type IssueHits, usePages } from './use-pages';
-
 type Sort = 'pages' | 'oldest';
 
-const HitRow = ({ hits }: { hits: IssueHits }) => {
+const Snippet = ({ hit }: { hit: FullTextHit }) => {
+  const parts: React.ReactNode[] = [];
+  let at = 0;
+  hit.hits.forEach(([start, end], i) => {
+    if (start > at)
+      parts.push(<span key={'t' + i}>{hit.snippet.slice(at, start)}</span>);
+    parts.push(
+      <strong
+        key={'m' + i}
+        className="text-(--ds-ink)"
+        style={{ fontWeight: 'var(--ds-strong)' }}
+      >
+        {hit.snippet.slice(start, end)}
+      </strong>,
+    );
+    at = end;
+  });
+  parts.push(<span key="rest">{hit.snippet.slice(at)}</span>);
+  return <>{parts}</>;
+};
+
+const Cover = ({ id }: { id: string }) => {
+  const { run, issue } = lookup(id)!;
+  return (
+    <Link
+      href={issueHref(run, issue)}
+      data-bi-thumb={issue.id}
+      aria-label={run.name + ', ' + issue.label}
+      className="ds-img block w-16 shrink-0 self-start rounded-(--ds-radius-object) bg-cover max-md:w-12"
+      style={{
+        ...atlasCell(
+          run,
+          run.issues.findIndex((i) => i.id === issue.id),
+        ),
+        aspectRatio: String(issue.a),
+      }}
+    />
+  );
+};
+
+/** One issue's hits: its cover, the first pages that match, and the way in. */
+const HitRow = ({
+  result,
+  query,
+}: {
+  result: FullTextIssue;
+  query: string;
+}) => {
   const { openReader } = useReader();
-  const found = lookup(hits.id)!;
+  const found = lookup(result.issueId);
+  if (!found) return null;
   const { run, issue } = found;
   const readable = readableHere(issue);
-  const first = hits.pages[0];
-  const open = (leaf?: number) =>
-    readable ? (
-      <button
-        type="button"
-        onClick={() => openReader(issue.id, leaf)}
-        className="ds-label ds-link -my-3 py-3 underline"
-      >
-        Open at {first?.page ? 'p. ' + first.page : 'the first hit'}
-      </button>
-    ) : (
-      <a
-        href={iaUrl(issue.id) + (leaf === undefined ? '' : '/page/n' + leaf)}
-        target="_blank"
-        rel="noreferrer"
-        className="ds-label ds-link -my-3 py-3 underline"
-      >
-        Open on archive.org ↗
-      </a>
-    );
+  const first = result.hits[0];
+  const at = (hit: FullTextHit) =>
+    hit.page ? 'p. ' + hit.page : 'leaf ' + hit.leaf;
+  const shown = result.hits.slice(0, 2);
   return (
     <li className="flex gap-6 border-t border-(--ds-rule) py-6 max-md:gap-4">
-      <Link
-        href={issueHref(run, issue)}
-        data-bi-thumb={issue.id}
-        aria-label={run.name + ', ' + issue.label}
-        className="ds-img block w-16 shrink-0 self-start rounded-(--ds-radius-object) bg-cover max-md:w-12"
-        style={{
-          ...atlasCell(
-            run,
-            run.issues.findIndex((i) => i.id === issue.id),
-          ),
-          aspectRatio: String(issue.a),
-        }}
-      />
+      <Cover id={issue.id} />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-baseline justify-between gap-4">
           <Link
@@ -72,27 +97,63 @@ const HitRow = ({ hits }: { hits: IssueHits }) => {
             {run.name} · {monthYear(issue)}
           </Link>
           <span className="ds-num shrink-0 text-(--ds-muted)">
-            {hits.total} {hits.total === 1 ? 'page' : 'pages'}
+            {result.hits.length} {result.hits.length === 1 ? 'page' : 'pages'}
           </span>
         </div>
         <ul className="flex flex-col gap-3">
-          {hits.pages.map((hit, i) => (
-            <li key={i} className="flex gap-6 max-md:flex-col max-md:gap-1">
-              <span className="ds-num w-12 shrink-0 pt-1 text-(--ds-ink)">
-                {hit.page ? 'p. ' + hit.page : ''}
-              </span>
+          {shown.map((hit) => (
+            <li
+              key={hit.leaf + ':' + hit.snippet.length}
+              className="flex gap-6 max-md:flex-col max-md:gap-1"
+            >
+              {readable ? (
+                <button
+                  type="button"
+                  onClick={() => openReader(issue.id, hit.leaf)}
+                  className="ds-num ds-link w-14 shrink-0 pt-1 text-left text-(--ds-ink)"
+                >
+                  {at(hit)}
+                </button>
+              ) : (
+                <a
+                  href={hitHref(issue.id, hit.leaf, query)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="ds-num ds-link w-14 shrink-0 pt-1 text-(--ds-ink)"
+                >
+                  {at(hit)}
+                </a>
+              )}
               <p className="ds-body min-w-0 text-(--ds-muted)">
-                <Snippet text={hit.snippet} />
+                <Snippet hit={hit} />
               </p>
             </li>
           ))}
         </ul>
         <p className="flex items-baseline gap-4">
-          {open(first?.leaf)}
-          {hits.total > hits.pages.length && (
+          {first &&
+            (readable ? (
+              <button
+                type="button"
+                onClick={() => openReader(issue.id, first.leaf)}
+                className="ds-label ds-link -my-3 py-3 underline"
+              >
+                Open at {at(first)}
+              </button>
+            ) : (
+              <a
+                href={hitHref(issue.id, first.leaf, query)}
+                target="_blank"
+                rel="noreferrer"
+                className="ds-label ds-link -my-3 py-3 underline"
+              >
+                Archive.org {at(first)} ↗
+              </a>
+            ))}
+          {result.hits.length > shown.length && (
             <span className="ds-num text-(--ds-muted)">
-              + {hits.total - hits.pages.length} more{' '}
-              {hits.total - hits.pages.length === 1 ? 'page' : 'pages'}
+              + {result.hits.length - shown.length} more{' '}
+              {result.hits.length - shown.length === 1 ? 'page' : 'pages'}
             </span>
           )}
         </p>
@@ -101,38 +162,122 @@ const HitRow = ({ hits }: { hits: IssueHits }) => {
   );
 };
 
-/** Full-text results (S2 loading, S3 results): pages inside the scans, per issue. */
+const Placeholder = () => (
+  <li aria-hidden className="flex gap-6 border-t border-(--ds-rule) py-6">
+    <span className="block h-22 w-16 rounded-(--ds-radius-object) bg-(--ds-surface)" />
+    <span className="flex flex-1 flex-col gap-3">
+      <span className="block h-3 w-56 rounded-(--ds-radius-object) bg-(--ds-surface)" />
+      <span className="block h-3 w-full rounded-(--ds-radius-object) bg-(--ds-surface)" />
+      <span className="block h-3 w-2/3 rounded-(--ds-radius-object) bg-(--ds-surface)" />
+    </span>
+  </li>
+);
+
+/** The instant matches beside the full-text lane: issues by title, people by name. */
+const Instant = ({ query }: { query: string }) => {
+  const results = useInstantSearch(query);
+  const issues = results.issues.slice(0, 6);
+  const people = results.people.slice(0, 6);
+  if (!issues.length && !people.length) return null;
+  return (
+    <aside className="flex flex-col gap-12">
+      {issues.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <h2 className="ds-label text-(--ds-muted)">
+            Issues · {results.issues.length}
+          </h2>
+          <ul className="flex flex-col gap-4">
+            {issues.map((hit) => (
+              <li key={hit.id} className="flex gap-4">
+                <Cover id={hit.id} />
+                <Link
+                  href={BASE + '/' + hit.run.slug + '/' + hit.id}
+                  className="flex min-w-0 flex-col gap-1"
+                >
+                  <span className="ds-label text-(--ds-ink)">{hit.title}</span>
+                  {hit.quote && (
+                    <span className="ds-body text-(--ds-muted)">
+                      “{hit.quote}”
+                    </span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {people.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <h2 className="ds-label text-(--ds-muted)">
+            People · {results.people.length}
+          </h2>
+          <ul className="flex flex-col gap-4">
+            {people.map((hit) => (
+              <li key={hit.person.id}>
+                <Link
+                  href={BASE + '/people/' + hit.person.slug}
+                  className="flex flex-col gap-1"
+                >
+                  <span className="ds-body ds-link text-(--ds-ink)">
+                    {hit.person.name}
+                  </span>
+                  <span className="ds-num text-(--ds-muted)">
+                    {fmt(hit.person.total)}{' '}
+                    {hit.person.total === 1 ? 'issue' : 'issues'}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </aside>
+  );
+};
+
+/** Full-text results (S2 searching, S3 results): pages inside the scans, per issue. */
 export const SearchPage = () => {
   const params = useSearchParams();
   const router = useRouter();
   const query = params.get('q') ?? '';
   const [draft, setDraft] = useState(query);
   const [sort, setSort] = useState<Sort>('pages');
-  const result = usePages(query);
+  const full = useFullText(query);
+  const searching = full.status === 'searching';
+  const { stop } = full;
+
+  useEffect(() => {
+    if (!searching) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) stop();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [searching, stop]);
 
   const issues = useMemo(() => {
-    if (result.status !== 'done') return [];
-    if (sort === 'pages') return result.issues;
-    return result.issues.toSorted((a, b) => {
-      const x = lookup(a.id)!.issue;
-      const y = lookup(b.id)!.issue;
+    const list = full.issues.filter((i) => lookup(i.issueId));
+    if (sort === 'pages' || searching) return list;
+    return list.toSorted((a, b) => {
+      const x = lookup(a.issueId)!.issue;
+      const y = lookup(b.issueId)!.issue;
       return x.y - y.y || x.m - y.m;
     });
-  }, [result, sort]);
+  }, [full.issues, sort, searching]);
   const lit = useMemo(
-    () =>
-      result.status === 'done' ? new Set(result.issues.map((i) => i.id)) : null,
-    [result],
+    () => (query.trim() ? new Set(issues.map((i) => i.issueId)) : null),
+    [issues, query],
   );
-  const span = issues.length
-    ? (() => {
-        const years = issues.map((i) => lookup(i.id)!.issue.y);
-        const names = [...new Set(issues.map((i) => lookup(i.id)!.run.name))];
-        return (
-          names.join(', ') + ' ' + Math.min(...years) + '–' + Math.max(...years)
-        );
-      })()
-    : '';
+  const span = useMemo(() => {
+    if (!issues.length) return '';
+    const found = issues.map((i) => lookup(i.issueId)!);
+    const years = found.map((x) => x.issue.y);
+    const names = [...new Set(found.map((x) => x.run.name))];
+    return (
+      names.join(', ') + ' ' + Math.min(...years) + '–' + Math.max(...years)
+    );
+  }, [issues]);
+  const pct = full.total ? Math.round((full.done / full.total) * 100) : 0;
 
   return (
     <div className="flex flex-col gap-12 md:gap-16">
@@ -145,7 +290,7 @@ export const SearchPage = () => {
           onSubmit={(event) => {
             event.preventDefault();
             router.replace(
-              '/lab/back-issues/search?q=' + encodeURIComponent(draft.trim()),
+              BASE + '/search?q=' + encodeURIComponent(draft.trim()),
               {
                 scroll: false,
               },
@@ -167,105 +312,125 @@ export const SearchPage = () => {
             spellCheck={false}
             className="ds-title min-w-0 flex-1 bg-transparent outline-none placeholder:text-(--ds-faint)"
           />
-          {result.status === 'done' && (
+          {full.status === 'done' ? (
             <span className="ds-num shrink-0 text-(--ds-ink)">
-              {fmt(result.issues.length)} issues
+              {fmt(issues.length)} issues
             </span>
+          ) : (
+            <button
+              type="submit"
+              className="flex shrink-0 items-center gap-2 max-md:hidden"
+            >
+              <kbd className="ds-label flex h-5 min-w-5 items-center justify-center rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted)">
+                ↵
+              </kbd>
+              <span className="ds-label">Inside the pages</span>
+            </button>
           )}
         </form>
       </search>
 
-      {result.status === 'idle' && (
+      {!query.trim() ? (
         <p className="ds-body max-w-(--ds-measure) text-(--ds-muted)">
           Type a word and press Enter to search the text of every scanned page
           on the shelf. The Internet Archive answers in a few seconds.
         </p>
-      )}
-      {result.status === 'loading' && (
-        <div className="flex flex-col gap-4" aria-live="polite">
-          <p className="ds-title text-(--ds-faint)">
-            Searching inside the pages…
-          </p>
-          <p className="ds-body max-w-(--ds-measure) text-(--ds-muted)">
-            The archive reads{' '}
-            {fmt(runs.reduce((n, r) => n + r.issues.length, 0))} scans for “
-            {query}”. This takes five to ten seconds the first time.
-          </p>
-          <ul aria-hidden className="flex flex-col">
-            {[0, 1, 2].map((i) => (
-              <li
-                key={i}
-                className="flex gap-6 border-t border-(--ds-rule) py-6"
-              >
-                <span className="block h-22 w-16 rounded-(--ds-radius-object) bg-(--ds-surface)" />
-                <span className="flex flex-1 flex-col gap-3">
-                  <span className="block h-4 w-48 rounded-(--ds-radius-object) bg-(--ds-surface)" />
-                  <span className="block h-4 w-full rounded-(--ds-radius-object) bg-(--ds-surface)" />
-                  <span className="block h-4 w-2/3 rounded-(--ds-radius-object) bg-(--ds-surface)" />
-                </span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-      {result.status === 'error' && (
-        <p className="ds-body text-(--ds-muted)" aria-live="polite">
-          The archive did not answer. Try again in a moment.
-        </p>
-      )}
-      {result.status === 'done' && (
-        <section className="flex flex-col gap-6" aria-live="polite">
-          <header className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
-            <div className="flex flex-col gap-2">
-              <h1 className="ds-title">
-                {result.issues.length
-                  ? fmt(result.pages) +
-                    (result.pages === 1 ? ' page' : ' pages') +
-                    ' in ' +
-                    fmt(result.issues.length) +
-                    (result.issues.length === 1 ? ' issue' : ' issues')
-                  : 'No pages mention “' + query + '”'}
-              </h1>
-              {span && (
-                <p className="ds-num text-(--ds-muted)">
-                  {span} · sorted by {sort === 'pages' ? 'matches' : 'date'}
+      ) : (
+        <div className="grid gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-16">
+          <div className="max-md:order-2">
+            <Instant query={query} />
+          </div>
+          <section
+            className="flex min-h-[600px] flex-col gap-6"
+            aria-busy={searching}
+          >
+            <header className="flex flex-col gap-3">
+              <div className="flex flex-col gap-2 md:flex-row md:items-end md:justify-between">
+                <h1 className="ds-title">
+                  {searching
+                    ? 'Searching inside the scans…'
+                    : full.status === 'error'
+                      ? 'The archive did not answer'
+                      : issues.length
+                        ? fmt(full.pages) +
+                          (full.pages === 1 ? ' page' : ' pages') +
+                          ' in ' +
+                          fmt(issues.length) +
+                          (issues.length === 1 ? ' issue' : ' issues')
+                        : 'No pages mention “' + query.trim() + '”'}
+                </h1>
+                {!searching && issues.length > 1 && (
+                  <fieldset className="flex items-baseline gap-4">
+                    <legend className="sr-only">Sort</legend>
+                    <span className="ds-label text-(--ds-muted)">Sort</span>
+                    {(
+                      [
+                        ['pages', 'Most pages'],
+                        ['oldest', 'Oldest'],
+                      ] as const
+                    ).map(([key, text]) => (
+                      <button
+                        key={key}
+                        type="button"
+                        aria-pressed={sort === key}
+                        onClick={() => setSort(key)}
+                        className={
+                          'ds-label ds-link -my-3 py-3 ' +
+                          (sort === key
+                            ? 'text-(--ds-ink) underline'
+                            : 'text-(--ds-muted)')
+                        }
+                      >
+                        {text}
+                      </button>
+                    ))}
+                  </fieldset>
+                )}
+              </div>
+              <div className="flex items-baseline justify-between gap-4">
+                <p className="ds-num text-(--ds-muted)" aria-live="polite">
+                  {full.status === 'error'
+                    ? 'Try again in a moment.'
+                    : searching
+                      ? progressLine(full)
+                      : span
+                        ? span + ' · ' + progressLine(full)
+                        : progressLine(full)}
                 </p>
-              )}
-            </div>
-            {issues.length > 1 && (
-              <fieldset className="flex items-baseline gap-4">
-                <legend className="sr-only">Sort</legend>
-                <span className="ds-label text-(--ds-muted)">Sort</span>
-                {(
-                  [
-                    ['pages', 'Most pages'],
-                    ['oldest', 'Oldest'],
-                  ] as const
-                ).map(([key, text]) => (
+                {searching && (
                   <button
-                    key={key}
                     type="button"
-                    aria-pressed={sort === key}
-                    onClick={() => setSort(key)}
-                    className={
-                      'ds-label ds-link -my-3 py-3 ' +
-                      (sort === key
-                        ? 'text-(--ds-ink) underline'
-                        : 'text-(--ds-muted)')
-                    }
+                    onClick={stop}
+                    className="flex shrink-0 items-center gap-2"
                   >
-                    {text}
+                    <kbd className="ds-label flex h-5 min-w-5 items-center justify-center rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted)">
+                      Esc
+                    </kbd>
+                    <span className="ds-label ds-link">Stop</span>
                   </button>
-                ))}
-              </fieldset>
-            )}
-          </header>
-          <ol>
-            {issues.map((hits) => (
-              <HitRow key={hits.id} hits={hits} />
-            ))}
-          </ol>
-        </section>
+                )}
+              </div>
+              {searching && (
+                <div className="h-0.5 bg-(--ds-rule)" aria-hidden>
+                  <div
+                    className="h-full bg-(--ds-ink) transition-[width] duration-(--ds-duration-move)"
+                    style={{ width: pct + '%' }}
+                  />
+                </div>
+              )}
+            </header>
+            <ol>
+              {issues.map((result) => (
+                <HitRow
+                  key={result.issueId}
+                  result={result}
+                  query={query.trim()}
+                />
+              ))}
+              {searching && [0, 1, 2].map((i) => <Placeholder key={i} />)}
+            </ol>
+          </section>
+        </div>
       )}
     </div>
   );

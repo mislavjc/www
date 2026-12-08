@@ -14,7 +14,6 @@ import { lookup } from './meta';
 import { NoResults } from './no-results';
 import { ordered } from './order';
 import { ResultsHeader } from './results-header';
-import { UrlLine } from './url-line';
 
 /**
  * The shelf with filters on (A1–A4): matches lit on the shelf, the bar that
@@ -49,9 +48,6 @@ export const Browse = () => {
       <div className="flex flex-col gap-4">
         <ViewsRow />
         <FilterBar />
-        <div className="max-md:hidden">
-          <UrlLine state={state} count={count} />
-        </div>
       </div>
       {count === 0 ? (
         <NoResults state={state} facts={facts.facts} onChange={change} />

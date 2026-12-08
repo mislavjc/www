@@ -11,6 +11,7 @@ import {
   decadeOf,
   type Facts,
   facetCounts,
+  getFilter,
   type FilterState,
   isList,
   type ListField,
@@ -22,7 +23,7 @@ import { resultsSentence } from '../../lib/sentence';
 import { Wall } from '../wall/wall';
 
 import { fmt, lookup } from './meta';
-import { listFilter, valueName } from './names';
+import { valueName } from './names';
 import { ordered } from './order';
 
 const valuesOf =
@@ -71,8 +72,8 @@ const chipText = (state: FilterState, i: number) => {
 
 /** "No Weird Tales by Virgil Finlay yet.", or plainer when it cannot say. */
 const headline = (state: FilterState) => {
-  const run = listFilter(state, 'run');
-  const by = listFilter(state, 'artist') ?? listFilter(state, 'writer');
+  const run = getFilter(state, 'run');
+  const by = getFilter(state, 'artist') ?? getFilter(state, 'writer');
   const what =
     run && run.op === 'is'
       ? run.values.map((v) => valueName('run', v)).join(' or ')
