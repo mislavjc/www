@@ -181,3 +181,8 @@ html[data-bi-issue] {
     animation-duration: var(--ds-duration-press) !important;
   }
 }
+
+/* The issue heading takes focus programmatically when the cover lands; it is not a control. */
+.bi-root [data-bi-heading]:focus-visible {
+  outline: none;
+}
