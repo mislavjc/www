@@ -31,6 +31,12 @@ type Win = {
 
 export type SetOptions = { push?: boolean };
 
+/** An issue opened over the index: its URL has no query, but the index underneath keeps its filters. */
+const isIssuePath = (pathname: string) => {
+  const m = pathname.match(/^\/lab\/back-issues\/([^/]+)\/[^/]+\/?$/);
+  return Boolean(m && m[1] !== 'people' && m[1] !== 'search');
+};
+
 /** A filter store over a window's location and history. Tests pass a fake window. */
 export const createFilterStore = (win: Win) => {
   const listeners = new Set<() => void>();
@@ -40,13 +46,18 @@ export const createFilterStore = (win: Win) => {
     for (const listener of listeners) listener();
   };
   const onPop = () => notify();
+  let indexSearch = win.location.search;
+  const search = () => {
+    if (!isIssuePath(win.location.pathname)) indexSearch = win.location.search;
+    return indexSearch;
+  };
   return {
-    search: () => win.location.search,
+    search,
     get(): FilterState {
-      const search = win.location.search;
-      if (search !== cachedSearch || !cachedState) {
-        cachedSearch = search;
-        cachedState = parse(search);
+      const current = search();
+      if (current !== cachedSearch || !cachedState) {
+        cachedSearch = current;
+        cachedState = parse(current);
       }
       return cachedState;
     },

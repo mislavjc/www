@@ -5,6 +5,7 @@ import {
   fitBox,
   invert,
   MORPH,
+  slowRate,
   spineBox,
   type Box,
 } from '../../lib/morph';
@@ -219,6 +220,7 @@ export const openMorph = (id: string, overlay: HTMLElement) => {
 
   const cut = reduced() || !cover || !source;
   const track = (anim: Animation) => {
+    anim.playbackRate = slowRate();
     current.anims.push(anim);
     return anim;
   };
@@ -381,6 +383,7 @@ export const closeMorph = () => {
     });
   }
   current.anims = [...anims, ...(travel ? [travel] : [])];
+  for (const anim of current.anims) anim.playbackRate = slowRate();
 
   const done = (travel ?? anims[0])?.finished ?? Promise.resolve();
   current.closing = done.then(

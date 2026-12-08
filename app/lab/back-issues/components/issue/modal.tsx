@@ -8,7 +8,7 @@ import type { IssueDetail } from '../../lib/model';
 import type { IssuePeople } from '../issue-page/types';
 import { IssueDetailView } from '../issue-page/view';
 import { readable, readerStore } from '../reader/context';
-import { ReaderHost, warmReader } from '../reader/host';
+import { ReaderHost, warmReaderLater } from '../reader/host';
 
 import { useIssueKeys } from './keys';
 import { openMorph, requestClose } from './morph';
@@ -40,7 +40,7 @@ export const IssueModal = ({
   useLayoutEffect(() => openMorph(id, overlay.current!), [id]);
 
   useEffect(() => {
-    if (readable(issue)) warmReader();
+    if (readable(issue)) return warmReaderLater(issue);
   }, [issue]);
 
   useIssueKeys(run, issue, {
