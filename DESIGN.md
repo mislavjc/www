@@ -27,13 +27,13 @@ Components use semantic tokens (`--ds-ink`, `--ds-muted`, `--ds-surface`), never
 
 Four sizes, one face, on a ~1.27 ratio from the 14px body: 11 · 14 · 18 · (23) · 28. Display skips one step so the single landing moment still stands apart from titles. There is no fifth size and no second family; a new role picks one of these steps and changes weight, colour or case instead. Three weights: `--ds-regular` (400) for sentences, `--ds-medium` (450) only at the label step, `--ds-strong` (600) for title and display.
 
-| Class         | Size                 | Leading | Tracking | Weight        | Use                                                      |
-| ------------- | -------------------- | ------- | -------- | ------------- | -------------------------------------------------------- |
-| `.ds-display` | 28px                 | 1.1     | -0.025em | strong (600)  | One moment per lab, on its landing only: the wordmark    |
-| `.ds-title`   | 18px                 | 1.3     | -0.01em  | strong (600)  | Section heads, an item's name, a results sentence        |
-| `.ds-body`    | 14px (16px on touch) | 1.5     | 0        | regular (400) | Sentences, and every value, name, action and nav item    |
-| `.ds-label`   | 11px caps, tabular   | 16px    | 0.08em   | medium (450)  | Keys only: the name of a field or group, never its value |
-| `.ds-num`     | label step, no caps  | 16px    | 0        | medium (450)  | Counts and years set beside a label; tabular figures     |
+| Class         | Size                | Leading | Tracking | Weight        | Use                                                      |
+| ------------- | ------------------- | ------- | -------- | ------------- | -------------------------------------------------------- |
+| `.ds-display` | 28px                | 1.1     | -0.025em | strong (600)  | One moment per lab, on its landing only: the wordmark    |
+| `.ds-title`   | 18px                | 1.3     | -0.01em  | strong (600)  | Section heads, an item's name, a results sentence        |
+| `.ds-body`    | 14px                | 1.5     | 0        | regular (400) | Sentences, and every value, name, action and nav item    |
+| `.ds-label`   | 11px caps, tabular  | 16px    | 0.08em   | medium (450)  | Keys only: the name of a field or group, never its value |
+| `.ds-num`     | label step, no caps | 16px    | 0        | medium (450)  | Counts and years set beside a label; tabular figures     |
 
 ```
 Is it the key of a field or group (Volume, Contents, Run in a chip, Jan in a calendar head)? → .ds-label
@@ -50,7 +50,7 @@ Otherwise (values, names, nav, actions, captions, sentences) → .ds-body, ink o
 - Body copy is capped at `.ds-measure` (65ch). Display and title wrap with `balance`, body with `pretty` (both set by the classes). Story titles and names wrap rather than truncate in lists; where one line is required (cards, chips), truncate with the full string in `title`.
 - Write strings in sentence case; `.ds-label` uppercases them. Never type caps into copy.
 - No exceptions. Wordmarks fitted to the page width (the old Back Issues hero and footer) are gone; a wordmark is `.ds-display` at most.
-- **The scale is small on purpose, and the content is what is big.** Why: Mislav, reviewing Back Issues v2 at 48→128 display and 28→48 titles: "why is everything so hugeeeee... lock in. do it more are.na style BUT DO NOT COPY it fully, take note from it". The page should read calm and dense: small type with almost no size jumps, many small covers, quiet labels, little chrome. A heading that reads like a sentence ("27 issues you can read here") is a title at most, never display. Body is 14px with a pointer and 16px on touch (same step, so inputs never trigger iOS zoom).
+- **The scale is small on purpose, and the content is what is big.** Why: Mislav, reviewing Back Issues v2 at 48→128 display and 28→48 titles: "why is everything so hugeeeee... lock in. do it more are.na style BUT DO NOT COPY it fully, take note from it". The page should read calm and dense: small type with almost no size jumps, many small covers, quiet labels, little chrome. A heading that reads like a sentence ("27 issues you can read here") is a title at most, never display. Body is 14px everywhere; on touch only form fields go to 16px (`pointer: coarse`), so iOS never zooms into them without blowing every value on a phone up a size.
   <!-- Mislav, Dec 8 2026: "why is everything so hugeeeee... lock in. do it more are.na style BUT DO NOT COPY it fully, take note from it" (replaces: display 48→128, title 28→48, body 16, label 12) -->
 - **Never add a font size outside the four steps.** Why: Mislav rejected the labs for it: “too many font variants sizes, unify”. A role that seems to need a new size takes the nearest step and changes weight or colour instead.
   <!-- Mislav, Dec 2026: "too many font variants sizes, unify" -->
