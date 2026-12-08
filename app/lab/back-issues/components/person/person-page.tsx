@@ -208,7 +208,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
                 <Link
                   href={BASE + '/people/' + c.slug}
                   prefetch={false}
-                  className="ds-body ds-link"
+                  className="ds-body ds-link -my-1.5 py-1.5"
                 >
                   {c.name}
                 </Link>
@@ -243,7 +243,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
                       '/' +
                       encodeURIComponent(line.id)
                     }
-                    className="ds-num ds-link w-16 shrink-0 text-(--ds-ink)"
+                    className="ds-num ds-link -my-3 w-16 shrink-0 py-3 text-(--ds-ink)"
                   >
                     {monthYear(hit.issue)}
                   </Link>

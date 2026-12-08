@@ -215,6 +215,10 @@
   .bi-chip-op::after {
     inset: 0 0 0 -16px;
   }
+
+  .bi-chip-add .bi-c-kbd {
+    display: none;
+  }
 }
 
 @media (max-width: 767px) {
@@ -284,6 +288,13 @@
 .bi-c-panel[data-ending-style] {
   opacity: 0;
   translate: 0 -4px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bi-c-panel[data-starting-style],
+  .bi-c-panel[data-ending-style] {
+    translate: none;
+  }
 }
 
 .bi-c-picker {

@@ -389,7 +389,7 @@ export const IssueDetailView = ({
             <p className="ds-label text-(--ds-muted)">
               {run.name} · {run.place}
               {detail?.vol ? (
-                <span className="md:hidden"> · Vol. {detail.vol}</span>
+                <span className="md:hidden"> · {detail.vol}</span>
               ) : null}
             </p>
             <h1
@@ -605,7 +605,7 @@ export const IssueDetailView = ({
                 <Link
                   href={personHref(person)}
                   prefetch={false}
-                  className="ds-body ds-link text-(--ds-ink) underline decoration-(--ds-rule)"
+                  className="ds-body ds-link bi-hit self-start text-(--ds-ink) underline decoration-(--ds-rule)"
                 >
                   {person.name}
                 </Link>

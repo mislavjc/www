@@ -13,7 +13,11 @@ export const TopNav = ({
   current?: 'shelf' | 'people' | 'search';
 }) => (
   <header className="flex items-center gap-8 border-b border-(--ds-rule) py-6 max-md:gap-4 max-md:border-0 max-md:pt-12 max-md:pb-0">
-    <Link href={BASE} aria-label="Back Issues" className="text-(--ds-ink)">
+    <Link
+      href={BASE}
+      aria-label="Back Issues"
+      className="-my-2 py-2 text-(--ds-ink)"
+    >
       <span
         aria-hidden
         className="ds-body max-md:hidden"
