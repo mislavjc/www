@@ -126,19 +126,27 @@ const RunSpines = ({
  */
 export const Shelf = ({
   lit = null,
+  only,
   className = 'h-60 md:h-[500px]',
 }: {
   lit?: Set<string> | null;
+  only?: string[];
   className?: string;
 }) => {
+  const key = only?.join() ?? '';
+  const shown = useMemo(
+    () =>
+      key ? runs.filter((run) => key.split(',').includes(run.slug)) : runs,
+    [key],
+  );
   const counts = useMemo(
     () =>
-      runs.map((run) =>
+      shown.map((run) =>
         lit
           ? run.issues.reduce((n, i) => n + (lit.has(i.id) ? 1 : 0), 0)
           : null,
       ),
-    [lit],
+    [lit, shown],
   );
   return (
     <section
@@ -148,13 +156,13 @@ export const Shelf = ({
       className="outline-none"
     >
       <div className={'flex gap-2 md:gap-4 ' + className}>
-        {runs.map((run) => (
+        {shown.map((run) => (
           <RunSpines key={run.slug} run={run} lit={lit} label={run.name} />
         ))}
       </div>
       <div className="h-px bg-(--ds-ink)" />
       <ul className="flex gap-2 pt-3 max-md:justify-between md:gap-4">
-        {runs.map((run, i) => {
+        {shown.map((run, i) => {
           const count = counts[i];
           const on = count === null || count > 0;
           return (
@@ -175,7 +183,8 @@ export const Shelf = ({
               </Link>
               <span
                 className={
-                  'ds-num max-md:hidden ' +
+                  'ds-num ' +
+                  (only ? '' : 'max-md:hidden ') +
                   (count ? 'text-(--ds-ink)' : 'text-(--ds-muted)')
                 }
               >
