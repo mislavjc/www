@@ -132,3 +132,42 @@ def contents(slug, iid, leaves=None, syn=None):
             es[0]['_editor'] = {'id': syn(m.group(1).title())}
     es.sort(key=lambda e: int(e['page']))
     return es
+
+def byte_rows(iid, leaves, syn):
+    """Byte contents pages from djvu rows: a title line ending in its page,
+    followed by a description. Only issues where many rows parse cleanly."""
+    rows = ia_pages.djvu_rows(iid)
+    if not rows:
+        return None, None
+    best = None
+    for i, pg in enumerate(rows[:16]):
+        lines = [re.sub(r'\s+', ' ', r[1]).strip() for r in pg]
+        if not any(re.search(r'(?i)\b(contents|in this issue)\b', l) for l in lines[:12]):
+            continue
+        es = []
+        for k, l in enumerate(lines):
+            m = re.match(r'^([A-Z][^|]{2,80}?)[\s.…]*\b(\d{1,3})$', l)
+            if not m:
+                continue
+            title = m.group(1).strip(' .…')
+            if re.search(r'\d\s*$', title) or letters_ratio(title) < 0.88:
+                continue
+            prev = lines[k - 1] if k else ''
+            if prev and len(prev) < 40 and prev[:1].isupper() and not re.search(r'[.\d]$', prev) and not re.search(r'(?i)contents|byte', prev):
+                title = prev + ' ' + title
+            title = re.sub(r'^(?:FEATURES|THEMES|REVIEWS|KERNEL|DEPARTMENTS|SPECIAL SECTION|IN DEPTH|COLUMNS)\s+', '', title)
+            if len(title.split()) < 2 or re.search(r'(?i)\bcontents\b|^byte$', title):
+                continue
+            e = {'page': m.group(2), 'title': title, 'writers': [], 'artists': []}
+            mb = re.match(r'^(.+?) (?:by|conducted by) (.+)$', title)
+            if mb:
+                e['title'] = mb.group(1)
+                names = re.sub(r'[\]\}\\|]ohn', 'John', mb.group(2))
+                for n in re.split(r',| and ', names):
+                    n = re.sub(r',?\s*(M\.D|Ph\.D)\.?$', '', n.strip(' .'))
+                    if syn and re.fullmatch(NAME, n) and len(n.split()) <= 4:
+                        e['writers'].append({'id': syn(n)})
+            es.append(e)
+        if len(es) >= 6 and len({e['page'] for e in es}) >= 5 and (best is None or len(es) > len(best[0])):
+            best = (es, i)
+    return best if best else (None, None)

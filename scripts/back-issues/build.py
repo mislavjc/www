@@ -96,12 +96,17 @@ def main():
             elif run['slug'] == 'worlds-of-if' and desc:
                 t = descriptions.if_description(desc)
                 if t: d['description'] = t
+            es = None
             if not d['contents'] and ocr_toc and run['slug'] in ('arts-architecture', 'gradjevinar'):
                 es = ocr_toc.contents(run['slug'], iid, d.get('leaves'), synthetic)
+            elif not d['contents'] and ocr_toc and run['slug'] == 'byte':
+                es, _ = ocr_toc.byte_rows(iid, d.get('leaves'), synthetic)
                 if es:
-                    d['contents'] = es; d['source'] = 'ocr'
-                    if es[0].get('_editor') and not d['editors']:
-                        d['editors'] = [es[0]['_editor']]
+                    es.sort(key=lambda e: int(e['page']))
+            if es:
+                d['contents'] = es; d['source'] = 'ocr'
+                if es[0].get('_editor') and not d['editors']:
+                    d['editors'] = [es[0]['_editor']]
             # printed page -> leaf
             pm = ia_pages.page_numbers(iid)
             if pm and d['contents']:
@@ -137,15 +142,18 @@ def main():
     for iid, d in details.items():
         for e in d['contents']:
             if e.get('_serial'):
-                parts[e['_serial']].append((order.get(iid), iid, e.get('part') or '', e))
+                parts[(e['_serial'], re.sub(r'[^a-z0-9]', '', e['title'].lower()))].append((order.get(iid), iid, e.get('part') or '', e))
     for sid, ps in parts.items():
         ps.sort(key=lambda x: x[0] or (0, 0))
-        title = ps[0][3].get('series') or ps[0][3]['title']
-        lst = [{'id': iid, 'part': part} for _, iid, part, _ in ps]
+        title = ps[0][3]['title']
+        lst = []
+        for _, iid, part, _ in ps:
+            if not any(p['id'] == iid for p in lst):
+                lst.append({'id': iid, 'part': part})
         for _, iid, _, e in ps:
             ser = details[iid].setdefault('serials', [])
-            if not any(s['title'] == title for s in ser):
-                ser.append({'title': title, 'parts': lst})
+            if not any(s.get('_sid') == sid for s in ser):
+                ser.append({'title': title, 'parts': lst, '_sid': sid})
 
     # credits and people
     credits = {}
