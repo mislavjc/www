@@ -7,7 +7,7 @@ import { IssueDetailView } from '../../components/issue/detail-stub';
 import { useIssueKeys } from '../../components/issue/keys';
 import { issuePath } from '../../components/issue/paths';
 import { readable } from '../../components/reader/context';
-import { ReaderHost, warmReader } from '../../components/reader/host';
+import { ReaderHost, warmReaderLater } from '../../components/reader/host';
 import { getRun } from '../../lib/data';
 import type { IssueDetail } from '../../lib/model';
 
@@ -32,7 +32,7 @@ export const IssuePage = ({
   const close = () => router.push('/lab/back-issues/' + run.slug);
 
   useEffect(() => {
-    if (readable(issue)) warmReader();
+    if (readable(issue)) return warmReaderLater(issue);
   }, [issue]);
 
   useIssueKeys(run, issue, {

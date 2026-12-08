@@ -123,3 +123,23 @@ export const fitBox = (thumb: Box, aspect: number): Box => {
     height: thumb.height,
   };
 };
+
+/**
+ * Dev only: `?slow=0.25` plays every Morph and reader animation at that rate,
+ * for recordings and for checking the choreography by eye. Production
+ * always runs at 1. For frame-exact captures pair it with the WWW-35 kit
+ * (patched clock + CDP Animation.setPlaybackRate) instead.
+ */
+let slow: number | null = null;
+
+export const slowRate = () => {
+  if (process.env.NODE_ENV === 'production' || typeof window === 'undefined')
+    return 1;
+  if (slow === null) {
+    const rate = Number(
+      new URLSearchParams(window.location.search).get('slow'),
+    );
+    slow = rate > 0 && rate <= 1 ? rate : 1;
+  }
+  return slow;
+};

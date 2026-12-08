@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { getRun } from '../../lib/data';
 import type { IssueDetail } from '../../lib/model';
 import { readable, readerStore } from '../reader/context';
-import { ReaderHost, warmReader } from '../reader/host';
+import { ReaderHost, warmReaderLater } from '../reader/host';
 
 import { IssueDetailView } from './detail-stub';
 import { useIssueKeys } from './keys';
@@ -39,7 +39,7 @@ export const IssueModal = ({
   useLayoutEffect(() => openMorph(id, overlay.current!), [id]);
 
   useEffect(() => {
-    if (readable(issue)) warmReader();
+    if (readable(issue)) return warmReaderLater(issue);
   }, [issue]);
 
   useIssueKeys(run, issue, {
