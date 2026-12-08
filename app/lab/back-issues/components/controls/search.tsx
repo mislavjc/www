@@ -243,7 +243,7 @@ const RecentGroup = ({ recents }: { recents: string[] }) =>
         .map((q) => (
           <AutocompleteItem key={q} value={q} label={q} className="bi-c-row">
             <Recent />
-            <span className="ds-label bi-c-row-label">{q}</span>
+            <span className="ds-body bi-c-row-label">{q}</span>
           </AutocompleteItem>
         ))}
     </AutocompleteGroup>
@@ -257,10 +257,10 @@ const InsideRow = ({ query, onRun }: { query: string; onRun: () => void }) => (
     <kbd className="bi-c-kbd" aria-hidden="true">
       <Return />
     </kbd>
-    <span className="ds-label bi-s-wide">
+    <span className="ds-body bi-s-wide">
       Search inside the {readableCount()} readable scans for “{query.trim()}”
     </span>
-    <span className="ds-label bi-s-narrow">
+    <span className="ds-body bi-s-narrow">
       Search inside {readableCount()} scans
     </span>
     <span className="ds-num bi-c-muted bi-s-wide">
@@ -430,7 +430,7 @@ const SearchAutocomplete = ({ variant, onDone }: FieldProps) => {
             className="bi-c-action bi-s-cancel"
             onClick={cancel}
           >
-            <span className="ds-label">Cancel</span>
+            <span className="ds-body">Cancel</span>
           </button>
         ) : null}
       </form>

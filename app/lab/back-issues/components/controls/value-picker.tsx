@@ -198,7 +198,7 @@ export const ValuePicker = ({
           }}
         />
       ) : null}
-      <span className="ds-label bi-c-row-label">
+      <span className="ds-body bi-c-row-label" title={item.label}>
         {segments(item.label, query).map((s, i) =>
           s.match ? (
             <mark key={i}>{s.text}</mark>
@@ -207,7 +207,7 @@ export const ValuePicker = ({
           ),
         )}
       </span>
-      <span className="ds-num bi-c-count">
+      <span className="ds-body bi-c-muted bi-c-count">
         {item.count.toLocaleString('en-US')}
       </span>
       <span className="bi-c-check">
@@ -259,7 +259,7 @@ export const ValuePicker = ({
         <div className="bi-c-panel-head">
           <ComboboxInput
             autoFocus
-            className="ds-label bi-c-input"
+            className="ds-body bi-c-input"
             placeholder={heading}
             aria-label={heading}
           />

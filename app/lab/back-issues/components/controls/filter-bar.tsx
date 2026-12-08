@@ -110,7 +110,7 @@ const OperatorMenu = ({
     <Menu>
       <MenuTrigger
         tabIndex={-1}
-        className="ds-label bi-chip-op"
+        className="ds-body bi-chip-op"
         aria-label={'Operator: ' + label}
       >
         <span className="bi-chip-op-text">{label}</span>
@@ -126,8 +126,9 @@ const OperatorMenu = ({
           value={opChoice(filter)}
           onValueChange={(v) => onChange(v as OpChoice)}
         >
-          <MenuGroupLabel className="bi-c-panel-head ds-body bi-c-muted">
-            Operator · O cycles
+          <MenuGroupLabel className="bi-c-panel-head">
+            <span className="ds-label bi-c-muted">Operator</span>
+            <kbd className="ds-num bi-c-kbd bi-c-head-kbd">O</kbd>
           </MenuGroupLabel>
           {(['is', 'not', 'any'] as const).map((choice) => (
             <MenuRadioItem
@@ -137,9 +138,7 @@ const OperatorMenu = ({
               closeOnSelect
               className="bi-c-row"
             >
-              <span className="ds-label bi-c-row-label">
-                {OP_LABEL[choice]}
-              </span>
+              <span className="ds-body bi-c-row-label">{OP_LABEL[choice]}</span>
               <span className="bi-c-check">
                 <MenuItemIndicator>
                   <Check />
@@ -158,7 +157,12 @@ const valuesText = (facts: FactsIndex, filter: Filter) => {
     return valueLabel(facts, 'month', String(filter.value));
   if (!isList(filter)) return '';
   return filter.values
-    .map((v) => valueLabel(facts, filter.field, v))
+    .map((v) => {
+      const label = valueLabel(facts, filter.field, v);
+      return filter.field === 'colour'
+        ? label[0].toUpperCase() + label.slice(1)
+        : label;
+    })
     .join(', ');
 };
 
@@ -227,7 +231,7 @@ const Chip = ({
           onChange={(choice) => onOperator(filter, choice)}
         />
       ) : filter.field === 'month' ? (
-        <span className="ds-label bi-chip-op bi-chip-op-static">is</span>
+        <span className="ds-body bi-chip-op bi-chip-op-static">is</span>
       ) : null}
       {editable ? (
         <ChipItem
@@ -254,9 +258,9 @@ const Chip = ({
               }}
             />
           ))}
-          <span className="ds-label bi-chip-values">{text || '…'}</span>
+          <span className="ds-body bi-chip-values">{text || '…'}</span>
           {list && list.values.length > 1 ? (
-            <span className="ds-label bi-chip-values-short">
+            <span className="ds-body bi-chip-values-short">
               {list.values.length} {meta.plural}
             </span>
           ) : null}
@@ -441,15 +445,21 @@ const AddFilter = ({
                 >
                   <FieldIcon field={row.field} />
                   {row.kind === 'field' ? (
-                    <span className="ds-label bi-c-row-label bi-c-typeahead">
+                    <span
+                      className="ds-label bi-c-row-label bi-c-typeahead"
+                      title={row.label}
+                    >
                       <Marked text={row.label} query={query} />
                     </span>
                   ) : (
-                    <span className="bi-c-row-label bi-c-pair">
+                    <span
+                      className="bi-c-row-label bi-c-pair"
+                      title={row.label}
+                    >
                       <span className="ds-label bi-c-muted">
                         {FIELD_META[row.field].label}
                       </span>
-                      <span className="ds-label bi-c-typeahead">
+                      <span className="ds-body bi-c-typeahead">
                         <Marked text={row.label} query={query} />
                       </span>
                     </span>
@@ -459,7 +469,7 @@ const AddFilter = ({
                       {FIELD_META[row.field].key.toUpperCase()}
                     </kbd>
                   ) : (
-                    <span className="ds-num bi-c-count">
+                    <span className="ds-body bi-c-muted bi-c-count">
                       {row.count.toLocaleString('en-US')}
                     </span>
                   )}
@@ -488,7 +498,7 @@ export const UrlLine = () => {
   return (
     <div className="bi-c-url">
       <Link className="bi-c-url-icon" />
-      <span className="ds-num bi-c-muted bi-c-url-text">{href}</span>
+      <span className="ds-body bi-c-muted bi-c-url-text">{href}</span>
       <span className="ds-num bi-c-url-count" aria-live="polite">
         {count.toLocaleString('en-US')}
       </span>
@@ -645,7 +655,7 @@ export const FilterBar = ({
           }}
         >
           <Plus />
-          <span className="ds-label">Filter</span>
+          <span className="ds-body">Filter</span>
           <kbd className="ds-num bi-c-kbd" aria-hidden="true">
             F
           </kbd>
@@ -658,7 +668,9 @@ export const FilterBar = ({
             >
               F to filter · / to search
             </span>
-            <span className="ds-num bi-filter-count">{countLabel(count)}</span>
+            <span className="ds-body bi-c-tabular bi-filter-count">
+              {countLabel(count)}
+            </span>
           </>
         )}
       </ChipRow>

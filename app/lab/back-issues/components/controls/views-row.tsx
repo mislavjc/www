@@ -134,9 +134,9 @@ const ViewLink = ({
       onPick(target);
     }}
   >
-    <span className="ds-label bi-c-view-label">{label}</span>
+    <span className="ds-body bi-c-view-label">{label}</span>
     {count === undefined ? null : (
-      <span className="ds-num bi-c-muted bi-c-view-count">
+      <span className="ds-body bi-c-muted bi-c-tabular bi-c-view-count">
         {count.toLocaleString('en-US')}
       </span>
     )}
@@ -174,7 +174,7 @@ const SaveView = () => {
         aria-keyshortcuts={hint.ariaKeyshortcuts}
       >
         <Bookmark />
-        <span className="ds-label">Save view</span>
+        <span className="ds-body">Save view</span>
       </PopoverTrigger>
       <PopoverContent
         side="bottom"
@@ -202,11 +202,11 @@ const SaveView = () => {
               aria-label="View name"
             />
             <button type="submit" className="bi-c-action">
-              <span className="ds-label">Save</span>
+              <span className="ds-body">Save</span>
               <kbd className="ds-num bi-c-kbd">{hint.text}</kbd>
             </button>
           </div>
-          <p className="ds-num bi-c-muted bi-c-save-url">
+          <p className="ds-body bi-c-muted bi-c-save-url">
             {serialize(state) || 'All issues'}
           </p>
         </form>
@@ -235,11 +235,11 @@ const CopyLink = () => {
     >
       <span className="bi-c-copy-face" aria-hidden={copied}>
         <Link />
-        <span className="ds-label">Copy link</span>
+        <span className="ds-body">Copy link</span>
       </span>
       <span className="bi-c-copy-face bi-c-copy-done" aria-hidden={!copied}>
         <Check />
-        <span className="ds-label">Link copied</span>
+        <span className="ds-body">Link copied</span>
       </span>
       <span className="bi-c-sr" aria-live="polite">
         {copied ? 'Link copied' : ''}
@@ -334,7 +334,10 @@ export const ViewsRow = ({ className }: { className?: string }) => {
         })}
       </nav>
       <div className="bi-c-views-actions">
-        <span className="ds-num bi-c-count-slot" aria-live="polite">
+        <span
+          className="ds-body bi-c-tabular bi-c-count-slot"
+          aria-live="polite"
+        >
           {countLabel(count)}
         </span>
         <SaveView />

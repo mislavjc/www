@@ -10,6 +10,11 @@
   color: var(--ds-muted);
 }
 
+/* Counts that line up in a column: body figures, tabular. */
+.bi-c-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
 .bi-c-sr {
   position: absolute;
   width: 1px;
@@ -97,6 +102,7 @@
 .bi-chip-op {
   padding-inline: var(--ds-space-1);
   border-radius: var(--ds-radius-object);
+  color: var(--ds-muted);
   white-space: nowrap;
 }
 
@@ -293,8 +299,7 @@
 
 .bi-c-url-text {
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
 }
 
 .bi-c-url-count {
@@ -365,14 +370,6 @@
   outline: 0;
   background: none;
   color: var(--ds-ink);
-}
-
-/* iOS zooms into any field under 16px: on touch the picker's caps field reads at body size. */
-@media (pointer: coarse) {
-  .bi-c-input {
-    font: var(--ds-medium) var(--ds-body-size) / var(--ds-body-leading)
-      var(--ds-font);
-  }
 }
 
 .bi-c-input::placeholder {
@@ -464,12 +461,24 @@
 
 .bi-c-pair {
   display: flex;
+  align-items: baseline;
+  min-width: 0;
   gap: var(--ds-space-2);
+}
+
+.bi-c-pair > .bi-c-typeahead {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .bi-c-count {
   flex: none;
+  min-width: 4ch;
   color: var(--ds-muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .bi-c-check {
@@ -492,10 +501,11 @@
 }
 
 .bi-c-menu .bi-c-panel-head {
+  justify-content: space-between;
   height: 40px;
   padding-inline: var(--ds-space-3);
-  margin: calc(-1 * var(--ds-space-2)) calc(-1 * var(--ds-space-2))
-    var(--ds-space-2);
+  margin: calc(-1 * var(--ds-space-1)) calc(-1 * var(--ds-space-1))
+    var(--ds-space-1);
 }
 
 .bi-c-save {
@@ -598,7 +608,8 @@
 .bi-c-view {
   position: relative;
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
+  white-space: nowrap;
   gap: var(--ds-space-2);
   color: var(--ds-muted);
   text-decoration: none;
@@ -652,6 +663,10 @@
     padding-block: var(--ds-space-3);
     scrollbar-width: none;
     white-space: nowrap;
+  }
+
+  .bi-c-views-list > * {
+    flex: none;
   }
 }
 
@@ -727,7 +742,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .bi-c-action:hover .ds-label {
+  .bi-c-action:hover .ds-body {
     text-decoration-line: underline;
     text-decoration-thickness: 2px;
     text-underline-offset: 4px;

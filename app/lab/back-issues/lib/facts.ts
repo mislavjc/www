@@ -266,7 +266,10 @@ export const valueOptions = (
     case 'decade':
       return index.decades.map((d) => ({ value: d, label: d }));
     case 'colour':
-      return HUES.map((h) => ({ value: h, label: h }));
+      return HUES.map((h) => ({
+        value: h,
+        label: h[0].toUpperCase() + h.slice(1),
+      }));
     case 'artist':
     case 'writer': {
       const roles =
