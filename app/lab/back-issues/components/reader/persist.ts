@@ -37,7 +37,7 @@ export const saveLeaf = (id: string, leaf: number) => {
   else store()?.removeItem(LAST + id);
 };
 
-export const soundOn = () => store()?.getItem(SOUND) !== 'off';
+export const soundOn = () => store()?.getItem(SOUND) === 'on';
 export const saveSound = (on: boolean) =>
   store()?.setItem(SOUND, on ? 'on' : 'off');
 

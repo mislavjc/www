@@ -26,6 +26,10 @@ export const longDate = (issue: Issue) =>
     : issue.label;
 
 /** "Pages 12–13 of 194" for the spread after N leaves are turned. */
+/** The printed pages open at spread N, the cover being page 1. */
+export const spreadPages = (N: number, leaves: number) =>
+  N === 0 ? [1] : [2 * N, 2 * N + 1].filter((page) => page <= leaves);
+
 export const progressLabel = (N: number, leaves: number) => {
   if (N === 0) return 'Cover · ' + leaves + ' pages';
   const left = 2 * N;
