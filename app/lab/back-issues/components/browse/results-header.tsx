@@ -50,7 +50,7 @@ export const ResultsHeader = ({
       <h2 className="ds-title">{sentence}</h2>
       {detail && <p className="ds-num text-(--ds-muted)">{detail}</p>}
     </div>
-    <div className="flex items-baseline gap-6">
+    <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
       <Toggle<Sort>
         label="Sort"
         value={state.sort}

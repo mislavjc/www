@@ -53,12 +53,25 @@ const RunSpines = ({
     ctx.clearRect(0, 0, el.width, el.height);
     const unit = el.width / n;
     const width = Math.max(dpr, unit * 1.06);
-    run.issues.forEach((issue, i) => {
-      const h = el.height * (shares.get(issue.id) ?? 1);
-      ctx.globalAlpha = !lit || lit.has(issue.id) ? 1 : 0.2;
-      ctx.fillStyle = colours.get(issue.id)!;
-      ctx.fillRect(i * unit, el.height - h, width, h);
-    });
+    const paint = (target: CanvasRenderingContext2D, on: boolean) =>
+      run.issues.forEach((issue, i) => {
+        if (lit && lit.has(issue.id) !== on) return;
+        const h = el.height * (shares.get(issue.id) ?? 1);
+        target.fillStyle = colours.get(issue.id)!;
+        target.fillRect(i * unit, el.height - h, width, h);
+      });
+    if (!lit) {
+      paint(ctx, true);
+      return;
+    }
+    const dim = document.createElement('canvas');
+    dim.width = el.width;
+    dim.height = el.height;
+    paint(dim.getContext('2d')!, false);
+    ctx.globalAlpha = 0.2;
+    ctx.drawImage(dim, 0, 0);
+    ctx.globalAlpha = 1;
+    paint(ctx, true);
   }, [box.width, box.height, n, run, lit]);
 
   const unit = box.width / n;
