@@ -93,7 +93,7 @@ export const PeopleIndex = () => {
                 setShown(PAGE);
               }}
               className={
-                'ds-label ds-link -my-3 py-3 ' +
+                'ds-label ds-link bi-hit ' +
                 (role === key
                   ? 'text-(--ds-ink) underline'
                   : 'text-(--ds-muted)')
@@ -127,6 +127,7 @@ export const PeopleIndex = () => {
           <li key={person.id} className="border-b border-(--ds-rule)">
             <Link
               href={BASE + '/people/' + person.slug}
+              prefetch={false}
               className="group flex min-h-11 items-baseline justify-between gap-4 py-3"
             >
               <span className="flex min-w-0 flex-col gap-1">

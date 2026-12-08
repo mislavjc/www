@@ -129,7 +129,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
                 href={person.wikipedia}
                 target="_blank"
                 rel="noreferrer"
-                className="ds-label ds-link -my-3 py-3"
+                className="ds-label ds-link bi-hit"
               >
                 Wikipedia ↗
               </a>
@@ -139,7 +139,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
                 href={'https://www.wikidata.org/wiki/' + person.wikidata}
                 target="_blank"
                 rel="noreferrer"
-                className="ds-label ds-link -my-3 py-3"
+                className="ds-label ds-link bi-hit"
               >
                 Wikidata {person.wikidata} ↗
               </a>
@@ -149,12 +149,12 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
                 href={'https://www.isfdb.org/cgi-bin/ea.cgi?' + person.isfdb}
                 target="_blank"
                 rel="noreferrer"
-                className="ds-label ds-link -my-3 py-3"
+                className="ds-label ds-link bi-hit"
               >
                 ISFDB ↗
               </a>
             )}
-            <Link href={filterHref} className="ds-label ds-link -my-3 py-3">
+            <Link href={filterHref} className="ds-label ds-link bi-hit">
               Filter the shelf by {surname}
             </Link>
           </p>
@@ -207,6 +207,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
               <li key={c.slug} className="flex items-baseline gap-2">
                 <Link
                   href={BASE + '/people/' + c.slug}
+                  prefetch={false}
                   className="ds-body ds-link"
                 >
                   {c.name}
@@ -257,6 +258,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
                         {w.slug ? (
                           <Link
                             href={BASE + '/people/' + w.slug}
+                            prefetch={false}
                             className="ds-link"
                           >
                             {w.name}

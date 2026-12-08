@@ -42,7 +42,8 @@ export const PeopleInView = () => {
         <Link
           key={person.id}
           href={BASE + '/people/' + person.slug}
-          className="flex min-h-10 items-center gap-2"
+          prefetch={false}
+          className="flex min-h-10 items-center pointer-coarse:min-h-11 gap-2"
         >
           <span className="ds-label text-(--ds-ink) underline decoration-1 underline-offset-4">
             {person.name}
@@ -52,7 +53,7 @@ export const PeopleInView = () => {
       ))}
       <Link
         href={BASE + '/people'}
-        className="ds-label flex min-h-10 items-center text-(--ds-muted) underline decoration-1 underline-offset-4"
+        className="ds-label flex min-h-10 items-center pointer-coarse:min-h-11 text-(--ds-muted) underline decoration-1 underline-offset-4"
       >
         All {fmt(people.length)}
       </Link>

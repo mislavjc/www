@@ -184,7 +184,9 @@ const Groups = ({
           value={'person:' + hit.person.slug}
           label={query}
           className="bi-s-item"
-          render={<NextLink href={personHref(hit.person.slug)} />}
+          render={
+            <NextLink href={personHref(hit.person.slug)} prefetch={false} />
+          }
         >
           <span className="bi-s-text">
             <span className="ds-body">

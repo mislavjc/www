@@ -92,7 +92,7 @@ const HitRow = ({
         <div className="flex items-baseline justify-between gap-4">
           <Link
             href={issueHref(run, issue)}
-            className="ds-label ds-link text-(--ds-ink)"
+            className="ds-label ds-link bi-hit text-(--ds-ink)"
           >
             {run.name} · {monthYear(issue)}
           </Link>
@@ -136,7 +136,7 @@ const HitRow = ({
               <button
                 type="button"
                 onClick={() => openReader(issue.id, first.leaf)}
-                className="ds-label ds-link -my-3 py-3 underline"
+                className="ds-label ds-link bi-hit underline"
               >
                 Open at {at(first)}
               </button>
@@ -145,7 +145,7 @@ const HitRow = ({
                 href={hitHref(issue.id, first.leaf, query)}
                 target="_blank"
                 rel="noreferrer"
-                className="ds-label ds-link -my-3 py-3 underline"
+                className="ds-label ds-link bi-hit underline"
               >
                 Archive.org {at(first)} ↗
               </a>
@@ -216,6 +216,7 @@ const Instant = ({ query }: { query: string }) => {
               <li key={hit.person.id}>
                 <Link
                   href={BASE + '/people/' + hit.person.slug}
+                  prefetch={false}
                   className="flex flex-col gap-1"
                 >
                   <span className="ds-body ds-link text-(--ds-ink)">
@@ -319,7 +320,7 @@ export const SearchPage = () => {
           ) : (
             <button
               type="submit"
-              className="flex shrink-0 items-center gap-2 max-md:hidden"
+              className="-my-2.5 flex h-10 shrink-0 items-center gap-2 max-md:hidden"
             >
               <kbd className="ds-label flex h-5 min-w-5 items-center justify-center rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted)">
                 ↵
@@ -375,7 +376,7 @@ export const SearchPage = () => {
                         aria-pressed={sort === key}
                         onClick={() => setSort(key)}
                         className={
-                          'ds-label ds-link -my-3 py-3 ' +
+                          'ds-label ds-link bi-hit ' +
                           (sort === key
                             ? 'text-(--ds-ink) underline'
                             : 'text-(--ds-muted)')
@@ -401,7 +402,7 @@ export const SearchPage = () => {
                   <button
                     type="button"
                     onClick={stop}
-                    className="flex shrink-0 items-center gap-2"
+                    className="-my-2.5 flex h-10 shrink-0 items-center gap-2 pointer-coarse:-my-3 pointer-coarse:h-11"
                   >
                     <kbd className="ds-label flex h-5 min-w-5 items-center justify-center rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted)">
                       Esc
@@ -413,8 +414,8 @@ export const SearchPage = () => {
               {searching && (
                 <div className="h-0.5 bg-(--ds-rule)" aria-hidden>
                   <div
-                    className="h-full bg-(--ds-ink) transition-[width] duration-(--ds-duration-move)"
-                    style={{ width: pct + '%' }}
+                    className="h-full origin-left bg-(--ds-ink) transition-transform duration-(--ds-duration-move) ease-(--ds-ease-move) motion-reduce:transition-none"
+                    style={{ transform: 'scaleX(' + pct / 100 + ')' }}
                   />
                 </div>
               )}
