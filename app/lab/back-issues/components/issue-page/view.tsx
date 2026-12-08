@@ -66,6 +66,7 @@ const Name = ({
   return (
     <Link
       href={personHref(found)}
+      prefetch={false}
       className={'ds-link underline decoration-(--ds-rule) ' + className}
     >
       {text}
@@ -212,7 +213,6 @@ export const IssueDetailView = ({
   issue,
   detail,
   people,
-  mode,
   onClose,
 }: Props) => {
   const { openReader } = useReader();
@@ -275,12 +275,7 @@ export const IssueDetailView = ({
     : undefined;
 
   return (
-    <article
-      className={
-        'flex flex-col gap-16 pb-32 md:gap-24 ' +
-        (mode === 'overlay' ? 'px-(--ds-gutter)' : '')
-      }
-    >
+    <article className="flex flex-col gap-16 px-(--ds-gutter) pb-32 md:gap-24">
       <nav aria-label="Issue" className="flex items-center gap-6 pt-6 md:pt-12">
         <Link
           href={closeHref}
@@ -463,7 +458,7 @@ export const IssueDetailView = ({
                     href={iaUrl(issue.id)}
                     target="_blank"
                     rel="noreferrer"
-                    className="ds-label ds-link -my-3 py-3"
+                    className="ds-label ds-link bi-hit"
                   >
                     Open on archive.org ↗
                   </a>
@@ -524,7 +519,7 @@ export const IssueDetailView = ({
                 <button
                   type="button"
                   onClick={() => openReader(issue.id, entry.leaf)}
-                  className="ds-label ds-link -my-3 py-3 whitespace-nowrap"
+                  className="ds-label ds-link bi-hit whitespace-nowrap"
                   aria-label={
                     'Read ' +
                     entry.title +
@@ -541,7 +536,7 @@ export const IssueDetailView = ({
                   href={archivePage(issue.id, entry.leaf)}
                   target="_blank"
                   rel="noreferrer"
-                  className="ds-label ds-link -my-3 py-3 whitespace-nowrap"
+                  className="ds-label ds-link bi-hit whitespace-nowrap"
                   aria-label={entry.title + ' on archive.org'}
                 >
                   <span className="max-md:hidden">
@@ -603,6 +598,7 @@ export const IssueDetailView = ({
               >
                 <Link
                   href={personHref(person)}
+                  prefetch={false}
                   className="ds-body ds-link text-(--ds-ink) underline decoration-(--ds-rule)"
                 >
                   {person.name}
@@ -623,7 +619,7 @@ export const IssueDetailView = ({
                       href={person.wikipedia}
                       target="_blank"
                       rel="noreferrer"
-                      className="ds-label ds-link -my-3 py-3"
+                      className="ds-label ds-link bi-hit"
                     >
                       Wikipedia ↗
                     </a>
