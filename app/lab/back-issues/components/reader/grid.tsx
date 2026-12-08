@@ -85,6 +85,7 @@ export const PageGrid = ({
               type="button"
               data-leaf={leaf}
               aria-current={on}
+              aria-label={'Page ' + (leaf + 1)}
               className="group text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ink)"
               onClick={() => onJump(leaf)}
             >
@@ -95,7 +96,7 @@ export const PageGrid = ({
                     ? coverUrl(issue.id, 192)
                     : pageUrl(issue.id, leaf, 200)
                 }
-                alt={'Page ' + (leaf + 1)}
+                alt=""
                 loading="lazy"
                 decoding="async"
                 draggable={false}
@@ -106,6 +107,7 @@ export const PageGrid = ({
                 }}
               />
               <span
+                aria-hidden
                 className={
                   'ds-label mt-2 block ' +
                   (on

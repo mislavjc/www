@@ -9,7 +9,7 @@ const TAKES = [0, 1, 2, 3].map(
 /** The takes are normalised; this brings them back to the original level. */
 const LEVEL = 0.027;
 
-let enabled = true;
+let enabled = false;
 let pool: HTMLAudioElement[] = [];
 
 export const setSound = (on: boolean) => {

@@ -1,14 +1,12 @@
 'use client';
 
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { getRun } from '../../lib/data';
 import type { IssueDetail } from '../../lib/model';
-import type { IssuePeople } from '../issue-page/types';
 import { IssueDetailView } from '../issue-page/view';
-import { readable, readerStore } from '../reader/context';
-import { warmReaderLater } from '../reader/host';
+import { readerStore } from '../reader/context';
 
 import { useIssueKeys } from './keys';
 import { openMorph, requestClose } from './morph';
@@ -25,12 +23,12 @@ export const IssueModal = ({
   slug,
   id,
   detail,
-  people,
+  names,
 }: {
   slug: string;
   id: string;
   detail: IssueDetail | null;
-  people: IssuePeople;
+  names: Record<number, string>;
 }) => {
   const run = getRun(slug)!;
   const issue = run.issues.find((item) => item.id === id)!;
@@ -38,10 +36,6 @@ export const IssueModal = ({
   const overlay = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => openMorph(id, overlay.current!), [id]);
-
-  useEffect(() => {
-    if (readable(issue)) return warmReaderLater(issue);
-  }, [issue]);
 
   useIssueKeys(run, issue, {
     close: requestClose,
@@ -76,7 +70,7 @@ export const IssueModal = ({
         run={run}
         issue={issue}
         detail={detail}
-        people={people}
+        names={names}
         mode="overlay"
         onClose={requestClose}
       />

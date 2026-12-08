@@ -1,14 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-import type { IssuePeople } from '../../components/issue-page/types';
 import { IssueDetailView } from '../../components/issue-page/view';
 import { useIssueKeys } from '../../components/issue/keys';
 import { issuePath } from '../../components/issue/paths';
-import { readable } from '../../components/reader/context';
-import { warmReaderLater } from '../../components/reader/host';
 import { getRun } from '../../lib/data';
 import type { IssueDetail } from '../../lib/model';
 
@@ -20,21 +16,17 @@ export const IssuePage = ({
   slug,
   id,
   detail,
-  people,
+  names,
 }: {
   slug: string;
   id: string;
   detail: IssueDetail | null;
-  people: IssuePeople;
+  names: Record<number, string>;
 }) => {
   const run = getRun(slug)!;
   const issue = run.issues.find((item) => item.id === id)!;
   const router = useRouter();
   const close = () => router.push('/lab/back-issues/' + run.slug);
-
-  useEffect(() => {
-    if (readable(issue)) return warmReaderLater(issue);
-  }, [issue]);
 
   useIssueKeys(run, issue, {
     close,
@@ -47,7 +39,7 @@ export const IssuePage = ({
         run={run}
         issue={issue}
         detail={detail}
-        people={people}
+        names={names}
         mode="page"
         onClose={close}
       />

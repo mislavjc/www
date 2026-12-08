@@ -24,7 +24,7 @@ export default async function Page({
       slug={slug}
       id={id}
       detail={loaded.detail}
-      people={loaded.people}
+      names={loaded.names}
     />
   );
 }

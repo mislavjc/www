@@ -62,6 +62,7 @@ import {
   progressLabel,
   spreadLeaves,
   spreadOf,
+  spreadPages,
   type ReaderProps,
 } from './types';
 
@@ -1287,6 +1288,15 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           onDoubleClick={onDoubleClick}
         />
 
+        <div className="sr-only">
+          {spreadPages(turned, leaves).map((page) => (
+            <div key={page} role="img" aria-label={'Page ' + page} />
+          ))}
+          <output aria-live="polite" aria-atomic="true">
+            {progressLabel(turned, leaves)}
+          </output>
+        </div>
+
         <div
           inert={!chrome}
           className="ds-label pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-(--ds-gutter) py-4 transition-opacity duration-(--ds-duration-fade) ease-out"
@@ -1379,7 +1389,9 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           </div>
           <div className="mt-2 flex flex-wrap justify-between gap-x-6 gap-y-2">
             <span className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
-              <span className="ds-num">{progressLabel(turned, leaves)}</span>
+              <span aria-hidden className="ds-num">
+                {progressLabel(turned, leaves)}
+              </span>
               {search ? (
                 <span
                   className="flex flex-wrap items-baseline gap-x-3 gap-y-1"
