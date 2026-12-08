@@ -40,3 +40,6 @@ export const saveLeaf = (id: string, leaf: number) => {
 export const soundOn = () => store()?.getItem(SOUND) !== 'off';
 export const saveSound = (on: boolean) =>
   store()?.setItem(SOUND, on ? 'on' : 'off');
+
+/** The reader has closed: the page underneath keeps its own URL. */
+export const clearPage = () => setParam('p', null);

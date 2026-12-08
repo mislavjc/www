@@ -72,9 +72,12 @@ const Cover = ({ id }: { id: string }) => {
 const HitRow = ({
   result,
   query,
+  issues,
 }: {
   result: FullTextIssue;
   query: string;
+  /** Issues in the results, for the reader's "Back to N issues". */
+  issues: number;
 }) => {
   const { openReader } = useReader();
   const found = lookup(result.issueId);
@@ -109,7 +112,13 @@ const HitRow = ({
               {readable ? (
                 <button
                   type="button"
-                  onClick={() => openReader(issue.id, hit.leaf)}
+                  onClick={() =>
+                    openReader(issue.id, hit.leaf, {
+                      query,
+                      hits: result.hits,
+                      issues,
+                    })
+                  }
                   className="ds-num ds-link w-14 shrink-0 pt-1 text-left text-(--ds-ink)"
                 >
                   {at(hit)}
@@ -135,7 +144,13 @@ const HitRow = ({
             (readable ? (
               <button
                 type="button"
-                onClick={() => openReader(issue.id, first.leaf)}
+                onClick={() =>
+                  openReader(issue.id, first.leaf, {
+                    query,
+                    hits: result.hits,
+                    issues,
+                  })
+                }
                 className="ds-label ds-link bi-hit underline"
               >
                 Open at {at(first)}
@@ -429,6 +444,7 @@ export const SearchPage = () => {
                   key={result.issueId}
                   result={result}
                   query={query.trim()}
+                  issues={issues.length}
                 />
               ))}
               {searching && [0, 1, 2].map((i) => <Placeholder key={i} />)}
