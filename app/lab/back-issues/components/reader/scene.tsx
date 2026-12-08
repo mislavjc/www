@@ -19,6 +19,8 @@ import {
   type MeshBasicMaterial,
 } from 'three';
 
+import { hex } from 'lib/lab/tokens';
+
 import { iaUrl } from '../../lib/data';
 import {
   bezier,
@@ -165,12 +167,12 @@ const shadowTexture = () => {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = hex.ink;
   ctx.fillRect(0, 0, size, size);
-  ctx.shadowColor = '#fff';
+  ctx.shadowColor = hex.paper;
   ctx.shadowBlur = inset * 0.9;
   ctx.shadowOffsetX = size;
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = hex.paper;
   ctx.fillRect(inset - size, inset, size - inset * 2, size - inset * 2);
   return new CanvasTexture(canvas);
 };
@@ -393,7 +395,7 @@ const Rig = ({
         <planeGeometry />
         <meshBasicMaterial
           ref={shadowMat}
-          color="#000000"
+          color={hex.ink}
           alphaMap={shadowMap}
           transparent
           depthWrite={false}

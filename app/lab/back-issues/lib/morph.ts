@@ -16,7 +16,7 @@ export const MORPH = {
   pageOut: 220,
   /** Each text block: translateY + opacity. */
   text: 220,
-  /** Text starts at this share of the cover's travel (≈145ms). */
+  /** Text starts at this share of the cover's travel (about 145 milliseconds). */
   textAt: 0.4,
   /** Between text blocks. */
   stagger: 40,
@@ -34,7 +34,7 @@ export const MORPH = {
 export const READER = {
   /** Travel from the cover rect to the reading pose, seconds (frame loop). */
   travel: 0.36,
-  /** The cover's hinge as the reader opens, seconds. Open ≤ 400ms in all. */
+  /** The cover's hinge as the reader opens, seconds. The open takes 400 milliseconds at most. */
   hinge: 0.4,
   /** Backdrop and chrome fade, ms. */
   fade: 220,

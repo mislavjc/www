@@ -3,14 +3,17 @@
 import { useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 
+import { duration, ease } from 'lib/lab/tokens';
+
 import { coverUrl, pageUrl, type Issue } from '../../lib/data';
 
-const EASE = [0.32, 0.72, 0, 1] as const;
+const EASE = ease.enter;
 
 /**
  * Every leaf as a 200px thumbnail, loaded lazily, on 'g'. Leaves pair up as
  * they do in the reader (cover alone, then 1–2, 3–4 …); a click jumps there.
- * Opens like a modal: fade and an 8px rise in 220ms, out in 160ms. Toggled
+ * Opens like a modal: fade and an 8px rise on the page duration, out about
+ * 30% faster. Toggled
  * from the keyboard it appears and goes instantly; the parent's
  * AnimatePresence custom carries that to the exit.
  */
@@ -41,19 +44,19 @@ export const PageGrid = ({
   return (
     <motion.section
       aria-label="Pages"
-      className="fixed inset-0 z-10 flex flex-col bg-(--bi-paper)"
+      className="fixed inset-0 z-10 flex flex-col bg-(--ds-paper)"
       custom={instant}
       variants={{
         hidden: (skip: boolean) => ({
           opacity: 0,
           y: reduced ? 0 : 8,
-          transition: { duration: skip ? 0 : 0.16, ease: EASE },
+          transition: { duration: skip ? 0 : duration.fade, ease: EASE },
         }),
         shown: {
           opacity: 1,
           y: 0,
           transition: {
-            duration: instant ? 0 : reduced ? 0.15 : 0.22,
+            duration: instant ? 0 : reduced ? duration.press : duration.move,
             ease: EASE,
           },
         },
@@ -62,17 +65,17 @@ export const PageGrid = ({
       animate="shown"
       exit="hidden"
     >
-      <div className="bi-label flex items-baseline justify-between px-6 py-4 md:px-12">
+      <div className="ds-label flex items-baseline justify-between px-(--ds-gutter) py-4">
         <span>
-          Pages <span className="text-(--bi-muted)">· {leaves}</span>
+          Pages <span className="text-(--ds-muted)">· {leaves}</span>
         </span>
-        <button type="button" className="bi-link bi-label" onClick={onClose}>
+        <button type="button" className="ds-link ds-label" onClick={onClose}>
           Close (g)
         </button>
       </div>
       <div
         ref={list}
-        className="grid flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-x-3 gap-y-4 overflow-y-auto overscroll-contain px-6 pb-16 md:grid-cols-[repeat(auto-fill,minmax(112px,1fr))] md:gap-x-4 md:px-12"
+        className="grid flex-1 auto-rows-min grid-cols-[repeat(auto-fill,minmax(88px,1fr))] gap-x-3 gap-y-4 overflow-y-auto overscroll-contain px-(--ds-gutter) pb-16 md:grid-cols-[repeat(auto-fill,minmax(112px,1fr))] md:gap-x-4"
       >
         {Array.from({ length: leaves }, (_, leaf) => {
           const on = current.includes(leaf);
@@ -82,7 +85,7 @@ export const PageGrid = ({
               type="button"
               data-leaf={leaf}
               aria-current={on}
-              className="group text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--bi-ink)"
+              className="group text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ink)"
               onClick={() => onJump(leaf)}
             >
               {/* oxlint-disable-next-line nextjs/no-img-element */}
@@ -96,18 +99,18 @@ export const PageGrid = ({
                 loading="lazy"
                 decoding="async"
                 draggable={false}
-                className="block w-full object-cover transition-opacity duration-150 ease-out group-hover:opacity-80 group-focus-visible:opacity-80"
+                className="block w-full object-cover transition-opacity duration-(--ds-duration-press) ease-out group-hover:opacity-80 group-focus-visible:opacity-80"
                 style={{
                   aspectRatio: String(leaf === 0 ? issue.a : aspect),
-                  backgroundColor: leaf === 0 ? issue.c : '#f4f1ea',
+                  backgroundColor: leaf === 0 ? issue.c : 'var(--ds-stock)',
                 }}
               />
               <span
                 className={
-                  'bi-label mt-2 block ' +
+                  'ds-label mt-2 block ' +
                   (on
-                    ? 'text-(--bi-ink) underline underline-offset-[5px]'
-                    : 'text-(--bi-muted) group-hover:text-(--bi-ink)')
+                    ? 'text-(--ds-ink) underline underline-offset-4'
+                    : 'text-(--ds-muted) group-hover:text-(--ds-ink)')
                 }
               >
                 {leaf === 0 ? 'Cover' : String(leaf + 1).padStart(3, '0')}
