@@ -38,7 +38,7 @@ export const Browse = () => {
       Math.max(...issues.map((i) => i.y))
     : '';
   const runCount = new Set(
-    facts.filter((f) => matching.has(f.id)).map((f) => f.run),
+    facts.facts.filter((f) => matching.has(f.id)).map((f) => f.run),
   ).size;
   const change = (next: typeof state) => set(next, { push: true });
 
@@ -54,7 +54,7 @@ export const Browse = () => {
         </div>
       </div>
       {count === 0 ? (
-        <NoResults state={state} facts={facts} onChange={change} />
+        <NoResults state={state} facts={facts.facts} onChange={change} />
       ) : (
         <section className="flex flex-col gap-12">
           <ResultsHeader
