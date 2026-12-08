@@ -480,7 +480,7 @@ export const UrlLine = () => {
   );
   const href = here ? here + serialize(state) : '';
   return (
-    <div className="bi-c-url">
+    <div className="bi-c-url max-md:hidden">
       <Link className="bi-c-url-icon" />
       <span className="ds-num bi-c-muted bi-c-url-text">{href}</span>
       <span className="ds-num bi-c-url-count" aria-live="polite">
