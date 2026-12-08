@@ -9,9 +9,6 @@ import {
   useRef,
   useState,
 } from 'react';
-import { IconArrowLeft } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconArrowLeft';
-import { IconChevronLeft } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconChevronLeft';
-import { IconChevronRight } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconChevronRight';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence } from 'motion/react';
 import {
@@ -433,7 +430,7 @@ const Rig = ({
  * the DOM cover's current rect from wherever it is.
  */
 export default function PaperReader({ request, onClose }: ReaderProps) {
-  const { run, issue, search } = request;
+  const { run, issue } = request;
   const readable = Boolean(issue.leaves);
   const { W, H } = useViewport();
   const layout = useMemo(() => readerLayout(W, H, issue), [W, H, issue]);
@@ -505,7 +502,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
   );
   const hi = useMemo(() => new Map(zoomPairs), [zoomPairs]);
   /**
-   * Opening at a leaf (a contents row, a search hit) or a saved page loads
+   * Opening at a leaf (a contents row) or a saved page loads
    * that spread's pages first, next to the first spread's that the opening
    * hinge shows, instead of after them.
    */
@@ -1154,50 +1151,6 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     if (chrome) closeButtonRef.current?.focus({ preventScroll: true });
   }, [chrome]);
 
-  /** The spread is at rest: no leaf turning or held, so hit boxes can sit on the page. */
-  const [settled, setSettled] = useState(false);
-  useEffect(() => {
-    if (!chrome || !search) return;
-    const loop = { frame: 0 };
-    const tick = () => {
-      const ctl = ctlRef.current;
-      const rest = !ctl.moving && ctl.drag === null && ctl.closing < 0;
-      setSettled((was) => (was === rest ? was : rest));
-      loop.frame = requestAnimationFrame(tick);
-    };
-    loop.frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(loop.frame);
-  }, [chrome, search]);
-
-  const onSpread = spreadLeaves(turned, leaves);
-  const hits = search?.hits ?? [];
-  const lo = Math.min(...onSpread);
-  const hi2 = Math.max(...onSpread);
-  const here = hits.findIndex((hit) => onSpread.includes(hit.leaf));
-  const before = hits.filter((hit) => hit.leaf < lo).length;
-  const position = here >= 0 ? here + 1 : before;
-  const prevHit = [...hits].reverse().find((hit) => hit.leaf < lo);
-  const nextHit = hits.find((hit) => hit.leaf > hi2);
-  const pageOf = (leaf: number) => hits.find((hit) => hit.leaf === leaf)?.page;
-  const boxes =
-    search && chrome && settled && !zoomed && !grid && turned > 0
-      ? onSpread.flatMap((leaf) => {
-          const left = leaf === 2 * turned - 1;
-          if (turned >= layout.sheets && !left) return [];
-          const x0 = left ? layout.cx - layout.w : layout.cx;
-          const y0 = layout.cy - layout.h / 2;
-          return hits
-            .filter((hit) => hit.leaf === leaf)
-            .flatMap((hit) => hit.boxes)
-            .map((box) => ({
-              left: x0 + (box.l / box.width) * layout.w,
-              top: y0 + (box.t / box.height) * layout.h,
-              width: ((box.r - box.l) / box.width) * layout.w,
-              height: ((box.b - box.t) / box.height) * layout.h,
-            }));
-        })
-      : [];
-
   const outside = (
     <>
       <button
@@ -1302,63 +1255,14 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           className="ds-label pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-(--ds-gutter) py-4 transition-opacity duration-(--ds-duration-fade) ease-out"
           style={{ opacity: chrome ? 1 : 0 }}
         >
-          {search ? (
-            <span
-              className="flex min-w-0 items-center gap-6"
-              style={{ pointerEvents: chrome ? 'auto' : 'none' }}
-            >
-              <button
-                type="button"
-                className="ds-link ds-label flex shrink-0 items-center gap-2"
-                onClick={close}
-              >
-                <IconArrowLeft aria-hidden className="size-3.5 shrink-0" />
-                {search.issues
-                  ? 'Back to ' +
-                    search.issues +
-                    (search.issues === 1 ? ' issue' : ' issues')
-                  : 'Back to search'}
-              </button>
-              <span className="truncate text-(--ds-muted) max-md:hidden">
-                {run.name} · {longDate(issue)}
-              </span>
-            </span>
-          ) : (
-            <span>
-              {run.name}{' '}
-              <span className="text-(--ds-muted)">{longDate(issue)}</span>
-            </span>
-          )}
+          <span>
+            {run.name}{' '}
+            <span className="text-(--ds-muted)">{longDate(issue)}</span>
+          </span>
           <span
             className="flex shrink-0 items-center gap-6"
             style={{ pointerEvents: chrome ? 'auto' : 'none' }}
           >
-            {search ? (
-              <span className="flex items-center gap-3">
-                <span className="max-w-60 truncate">{search.query}</span>
-                <span className="ds-num text-(--ds-muted)" aria-live="polite">
-                  {position} / {hits.length}
-                </span>
-                <button
-                  type="button"
-                  aria-label="Previous match"
-                  disabled={!prevHit}
-                  className="flex size-6 items-center justify-center disabled:opacity-40"
-                  onClick={() => prevHit && jump(prevHit.leaf)}
-                >
-                  <IconChevronLeft aria-hidden className="size-3.5" />
-                </button>
-                <button
-                  type="button"
-                  aria-label="Next match"
-                  disabled={!nextHit}
-                  className="flex size-6 items-center justify-center disabled:opacity-40"
-                  onClick={() => nextHit && jump(nextHit.leaf)}
-                >
-                  <IconChevronRight aria-hidden className="size-3.5" />
-                </button>
-              </span>
-            ) : null}
             {zoomed ? outside : null}
             <button
               ref={closeButtonRef}
@@ -1392,40 +1296,6 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
               <span aria-hidden className="ds-num">
                 {progressLabel(turned, leaves)}
               </span>
-              {search ? (
-                <span
-                  className="flex flex-wrap items-baseline gap-x-3 gap-y-1"
-                  style={{
-                    pointerEvents: chrome && !zoomed ? 'auto' : 'none',
-                  }}
-                >
-                  <span className="text-(--ds-muted)">Matches on</span>
-                  {hits.map((hit) => {
-                    const on = onSpread.includes(hit.leaf);
-                    return (
-                      <button
-                        key={hit.leaf}
-                        type="button"
-                        aria-current={on ? 'page' : undefined}
-                        aria-label={
-                          (pageOf(hit.leaf)
-                            ? 'Page ' + pageOf(hit.leaf)
-                            : 'Leaf ' + hit.leaf) + ', match'
-                        }
-                        className={
-                          'ds-label underline decoration-1 underline-offset-4 ' +
-                          (on
-                            ? 'text-(--ds-ink)'
-                            : 'text-(--ds-muted) hover:text-(--ds-ink)')
-                        }
-                        onClick={() => jump(hit.leaf)}
-                      >
-                        {hit.page ?? hit.leaf}
-                      </button>
-                    );
-                  })}
-                </span>
-              ) : null}
             </span>
             <span
               className="flex flex-wrap gap-6"
@@ -1449,16 +1319,6 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
             </span>
           </div>
         </div>
-
-        {boxes.map((box, i) => (
-          <div
-            key={i}
-            aria-hidden
-            data-bi-hit-box
-            className="pointer-events-none absolute rounded-(--ds-radius-object) outline-2 outline-offset-2 outline-(--ds-ink)"
-            style={box}
-          />
-        ))}
 
         {zoomed ? (
           <div className="ds-label pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4">
