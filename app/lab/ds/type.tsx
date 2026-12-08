@@ -34,7 +34,7 @@ const steps = [
       'Scanned magazines from the Internet Archive, run by run. Six runs and 1,456 issues, one per month, each cover sampled for three colours: the spine edge, the mean and the loudest. Weird Tales issues dated before 1931 are in the public domain and open in the reader; everything else stays a cover with a link to archive.org.',
     rows: [
       ['Token', '--ds-body-*'],
-      ['Size', '14px, 16px on touch'],
+      ['Size', '14px (fields 16px on touch)'],
       ['Leading', '1.5'],
       ['Measure', '65ch'],
       ['Weight', 'regular'],

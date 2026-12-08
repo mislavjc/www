@@ -124,10 +124,10 @@ body:has(.ds-shell) {
   }
 }
 
-/* The same body step at 16px on touch, so iOS never zooms into a field. */
+/* Fields read at 16px on touch, so iOS never zooms into them; everything else keeps the 14px body. */
 @media (pointer: coarse) {
-  .ds-root {
-    --ds-body-size: 1rem;
+  :where(.ds-root) :is(input, textarea, select) {
+    font-size: max(1rem, 1em);
   }
 }
 
