@@ -33,7 +33,6 @@ export const ISFDB_CREDIT = {
   href: 'https://www.isfdb.org/',
   license: 'https://creativecommons.org/licenses/by/4.0/',
 } as const;
-export const publicDomainBefore = data.publicDomainBefore;
 
 export const getRun = (slug: string) => runs.find((run) => run.slug === slug);
 

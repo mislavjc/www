@@ -44,7 +44,7 @@ export const getPersonDetail = (id: number): PersonRecord | undefined =>
   persons()[String(id)];
 
 let bySlug: Map<string, PersonRecord> | undefined;
-export const getPersonBySlug = (slug: string): PersonRecord | undefined => {
+const getPersonBySlug = (slug: string): PersonRecord | undefined => {
   bySlug ??= new Map(Object.values(persons()).map((p) => [p.slug, p]));
   return bySlug.get(slug);
 };
@@ -58,10 +58,6 @@ export const peopleById = new Map<number, PersonLite>(
 export const personSlugName = (slug: string) =>
   [...peopleById.values()].find((p) => p.slug === slug)?.name ??
   getPersonBySlug(slug)?.name;
-
-/** Display name for any PersonRef id, including letter writers. */
-export const personName = (id: number) =>
-  peopleById.get(id)?.name ?? persons()[String(id)]?.name ?? '';
 
 const allIssues = runs.flatMap((run) =>
   run.issues.map((issue) => ({ run, issue })),
@@ -95,10 +91,3 @@ export const neighbours = (issue: Issue, n = 6) => {
     .slice(Math.max(0, at - n), at + n + 1)
     .filter((i) => i.id !== issue.id);
 };
-
-/** The serials an issue carries a part of, each with every part's issue. */
-export const serialParts = (id: string) =>
-  (getIssueDetail(id)?.serials ?? []).map((s) => ({
-    title: s.title,
-    parts: s.parts.map((p) => ({ ...p, issue: findIssue(p.id)?.issue })),
-  }));

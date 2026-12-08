@@ -11,8 +11,6 @@ export type BrowseState = {
   decade: string;
 };
 
-export const EMPTY: BrowseState = { q: '', runs: [], decade: '' };
-
 const DECADE = /^\d{3}0s$/;
 
 export const parse = (search: string | URLSearchParams): BrowseState => {
@@ -33,14 +31,9 @@ export const serialize = (state: BrowseState) => {
   const parts: string[] = [];
   if (state.q.trim()) parts.push('q=' + encodeURIComponent(state.q.trim()));
   if (state.runs.length)
-    parts.push(
-      'run=' + state.runs.map((r) => encodeURIComponent(r)).join(','),
-    );
+    parts.push('run=' + state.runs.map((r) => encodeURIComponent(r)).join(','));
   if (state.decade) parts.push('decade=' + state.decade);
   return parts.length ? '?' + parts.join('&') : '';
 };
 
 export const decadeOf = (year: number) => Math.floor(year / 10) * 10 + 's';
-
-export const isEmpty = (state: BrowseState) =>
-  !state.q.trim() && !state.runs.length && !state.decade;

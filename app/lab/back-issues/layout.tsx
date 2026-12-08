@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { labFonts } from 'lib/lab/fonts';
 import 'lib/lab/tokens.css';
 
-import { ReaderHost } from './components/reader/host';
+import { IdleHosts } from './components/idle-hosts';
 import { ScrollMemory } from './components/scroll-memory';
 import { SiteInert } from './components/site-inert';
 
@@ -29,7 +29,7 @@ export default function BackIssuesLayout({
     <div className={'bi-root ds-root ds-shell ' + labFonts}>
       {children}
       {modal}
-      <ReaderHost />
+      <IdleHosts />
       <ScrollMemory />
       <SiteInert />
     </div>

@@ -7,11 +7,11 @@ import {
   useMemo,
   useReducer,
   useRef,
-  useState,
+  useSyncExternalStore,
 } from 'react';
-import { useRouter } from 'next/navigation';
 import IconCrossSmall from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconCrossSmall';
 import IconMagnifyingGlass from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconMagnifyingGlass';
+import { useRouter } from 'next/navigation';
 
 import { decadeOf, type BrowseState } from '../../lib/filters';
 import {
@@ -42,7 +42,7 @@ type Dom = {
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
-/** Read what the server-rendered wall carries, once. */
+/** Read what the server-rendered wall carries, once per wall element. */
 const readDom = (): Dom => {
   const covers = [
     ...document.querySelectorAll<HTMLElement>('#bi-wall [data-i]'),
@@ -67,6 +67,32 @@ const readDom = (): Dom => {
     spines,
     years: [...document.querySelectorAll<HTMLElement>('#bi-wall [data-year]')],
   };
+};
+
+let cached: { wall: Element; dom: Dom } | undefined;
+const domSnapshot = () => {
+  const wall = document.getElementById('bi-wall');
+  if (!wall) return null;
+  if (cached?.wall !== wall) cached = { wall, dom: readDom() };
+  return cached.dom;
+};
+const noSubscribe = () => () => {};
+
+/** Hide what doesn't match: covers, their empty years, and dim their spines. */
+const show = (dom: Dom, matches: Set<number>) => {
+  dom.covers.forEach((el, i) => {
+    const off = !matches.has(i);
+    if (el.hidden !== off) el.hidden = off;
+  });
+  dom.spines.forEach((el, i) => {
+    const off = !matches.has(i);
+    if (el.hasAttribute('data-off') !== off)
+      el.toggleAttribute('data-off', off);
+  });
+  for (const section of dom.years) {
+    const any = section.querySelector('[data-i]:not([hidden])');
+    if (section.hidden !== !any) section.hidden = !any;
+  }
 };
 
 const toggle = (list: string[], value: string) =>
@@ -95,16 +121,13 @@ export const Browse = ({
 }) => {
   const router = useRouter();
   const { state, set } = useBrowseState();
-  const [dom, setDom] = useState<Dom | null>(null);
+  const dom = useSyncExternalStore(noSubscribe, domSnapshot, () => null);
   const [version, indexLanded] = useReducer((n: number) => n + 1, 0);
   const input = useRef<HTMLInputElement>(null);
   const q = useDeferredValue(state.q);
   const runKey = state.runs.join(',');
 
-  useEffect(() => {
-    setDom(readDom());
-    return onIndex(indexLanded);
-  }, []);
+  useEffect(() => onIndex(indexLanded), []);
 
   useEffect(() => {
     if (state.q.trim()) void loadIndex();
@@ -130,20 +153,7 @@ export const Browse = ({
   }, [dom, q, runKey, state.decade, runs, version]);
 
   useLayoutEffect(() => {
-    if (!dom || !result || result.pending) return;
-    const { matches } = result;
-    dom.covers.forEach((el, i) => {
-      const off = !matches.has(i);
-      if (el.hidden !== off) el.hidden = off;
-    });
-    dom.spines.forEach((el, i) => {
-      const off = !matches.has(i);
-      if (el.hasAttribute('data-off') !== off) el.toggleAttribute('data-off', off);
-    });
-    for (const section of dom.years) {
-      const any = section.querySelector('[data-i]:not([hidden])');
-      if (section.hidden !== !any) section.hidden = !any;
-    }
+    if (dom && result && !result.pending) show(dom, result.matches);
   }, [dom, result]);
 
   /** Cover links: soft navigation into the Morph modal, prefetched on intent. */
@@ -216,7 +226,8 @@ export const Browse = ({
 
   return (
     <div className="flex flex-col gap-6">
-      <div role="group" aria-label="Magazines" className="bi-shelf">
+      <fieldset className="bi-shelf">
+        <legend className="bi-sr">Magazines</legend>
         {runs.map((run) => {
           const pressed = state.runs.includes(run.slug);
           const n = result ? (result.perRun[run.slug] ?? 0) : run.count;
@@ -237,7 +248,7 @@ export const Browse = ({
             </button>
           );
         })}
-      </div>
+      </fieldset>
 
       <div className="bi-search-row">
         <label className="bi-search">

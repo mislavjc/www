@@ -21,8 +21,6 @@ let index: SearchIndex | undefined;
 let loading: Promise<SearchIndex> | undefined;
 const waiting = new Set<() => void>();
 
-export const getIndex = () => index;
-
 /** Fetch the index once; callers subscribe to hear when it lands. */
 export const loadIndex = () =>
   (loading ??= fetch(INDEX_URL)
@@ -94,7 +92,9 @@ export const parseQuery = (raw: string, runs: RunName[]): Query => {
   const decade = rest.match(/ (1[89]\d)0 ?s /) ?? rest.match(/ (\d)0s /);
   if (decade) {
     query.decade =
-      decade[1].length === 1 ? 1900 + Number(decade[1]) * 10 : Number(decade[1]) * 10;
+      decade[1].length === 1
+        ? 1900 + Number(decade[1]) * 10
+        : Number(decade[1]) * 10;
     rest = rest.replace(decade[0], ' ');
   }
   const year = rest.match(/ (1[89]\d\d) /);
@@ -137,7 +137,10 @@ const wordsMatch = (name: string, words: string[]) => {
 };
 
 /** People and story titles for the leftover text; undefined until the index lands. */
-export const matchText = (text: string, data = index): TextMatch | undefined => {
+export const matchText = (
+  text: string,
+  data = index,
+): TextMatch | undefined => {
   if (!data) return undefined;
   const words = text.split(' ').filter(Boolean);
   const issues = new Set<number>();
@@ -169,7 +172,10 @@ export const matchAll = (
     if (filter.runs.length && !filter.runs.includes(f.run)) return;
     if (decade !== undefined && Math.floor(f.y / 10) * 10 !== decade) return;
     if (query.run && f.run !== query.run) return;
-    if (query.decade !== undefined && Math.floor(f.y / 10) * 10 !== query.decade)
+    if (
+      query.decade !== undefined &&
+      Math.floor(f.y / 10) * 10 !== query.decade
+    )
       return;
     if (query.year !== undefined && f.y !== query.year) return;
     if (query.month !== undefined && f.m !== query.month) return;

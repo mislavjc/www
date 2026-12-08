@@ -1,8 +1,7 @@
 /*
  * Back Issues on the lab system. The page itself uses lib/lab/tokens.css;
- * what is left here is the view-transition choreography for opening an
- * issue, and aliases for the reader and issue chrome that still say --bi-*
- * and .bi-*, mapped onto the --ds-* tokens until they move over.
+ * what is left here are aliases for the reader and issue chrome that still
+ * say --bi-* and .bi-*, mapped onto the --ds-* tokens until they move over.
  */
 
 .bi-root {
@@ -16,55 +15,6 @@
   --bi-enter: var(--ds-ease-enter);
   --bi-move: var(--ds-ease-move);
   scrollbar-gutter: stable;
-}
-
-.bi-display {
-  font: var(--ds-strong) var(--ds-display-size) / var(--ds-display-leading)
-    var(--ds-font);
-  letter-spacing: var(--ds-display-tracking);
-  text-wrap: balance;
-}
-
-.bi-title {
-  font: var(--ds-strong) var(--ds-title-size) / var(--ds-title-leading)
-    var(--ds-font);
-  letter-spacing: var(--ds-title-tracking);
-  text-wrap: balance;
-}
-
-.bi-body {
-  font: var(--ds-regular) var(--ds-body-size) / var(--ds-body-leading)
-    var(--ds-font);
-}
-
-.bi-label {
-  font: var(--ds-medium) var(--ds-label-size) / var(--ds-label-leading)
-    var(--ds-font);
-  letter-spacing: var(--ds-label-tracking);
-  text-transform: uppercase;
-  font-variant-numeric: tabular-nums;
-  font-feature-settings:
-    var(--ds-font-features),
-    'case' 1;
-}
-
-.bi-link {
-  text-decoration: none;
-  color: inherit;
-}
-
-.bi-link[aria-current='true'] {
-  text-decoration: underline;
-  text-underline-offset: 0.2em;
-  text-decoration-thickness: 0.09em;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .bi-link:hover {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
-    text-decoration-thickness: 0.09em;
-  }
 }
 
 /* Back Issues rings sit 2px off the control (the A6 states board). */
@@ -99,112 +49,6 @@
   .bi-hit-up {
     padding-top: calc(44px - 1lh);
     margin-top: calc(1lh - 44px);
-  }
-}
-
-/* …and grown downward only, for an action with a row right above it. */
-.bi-hit-down {
-  padding-bottom: calc(40px - 1lh);
-  margin-bottom: calc(1lh - 40px);
-}
-
-@media (pointer: coarse) {
-  .bi-hit-down {
-    padding-bottom: calc(44px - 1lh);
-    margin-bottom: calc(1lh - 44px);
-  }
-}
-
-/* Keyboard-driven changes land instantly. */
-[data-instant] *,
-[data-instant] {
-  transition-duration: 0s !important;
-}
-
-@keyframes bi-fade {
-  from {
-    opacity: 0;
-  }
-}
-
-/* The issue page's text and chrome arrive after the cover starts moving. */
-@keyframes bi-rise {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
-
-.bi-rise {
-  animation: bi-rise var(--ds-duration-move) var(--ds-ease-enter)
-    var(--ds-duration-press) backwards;
-}
-
-/*
- * View transitions. Route changes are one crossfade of the viewport. The
- * cover morph is the one named element, on the enter curve; both images
- * fill the moving box, and the old image gives way late.
- */
-::view-transition {
-  pointer-events: none;
-}
-
-html[data-bi-issue] {
-  view-transition-name: none;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation-duration: var(--ds-duration-fade);
-  animation-timing-function: var(--ds-ease-enter);
-}
-
-::view-transition-group(.bi-morph) {
-  animation-duration: var(--ds-duration-reveal);
-  animation-timing-function: var(--ds-ease-enter);
-  z-index: 10;
-}
-
-::view-transition-old(.bi-morph),
-::view-transition-new(.bi-morph) {
-  height: 100%;
-  object-fit: fill;
-  animation-duration: var(--ds-duration-reveal);
-  animation-timing-function: var(--ds-ease-enter);
-}
-
-::view-transition-old(.bi-morph) {
-  animation-name: bi-morph-out;
-}
-
-@keyframes bi-morph-out {
-  0%,
-  35% {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
-::view-transition-group(.bi-page),
-::view-transition-old(.bi-page),
-::view-transition-new(.bi-page) {
-  animation: none;
-  display: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bi-rise {
-    animation: bi-fade var(--ds-duration-fade) ease-out var(--ds-duration-press)
-      backwards;
-  }
-  ::view-transition-group(.bi-morph) {
-    animation: none;
-  }
-  ::view-transition-old(*),
-  ::view-transition-new(*) {
-    animation-duration: var(--ds-duration-press) !important;
   }
 }
 

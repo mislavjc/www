@@ -74,7 +74,10 @@ export const Wall = ({ issues }: { issues: WallIssue[] }) => {
                     </a>
                   </div>
                   <p className="ds-body tabular-nums">{date}</p>
-                  <p className="ds-body truncate text-(--ds-muted)" title={run.name}>
+                  <p
+                    className="ds-body truncate text-(--ds-muted)"
+                    title={run.name}
+                  >
                     {run.name}
                   </p>
                 </li>

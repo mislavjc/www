@@ -1,9 +1,10 @@
+import { issueCount, runs } from './lib/data';
+import { decadeOf } from './lib/filters';
+
 import { Browse, type ShelfRun } from './components/browse/browse';
 import { Footer } from './components/footer/footer';
 import { SpineStrip } from './components/shelf/shelf';
 import { Wall, type WallIssue } from './components/wall/wall';
-import { issueCount, runs } from './lib/data';
-import { decadeOf } from './lib/filters';
 
 const offsets = runs.map((_, i) =>
   runs.slice(0, i).reduce((n, run) => n + run.issues.length, 0),
@@ -14,7 +15,9 @@ const wall: WallIssue[] = runs
   .flatMap((run, r) =>
     run.issues.map((issue, i) => ({ run, issue, at: offsets[r] + i })),
   )
-  .sort((a, b) => a.issue.y - b.issue.y || a.issue.m - b.issue.m || a.at - b.at);
+  .sort(
+    (a, b) => a.issue.y - b.issue.y || a.issue.m - b.issue.m || a.at - b.at,
+  );
 
 const shelf: ShelfRun[] = runs.map((run) => ({
   slug: run.slug,
@@ -42,8 +45,8 @@ export default function BackIssuesPage() {
         <header className="flex flex-col gap-2">
           <h1 className="ds-display">Back Issues</h1>
           <p className="ds-body max-w-(--ds-measure) text-(--ds-muted)">
-            {issueCount.toLocaleString('en-US')} issues of six magazines, {from}–
-            {to}, scanned by the Internet Archive. Click any cover to read it.
+            {issueCount.toLocaleString('en-US')} issues of six magazines, {from}
+            –{to}, scanned by the Internet Archive. Click any cover to read it.
           </p>
         </header>
         <Browse
