@@ -1,169 +1,504 @@
-import type { Issue } from '../../lib/data';
-import type { Source } from '../reader/source';
+import { coverUrl } from '../../lib/data';
+import {
+  CURVE,
+  easing,
+  fitBox,
+  invert,
+  MORPH,
+  spineBox,
+  type Box,
+} from '../../lib/morph';
+
+import { parseIssuePath } from './paths';
 
 /**
- * The cover's shared-element name. Exactly one element carries it at a time:
- * the clicked cover or spine while the issue opens, the issue page's cover
- * while it is open, and the clicked element again on the way back. So there
- * are never duplicate names and never more than one extra snapshot.
+ * Morph (WWW-35): an issue opens over the page it was clicked on. One element
+ * travels, the issue page's cover, FLIPped from the clicked thumb with a
+ * transform; the page underneath fades out; the text follows the cover. The
+ * close is the same motion reversed onto the thumb's current rect, and it
+ * starts from wherever the open is, so a close mid-flight never snaps.
+ *
+ * Opening is a plain soft navigation (thumbs are links); the intercepted
+ * route mounts the overlay, and openMorph runs before its first paint.
+ * Esc, Close and Back are one path: history.back(), whose popstate is held
+ * here until the close has played, then handed to the router.
  */
-export const COVER = 'bi-cover';
 
-type Marked = { element: HTMLElement; ghost: boolean };
-let marked: Marked | null = null;
-/** The source of the issue on screen, for its page and the morph back. */
-let opened: {
-  source: Source;
-  issue: Issue;
-  /** What had focus when the issue opened, for sources with no element. */
-  trigger: Element | null;
-} | null = null;
+const PAGE = easing(CURVE.page);
+const COVER = easing(CURVE.cover);
 
-/**
- * A stand-in for a source the page has no element for, such as one slice of
- * the hero wordmark: a fixed box over the slice, in its spine colour, so the
- * old snapshot has something to morph from.
- */
-const ghost = (rect: DOMRect, issue: Issue) => {
-  const box = document.createElement('div');
-  box.setAttribute('aria-hidden', 'true');
-  Object.assign(box.style, {
-    position: 'fixed',
-    left: rect.left + 'px',
-    top: rect.top + 'px',
-    width: rect.width + 'px',
-    height: rect.height + 'px',
-    backgroundColor: issue.s,
-    pointerEvents: 'none',
-    zIndex: '1',
-  });
-  document.body.append(box);
-  return box;
+type Source = { element: HTMLElement; spine: boolean };
+
+type Session = {
+  id: string;
+  /** The thumb or spine the cover left, hidden while the issue is open. */
+  source: Source | null;
+  /** What to focus on the way back when the source has no focusable link. */
+  trigger: HTMLElement | null;
+  overlay: HTMLElement;
+  page: HTMLElement[];
+  anims: Animation[];
+  closing: Promise<void> | null;
+  mounted: number;
 };
 
-/** Give the clicked element (or a stand-in over its rect) the cover's name. */
-export const markSource = (source: Source, issue: Issue) => {
-  clearSource();
-  opened = {
-    source,
-    issue,
-    trigger: opened?.issue === issue ? opened.trigger : document.activeElement,
-  };
-  const element = source.element();
-  const stand = element ? undefined : source.stand?.();
-  if (element) {
-    marked = { element, ghost: false };
-  } else if (stand) {
-    marked = { element: stand, ghost: true };
-  } else {
-    const rect = source.rect();
-    if (rect && rect.width > 0)
-      marked = { element: ghost(rect, issue), ghost: true };
+let session: Session | null = null;
+
+/** The last thumb or spine pressed, kept until its route mounts. */
+let pressed: { id: string; source: Source; at: number } | null = null;
+
+const reduced = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const box = (rect: DOMRect): Box => ({
+  left: rect.left,
+  top: rect.top,
+  width: rect.width,
+  height: rect.height,
+});
+
+/** The page under the overlay: its wrapper, or every other child of the root. */
+const pageLayers = (overlay: HTMLElement) => {
+  const page = document.querySelector<HTMLElement>('[data-bi-page]');
+  if (page && !page.contains(overlay)) return [page];
+  const root = overlay.closest('.bi-root') ?? overlay.parentElement;
+  if (!root) return [];
+  return [...root.children].filter(
+    (el): el is HTMLElement =>
+      el instanceof HTMLElement &&
+      !el.contains(overlay) &&
+      !el.hasAttribute('data-bi-layer'),
+  );
+};
+
+const visible = (el: Element) => {
+  const rect = el.getBoundingClientRect();
+  return (
+    rect.width > 0 &&
+    rect.height > 0 &&
+    rect.bottom > 0 &&
+    rect.top < window.innerHeight &&
+    rect.right > 0 &&
+    rect.left < window.innerWidth
+  );
+};
+
+const escapeId = (id: string) =>
+  typeof CSS !== 'undefined' && CSS.escape ? CSS.escape(id) : id;
+
+/** The element an issue's cover should leave from or land on, on the page. */
+const findSource = (id: string, overlay: HTMLElement): Source | null => {
+  const outside = (el: Element) => !overlay.contains(el);
+  const pick = (selector: string) =>
+    [...document.querySelectorAll<HTMLElement>(selector)].filter(outside);
+  const thumbs = pick('[data-bi-thumb="' + escapeId(id) + '"]');
+  const thumb = thumbs.find(visible) ?? thumbs[0];
+  if (thumb) return { element: thumb, spine: false };
+  const spines = pick('[data-bi-spine="' + escapeId(id) + '"]');
+  const spine = spines.find(visible) ?? spines[0];
+  return spine ? { element: spine, spine: true } : null;
+};
+
+const sourceBox = (source: Source, aspect: number) => {
+  const target =
+    source.element.querySelector<HTMLElement>('img, [data-bi-face]') ??
+    source.element;
+  const rect = box(target.getBoundingClientRect());
+  return source.spine ? spineBox(rect, aspect) : fitBox(rect, aspect);
+};
+
+/** The cover's laid-out box, without whatever transform it carries now. */
+const layoutBox = (cover: HTMLElement) => {
+  const transform = cover.style.transform;
+  cover.style.transform = 'none';
+  const rect = box(cover.getBoundingClientRect());
+  cover.style.transform = transform;
+  return rect;
+};
+
+/** Freeze every animation where it is, so the next one starts from there. */
+const freeze = (anims: Animation[]) => {
+  for (const anim of anims) {
+    try {
+      if (anim.playState !== 'idle') anim.commitStyles();
+    } catch {}
+    anim.cancel();
   }
-  if (marked) marked.element.style.viewTransitionName = COVER;
-};
-
-export const clearSource = () => {
-  if (!marked) return;
-  if (marked.ghost) marked.element.remove();
-  else marked.element.style.viewTransitionName = '';
-  marked = null;
-};
-
-/** The source an issue was opened from, if this page opened it. */
-export const sourceFor = (id: string) =>
-  opened?.issue.id === id ? opened.source : undefined;
-
-/**
- * On the way back: the clicked element takes the name again so the cover
- * lands on it, lets go once the transition is over, and gets focus back.
- */
-export const returnToSource = () => {
-  if (!opened) return;
-  markSource(opened.source, opened.issue);
-  const token = marked;
-  const trigger = opened.trigger;
-  opened = null;
-  const element = token?.ghost ? undefined : token?.element;
-  afterTransition(() => {
-    delete document.documentElement.dataset.biIssue;
-    if (marked === token) clearSource();
-    const target =
-      element?.closest<HTMLElement>('button, a, [tabindex]') ??
-      (trigger instanceof HTMLElement && trigger.isConnected
-        ? trigger
-        : undefined);
-    target?.focus({ preventScroll: true });
-  });
 };
 
 /**
- * Runs once the view transition on screen has played out, or at once when
- * none is running. React flushes effects before the transition's first
- * frame, so anything heavy (hiding the page, mounting WebGL) waits for this.
+ * Everything in the overlay but the cover: the siblings of the cover and of
+ * each of its ancestors, so the close fades every word whatever the view's
+ * structure is.
  */
-export const afterTransition = (run: () => void) => {
-  const state = { cancelled: false, frame: 0 };
-  const finish = (done: Promise<unknown>) =>
-    void done.then(
-      () => !state.cancelled && run(),
-      () => !state.cancelled && run(),
-    );
-  const active = (
-    document as Document & {
-      activeViewTransition?: { finished: Promise<void> } | null;
-    }
-  ).activeViewTransition;
-  if (active) finish(active.finished);
-  else
-    state.frame = requestAnimationFrame(() => {
-      state.frame = requestAnimationFrame(() =>
-        finish(
-          Promise.allSettled(
-            document
-              .getAnimations()
-              .filter((animation) =>
-                (
-                  animation.effect as KeyframeEffect | null
-                )?.pseudoElement?.startsWith('::view-transition'),
-              )
-              .map((animation) => animation.finished),
-          ),
-        ),
-      );
-    });
-  return () => {
-    state.cancelled = true;
-    cancelAnimationFrame(state.frame);
+const aroundCover = (overlay: HTMLElement, cover: HTMLElement) => {
+  const out: HTMLElement[] = [];
+  let node: HTMLElement | null = cover;
+  while (node && node !== overlay) {
+    const parent: HTMLElement | null = node.parentElement;
+    if (!parent) break;
+    for (const sibling of parent.children)
+      if (sibling !== node && sibling instanceof HTMLElement) out.push(sibling);
+    node = parent;
+  }
+  return out;
+};
+
+const coverOf = (overlay: HTMLElement) =>
+  overlay.querySelector<HTMLElement>('[data-bi-cover]');
+
+const hide = (source: Source | null, hidden: boolean) => {
+  if (source) source.element.style.visibility = hidden ? 'hidden' : '';
+};
+
+const restorePage = (page: HTMLElement[]) => {
+  for (const layer of page) {
+    for (const anim of layer.getAnimations()) anim.cancel();
+    layer.style.removeProperty('opacity');
+    layer.style.removeProperty('visibility');
+    layer.inert = false;
+  }
+  const root = document.querySelector<HTMLElement>('.bi-root');
+  root?.style.removeProperty('overflow');
+};
+
+/** Ends the session at once, with nothing animated: an unexpected unmount. */
+const abort = () => {
+  const current = session;
+  if (!current) return;
+  session = null;
+  freeze(current.anims);
+  hide(current.source, false);
+  restorePage(current.page);
+};
+
+/**
+ * The overlay for issue `id` has mounted and laid out. Runs before its first
+ * paint: an open plays the Morph, a switch from another open issue swaps in
+ * place. Returns the cleanup for the overlay's unmount.
+ */
+export const openMorph = (id: string, overlay: HTMLElement) => {
+  const existing = session;
+  if (existing && !existing.closing) {
+    switchTo(existing, id, overlay);
+    return release(existing);
+  }
+  if (existing) abort();
+
+  const cover = coverOf(overlay);
+  const heading = overlay.querySelector<HTMLElement>('[data-bi-heading]');
+  const page = pageLayers(overlay);
+  const fresh =
+    pressed && pressed.id === id && performance.now() - pressed.at < 10_000
+      ? pressed.source
+      : null;
+  pressed = null;
+  const source =
+    fresh && fresh.element.isConnected ? fresh : findSource(id, overlay);
+  const trigger =
+    document.activeElement instanceof HTMLElement &&
+    document.activeElement !== document.body
+      ? document.activeElement
+      : null;
+
+  const current: Session = {
+    id,
+    source,
+    trigger,
+    overlay,
+    page,
+    anims: [],
+    closing: null,
+    mounted: 1,
   };
+  session = current;
+
+  const root = document.querySelector<HTMLElement>('.bi-root');
+  root?.style.setProperty('overflow', 'hidden');
+  for (const layer of page) layer.inert = true;
+
+  const cut = reduced() || !cover || !source;
+  const track = (anim: Animation) => {
+    current.anims.push(anim);
+    return anim;
+  };
+
+  for (const layer of page) {
+    const fade = track(
+      layer.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: cut ? MORPH.cut : MORPH.pageOut,
+        easing: PAGE,
+        fill: 'forwards',
+      }),
+    );
+    fade.finished.then(
+      () => {
+        if (session === current && !current.closing)
+          layer.style.visibility = 'hidden';
+      },
+      () => {},
+    );
+  }
+
+  const blocks = [
+    ...overlay.querySelectorAll<HTMLElement>('[data-bi-stagger]'),
+  ].filter(visible);
+  const land = () => {
+    if (session !== current || current.closing) return;
+    cover?.setAttribute('data-bi-landed', '');
+    heading?.focus({ preventScroll: true });
+  };
+
+  if (cut) {
+    for (const block of blocks)
+      track(
+        block.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: MORPH.cut,
+          easing: 'ease-out',
+          fill: 'backwards',
+        }),
+      );
+    land();
+    return release(current);
+  }
+
+  hide(source, true);
+  const to = layoutBox(cover);
+  const from = sourceBox(source, to.width / to.height);
+  cover.style.transformOrigin = '0 0';
+  const flight = track(
+    cover.animate([{ transform: invert(from, to) }, { transform: 'none' }], {
+      duration: MORPH.open,
+      easing: COVER,
+      fill: 'backwards',
+    }),
+  );
+  const start = MORPH.open * MORPH.textAt;
+  blocks.forEach((block, i) =>
+    track(
+      block.animate(
+        [
+          { opacity: 0, transform: 'translateY(' + MORPH.rise + 'px)' },
+          { opacity: 1, transform: 'none' },
+        ],
+        {
+          duration: MORPH.text,
+          delay: start + Math.min(i, 5) * MORPH.stagger,
+          easing: PAGE,
+          fill: 'backwards',
+        },
+      ),
+    ),
+  );
+  flight.finished.then(land, () => {});
+  return release(current);
+};
+
+/** A different issue in the same overlay: nothing travels. */
+const switchTo = (current: Session, id: string, overlay: HTMLElement) => {
+  current.mounted++;
+  current.overlay = overlay;
+  if (current.id === id) return;
+  current.id = id;
+  hide(current.source, false);
+  current.source = findSource(id, overlay);
+  hide(current.source, true);
+  coverOf(overlay)?.setAttribute('data-bi-landed', '');
 };
 
 /**
- * Back from an issue. React flushes a transition started inside a popstate
- * event synchronously, without a view transition, so the cover would jump
- * home. This listener registers when the module loads, before the router's,
- * holds the event and replays it in a task of its own, outside the event: the
- * router's navigation then runs as an ordinary transition, and React plays
- * the cover's exit morph back onto the element it came from.
+ * The overlay's cleanup. A switch remounts it in the same commit, and a
+ * close has already played by the time it unmounts; anything else (a link
+ * out of the overlay to another page) ends the session with no motion.
  */
-const back = { on: false, replaying: false };
+const release = (current: Session) => () => {
+  current.mounted--;
+  window.setTimeout(() => {
+    if (session === current && current.mounted <= 0 && !current.closing)
+      abort();
+  }, 50);
+};
+
+/** Close the open issue: text out, page back, cover home. Interruptible from any point of the open. */
+export const closeMorph = () => {
+  const current = session;
+  if (!current) return Promise.resolve();
+  if (current.closing) return current.closing;
+  const { overlay, page } = current;
+  const cover = coverOf(overlay);
+  freeze(current.anims);
+  const cut = reduced() || !cover;
+
+  const root = document.querySelector<HTMLElement>('.bi-root');
+  root?.style.removeProperty('overflow');
+
+  const anims: Animation[] = [];
+  for (const layer of page) {
+    const from = layer.style.opacity || '0';
+    layer.style.removeProperty('visibility');
+    layer.style.removeProperty('opacity');
+    anims.push(
+      layer.animate([{ opacity: from }, { opacity: 1 }], {
+        duration: cut ? MORPH.cut : MORPH.pageIn,
+        easing: PAGE,
+        fill: 'forwards',
+      }),
+    );
+  }
+  const around = cover
+    ? aroundCover(overlay, cover)
+    : [...(overlay.children as HTMLCollectionOf<HTMLElement>)];
+  for (const el of around)
+    anims.push(
+      el.animate([{ opacity: 0 }], {
+        duration: MORPH.textOut,
+        easing: 'ease-out',
+        fill: 'forwards',
+      }),
+    );
+
+  let travel: Animation | null = null;
+  const source = current.source?.element.isConnected
+    ? current.source
+    : findSource(current.id, overlay);
+  if (cover && !cut && source && source.element.getClientRects().length) {
+    const from = cover.style.transform || 'none';
+    const to = layoutBox(cover);
+    const target = sourceBox(source, to.width / to.height);
+    cover.style.transformOrigin = '0 0';
+    travel = cover.animate(
+      [{ transform: from }, { transform: invert(target, to) }],
+      { duration: MORPH.close, easing: COVER, fill: 'forwards' },
+    );
+    cover.style.removeProperty('transform');
+  } else if (cover) {
+    const from = cover.style.opacity || '1';
+    cover.style.removeProperty('transform');
+    travel = cover.animate([{ opacity: from }, { opacity: 0 }], {
+      duration: MORPH.textOut,
+      easing: 'ease-out',
+      fill: 'forwards',
+    });
+  }
+  current.anims = [...anims, ...(travel ? [travel] : [])];
+
+  const done = (travel ?? anims[0])?.finished ?? Promise.resolve();
+  current.closing = done.then(
+    () => finish(current, source),
+    () => finish(current, source),
+  );
+  return current.closing;
+};
+
+const finish = (current: Session, source: Source | null) => {
+  if (session !== current) return;
+  session = null;
+  hide(current.source, false);
+  hide(source, false);
+  for (const layer of current.page) {
+    layer.inert = false;
+    layer.style.removeProperty('opacity');
+    layer.style.removeProperty('visibility');
+  }
+  const focusable =
+    source?.element.closest<HTMLElement>('a, button, [tabindex]') ??
+    source?.element.querySelector<HTMLElement>('a, button, [tabindex]') ??
+    (current.trigger?.isConnected ? current.trigger : null);
+  focusable?.focus({ preventScroll: true });
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() => {
+      for (const layer of current.page)
+        for (const anim of layer.getAnimations()) anim.cancel();
+    }),
+  );
+};
+
+/** An issue is open over a page (not mid-close). */
+export const isOpen = () => Boolean(session && !session.closing);
+
+/**
+ * Esc and Close: one path with Back. The popstate it fires is held below
+ * until the close has played.
+ */
+export const requestClose = () => {
+  if (!session || session.closing) return;
+  window.history.back();
+};
+
+/** Hooks a reader may set, so Back while reading closes the reader first. */
+export const morphHooks: { beforeClose: (() => void) | null } = {
+  beforeClose: null,
+};
+
+const back = { replaying: false };
 
 const onPop = (event: PopStateEvent) => {
-  if (!back.on || back.replaying) return;
+  if (back.replaying || !session) return;
+  if (parseIssuePath(window.location.pathname)) return;
   event.stopImmediatePropagation();
-  window.setTimeout(() => {
+  morphHooks.beforeClose?.();
+  void closeMorph().then(() => {
     back.replaying = true;
     window.dispatchEvent(new PopStateEvent('popstate', { state: event.state }));
     back.replaying = false;
-  }, 0);
+  });
 };
 
-if (typeof window !== 'undefined') window.addEventListener('popstate', onPop);
+const warmed = new Set<string>();
+/** Fetch the 600w cover into the HTTP cache, so the landing swap is the same pixels. */
+const warm = (id: string) => {
+  if (warmed.has(id)) return;
+  warmed.add(id);
+  const image = new Image();
+  image.decoding = 'async';
+  image.src = coverUrl(id, 600);
+};
 
-/** Arms the morph back while an issue is open over a page. */
-export const morphOnBack = () => {
-  back.on = true;
+const thumbOf = (target: EventTarget | null) => {
+  if (!(target instanceof Element)) return null;
+  const el = target.closest<HTMLElement>('[data-bi-thumb], [data-bi-spine]');
+  if (!el) return null;
+  const spine = !el.hasAttribute('data-bi-thumb');
+  const id = el.getAttribute(spine ? 'data-bi-spine' : 'data-bi-thumb');
+  return id ? { id, source: { element: el, spine } } : null;
+};
+
+const onOver = (event: PointerEvent) => {
+  const hit = thumbOf(event.target);
+  if (hit) warm(hit.id);
+};
+
+const onPress = (event: Event) => {
+  const hit = thumbOf(event.target);
+  if (!hit) return;
+  warm(hit.id);
+  if (session && session.overlay.contains(hit.source.element)) return;
+  pressed = { ...hit, at: performance.now() };
+};
+
+/**
+ * A press on a source with no thumb attribute (an old shelf, a wordmark
+ * slice): the page names the element it opened from.
+ */
+export const pressSource = (
+  id: string,
+  element: HTMLElement,
+  spine = false,
+) => {
+  warm(id);
+  pressed = { id, source: { element, spine }, at: performance.now() };
+};
+
+/** Installs the global listeners once. Capture, so Back is held before the router sees it. */
+export const installMorph = () => {
+  window.addEventListener('popstate', onPop, true);
+  document.addEventListener('pointerover', onOver, true);
+  document.addEventListener('pointerdown', onPress, true);
+  document.addEventListener('click', onPress, true);
   return () => {
-    back.on = false;
+    window.removeEventListener('popstate', onPop, true);
+    document.removeEventListener('pointerover', onOver, true);
+    document.removeEventListener('pointerdown', onPress, true);
+    document.removeEventListener('click', onPress, true);
   };
 };

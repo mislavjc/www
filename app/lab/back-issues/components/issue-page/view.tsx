@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { IconArrowLeft } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconArrowLeft';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 
 import { atlasCell } from '../../lib/atlas';
 import {
@@ -33,7 +32,7 @@ import type { IssuePeople, IssuePerson } from './types';
 type Props = {
   run: Run;
   issue: Issue;
-  detail?: IssueDetail;
+  detail?: IssueDetail | null;
   people: IssuePeople;
   mode: 'page' | 'overlay';
   onClose?: () => void;
@@ -163,7 +162,7 @@ const Tile = ({ issue, sub }: { issue: Issue; sub?: string }) => (
   </li>
 );
 
-const lede = (detail: IssueDetail | undefined, people: IssuePeople) => {
+const lede = (detail: IssueDetail | null | undefined, people: IssuePeople) => {
   if (detail?.description) return detail.description.split(/(?<=\.)\s/)[0];
   const stories = (detail?.contents ?? []).filter(
     (e) => e.writers.length && !/letters|editorial|poem/i.test(e.type ?? ''),
@@ -216,7 +215,6 @@ export const IssueDetailView = ({
   mode,
   onClose,
 }: Props) => {
-  const router = useRouter();
   const { openReader } = useReader();
   const [allPeople, setAllPeople] = useState(false);
   const tier = tierOf(issue);
@@ -230,33 +228,22 @@ export const IssueDetailView = ({
   const closeHref = BASE + '?run=' + run.slug;
 
   useEffect(() => {
+    if (!readable) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.metaKey || event.ctrlKey || event.altKey) return;
+      if (
+        event.defaultPrevented ||
+        event.metaKey ||
+        event.ctrlKey ||
+        event.altKey
+      )
+        return;
       const target = event.target as HTMLElement | null;
-      if (target?.closest('input, textarea, [contenteditable]')) return;
-      if (event.key === 'Escape') {
-        if (onClose) onClose();
-        else router.push(closeHref);
-      } else if (event.key === 'ArrowLeft' && prev)
-        router.replace(issueHref(run, prev), { scroll: false });
-      else if (event.key === 'ArrowRight' && next)
-        router.replace(issueHref(run, next), { scroll: false });
-      else if ((event.key === 'r' || event.key === 'R') && readable)
-        openReader(issue.id);
+      if (target?.closest('input, textarea, select, [contenteditable]')) return;
+      if (event.key === 'r' || event.key === 'R') openReader(issue.id);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [
-    router,
-    onClose,
-    closeHref,
-    prev,
-    next,
-    run,
-    readable,
-    openReader,
-    issue.id,
-  ]);
+  }, [readable, openReader, issue.id]);
 
   const ids = new Set<number>();
   for (const ref of [

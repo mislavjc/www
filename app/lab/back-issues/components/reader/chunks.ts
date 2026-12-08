@@ -3,10 +3,9 @@ import type { ComponentType } from 'react';
 import type { ReaderProps } from './types';
 
 /**
- * The 3D reader's code, kept once loaded. A lazy component suspends on its
- * first render even when its chunk is already in memory and then commits a
- * render later, so the issue page renders these directly when they are here
- * and the reader mounts in the same commit as the landing.
+ * The paper reader's code, kept once loaded. A lazy component suspends on its
+ * first render even when its chunk is already in memory, so the host renders
+ * these directly once they are here and the reader mounts in one commit.
  */
 export const reader3d: {
   gl: ComponentType | null;
@@ -16,8 +15,8 @@ export const reader3d: {
 let loading: Promise<void> | null = null;
 
 /**
- * Loads the 3D reader's code: on hover or focus of a readable issue, or on a
- * cold click once the morph is running.
+ * Loads the reader's code: when a readable issue page settles, or on the
+ * "Read the issue" press at the latest.
  */
 export const loadReader3d = () => {
   loading ??= Promise.all([import('./gl'), import('./scene')]).then(
