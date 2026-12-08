@@ -1,8 +1,7 @@
 import { notFound } from 'next/navigation';
 
+import { IssueDetailView } from '../../components/issue-page/view';
 import { getRun, runs } from '../../lib/data';
-
-import { IssuePage } from './issue-page';
 
 export const generateStaticParams = () =>
   runs.flatMap((run) =>
@@ -16,6 +15,12 @@ export default async function Page({
 }) {
   const { run: slug, issue: raw } = await params;
   const id = decodeURIComponent(raw);
-  if (!getRun(slug)?.issues.some((issue) => issue.id === id)) notFound();
-  return <IssuePage slug={slug} id={id} />;
+  const run = getRun(slug);
+  const issue = run?.issues.find((item) => item.id === id);
+  if (!run || !issue) notFound();
+  return (
+    <main className="px-(--ds-gutter)">
+      <IssueDetailView run={run} issue={issue} people={{}} mode="page" />
+    </main>
+  );
 }

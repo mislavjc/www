@@ -24,3 +24,21 @@ export const ReaderContext = createContext<(request: OpenRequest) => void>(
 );
 
 export const useOpenIssue = () => useContext(ReaderContext);
+
+/**
+ * Placeholder for the motion branch's reader hook (the brief's contract):
+ * until it lands, reading opens the exact page on archive.org.
+ */
+export default function useReader() {
+  return {
+    openReader: (id: string, leaf?: number) =>
+      window.open(
+        'https://archive.org/details/' +
+          id +
+          (leaf === undefined ? '' : '/page/n' + leaf),
+        '_blank',
+        'noreferrer',
+      ),
+    readable: true,
+  };
+}

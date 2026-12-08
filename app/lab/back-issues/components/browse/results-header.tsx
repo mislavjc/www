@@ -13,7 +13,8 @@ const Toggle = <T extends string>({
   options: [T, string][];
   onChange: (value: T) => void;
 }) => (
-  <div role="group" aria-label={label} className="flex items-baseline gap-4">
+  <fieldset className="flex items-baseline gap-4">
+    <legend className="sr-only">{label}</legend>
     <span className="ds-label text-(--ds-muted)">{label}</span>
     {options.map(([key, text]) => (
       <button
@@ -29,7 +30,7 @@ const Toggle = <T extends string>({
         {text}
       </button>
     ))}
-  </div>
+  </fieldset>
 );
 
 /** The results sentence as the heading, with sort and view beside it. */

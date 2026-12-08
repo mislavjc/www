@@ -140,9 +140,12 @@ export const NoResults = ({
     return { removal: removals[0], change };
   }, [state, facts]);
 
-  const nearest =
-    plan.removal ??
-    (plan.change ? { next: plan.change.next, n: plan.change.n } : null);
+  const nearest = useMemo(
+    () =>
+      plan.removal ??
+      (plan.change ? { next: plan.change.next, n: plan.change.n } : null),
+    [plan],
+  );
   const nearestIssues = useMemo(() => {
     if (!nearest) return [];
     const ids = facts.filter((f) => matches(nearest.next, f)).map((f) => f.id);
