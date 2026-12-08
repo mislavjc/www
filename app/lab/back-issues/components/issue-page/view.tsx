@@ -363,6 +363,7 @@ export const IssueDetailView = ({
       <div className="grid items-start gap-6 md:grid-cols-[minmax(0,608fr)_minmax(0,688fr)] md:gap-12">
         <div className="flex flex-col gap-6">
           <IssueCover
+            run={run}
             issue={issue}
             alt={run.name + ', ' + issue.label + ', cover'}
           />
