@@ -69,7 +69,8 @@ if __name__ == '__main__':
         os.makedirs(f'{CACHE}/{kind}', exist_ok=True)
         ids = [i['id'] for r, i in issues if kind != 'man' or tier_of(i['id']) == 'A']
         if kind == 'djvu':
-            ids = [x for x in ids if not os.path.exists(f'{CACHE}/pn/{x}.json')]
+            ids = [x for x in ids if tier_of(x) == 'A' or not os.path.exists(f'{CACHE}/pn/{x}.json')]
+            ids.sort(key=lambda x: tier_of(x) != 'A')
         with cf.ThreadPoolExecutor(6) as ex:
             ok = sum(1 for x in ex.map(lambda i: work(kind, i), ids) if x)
         print(kind, ok, '/', len(ids), flush=True)
