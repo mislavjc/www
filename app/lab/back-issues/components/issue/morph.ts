@@ -393,6 +393,17 @@ export const closeMorph = () => {
   return current.closing;
 };
 
+/**
+ * The page comes back visible a frame late when a reduced-motion stylesheet
+ * gives every property a tiny transition (visibility included), and a hidden
+ * link refuses focus: try again on the next frames until it takes.
+ */
+const focusBack = (el: HTMLElement, tries = 3) => {
+  el.focus({ preventScroll: true });
+  if (document.activeElement !== el && tries > 0 && el.isConnected)
+    requestAnimationFrame(() => focusBack(el, tries - 1));
+};
+
 const finish = (current: Session, source: Source | null) => {
   if (session !== current) return;
   session = null;
@@ -407,7 +418,7 @@ const finish = (current: Session, source: Source | null) => {
     source?.element.closest<HTMLElement>('a, button, [tabindex]') ??
     source?.element.querySelector<HTMLElement>('a, button, [tabindex]') ??
     (current.trigger?.isConnected ? current.trigger : null);
-  focusable?.focus({ preventScroll: true });
+  if (focusable) focusBack(focusable);
   requestAnimationFrame(() =>
     requestAnimationFrame(() => {
       for (const layer of current.page)
