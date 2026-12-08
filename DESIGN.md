@@ -148,7 +148,7 @@ Triggered by a key? → no animation (data-instant)
 
 - **Motion is smooth and heavy: animate only transform and opacity, use bounce 0, and never let a frame drop.** Why: Mislav's words for the rejected motion were “janky” and “like a concrete slab not paper”: things should land with weight, not flutter. Measure in his browser (Safari), not only in traces.
   <!-- Mislav, Dec 2026: "janky", "like a concrete slab not paper" -->
-- Exempt: the Back Issues fly-from-shelf and page-turn choreography (0.7–1.1s, own curves in `reader/choreography.ts`, `reader/flight.ts`). It is a 3D scene with its own timing. It still reads durations from `duration` where it can and respects reduced motion.
+- Exempt: the Back Issues fly-from-shelf and page-turn choreography (0.7–1.1s, own curves in `lib/morph.ts`). It is a 3D scene with its own timing. It still reads durations from `duration` where it can and respects reduced motion.
 
 ## Patterns
 

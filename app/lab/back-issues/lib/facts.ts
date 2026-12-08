@@ -77,14 +77,14 @@ export const slugify = (text: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '');
 
-const rgb = (hex: string) => {
+const channels = (hex: string) => {
   const n = Number.parseInt(hex.replace('#', '').slice(0, 6), 16);
   return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
 };
 
 /** Hue bucket of a cover colour, used only when the pipeline has not set `h`. */
 export const hueOf = (hex: string): Hue => {
-  const [r, g, b] = rgb(hex);
+  const [r, g, b] = channels(hex);
   const max = Math.max(r, g, b);
   const min = Math.min(r, g, b);
   const l = (max + min) / 2;
@@ -159,8 +159,8 @@ export const buildFacts = ({
   const swatch = {} as Record<Hue, string>;
   for (const hue of HUES) {
     const list = (byHue.get(hue) ?? []).slice().sort((a, b) => {
-      const [ar, ag, ab] = rgb(a);
-      const [br, bg, bb] = rgb(b);
+      const [ar, ag, ab] = channels(a);
+      const [br, bg, bb] = channels(b);
       return ar + ag + ab - (br + bg + bb);
     });
     swatch[hue] = list[Math.floor(list.length / 2)] ?? 'currentColor';

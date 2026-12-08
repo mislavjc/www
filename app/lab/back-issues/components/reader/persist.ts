@@ -1,11 +1,18 @@
-import { setParam } from '../../lib/variants';
-
 /**
  * Where reader state lives: the open page is in the URL (?p=, the left page
  * of the spread, 1-based) so reloads and shared links reopen it; the last
  * page read per issue and the sound switch are preferences, in localStorage.
  */
 const LAST = 'bi-last:';
+
+/** Replace one search param in place, without a navigation. */
+const setParam = (key: string, value: string | null) => {
+  const url = new URL(window.location.href);
+  if (url.searchParams.get(key) === value) return;
+  if (value === null) url.searchParams.delete(key);
+  else url.searchParams.set(key, value);
+  window.history.replaceState(window.history.state, '', url);
+};
 const SOUND = 'bi-sound';
 
 const store = () => {

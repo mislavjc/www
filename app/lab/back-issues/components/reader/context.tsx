@@ -1,12 +1,9 @@
 'use client';
 
 import { useMemo, useSyncExternalStore } from 'react';
-import { useRouter } from 'next/navigation';
 
 import { findIssue, type Issue, type Run } from '../../lib/data';
 import type { IssueExtra } from '../../lib/model';
-import { pressSource } from '../issue/morph';
-import { issuePath } from '../issue/paths';
 
 /**
  * The paper reader is a second, explicit step from an issue ("Read the
@@ -69,26 +66,3 @@ export const useReaderRequest = () =>
 export const useReader = () => useMemo(() => ({ openReader, readable }), []);
 
 export default useReader;
-
-/**
- * Legacy: the pre-v2 shelves open an issue through this instead of a
- * [data-bi-thumb] link. Delete with them.
- */
-export type OpenRequest = {
-  run: Run;
-  issue: Issue;
-  from?: DOMRect;
-  source: 'cover' | 'spine';
-  stand?: () => HTMLElement | undefined;
-  chained?: boolean;
-};
-
-export const useOpenIssue = () => {
-  const router = useRouter();
-  return (open: OpenRequest) => {
-    const target = document.activeElement;
-    if (target instanceof HTMLElement && target !== document.body)
-      pressSource(open.issue.id, target, open.source === 'spine');
-    router.push(issuePath(open.run, open.issue), { scroll: false });
-  };
-};

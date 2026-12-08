@@ -5,6 +5,7 @@ import { labFonts } from 'lib/lab/fonts';
 import 'lib/lab/tokens.css';
 
 import { CommandK } from './components/controls';
+import { ReaderHost } from './components/reader/host';
 import { ScrollMemory } from './components/scroll-memory';
 import { SiteInert } from './components/site-inert';
 
@@ -30,6 +31,7 @@ export default function BackIssuesLayout({
       {children}
       {modal}
       <CommandK />
+      <ReaderHost />
       <ScrollMemory />
       <SiteInert />
     </div>
