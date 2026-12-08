@@ -1,4 +1,4 @@
-import { runs } from '../../lib/data';
+import { people, runs } from '../../lib/data';
 import {
   type Field,
   type FilterState,
@@ -6,6 +6,8 @@ import {
   type ListField,
   type ListFilter,
 } from '../../lib/filters';
+
+const names = new Map(people.map((p) => [p.slug, p.name]));
 
 const titled = (slug: string) =>
   slug
@@ -18,7 +20,8 @@ const titled = (slug: string) =>
 /** How a filter value reads in a sentence: the run's name, a person's name. */
 export const valueName = (field: Field, value: string) => {
   if (field === 'run') return runs.find((r) => r.slug === value)?.name ?? value;
-  if (field === 'artist' || field === 'writer') return titled(value);
+  if (field === 'artist' || field === 'writer')
+    return names.get(value) ?? titled(value);
   if (field === 'colour') return value;
   return value;
 };

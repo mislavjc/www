@@ -9,7 +9,7 @@ import { fmt } from './meta';
 
 /**
  * The calendar wall: for each run with a match, the years its matches span,
- * twelve months across, matches in colour and the rest at 20%.
+ * twelve months across (years without one are folded), matches in colour and the rest at 20%.
  */
 export const Calendars = ({
   lit,
@@ -31,8 +31,7 @@ export const Calendars = ({
           key={run.slug}
           run={run}
           lit={lit}
-          from={from}
-          to={to}
+          years={[...new Set(hits.map((i) => i.y))].toSorted((a, b) => a - b)}
           newest={newest}
           title={
             single ? undefined : (

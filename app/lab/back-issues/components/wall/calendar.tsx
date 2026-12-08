@@ -13,29 +13,27 @@ import { issueHref } from '../browse/meta';
 export const Calendar = ({
   run,
   lit,
-  from,
-  to,
+  years: shown,
   newest = false,
   title,
 }: {
   run: Run;
   lit: Set<string> | null;
-  from: number;
-  to: number;
+  /** The rows, oldest first. */
+  years: number[];
   newest?: boolean;
   title?: React.ReactNode;
 }) => {
+  const rows = new Set(shown);
   const slots = new Map<string, { issue: Issue; index: number }>();
   run.issues.forEach((issue, index) => {
-    if (issue.y < from || issue.y > to) return;
+    if (!rows.has(issue.y)) return;
     const key = issue.y + '-' + issue.m;
     const taken = slots.get(key);
     if (!taken || (lit && !lit.has(taken.issue.id) && lit.has(issue.id)))
       slots.set(key, { issue, index });
   });
-  const years: number[] = [];
-  for (let y = from; y <= to; y++) years.push(y);
-  if (newest) years.reverse();
+  const years = newest ? shown.toReversed() : shown;
 
   return (
     <section className="flex flex-col gap-4">
