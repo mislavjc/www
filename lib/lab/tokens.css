@@ -32,15 +32,15 @@
   --ds-font: var(--ds-allo), system-ui, sans-serif;
   --ds-font-features: 'ss01' 1, 'ss03' 1;
   --ds-regular: 400;
-  --ds-medium: 500;
-  --ds-strong: 700;
+  --ds-medium: 450;
+  --ds-strong: 600;
 
-  --ds-display-size: clamp(2rem, 1.5rem + 1.2vw, 2.5rem);
-  --ds-display-leading: 1;
-  --ds-display-tracking: -0.03em;
+  --ds-display-size: 1.75rem;
+  --ds-display-leading: 1.1;
+  --ds-display-tracking: -0.025em;
 
-  --ds-title-size: clamp(1.125rem, 1rem + 0.35vw, 1.25rem);
-  --ds-title-leading: 1.2;
+  --ds-title-size: 1.125rem;
+  --ds-title-leading: 1.3;
   --ds-title-tracking: -0.01em;
 
   --ds-body-size: 0.875rem;
@@ -48,7 +48,7 @@
 
   --ds-label-size: 0.6875rem;
   --ds-label-leading: 1.455;
-  --ds-label-tracking: 0.06em;
+  --ds-label-tracking: 0.08em;
   --ds-num-tracking: 0;
 
   --ds-measure: 65ch;

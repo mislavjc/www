@@ -32,6 +32,8 @@ const kebab = (name: string) =>
   name.replace(/[A-Z]/g, (c) => '-' + c.toLowerCase());
 
 const clampAt = (value: string, width: number) => {
+  if (/^[\d.]+rem$/.test(value))
+    return Math.round(Number.parseFloat(value) * 16);
   const [min, base, vw, max] = value
     .match(/clamp\(([\d.]+)rem, ([\d.]+)rem \+ ([\d.]+)vw, ([\d.]+)rem\)/)!
     .slice(1)

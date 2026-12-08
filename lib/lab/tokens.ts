@@ -33,26 +33,26 @@ export const hex = {
   stockEdge: '#e6e1d5',
 } as const;
 
-export const weight = { regular: 400, medium: 500, strong: 700 } as const;
+export const weight = { regular: 400, medium: 450, strong: 600 } as const;
 
-/** Display and title steps in px at a viewport width, as tokens.css clamps them. */
+/** Display and title steps in px at a viewport width (both are fixed now; the function form keeps callers stable). */
 const fluid =
   (min: number, base: number, vw: number, max: number) => (width: number) =>
     Math.round(Math.min(max, Math.max(min, base + (width * vw) / 100)));
 
 export const type = {
   display: {
-    size: fluid(32, 24, 1.2, 40),
-    leading: 1,
-    tracking: -0.03,
+    size: fluid(28, 28, 0, 28),
+    leading: 1.1,
+    tracking: -0.025,
   },
   title: {
-    size: fluid(18, 16, 0.35, 20),
-    leading: 1.2,
+    size: fluid(18, 18, 0, 18),
+    leading: 1.3,
     tracking: -0.01,
   },
   body: { size: 14, leading: 1.5, tracking: 0 },
-  label: { size: 11, leading: 1.455, tracking: 0.06 },
+  label: { size: 11, leading: 1.455, tracking: 0.08 },
   num: { size: 11, leading: 1.455, tracking: 0 },
 } as const;
 
