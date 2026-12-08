@@ -1,7 +1,9 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
+
+import { SITE_NAME } from 'lib/site';
 
 import { getRun } from '../../lib/data';
 import type { IssueDetail } from '../../lib/model';
@@ -36,6 +38,14 @@ export const IssueModal = ({
   const overlay = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => openMorph(id, overlay.current!), [id]);
+
+  useEffect(() => {
+    const before = document.title;
+    document.title = run.name + ', ' + issue.label + ' | ' + SITE_NAME;
+    return () => {
+      document.title = before;
+    };
+  }, [run.name, issue.label]);
 
   useIssueKeys(run, issue, {
     close: requestClose,

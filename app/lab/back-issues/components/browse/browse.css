@@ -114,6 +114,10 @@
   color: var(--ds-ink);
 }
 
+.bi-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
 .bi-search input::placeholder {
   color: var(--ds-faint);
   opacity: 1;
