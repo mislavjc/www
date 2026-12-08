@@ -419,20 +419,32 @@ const focusPageField = () => {
  */
 export const CommandK = () => {
   const [open, setOpen] = useState(false);
-  useShortcut('mod+k', () => setOpen((o) => !o), {
+  const returnTo = useRef<HTMLElement | null>(null);
+  const show = () => {
+    const active = document.activeElement;
+    returnTo.current =
+      active instanceof HTMLElement && active !== document.body ? active : null;
+    setOpen(true);
+  };
+  useShortcut('mod+k', () => (open ? setOpen(false) : show()), {
     allowInInput: 'modifier',
     description: 'Search',
   });
   useShortcut(
     '/',
     () => {
-      if (!focusPageField()) setOpen(true);
+      if (!focusPageField()) show();
     },
     { description: 'Search' },
   );
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="bi-s-dialog">
+      <DialogContent
+        className="bi-s-dialog"
+        finalFocus={() =>
+          returnTo.current?.isConnected ? returnTo.current : null
+        }
+      >
         <DialogTitle className="bi-c-sr">Search Back Issues</DialogTitle>
         {open ? (
           <SearchAutocomplete variant="dialog" onDone={() => setOpen(false)} />
