@@ -1,8 +1,9 @@
 import { notFound } from 'next/navigation';
 
-import { getRun, runs } from '../../lib/data';
+import { runs } from '../../lib/data';
 
 import { IssuePage } from './issue-page';
+import { loadIssue } from './load';
 
 export const generateStaticParams = () =>
   runs.flatMap((run) =>
@@ -16,6 +17,14 @@ export default async function Page({
 }) {
   const { run: slug, issue: raw } = await params;
   const id = decodeURIComponent(raw);
-  if (!getRun(slug)?.issues.some((issue) => issue.id === id)) notFound();
-  return <IssuePage slug={slug} id={id} />;
+  const loaded = loadIssue(slug, id);
+  if (!loaded) notFound();
+  return (
+    <IssuePage
+      slug={slug}
+      id={id}
+      detail={loaded.detail}
+      people={loaded.people}
+    />
+  );
 }

@@ -1,20 +1,14 @@
 import type { Issue } from '../../lib/data';
 
-import type { OpenRequest } from './context';
-import type { Flight } from './handoff';
-import type { Source } from './source';
+import type { ReaderRequest } from './context';
 
 export type ReaderProps = {
-  request: OpenRequest;
-  source: Source;
+  request: ReaderRequest;
+  /** The magazine is back on the issue page's cover: unmount. */
   onClose: () => void;
-  /** Swap to another issue without leaving the reader. */
-  onSwitch: (request: OpenRequest) => void;
-  /** The issue page's cover, which the 3D reader takes over from and returns to. */
-  flight?: Flight;
 };
 
-/** Leaves on screen after N sheets are turned, as the 3D reader pairs them. */
+/** Leaves on screen after N sheets are turned, as the reader pairs them. */
 export const spreadLeaves = (N: number, leaves: number) =>
   [2 * N - 1, 2 * N].filter((leaf) => leaf >= 0 && leaf < leaves);
 

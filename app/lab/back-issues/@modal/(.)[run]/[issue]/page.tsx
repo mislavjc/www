@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation';
 
+import { loadIssue } from '../../../[run]/[issue]/load';
 import { IssueModal } from '../../../components/issue/modal';
-import { getRun, runs } from '../../../lib/data';
+import { runs } from '../../../lib/data';
 
 /**
  * A soft navigation to an issue from anywhere in the lab lands here instead
@@ -20,6 +21,14 @@ export default async function Page({
 }) {
   const { run: slug, issue: raw } = await params;
   const id = decodeURIComponent(raw);
-  if (!getRun(slug)?.issues.some((issue) => issue.id === id)) notFound();
-  return <IssueModal slug={slug} id={id} />;
+  const loaded = loadIssue(slug, id);
+  if (!loaded) notFound();
+  return (
+    <IssueModal
+      slug={slug}
+      id={id}
+      detail={loaded.detail}
+      people={loaded.people}
+    />
+  );
 }

@@ -19,18 +19,11 @@ import {
   type MeshBasicMaterial,
 } from 'three';
 
-import { iaUrl, isReadable } from '../../lib/data';
+import { iaUrl } from '../../lib/data';
+import { bezier, CURVE, easing, MORPH, READER } from '../../lib/morph';
 
-import {
-  choreographies,
-  EXIT_SPEED,
-  type Ends,
-  type Pose,
-} from './choreography';
 import { glStore } from './gl-store';
 import { PageGrid } from './grid';
-import { attachScene, fadeBack, fadeFace, handOver, tint } from './handoff';
-import { LetterLine } from './letters3d';
 import {
   backKey,
   createCtl,
@@ -47,12 +40,10 @@ import {
   zoomKeys,
   type Ctl,
 } from './magazine';
-import { CoverMeta } from './meta';
 import { bendRow, isTurning, PAPER_PHYSICS } from './paper';
 import { saveLeaf, savedLeaf, saveSound, soundOn } from './persist';
 import { paperSound, setSound } from './sound';
 import { CHROME, readerLayout, type ReaderLayout } from './stage';
-import { ShelfStrip } from './strip';
 import { setBusy, setNear, useTextures } from './textures';
 import {
   longDate,
@@ -62,9 +53,42 @@ import {
   type ReaderProps,
 } from './types';
 
+/** fly: the closed magazine travels from the issue page's cover; back: it returns there. */
 type Phase = 'fly' | 'read' | 'back';
 
 type Timeline = { t: number; dir: -1 | 0 | 1 };
+
+/** Pose of the closed magazine, CSS px in world space (y up). */
+type Pose = {
+  x: number;
+  y: number;
+  z: number;
+  rx: number;
+  ry: number;
+  rz: number;
+  /** Uniform scale relative to the reading size. */
+  s: number;
+  /** Extra scale on the thickness axis. */
+  dz: number;
+};
+
+/** One leg of travel: from a to b over dur seconds. */
+type Ends = { a: Pose; b: Pose; dur: number };
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+const mix = (a: Pose, b: Pose, t: number): Pose => ({
+  x: lerp(a.x, b.x, t),
+  y: lerp(a.y, b.y, t),
+  z: lerp(a.z, b.z, t),
+  rx: lerp(a.rx, b.rx, t),
+  ry: lerp(a.ry, b.ry, t),
+  rz: lerp(a.rz, b.rz, t),
+  s: lerp(a.s, b.s, t),
+  dz: lerp(a.dz, b.dz, t),
+});
+
+/** The Morph's out-quint, so the reader's travel reads as the same object. */
+const travel = bezier(CURVE.cover);
 
 /**
  * Camera zoom: target, current amount (0..1) and pan in world px, with
@@ -85,7 +109,14 @@ type Zoom = {
 const ZOOM = 2.2;
 /** Zoom spring: visualDuration 0.35s, bounce 0 (critically damped). */
 const ZOOM_ROOT = (2 * Math.PI) / (0.35 * 1.2);
-const TABLE = '#f3f3f3';
+
+const reducedMotion = () =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The issue page's cover on screen: the reader takes over from it and lands back on it. */
+const domCover = () =>
+  document.querySelector<HTMLElement>('[data-bi-overlay] [data-bi-cover]') ??
+  document.querySelector<HTMLElement>('[data-bi-cover]');
 
 const useViewport = () => {
   const [size, setSize] = useState(() => ({
@@ -101,25 +132,20 @@ const useViewport = () => {
   return size;
 };
 
-const poseFrom = (
+/** The closed magazine laid exactly over a DOM rect, or just short of the reading pose. */
+const poseAt = (
   rect: DOMRect | undefined,
   W: number,
   H: number,
   layout: ReaderLayout,
-  spine: boolean,
   to: Pose,
 ): Pose => {
-  if (!rect || rect.height < 2) return { ...to, z: -layout.h * 0.6, s: 0.4 };
-  const s = rect.height / layout.h;
+  if (!rect || rect.height < 2) return { ...to, s: 0.94 };
   return {
+    ...to,
     x: rect.left + rect.width / 2 - W / 2,
     y: H / 2 - (rect.top + rect.height / 2),
-    z: 0,
-    rx: 0,
-    ry: spine ? Math.PI / 2 : 0,
-    rz: 0,
-    s,
-    dz: spine ? Math.max(0.2, rect.width / (layout.thick * s)) : 1,
+    s: rect.height / layout.h,
   };
 };
 
@@ -145,16 +171,14 @@ const shadowTexture = () => {
 const Rig = ({
   layout,
   endsRef,
+  poseRef,
   timelineRef,
-  choreo,
   ctlRef,
   turned,
   closeFrom,
   textures,
-  whitenRef,
   tiltRef,
   zoomRef,
-  chainedRef,
   hi,
   onArrive,
   onFirstFrame,
@@ -164,22 +188,19 @@ const Rig = ({
   compiled,
   onCompiled,
   shownRef,
-  domVeil,
   children,
   issue,
 }: {
   layout: ReaderLayout;
   endsRef: React.RefObject<Ends>;
+  poseRef: React.RefObject<Pose>;
   timelineRef: React.RefObject<Timeline>;
-  choreo: (typeof choreographies)[string];
   ctlRef: React.RefObject<Ctl>;
   turned: number;
   closeFrom: number;
   textures: ReturnType<typeof useTextures>;
-  whitenRef: React.RefObject<HTMLDivElement | null>;
   tiltRef: React.RefObject<{ x: number; y: number; cx: number; cy: number }>;
   zoomRef: React.RefObject<Zoom>;
-  chainedRef: React.RefObject<boolean>;
   hi: Map<string, string>;
   onArrive: (dir: 1 | -1) => void;
   onFirstFrame: () => void;
@@ -193,8 +214,6 @@ const Rig = ({
   onCompiled: () => void;
   /** Called once from the first frame that draws the magazine. */
   shownRef: React.RefObject<(() => void) | null>;
-  /** The DOM flight drives the veil, so the frame loop leaves it alone. */
-  domVeil: boolean;
   children: React.ReactNode;
   issue: ReaderProps['request']['issue'];
 }) => {
@@ -260,19 +279,17 @@ const Rig = ({
     }
     camera.position.set(zm.cx, zm.cy, baseZ / (1 + (ZOOM - 1) * zm.k));
 
+    const ends = endsRef.current;
     if (tl.dir !== 0) {
-      const speed = tl.dir > 0 ? 1 : EXIT_SPEED;
-      tl.t = Math.min(
-        1,
-        Math.max(0, tl.t + ((dt * speed) / choreo.duration) * tl.dir),
-      );
-      if ((tl.dir > 0 && tl.t >= 1) || (tl.dir < 0 && tl.t <= 0)) {
+      tl.t = Math.min(1, tl.t + dt / ends.dur);
+      if (tl.t >= 1) {
         const dir = tl.dir;
         tl.dir = 0;
         onArrive(dir);
       }
     }
-    const pose = choreo.pose(tl.t, endsRef.current);
+    const pose = mix(ends.a, ends.b, travel(tl.t));
+    poseRef.current = pose;
     const { h, w, thick } = layout;
 
     const tv = tiltRef.current;
@@ -281,18 +298,16 @@ const Rig = ({
     tv.cy += (tv.y - tv.cy) * Math.min(1, dt * 6);
     const settled = tl.dir === 0 && tl.t >= 1 ? 1 : 0;
 
-    const pivot = choreo.pivot === 'bottom' ? h / 2 : 0;
     const show = showRef.current;
     if (outer.current && inner.current) {
       outer.current.visible = show;
-      outer.current.position.set(pose.x, pose.y - pivot * pose.s, pose.z);
+      outer.current.position.set(pose.x, pose.y, pose.z);
       outer.current.rotation.set(
         pose.rx + tv.cy * 0.1 * settled,
         pose.ry + tv.cx * 0.16 * settled,
         pose.rz,
       );
       outer.current.scale.set(pose.s, pose.s, pose.s * pose.dz);
-      inner.current.position.y = pivot;
       /**
        * While the cover's morph still plays, compile every program the
        * magazine uses with compileAsync, which links them in parallel where
@@ -322,10 +337,7 @@ const Rig = ({
       }
     }
 
-    const white = chainedRef.current ? 0.985 : choreo.veil(tl.t);
-    if (whitenRef.current && !domVeil)
-      whitenRef.current.style.opacity = String(white);
-    const land = tl.t;
+    const land = Math.min(1, pose.s);
 
     if (shadow.current) {
       const f = ctl.f;
@@ -399,52 +411,34 @@ const Rig = ({
     </>
   );
 };
-
-export default function Scene3D({
-  request,
-  source,
-  onClose,
-  onSwitch,
-  flight,
-}: ReaderProps) {
+/**
+ * The paper reader: the three.js magazine with its page-turn. It opens as a
+ * second, explicit step from an issue page. The issue page's DOM cover stays
+ * on screen until the GL magazine has drawn exactly beneath it, so there is
+ * never a blank frame; then the closed magazine travels to the reading pose
+ * on the Morph's curve while its cover hinges open. Closing reverses it onto
+ * the DOM cover's current rect from wherever it is.
+ */
+export default function PaperReader({ request, onClose }: ReaderProps) {
   const { run, issue } = request;
-  const readable = isReadable(issue);
+  const readable = Boolean(issue.leaves);
   const { W, H } = useViewport();
-  const flyKey = 'd';
-  const storyboard = true;
-  const layout = useMemo(
-    () => readerLayout(W, H, issue, run.name, storyboard),
-    [W, H, issue, run.name, storyboard],
-  );
-  const slow = 1;
-  const base = choreographies[flyKey] ?? choreographies.a;
-  const choreo = useMemo(
-    () => ({ ...base, duration: base.duration * slow }),
-    [base, slow],
-  );
+  const layout = useMemo(() => readerLayout(W, H, issue), [W, H, issue]);
   const leaves = issue.leaves ?? 1;
 
   const ctlRef = useRef<Ctl>(createCtl(layout.sheets));
   const [turned, setTurned] = useState(0);
   const [closeFrom, setCloseFrom] = useState(-1);
   const [phase, setPhase] = useState<Phase>('fly');
-  const [landed, setLanded] = useState(false);
   const [opened, setOpened] = useState(false);
   const [zoomed, setZoomed] = useState(false);
   const [grid, setGrid] = useState(false);
   /** The grid was toggled from the keyboard, so it opens and closes instantly. */
   const [gridInstant, setGridInstant] = useState(false);
   const [sound, setSoundOn] = useState(soundOn);
-  /**
-   * Fly d: a DOM card flies on the compositor while the scene mounts, then
-   * hands over to WebGL once the magazine has drawn with its textures.
-   */
-  const dom = Boolean(flight);
-  const timelineRef = useRef<Timeline>(
-    dom ? { t: 1, dir: 0 } : { t: 0, dir: 1 },
-  );
-  const whitenRef = useRef<HTMLDivElement>(null);
-  const shown = useRef(0);
+  const timelineRef = useRef<Timeline>({ t: 0, dir: 0 });
+  const backdrop = useRef<HTMLDivElement>(null);
+  const closeButtonRef = useRef<HTMLButtonElement>(null);
   const invalidateRef = useRef<() => void>(() => {});
   const tiltRef = useRef({ x: 0, y: 0, cx: 0, cy: 0 });
   const zoomRef = useRef<Zoom>({
@@ -458,16 +452,15 @@ export default function Scene3D({
     vx: 0,
     vy: 0,
   });
-  const chainedRef = useRef(Boolean(request.chained));
-  const showRef = useRef(!dom);
+  /** Draw the magazine; false while the DOM cover stands in for it. */
+  const showRef = useRef(false);
   const warmRef = useRef(false);
   const compiledRef = useRef(false);
   const shownRef = useRef<(() => void) | null>(null);
-  const landRef = useRef(() => {});
+  const coverRef = useRef<HTMLElement | null>(null);
   const handRef = useRef((force: boolean) => {
     void force;
   });
-  const [timers] = useState(() => ({ wait: 0 }));
 
   const to = useMemo<Pose>(
     () => ({
@@ -482,14 +475,16 @@ export default function Scene3D({
     }),
     [layout, W, H],
   );
-  const [initialFrom] = useState(() =>
-    poseFrom(source.rect(), W, H, layout, request.source === 'spine', to),
+  const [start] = useState(() =>
+    poseAt(domCover()?.getBoundingClientRect(), W, H, layout, to),
   );
-  const endsRef = useRef<Ends>({ from: initialFrom, to, h: layout.h });
+  const endsRef = useRef<Ends>({ a: start, b: start, dur: READER.travel });
+  const poseRef = useRef<Pose>(start);
   useEffect(() => {
-    endsRef.current = { ...endsRef.current, to, h: layout.h };
+    if (phase === 'back' || !showRef.current) return;
+    endsRef.current = { ...endsRef.current, b: to };
     invalidateRef.current();
-  }, [to, layout.h]);
+  }, [to, phase]);
 
   const zoomPairs = useMemo(
     () => (readable && zoomed ? zoomKeys(issue, turned, layout.sheets) : []),
@@ -497,11 +492,14 @@ export default function Scene3D({
   );
   const hi = useMemo(() => new Map(zoomPairs), [zoomPairs]);
   /**
-   * Opening at ?p= or a saved page loads that spread's pages first, next to
-   * the first spread's that the opening hinge shows, instead of after them.
+   * Opening at a leaf (a contents row, a search hit) or a saved page loads
+   * that spread's pages first, next to the first spread's that the opening
+   * hinge shows, instead of after them.
    */
   const [restoreTo, setRestoreTo] = useState(() =>
-    readable ? Math.min(layout.sheets, spreadOf(savedLeaf(issue.id))) : 0,
+    readable
+      ? Math.min(layout.sheets, spreadOf(request.leaf ?? savedLeaf(issue.id)))
+      : 0,
   );
   const focus = restoreTo > 1 ? restoreTo : turned;
   const keys = useMemo(() => {
@@ -597,56 +595,55 @@ export default function Scene3D({
     [layout.w, layout.h, W, H],
   );
 
-  const glFlyBack = useCallback(() => {
-    endsRef.current = {
-      ...endsRef.current,
-      from: poseFrom(
-        source.rect(),
-        W,
-        H,
-        layout,
-        request.source === 'spine',
-        to,
-      ),
-    };
-    timelineRef.current.dir = -1;
-    chainedRef.current = false;
-    setPhase('back');
-    invalidateRef.current();
-  }, [source, W, H, layout, request.source, to]);
-
-  /**
-   * DOM return: the issue page's cover fades back over the closed magazine,
-   * then the page closes and the cover's view transition carries it home.
-   */
-  const domBack = () => {
-    if (!flight) return;
-    chainedRef.current = false;
-    setPhase('back');
-    fadeBack(flight, () => {
-      showRef.current = false;
-      shownRef.current = null;
-      invalidateRef.current();
+  /** The reading table: the page's own paper, faded over the issue page as the magazine travels. */
+  const fadeBackdrop = useCallback((show: boolean) => {
+    const el = backdrop.current;
+    if (!el) return;
+    const from = getComputedStyle(el).opacity;
+    for (const anim of el.getAnimations()) anim.cancel();
+    el.animate([{ opacity: from }, { opacity: show ? 1 : 0 }], {
+      duration: reducedMotion() ? MORPH.cut : READER.fade,
+      easing: easing(CURVE.page),
+      fill: 'forwards',
     });
-  };
-  const flyBack = dom ? domBack : glFlyBack;
+  }, []);
+
+  /** Unmount once the DOM cover is back on top of the last GL frame. */
+  const finishClose = useCallback(() => {
+    const el = coverRef.current ?? domCover();
+    if (el) el.style.visibility = '';
+    requestAnimationFrame(() => onClose());
+  }, [onClose]);
+
+  /** Retarget from the live pose onto the DOM cover's current rect. */
+  const flyBack = useCallback(() => {
+    const el = coverRef.current ?? domCover();
+    endsRef.current = {
+      a: poseRef.current,
+      b: poseAt(el?.getBoundingClientRect(), W, H, layout, to),
+      dur: reducedMotion() ? 0.001 : (READER.travel * MORPH.close) / MORPH.open,
+    };
+    timelineRef.current = { t: 0, dir: -1 };
+    setPhase('back');
+    fadeBackdrop(false);
+    invalidateRef.current();
+  }, [W, H, layout, to, fadeBackdrop]);
 
   const close = useCallback(() => {
     if (phase === 'back') return;
     const ctl = ctlRef.current;
-    shown.current = 0;
     setGrid(false);
     setZoom(false);
     setOpened(false);
-    if (ctl.opening >= 0) {
+    if (!showRef.current) {
       setPhase('back');
-      ctl.openDir = -1;
-      ctl.onOpened = undefined;
-      ctl.onShut = flyBack;
-      invalidateRef.current();
+      finishClose();
       return;
     }
-    if (phase === 'fly') {
+    if (ctl.opening >= 0) {
+      ctl.openDir = -1;
+      ctl.onOpened = undefined;
+      ctl.onShut = undefined;
       flyBack();
       return;
     }
@@ -668,83 +665,64 @@ export default function Scene3D({
       return;
     }
     flyBack();
-  }, [phase, readable, flyBack, setZoom]);
-
-  /**
-   * Keyboard close from rest: no flight, the issue is simply back on the
-   * shelf. Mid-flight or mid-hinge, Escape reverses the motion instead.
-   */
-  const closeNow = useCallback(() => {
-    source.hide(false);
-    onClose();
-  }, [source, onClose]);
+  }, [phase, readable, flyBack, finishClose, setZoom]);
 
   const onArrive = useCallback(
     (dir: 1 | -1) => {
-      if (dir > 0) {
-        shown.current = 1;
-        setLanded(true);
-        setPhase('read');
-        const ctl = ctlRef.current;
-        if (!readable) setOpened(true);
-        else if (ctl.N === 0 && ctl.opening < 0) {
-          ctl.opening = 0;
-          ctl.openDir = 1;
-          ctl.onOpened = () => {
-            setTurned(1);
-            setOpened(true);
-          };
-          paperSound(0.7);
-        }
-        invalidateRef.current();
-      } else {
-        source.hide(false);
-        onClose();
-      }
+      if (dir > 0) startTransition(() => setPhase('read'));
+      else finishClose();
+      invalidateRef.current();
     },
-    [source, onClose, readable],
+    [finishClose],
   );
 
-  useEffect(() => () => source.hide(false), [source]);
-
   /**
-   * Landing does no React work in the same task: the scene mounted under the
-   * card while it flew, so here only refs flip and the state that remains
-   * goes through a transition, which renders in slices instead of one task.
+   * Hand over once the cover and the first spread are on the GPU and every
+   * program is linked: the magazine draws once exactly under the DOM cover,
+   * and only in the frame after does the DOM cover go and the travel start.
    */
   useEffect(() => {
-    landRef.current = () => {
-      shown.current = 1;
-      if (!readable) startTransition(() => onArrive(1));
-      else startTransition(() => setLanded(true));
-      handRef.current(false);
-      if (readable)
-        timers.wait = window.setTimeout(() => handRef.current(true), 5000);
-    };
     handRef.current = (force) => {
-      if (!flight?.landed || flight.handing || phase === 'back') return;
+      if (showRef.current || phase === 'back') return;
       if ((!glReady || !compiledRef.current) && !force) return;
-      handOver(flight);
+      const el = domCover();
+      coverRef.current = el;
+      const from = poseAt(el?.getBoundingClientRect(), W, H, layout, to);
+      endsRef.current = {
+        a: from,
+        b: to,
+        dur: reducedMotion() ? 0.001 : READER.travel,
+      };
+      timelineRef.current = { t: 0, dir: 0 };
       tiltRef.current = { x: 0, y: 0, cx: 0, cy: 0 };
       showRef.current = true;
       shownRef.current = () =>
         requestAnimationFrame(() => {
           if (!showRef.current) return;
-          fadeFace(flight, () => {
-            if (readable) startTransition(() => onArrive(1));
-          });
+          if (el) el.style.visibility = 'hidden';
+          timelineRef.current = { t: 0, dir: 1 };
+          const ctl = ctlRef.current;
+          if (readable && ctl.N === 0 && ctl.opening < 0) {
+            ctl.opening = 0;
+            ctl.openDir = 1;
+            ctl.onOpened = () => {
+              setTurned(1);
+              setOpened(true);
+            };
+            paperSound(0.7);
+          }
+          fadeBackdrop(true);
+          invalidateRef.current();
         });
       invalidateRef.current();
     };
   });
 
-  /** Pick up the flight that left before this chunk loaded. */
   useEffect(() => {
-    if (!flight) return;
-    return attachScene(flight, () => landRef.current());
-  }, [flight]);
+    const wait = window.setTimeout(() => handRef.current(true), 5000);
+    return () => window.clearTimeout(wait);
+  }, []);
 
-  /** Hand over as soon as the cover and first spread are on the GPU. */
   useEffect(() => {
     if (!glReady) return;
     if (!showRef.current) {
@@ -754,12 +732,13 @@ export default function Scene3D({
     handRef.current(false);
   }, [glReady]);
 
-  useEffect(() => () => window.clearTimeout(timers.wait), [timers]);
-
-  useEffect(() => {
-    if (flight)
-      tint(flight, readable && landed && phase !== 'back' ? TABLE : '#fff');
-  }, [flight, readable, landed, phase]);
+  useEffect(
+    () => () => {
+      const el = coverRef.current;
+      if (el) el.style.visibility = '';
+    },
+    [],
+  );
 
   const turn = useCallback(
     (dir: 1 | -1, spring: number) => {
@@ -826,16 +805,16 @@ export default function Scene3D({
     else turn(retry.dir, retry.spring);
   }, [textures, turn, jump]);
 
-  /** Reopen at the page in the URL or where this issue was left, then keep both current. */
+  /** Open at the requested leaf or where this issue was left, then keep it saved. */
   const restored = useRef(false);
   useEffect(() => {
     if (!opened || restored.current) return;
     restored.current = true;
-    const leaf = savedLeaf(issue.id);
+    const leaf = request.leaf ?? savedLeaf(issue.id);
     if (spreadOf(leaf) <= 1) return;
     const id = requestAnimationFrame(() => jump(leaf));
     return () => cancelAnimationFrame(id);
-  }, [opened, jump, issue.id]);
+  }, [opened, jump, issue.id, request.leaf]);
   useEffect(() => {
     if (restored.current && turned > 0) saveLeaf(issue.id, 2 * turned - 1);
   }, [turned, issue.id]);
@@ -852,14 +831,16 @@ export default function Scene3D({
     const onKey = (event: KeyboardEvent) => {
       if (event.metaKey || event.ctrlKey || event.altKey) return;
       if (event.key === 'Escape') {
+        event.preventDefault();
         setGridInstant(true);
         if (grid) setGrid(false);
         else if (zoomed) setZoom(false, 0, 0, true);
-        else if (phase !== 'read' || ctlRef.current.opening >= 0) close();
         else close();
         return;
       }
       if (!readable || phase !== 'read') return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft')
+        event.preventDefault();
       if (event.key === 'g') {
         setZoom(false, 0, 0, true);
         setGridInstant(true);
@@ -872,7 +853,7 @@ export default function Scene3D({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [close, closeNow, turn, grid, zoomed, setZoom, readable, phase, opened]);
+  }, [close, turn, grid, zoomed, setZoom, readable, phase, opened]);
 
   const openGrid = (open: boolean) => {
     setGridInstant(false);
@@ -1149,28 +1130,16 @@ export default function Scene3D({
     setZoom(true, event.clientX - W / 2, H / 2 - event.clientY);
   };
 
-  const onFirstFrame = useCallback(() => {
-    requestAnimationFrame(() => source.hide(true));
-  }, [source]);
-
-  const pick = useCallback(
-    (next: ReaderProps['request']['issue'], rect: DOMRect) =>
-      onSwitch({
-        run,
-        issue: next,
-        from: rect,
-        source: 'spine',
-        chained: true,
-      }),
-    [onSwitch, run],
-  );
-
   const chrome = opened && phase === 'read';
+  useEffect(() => {
+    if (chrome) closeButtonRef.current?.focus({ preventScroll: true });
+  }, [chrome]);
+
   const outside = (
     <>
       <button
         type="button"
-        className="bi-link bi-label"
+        className="ds-link ds-label"
         aria-pressed={sound}
         onClick={() => {
           saveSound(!sound);
@@ -1180,44 +1149,32 @@ export default function Scene3D({
         Sound {sound ? 'on' : 'off'}
       </button>
       <a
-        className="bi-link"
+        className="ds-link ds-label"
         href={iaUrl(issue.id)}
         target="_blank"
         rel="noreferrer"
       >
-        archive.org ↗
+        Archive.org ↗
       </a>
     </>
   );
-  const closeButton = (
-    <button type="button" className="bi-link bi-label" onClick={close}>
-      Close
-    </button>
-  );
-  const dateText = longDate(issue);
-  const titleBaseline = readable
-    ? H / 2 - layout.textY
-    : H / 2 - (layout.textY + layout.titleSize * 0.92);
   const progress = turned / layout.sheets;
-  const letter = { fade: true };
 
   const scene = (
     <Rig
       layout={layout}
       endsRef={endsRef}
+      poseRef={poseRef}
       timelineRef={timelineRef}
-      choreo={choreo}
       ctlRef={ctlRef}
       turned={turned}
       closeFrom={closeFrom}
       textures={textures}
-      whitenRef={whitenRef}
       tiltRef={tiltRef}
       zoomRef={zoomRef}
-      chainedRef={chainedRef}
       hi={hi}
       onArrive={onArrive}
-      onFirstFrame={onFirstFrame}
+      onFirstFrame={() => {}}
       invalidateRef={invalidateRef}
       showRef={showRef}
       warmRef={warmRef}
@@ -1227,53 +1184,9 @@ export default function Scene3D({
         handRef.current(false);
       }}
       shownRef={shownRef}
-      domVeil={dom}
       issue={issue}
     >
-      {readable ? (
-        <>
-          <LetterLine
-            text={run.name}
-            x={layout.textX - W / 2}
-            y={titleBaseline}
-            size={layout.titleSize}
-            shown={shown}
-            {...letter}
-          />
-          <LetterLine
-            text={dateText}
-            x={layout.textRight - W / 2}
-            y={titleBaseline}
-            size={layout.titleSize}
-            align="right"
-            color="#737373"
-            delay={0.06}
-            shown={shown}
-            {...letter}
-          />
-        </>
-      ) : (
-        <>
-          <LetterLine
-            text={run.name}
-            x={layout.textX - W / 2}
-            y={titleBaseline}
-            size={layout.titleSize}
-            shown={shown}
-            {...letter}
-          />
-          <LetterLine
-            text={dateText}
-            x={layout.textX - W / 2}
-            y={titleBaseline - layout.titleSize * 0.98}
-            size={layout.titleSize}
-            color="#737373"
-            delay={0.06}
-            shown={shown}
-            {...letter}
-          />
-        </>
-      )}
+      {null}
     </Rig>
   );
 
@@ -1284,26 +1197,24 @@ export default function Scene3D({
 
   return (
     <>
-      {dom ? null : (
-        <div data-reader-overlay className="fixed inset-0 z-[120]">
-          <div
-            ref={whitenRef}
-            className="absolute inset-0"
-            style={{
-              opacity: request.chained ? 0.985 : 0,
-              backgroundColor:
-                readable && landed && phase !== 'back' ? TABLE : '#fff',
-              transition:
-                'background-color 300ms cubic-bezier(0.32, 0.72, 0, 1)',
-            }}
-          />
-        </div>
-      )}
-      <div data-reader-overlay className="fixed inset-0 z-[122]">
+      <div
+        ref={backdrop}
+        data-reader-overlay
+        aria-hidden
+        className="fixed inset-0 z-[120] bg-(--ds-paper)"
+        style={{ opacity: 0 }}
+      />
+      <div
+        data-reader-overlay
+        role="dialog"
+        aria-modal="true"
+        aria-label={run.name + ', ' + longDate(issue) + ', reader'}
+        className="fixed inset-0 z-[122]"
+      >
         <div
           className="absolute inset-0"
           style={{
-            cursor: readable && chrome ? (zoomed ? 'move' : 'grab') : 'default',
+            cursor: chrome ? (zoomed ? 'move' : 'grab') : 'default',
             touchAction: 'none',
           }}
           onPointerDown={onPointerDown}
@@ -1312,114 +1223,84 @@ export default function Scene3D({
           onPointerCancel={onPointerUp}
           onLostPointerCapture={onPointerUp}
           onDoubleClick={onDoubleClick}
-          onPointerLeave={() => {
-            tiltRef.current.x = 0;
-            tiltRef.current.y = 0;
-            invalidateRef.current();
-          }}
         />
 
         <div
           inert={!chrome}
-          className="bi-label pointer-events-none absolute inset-x-0 top-0 flex items-baseline justify-end px-6 py-4 transition-[opacity,background-color] duration-200 ease-[cubic-bezier(0.32,0.72,0,1)] md:px-12"
-          style={{
-            opacity: chrome ? 1 : 0,
-            backgroundColor: zoomed ? 'rgba(255,255,255,0.88)' : 'transparent',
-          }}
+          className="ds-label pointer-events-none absolute inset-x-0 top-0 flex items-baseline justify-between gap-6 px-(--ds-gutter) py-4 transition-opacity duration-(--ds-duration-fade) ease-out"
+          style={{ opacity: chrome ? 1 : 0 }}
         >
+          <span>
+            {run.name}{' '}
+            <span className="text-(--ds-muted)">{longDate(issue)}</span>
+          </span>
           <span
             className="flex gap-6"
             style={{ pointerEvents: chrome ? 'auto' : 'none' }}
           >
-            {readable && !zoomed ? null : (
-              <>
-                {readable ? outside : null}
-                {closeButton}
-              </>
-            )}
+            {zoomed ? outside : null}
+            <button
+              ref={closeButtonRef}
+              type="button"
+              className="ds-link ds-label"
+              onClick={close}
+            >
+              Close
+            </button>
           </span>
         </div>
 
-        {readable ? (
-          <div
-            inert={!chrome || zoomed}
-            className="bi-label pointer-events-none absolute transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
-            style={{
-              opacity: chrome && !zoomed ? 1 : 0,
-              left: layout.cx - layout.w,
-              width: layout.w * 2,
-              top: layout.cy + layout.h / 2 + CHROME.progressGap,
-            }}
-          >
-            <div className="h-px w-full bg-(--bi-rule)">
-              <div
-                className="h-px origin-left bg-(--bi-ink) transition-transform duration-300 ease-[cubic-bezier(0.645,0.045,0.355,1)]"
-                style={{ transform: 'scaleX(' + progress + ')' }}
-              />
-            </div>
-            <div className="mt-2 flex justify-between gap-6">
-              <span className="tabular-nums">
-                {progressLabel(turned, leaves)}
-              </span>
-              <span
-                className="flex gap-6"
-                style={{ pointerEvents: chrome && !zoomed ? 'auto' : 'none' }}
+        <div
+          inert={!chrome || zoomed}
+          className="ds-label pointer-events-none absolute transition-opacity duration-(--ds-duration-fade) ease-out"
+          style={{
+            opacity: chrome && !zoomed ? 1 : 0,
+            left: layout.cx - layout.w,
+            width: layout.w * 2,
+            top: layout.cy + layout.h / 2 + CHROME.progressGap,
+          }}
+        >
+          <div className="h-px w-full bg-(--ds-rule)">
+            <div
+              className="h-px origin-left bg-(--ds-ink) transition-transform duration-(--ds-duration-move) ease-(--ds-ease-move)"
+              style={{ transform: 'scaleX(' + progress + ')' }}
+            />
+          </div>
+          <div className="mt-2 flex flex-wrap justify-between gap-x-6 gap-y-2">
+            <span className="ds-num">{progressLabel(turned, leaves)}</span>
+            <span
+              className="flex flex-wrap gap-6"
+              style={{ pointerEvents: chrome && !zoomed ? 'auto' : 'none' }}
+            >
+              <button
+                type="button"
+                className="ds-link ds-label"
+                onClick={() => setZoom(true)}
               >
-                <button
-                  type="button"
-                  className="bi-link bi-label"
-                  onClick={() => setZoom(true)}
-                >
-                  Zoom (z)
-                </button>
-                <button
-                  type="button"
-                  className="bi-link bi-label"
-                  onClick={() => openGrid(true)}
-                >
-                  Pages (g)
-                </button>
-                {outside}
-                {closeButton}
-              </span>
-            </div>
+                Zoom (z)
+              </button>
+              <button
+                type="button"
+                className="ds-link ds-label"
+                onClick={() => openGrid(true)}
+              >
+                Pages (g)
+              </button>
+              {outside}
+            </span>
           </div>
-        ) : (
-          <div
-            inert={!chrome}
-            className="absolute transition-opacity duration-200 ease-[cubic-bezier(0.32,0.72,0,1)]"
-            style={{
-              opacity: chrome ? 1 : 0,
-              pointerEvents: chrome ? 'auto' : 'none',
-              left: layout.textX,
-              width: layout.textRight - layout.textX,
-              top: layout.textY + layout.titleSize * 2.3,
-            }}
-          >
-            <CoverMeta run={run} issue={issue} />
-          </div>
-        )}
+        </div>
 
         {zoomed ? (
-          <div className="bi-label pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4">
+          <div className="ds-label pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4">
             <button
               type="button"
-              className="bi-link bi-label pointer-events-auto bg-(--bi-paper) px-2 py-1"
+              className="ds-link ds-label pointer-events-auto bg-(--ds-paper) px-2 py-1"
               onClick={() => setZoom(false)}
             >
               Zoom out (z)
             </button>
           </div>
-        ) : null}
-
-        {storyboard ? (
-          <ShelfStrip
-            run={run}
-            issue={issue}
-            shown={landed && phase !== 'back' && !zoomed && !grid}
-            instant={Boolean(request.chained)}
-            onPick={pick}
-          />
         ) : null}
 
         <AnimatePresence custom={gridInstant}>

@@ -15,7 +15,10 @@ import {
   type WebGLRenderer,
 } from 'three';
 
+import { hex } from 'lib/lab/tokens';
+
 import { coverUrl, pageUrl, type Issue } from '../../lib/data';
+import { READER } from '../../lib/morph';
 
 import { isTurning, stepSheet, type Drag, type Sim } from './paper';
 import {
@@ -26,8 +29,8 @@ import {
 import { readerLayout, type ReaderLayout } from './stage';
 import { hasTexture, solidTexture, texKey, useAtlasCover } from './textures';
 
-export const PAPER = '#f4f1ea';
-const EDGE = '#e6e1d5';
+export const PAPER = hex.stock;
+const EDGE = hex.stockEdge;
 /** Grid of every leaf: the curl is smooth across 48 columns. */
 const SEG_X = 48;
 const SEG_Y = 8;
@@ -96,7 +99,7 @@ export const settleAt = (ctl: Ctl, N: number) => {
  * fast, taps a touch longer. Released drags add PAPER_PHYSICS.bounce.
  */
 export const FLIP = { key: 0.32, drag: 0.42, back: 0.3, tap: 0.5 };
-const OPEN = 0.6;
+const OPEN = READER.hinge;
 const SHUT = 0.45;
 const REVEAL = 0.18;
 
@@ -111,8 +114,7 @@ const inOut = (t: number) =>
 export const pageWidth = (issue: Issue) => {
   const dpr = Math.min(1.5, window.devicePixelRatio || 1);
   const want =
-    readerLayout(window.innerWidth, window.innerHeight, issue, '', true).w *
-    dpr;
+    readerLayout(window.innerWidth, window.innerHeight, issue).w * dpr;
   return Math.min(
     800,
     Math.ceil(want / 100) * 100,

@@ -1,45 +1,56 @@
 'use client';
 
-import { addTransitionType, startTransition, useState } from 'react';
+import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { PageTransition } from '../../components/issue/page-transition';
+import { IssueDetailView } from '../../components/issue/detail-stub';
+import { useIssueKeys } from '../../components/issue/keys';
 import { issuePath } from '../../components/issue/paths';
-import { IssueView } from '../../components/issue/view';
+import { readable } from '../../components/reader/context';
+import { ReaderHost, warmReader } from '../../components/reader/host';
 import { getRun } from '../../lib/data';
+import type { IssueDetail } from '../../lib/model';
 
 /**
- * An issue opened from its URL: the same issue page, standing alone. Close
- * goes to the run, since there is no page underneath to go back to.
+ * An issue opened from its URL: the same issue view, standing alone, with
+ * nothing to morph from. Close goes to the run; ←/→ replace the URL.
  */
-export const IssuePage = ({ slug, id }: { slug: string; id: string }) => {
+export const IssuePage = ({
+  slug,
+  id,
+  detail,
+  people,
+}: {
+  slug: string;
+  id: string;
+  detail: IssueDetail | null;
+  people: unknown;
+}) => {
   const run = getRun(slug)!;
+  const issue = run.issues.find((item) => item.id === id)!;
   const router = useRouter();
-  const [issue, setIssue] = useState(() =>
-    run.issues.find((item) => item.id === id)!,
-  );
+  const close = () => router.push('/lab/back-issues/' + run.slug);
+
+  useEffect(() => {
+    if (readable(issue)) warmReader();
+  }, [issue]);
+
+  useIssueKeys(run, issue, {
+    close,
+    go: (next) => router.replace(issuePath(run, next), { scroll: false }),
+  });
+
   return (
-    <>
-      <PageTransition />
-      <IssueView
+    <div data-bi-issue-page>
+      <IssueDetailView
         run={run}
         issue={issue}
-        onClose={() =>
-          router.push('/lab/back-issues/' + run.slug + window.location.search, {
-            transitionTypes: ['bi-issue'],
-          })
-        }
-        onSwitch={(next) =>
-          startTransition(() => {
-            addTransitionType('bi-switch');
-            const url = new URL(window.location.href);
-            url.pathname = issuePath(run, next);
-            url.searchParams.delete('p');
-            window.history.replaceState(window.history.state, '', url);
-            setIssue(next);
-          })
-        }
+        detail={detail}
+        people={people}
+        mode="page"
+        onClose={close}
       />
-    </>
+      <ReaderHost />
+    </div>
   );
 };

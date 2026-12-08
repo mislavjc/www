@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { Text } from '@react-three/drei';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import {
   BackSide,
@@ -9,13 +8,12 @@ import {
   Float32BufferAttribute,
   FrontSide,
   MeshBasicMaterial,
-  Plane,
   PlaneGeometry,
-  Vector3,
 } from 'three';
 
+import { hex } from 'lib/lab/tokens';
+
 import { isReadable, type Issue } from '../../lib/data';
-import { GEIST } from '../../tokens';
 
 import { glStore } from './gl-store';
 import { backKey, frontKey, lowKey } from './magazine';
@@ -42,8 +40,7 @@ export const preload = (issue: Issue) => {
 };
 
 /**
- * Draws one frame of every material the reader uses (leaves, blocks, shades,
- * clipped letters) while the canvas is still hidden, so their programs are
+ * Draws one frame of every material the reader uses (leaves, blocks, shades) while the canvas is still hidden, so their programs are
  * compiled and linked before the first open instead of during it. The
  * materials then stay alive, hidden, because three.js frees a program once
  * no material uses it, and every close would throw the compiles away.
@@ -53,12 +50,11 @@ const Prewarm = () => {
   const gl = useThree((state) => state.gl);
   const scene = useThree((state) => state.scene);
   const camera = useThree((state) => state.camera);
-  const [synced, setSynced] = useState(false);
   const [compiled, setCompiled] = useState(false);
   const [done, setDone] = useState(false);
   const frames = useRef(0);
   const [assets] = useState(() => {
-    const map = solidTexture('#f4f1ea');
+    const map = solidTexture(hex.stock);
     const geometry = new PlaneGeometry(1, 1);
     geometry.setAttribute(
       'color',
@@ -66,7 +62,7 @@ const Prewarm = () => {
     );
     const base = { toneMapped: false } as const;
     const shade = {
-      color: '#000000',
+      color: hex.ink,
       alphaMap: map,
       transparent: true,
       depthWrite: false,
@@ -80,24 +76,16 @@ const Prewarm = () => {
         vertexColors: true,
         side: BackSide,
       }),
-      new MeshBasicMaterial({ ...base, color: '#e6e1d5' }),
+      new MeshBasicMaterial({ ...base, color: hex.stockEdge }),
       new MeshBasicMaterial({ ...base, map }),
       new MeshBasicMaterial({ ...shade, side: DoubleSide }),
       new MeshBasicMaterial({ ...shade, side: FrontSide }),
     ];
-    const letter = new MeshBasicMaterial({
-      color: '#0a0a0a',
-      transparent: true,
-      opacity: 0,
-      clippingPlanes: [new Plane(new Vector3(0, 1, 0), 0)],
-      depthWrite: false,
-    });
     return {
       geometry,
       materials,
-      letter,
       dispose: () => {
-        for (const d of [map, geometry, letter, ...materials]) d.dispose();
+        for (const d of [map, geometry, ...materials]) d.dispose();
       },
     };
   });
@@ -108,13 +96,12 @@ const Prewarm = () => {
    * frames below only bind them instead of stalling on a synchronous link.
    */
   useEffect(() => {
-    if (!synced) return;
     const ready = () => {
       setCompiled(true);
       invalidate();
     };
     gl.compileAsync(scene, camera).then(ready, ready);
-  }, [synced, gl, scene, camera, invalidate]);
+  }, [gl, scene, camera, invalidate]);
 
   useFrame(() => {
     if (!compiled || done) return;
@@ -128,18 +115,6 @@ const Prewarm = () => {
       {assets.materials.map((material, i) => (
         <mesh key={i} geometry={assets.geometry} material={material} />
       ))}
-      <Text
-        font={GEIST}
-        fontSize={10}
-        material={assets.letter}
-        frustumCulled={false}
-        onSync={() => {
-          setSynced(true);
-          invalidate();
-        }}
-      >
-        Aa
-      </Text>
     </group>
   );
 };
