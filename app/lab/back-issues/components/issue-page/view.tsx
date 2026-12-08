@@ -163,6 +163,12 @@ const Tile = ({ issue, sub }: { issue: Issue; sub?: string }) => (
   </li>
 );
 
+/** An ad's box before its crop loads: its own aspect, at most 320px tall. */
+const adBox = (aspect: number) => ({
+  aspectRatio: String(aspect),
+  width: 'min(100%, ' + Math.round(320 * aspect) + 'px)',
+});
+
 const lede = (detail: IssueDetail | null | undefined, people: IssuePeople) => {
   if (detail?.description) return detail.description.split(/(?<=\.)\s/)[0];
   const stories = (detail?.contents ?? []).filter(
@@ -279,7 +285,7 @@ export const IssueDetailView = ({
       <nav aria-label="Issue" className="flex items-center gap-6 pt-6 md:pt-12">
         <Link
           href={closeHref}
-          className="flex items-center gap-2 max-md:-my-3 max-md:py-3"
+          className="-my-3 flex items-center gap-2 py-3 pointer-coarse:-my-3.5 pointer-coarse:py-3.5"
         >
           <IconArrowLeft aria-hidden className="size-3.5" />
           <span className="ds-label ds-link text-(--ds-muted) max-md:hidden">
@@ -294,7 +300,7 @@ export const IssueDetailView = ({
         </span>
         <Link
           href={closeHref}
-          className="ds-label ds-link text-(--ds-ink) max-md:hidden"
+          className="ds-label ds-link bi-hit text-(--ds-ink) max-md:hidden"
         >
           {run.name}
         </Link>
@@ -519,7 +525,7 @@ export const IssueDetailView = ({
                 <button
                   type="button"
                   onClick={() => openReader(issue.id, entry.leaf)}
-                  className="ds-label ds-link bi-hit whitespace-nowrap"
+                  className="ds-label ds-link bi-hit whitespace-nowrap pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
                   aria-label={
                     'Read ' +
                     entry.title +
@@ -536,7 +542,7 @@ export const IssueDetailView = ({
                   href={archivePage(issue.id, entry.leaf)}
                   target="_blank"
                   rel="noreferrer"
-                  className="ds-label ds-link bi-hit whitespace-nowrap"
+                  className="ds-label ds-link bi-hit whitespace-nowrap pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
                   aria-label={entry.title + ' on archive.org'}
                 >
                   <span className="max-md:hidden">
@@ -632,7 +638,7 @@ export const IssueDetailView = ({
             <button
               type="button"
               onClick={() => setAllPeople(true)}
-              className="ds-label ds-link mt-4 min-h-10"
+              className="ds-label ds-link mt-4 min-h-10 pointer-coarse:min-h-11"
             >
               All {cast.length} people
             </button>
@@ -723,7 +729,8 @@ export const IssueDetailView = ({
                     }
                     alt=""
                     loading="lazy"
-                    className="ds-img max-h-80 rounded-(--ds-radius-object)"
+                    className="ds-img h-auto rounded-(--ds-radius-object)"
+                    style={adBox((ad.region[2] * issue.a) / ad.region[3])}
                   />
                 </button>
                 <span className="ds-label text-(--ds-ink)">{ad.caption}</span>

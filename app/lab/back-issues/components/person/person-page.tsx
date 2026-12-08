@@ -72,7 +72,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
       >
         <Link
           href={BASE}
-          className="flex items-center gap-2 max-md:-my-3 max-md:py-3"
+          className="-my-3 flex items-center gap-2 py-3 pointer-coarse:-my-3.5 pointer-coarse:py-3.5"
         >
           <IconArrowLeft aria-hidden className="size-3.5" />
           <span className="ds-label ds-link text-(--ds-muted)">
@@ -84,7 +84,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
         </span>
         <Link
           href={BASE + '/people'}
-          className="ds-label ds-link text-(--ds-muted) max-md:hidden"
+          className="ds-label ds-link bi-hit text-(--ds-muted) max-md:hidden"
         >
           People
         </Link>
@@ -102,7 +102,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
               .writeText(window.location.href)
               .then(() => setCopied(true))
           }
-          className="flex min-h-10 items-center gap-2"
+          className="flex min-h-10 items-center gap-2 pointer-coarse:min-h-11"
         >
           <IconChainLink1 aria-hidden className="size-3.5" />
           <span className="ds-label ds-link" aria-live="polite">
