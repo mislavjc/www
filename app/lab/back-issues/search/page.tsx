@@ -10,7 +10,7 @@ export default function Page() {
   return (
     <div className="px-(--ds-gutter)">
       <main>
-        <Suspense>
+        <Suspense fallback={<div className="min-h-dvh" />}>
           <SearchPage />
         </Suspense>
       </main>
