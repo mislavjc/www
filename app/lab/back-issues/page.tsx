@@ -1,40 +1,17 @@
-'use client';
+import { Suspense } from 'react';
 
-import { useSyncExternalStore } from 'react';
-
-import { subscribe } from './lib/variants';
-
-import { RunsIndex } from './components/browse/runs-index';
-import { PageTransition } from './components/issue/page-transition';
-import { ReaderProvider } from './components/reader/provider';
-import { Browse, Footer, Hero, Nav } from './components/sections';
-import { Specimen } from './components/specimen';
-import { Switcher } from './components/switcher';
+import { Home } from './components/browse/home';
+import { Footer } from './components/footer/footer';
 
 export default function BackIssuesPage() {
-  const specimen = useSyncExternalStore(
-    subscribe,
-    () => new URLSearchParams(window.location.search).has('specimen'),
-    () => false,
-  );
-  if (specimen)
-    return (
-      <>
-        <Nav />
-        <Specimen />
-      </>
-    );
   return (
-    <ReaderProvider>
-      <PageTransition />
-      <Nav />
+    <div className="px-(--ds-gutter)">
       <main>
-        <Hero />
-        <Browse />
-        <RunsIndex />
+        <Suspense>
+          <Home />
+        </Suspense>
       </main>
       <Footer />
-      <Switcher />
-    </ReaderProvider>
+    </div>
   );
 }

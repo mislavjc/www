@@ -1,22 +1,19 @@
+import { hex, type } from 'lib/lab/tokens';
+
 /**
- * The values from tokens.css that canvas and three.js need as literals.
- * Keep them in step with tokens.css.
+ * The old Back Issues token names, now read from the lab tokens, for the
+ * reader's canvas and three.js code until it imports lib/lab/tokens itself.
  */
-export const INK = '#0a0a0a';
-export const PAPER = '#ffffff';
-export const SURFACE = '#f3f3f3';
-export const MUTED = '#737373';
-/** Labels on ink: 5.7:1, where MUTED only reaches 4.2:1. */
-export const MUTED_DARK = '#8a8a8a';
+export const INK = hex.ink;
+export const PAPER = hex.paper;
+export const SURFACE = hex.surface;
+export const MUTED = hex.muted;
+export const MUTED_DARK = hex.mutedOnInk;
 
-/** The display and title steps at a viewport width, as tokens.css clamps them. */
-export const displaySize = (vw: number) =>
-  Math.round(Math.min(128, Math.max(48, vw * 0.08)));
-export const titleSize = (vw: number) =>
-  Math.round(Math.min(48, Math.max(28, vw * 0.034)));
+export const displaySize = type.display.size;
+export const titleSize = type.title.size;
+export const DISPLAY_TRACKING = type.display.tracking;
+export const DISPLAY_LEADING = type.display.leading;
 
-export const DISPLAY_TRACKING = -0.05;
-export const DISPLAY_LEADING = 0.9;
-
-/** Geist SemiBold, the display weight, for troika text. */
+/** Geist SemiBold for troika text in the 3D reader, until the reader moves to Allo. */
 export const GEIST = '/lab/back-issues/fonts/Geist-SemiBold.ttf';

@@ -3,7 +3,8 @@
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 
-import { IssueDetailView } from '../../components/issue/detail-stub';
+import type { IssuePeople } from '../../components/issue-page/types';
+import { IssueDetailView } from '../../components/issue-page/view';
 import { useIssueKeys } from '../../components/issue/keys';
 import { issuePath } from '../../components/issue/paths';
 import { readable } from '../../components/reader/context';
@@ -24,7 +25,7 @@ export const IssuePage = ({
   slug: string;
   id: string;
   detail: IssueDetail | null;
-  people: unknown;
+  people: IssuePeople;
 }) => {
   const run = getRun(slug)!;
   const issue = run.issues.find((item) => item.id === id)!;

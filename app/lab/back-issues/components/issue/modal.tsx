@@ -5,10 +5,11 @@ import { useRouter } from 'next/navigation';
 
 import { getRun } from '../../lib/data';
 import type { IssueDetail } from '../../lib/model';
+import type { IssuePeople } from '../issue-page/types';
+import { IssueDetailView } from '../issue-page/view';
 import { readable, readerStore } from '../reader/context';
 import { ReaderHost, warmReaderLater } from '../reader/host';
 
-import { IssueDetailView } from './detail-stub';
 import { useIssueKeys } from './keys';
 import { openMorph, requestClose } from './morph';
 import { issuePath } from './paths';
@@ -29,7 +30,7 @@ export const IssueModal = ({
   slug: string;
   id: string;
   detail: IssueDetail | null;
-  people: unknown;
+  people: IssuePeople;
 }) => {
   const run = getRun(slug)!;
   const issue = run.issues.find((item) => item.id === id)!;
