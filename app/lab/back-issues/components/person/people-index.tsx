@@ -70,10 +70,10 @@ export const PeopleIndex = () => {
   }, [more, shown]);
 
   return (
-    <div className="flex flex-col gap-12 md:gap-16">
+    <div className="flex flex-col gap-8 md:gap-12">
       <TopNav current="people" />
-      <header className="flex flex-col gap-6">
-        <h1 className="ds-display">People</h1>
+      <header className="flex flex-col gap-2">
+        <h1 className="ds-title">People</h1>
         <p className="ds-body max-w-(--ds-measure) text-(--ds-muted)">
           {fmt(sorted.length)} writers, artists and editors credited in the six
           runs, most issues first. Credits come from the ISFDB and the
@@ -122,15 +122,15 @@ export const PeopleIndex = () => {
           </span>
         </label>
       </div>
-      <ol className="grid gap-x-12 md:grid-cols-2 xl:grid-cols-3">
+      <ol className="grid gap-x-8 md:grid-cols-3 xl:grid-cols-4">
         {list.slice(0, shown).map((person) => (
           <li key={person.id} className="border-b border-(--ds-rule)">
             <Link
               href={BASE + '/people/' + person.slug}
               prefetch={false}
-              className="group flex min-h-11 items-baseline justify-between gap-4 py-3"
+              className="group flex min-h-11 items-baseline justify-between gap-4 py-2"
             >
-              <span className="flex min-w-0 flex-col gap-1">
+              <span className="flex min-w-0 flex-col">
                 <span className="ds-body truncate text-(--ds-ink) group-hover:underline">
                   {person.name}
                 </span>

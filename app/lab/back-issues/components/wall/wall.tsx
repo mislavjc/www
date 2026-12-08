@@ -16,8 +16,8 @@ const PAGE = 48;
 export const Wall = ({
   issues,
   withRun = true,
-  columns = 'grid-cols-2 md:grid-cols-4',
-  size = 'lg',
+  columns = 'grid-cols-3 md:grid-cols-8',
+  size = 'md',
 }: {
   issues: Issue[];
   withRun?: boolean;
@@ -41,7 +41,7 @@ export const Wall = ({
 
   return (
     <>
-      <ul className={'grid gap-x-4 gap-y-8 md:gap-x-6 md:gap-y-12 ' + columns}>
+      <ul className={'grid gap-x-3 gap-y-6 md:gap-x-6 md:gap-y-8 ' + columns}>
         {issues.slice(0, shown).map((issue, i) => (
           <li key={issue.id}>
             <CoverCard

@@ -12,7 +12,7 @@ export const TopNav = ({
 }: {
   current?: 'shelf' | 'people' | 'search';
 }) => (
-  <header className="flex items-center gap-8 border-b border-(--ds-rule) py-6 max-md:gap-4 max-md:border-0 max-md:pt-12 max-md:pb-0">
+  <header className="flex items-center gap-8 border-b border-(--ds-rule) py-2 max-md:gap-4 max-md:border-0 max-md:pt-6 max-md:pb-0">
     <Link
       href={BASE}
       aria-label="Back Issues"

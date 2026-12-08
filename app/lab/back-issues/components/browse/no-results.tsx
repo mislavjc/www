@@ -170,8 +170,8 @@ export const NoResults = ({
   };
 
   return (
-    <div className="flex flex-col gap-24">
-      <div className="grid gap-12 md:grid-cols-2 md:gap-24">
+    <div className="flex flex-col gap-12">
+      <div className="grid gap-8 border-t border-(--ds-rule) pt-4 md:grid-cols-2 md:gap-12">
         <div className="flex flex-col gap-4">
           <h2 className="ds-title">{headline(state)}</h2>
           <p className="ds-body max-w-(--ds-measure) text-(--ds-muted)">

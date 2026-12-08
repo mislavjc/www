@@ -5,7 +5,7 @@ import { BASE } from '../browse/meta';
 
 /** Where the scans and the credits come from, and the way back out. */
 export const Footer = () => (
-  <footer className="mt-24 flex flex-col gap-6 border-t border-(--ds-rule) pt-6 pb-12 md:mt-32 md:flex-row md:items-baseline md:justify-between">
+  <footer className="mt-16 flex flex-col gap-4 border-t border-(--ds-rule) pt-4 pb-8 md:mt-16 md:flex-row md:items-baseline md:justify-between">
     <p className="ds-body max-w-(--ds-measure) text-(--ds-muted)">
       Scans from the Internet Archive.{' '}
       <a

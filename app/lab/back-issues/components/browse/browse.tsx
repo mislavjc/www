@@ -42,9 +42,9 @@ export const Browse = () => {
   const change = (next: typeof state) => set(next, { push: true });
 
   return (
-    <div className="flex flex-col gap-12 md:gap-16">
+    <div className="flex flex-col gap-8 md:gap-12">
       <TopNav current="shelf" />
-      <Shelf lit={matching} className="h-36 md:h-[360px]" />
+      <Shelf lit={matching} className="h-20 md:h-[150px]" />
       <div className="flex flex-col gap-4">
         <ViewsRow />
         <FilterBar />
@@ -52,7 +52,7 @@ export const Browse = () => {
       {count === 0 ? (
         <NoResults state={state} facts={facts.facts} onChange={change} />
       ) : (
-        <section className="flex flex-col gap-12">
+        <section className="flex flex-col gap-6">
           <ResultsHeader
             sentence={resultsSentence(state, count)}
             detail={
@@ -64,15 +64,14 @@ export const Browse = () => {
             onChange={(next) => set(next)}
           />
           {state.layout === 'wall' ? (
-            <Wall issues={issues} />
+            <Wall issues={issues} withRun={runCount > 1} />
           ) : (
             <>
               {count <= 12 && (
                 <Wall
                   issues={issues}
                   withRun={runCount > 1}
-                  size="md"
-                  columns="grid-cols-2 md:grid-cols-6"
+                  columns="grid-cols-3 md:grid-cols-8"
                 />
               )}
               <div className={count <= 12 ? 'max-md:hidden' : ''}>

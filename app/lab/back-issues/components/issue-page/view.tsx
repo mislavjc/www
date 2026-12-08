@@ -103,7 +103,7 @@ const Section = ({
 }) => (
   <section
     data-bi-stagger
-    className="grid gap-6 border-t border-(--ds-rule) pt-6 md:grid-cols-[288px_minmax(0,1fr)] md:gap-12"
+    className="grid gap-4 border-t border-(--ds-rule) pt-4 md:grid-cols-[200px_minmax(0,1fr)] md:gap-12"
   >
     <header className="flex flex-col gap-1">
       <h2 className="ds-label text-(--ds-ink)">{title}</h2>
@@ -120,9 +120,9 @@ const Fact = ({
   label: string;
   children: React.ReactNode;
 }) => (
-  <div className="flex flex-col gap-1">
-    <dt className="ds-label text-(--ds-muted)">{label}</dt>
-    <dd className="ds-label text-(--ds-ink)">{children}</dd>
+  <div className="flex items-baseline justify-between gap-6 border-b border-(--ds-rule) py-2">
+    <dt className="ds-label shrink-0 text-(--ds-muted)">{label}</dt>
+    <dd className="ds-label min-w-0 text-right text-(--ds-ink)">{children}</dd>
   </div>
 );
 
@@ -156,10 +156,10 @@ const Thumb = ({
 
 /** A small cover with its date and run under it. */
 const Tile = ({ issue, sub }: { issue: Issue; sub?: string }) => (
-  <li className="flex flex-col gap-2">
+  <li className="flex min-w-0 flex-col gap-1">
     <Thumb issue={issue} />
     <span className="ds-label text-(--ds-ink)">{monthYear(issue)}</span>
-    {sub && <span className="ds-label -mt-1 text-(--ds-muted)">{sub}</span>}
+    {sub && <span className="ds-label truncate text-(--ds-muted)">{sub}</span>}
   </li>
 );
 
@@ -281,8 +281,8 @@ export const IssueDetailView = ({
     : undefined;
 
   return (
-    <article className="flex flex-col gap-16 px-(--ds-gutter) pb-32 md:gap-24">
-      <nav aria-label="Issue" className="flex items-center gap-6 pt-6 md:pt-12">
+    <article className="flex flex-col gap-12 px-(--ds-gutter) pb-16">
+      <nav aria-label="Issue" className="flex items-center gap-6 pt-6">
         <Link
           href={closeHref}
           className="-my-3 flex items-center gap-2 py-3 pointer-coarse:-my-3.5 pointer-coarse:py-3.5"
@@ -361,8 +361,8 @@ export const IssueDetailView = ({
         )}
       </nav>
 
-      <div className="grid items-start gap-6 md:grid-cols-[minmax(0,608fr)_minmax(0,688fr)] md:gap-12">
-        <div className="flex flex-col gap-6">
+      <div className="grid items-start gap-6 md:grid-cols-[300px_minmax(0,1fr)] md:gap-12">
+        <div className="flex flex-col gap-6 max-md:w-[220px]">
           <IssueCover
             run={run}
             issue={issue}
@@ -373,9 +373,9 @@ export const IssueDetailView = ({
             className="flex items-start gap-3 max-md:hidden"
           >
             {[issue.p, issue.c, issue.s].map((colour, i) => (
-              <li key={i} className="flex flex-col gap-2">
+              <li key={i} className="flex flex-col gap-1">
                 <span
-                  className="block h-12 w-18 rounded-(--ds-radius-card)"
+                  className="block h-6 w-12 rounded-(--ds-radius-object)"
                   style={{ backgroundColor: colour }}
                 />
                 <span className="ds-num text-(--ds-muted)">{colour}</span>
@@ -384,19 +384,15 @@ export const IssueDetailView = ({
           </ul>
         </div>
 
-        <div className="flex flex-col gap-8 md:gap-12 md:pt-6">
-          <div data-bi-stagger className="flex flex-col gap-4">
+        <div className="flex max-w-[640px] flex-col gap-6">
+          <div data-bi-stagger className="flex flex-col gap-2">
             <p className="ds-label text-(--ds-muted)">
               {run.name} · {run.place}
               {detail?.vol ? (
                 <span className="md:hidden"> · {detail.vol}</span>
               ) : null}
             </p>
-            <h1
-              tabIndex={-1}
-              data-bi-heading
-              className="ds-display outline-none"
-            >
+            <h1 tabIndex={-1} data-bi-heading className="ds-title outline-none">
               {month} {issue.y}
             </h1>
           </div>
@@ -410,7 +406,7 @@ export const IssueDetailView = ({
           )}
           <dl
             data-bi-stagger
-            className="flex flex-wrap items-start gap-x-8 gap-y-4 max-md:hidden"
+            className="flex flex-col border-t border-(--ds-rule) max-md:hidden"
           >
             {detail?.vol && <Fact label="Volume">{detail.vol}</Fact>}
             {detail?.price && <Fact label="Price">{detail.price}</Fact>}
@@ -440,7 +436,7 @@ export const IssueDetailView = ({
                   type="button"
                   onClick={() => openReader(issue.id)}
                   aria-keyshortcuts="R"
-                  className="ds-title ds-link self-start text-left underline decoration-2 underline-offset-[10px] max-md:hidden"
+                  className="ds-title ds-link self-start text-left underline decoration-1 underline-offset-4 max-md:hidden"
                 >
                   Read the issue →
                 </button>
@@ -476,7 +472,7 @@ export const IssueDetailView = ({
                   href={iaUrl(issue.id)}
                   target="_blank"
                   rel="noreferrer"
-                  className="ds-title ds-link self-start underline decoration-2 underline-offset-[10px] max-md:hidden"
+                  className="ds-title ds-link self-start underline decoration-1 underline-offset-4 max-md:hidden"
                 >
                   Open on archive.org ↗
                 </a>
@@ -554,13 +550,13 @@ export const IssueDetailView = ({
               return (
                 <li
                   key={i}
-                  className="flex items-baseline gap-6 border-b border-(--ds-rule) py-3 max-md:gap-4 max-md:py-6"
+                  className="flex items-baseline gap-4 border-b border-(--ds-rule) py-1.5 max-md:py-3"
                 >
-                  <span className="ds-num w-10 shrink-0 text-(--ds-ink)">
+                  <span className="ds-num w-8 shrink-0 text-(--ds-muted)">
                     {entry.page}
                   </span>
-                  <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:gap-6">
-                    <div className="flex min-w-0 flex-col gap-1 md:w-[460px] md:shrink-0">
+                  <div className="flex min-w-0 flex-1 flex-col gap-0.5 md:flex-row md:items-baseline md:gap-6">
+                    <div className="flex min-w-0 flex-col gap-0.5 md:w-1/2 md:shrink-0 md:flex-row md:items-baseline md:gap-3">
                       <span className="ds-body text-(--ds-ink)">
                         {entry.title}
                         {entry.part ? ' (' + entry.part + ')' : ''}
@@ -596,11 +592,11 @@ export const IssueDetailView = ({
           title="People in this issue"
           note="Every name links to its person page"
         >
-          <ul className="grid gap-x-6 md:grid-cols-3">
+          <ul className="grid gap-x-6 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-5">
             {shownCast.map((person) => (
               <li
                 key={person.id}
-                className="flex flex-col gap-2 border-b border-(--ds-rule) py-4"
+                className="flex flex-col gap-1 border-b border-(--ds-rule) py-3"
               >
                 <Link
                   href={personHref(person)}
@@ -609,16 +605,15 @@ export const IssueDetailView = ({
                 >
                   {person.name}
                 </Link>
-                <p className="ds-body text-(--ds-muted)">
+                <p className="ds-body line-clamp-2 text-(--ds-muted)">
                   {person.summary ??
                     (person.wikidata
                       ? 'No Wikipedia article · Wikidata only'
                       : 'No summary yet')}
                 </p>
-                <p className="flex items-center gap-4">
+                <p className="flex flex-wrap items-center gap-x-4">
                   <span className="ds-label text-(--ds-muted)">
-                    {person.total} {person.total === 1 ? 'issue' : 'issues'}{' '}
-                    credited so far
+                    {person.total} {person.total === 1 ? 'issue' : 'issues'}
                   </span>
                   {person.wikipedia && (
                     <a
@@ -648,7 +643,7 @@ export const IssueDetailView = ({
 
       {detail?.serials?.map((serial) => (
         <Section key={serial.title} title="Serial" note={serial.title}>
-          <ul className="grid grid-cols-3 gap-6 md:grid-cols-6">
+          <ul className="grid grid-cols-4 gap-x-3 gap-y-4 md:grid-cols-8 lg:grid-cols-10">
             {serial.parts.map((part) => {
               const found = runOf(part.id)?.issues.find(
                 (i) => i.id === part.id,
@@ -670,7 +665,7 @@ export const IssueDetailView = ({
 
       <Section title="Same month, other runs" note={month + ' ' + issue.y}>
         {sameMonth.length ? (
-          <ul className="grid grid-cols-3 gap-6 md:grid-cols-6">
+          <ul className="grid grid-cols-4 gap-x-3 gap-y-4 md:grid-cols-8 lg:grid-cols-10">
             {sameMonth.map((other) => (
               <Tile key={other.id} issue={other} sub={runOf(other).name} />
             ))}
@@ -697,7 +692,7 @@ export const IssueDetailView = ({
             ' · nearest in time, other runs'
           }
         >
-          <ul className="grid grid-cols-3 gap-6 md:grid-cols-6">
+          <ul className="grid grid-cols-4 gap-x-3 gap-y-4 md:grid-cols-8 lg:grid-cols-10">
             {sameColour.map((other) => (
               <Tile key={other.id} issue={other} sub={runOf(other).name} />
             ))}
@@ -707,7 +702,7 @@ export const IssueDetailView = ({
 
       {readable && !!detail?.ads?.length && (
         <Section title="Period ads" note="Cropped live from the scan (IIIF)">
-          <ul className="grid gap-6 md:grid-cols-3">
+          <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {detail.ads.map((ad) => (
               <li key={ad.leaf + ad.caption} className="flex flex-col gap-3">
                 <button
@@ -748,8 +743,8 @@ export const IssueDetailView = ({
               <li
                 key={other.id}
                 className={
-                  'flex w-18 shrink-0 flex-col items-center gap-2 ' +
-                  (here ? '' : 'pt-6')
+                  'flex w-14 shrink-0 flex-col items-center gap-1 ' +
+                  (here ? '' : 'pt-3')
                 }
               >
                 <Thumb issue={other} className="w-full" />
@@ -767,7 +762,7 @@ export const IssueDetailView = ({
       </Section>
 
       <Section title="Source">
-        <dl className="flex flex-wrap items-start gap-x-12 gap-y-4">
+        <dl className="flex max-w-[640px] flex-col border-t border-(--ds-rule)">
           {detail?.source === 'isfdb' && (
             <Fact label="Contents">
               <a

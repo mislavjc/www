@@ -71,7 +71,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
   ];
 
   return (
-    <article className="flex flex-col gap-8 md:gap-24">
+    <article className="flex flex-col gap-8 md:gap-12">
       <nav
         aria-label="Breadcrumb"
         className="flex items-center gap-6 pt-6 md:pt-12"
@@ -124,12 +124,12 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
         </button>
       </nav>
 
-      <header className="flex flex-col gap-8 md:gap-12">
-        <div className="flex flex-col gap-6">
+      <header className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
           <p className="ds-label text-(--ds-muted)">
             {[person.role, lifespan].filter(Boolean).join(' · ')}
           </p>
-          <h1 className="ds-display">{person.name}</h1>
+          <h1 className="ds-title">{person.name}</h1>
           {person.summary && (
             <p className="ds-body max-w-[620px] text-(--ds-ink)">
               {person.summary[0].toUpperCase() + person.summary.slice(1)}
@@ -175,7 +175,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
             </Link>
           </p>
         </div>
-        <dl className="flex flex-wrap items-start gap-x-12 gap-y-6">
+        <dl className="flex flex-wrap items-start gap-x-8 gap-y-4">
           {stats.map(([value, label], i) => (
             <div
               key={label}
@@ -190,13 +190,9 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
         </dl>
       </header>
 
-      <section className="flex flex-col gap-8 md:hidden">
-        <Shelf
-          lit={lit}
-          only={byRun.map((x) => x.run.slug)}
-          className="h-[150px]"
-        />
-        <Wall issues={first} />
+      <section className="flex flex-col gap-6 md:hidden">
+        <Shelf lit={lit} only={byRun.map((x) => x.run.slug)} className="h-20" />
+        <Wall issues={first} withRun={false} />
         {ids.length > first.length && (
           <Link
             href={filterHref}
@@ -215,10 +211,10 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
             {fmt(runs.reduce((n, r) => n + r.issues.length, 0))} issues
           </p>
         </header>
-        <Shelf lit={lit} className="h-36 md:h-[280px]" />
+        <Shelf lit={lit} className="h-20 md:h-[150px]" />
       </section>
 
-      <section className="flex flex-col gap-8 max-md:hidden">
+      <section className="flex flex-col gap-6 max-md:hidden">
         <header className="flex flex-wrap items-baseline gap-4 border-t border-(--ds-rule) pt-4">
           <h2 className="ds-label">The wall</h2>
           <p className="ds-num text-(--ds-muted)">
@@ -229,7 +225,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
       </section>
 
       {collaborators.length > 0 && (
-        <section className="grid gap-6 border-t border-(--ds-rule) pt-6 max-md:hidden md:grid-cols-[288px_minmax(0,1fr)] md:gap-12">
+        <section className="grid gap-4 border-t border-(--ds-rule) pt-4 max-md:hidden md:grid-cols-[200px_minmax(0,1fr)] md:gap-12">
           <header className="flex flex-col gap-1">
             <h2 className="ds-label">
               {field === 'artist' ? 'Drew for' : 'Drawn by'}
@@ -258,20 +254,20 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
       )}
 
       {listed.length > 0 && (
-        <section className="flex flex-col gap-6 border-t border-(--ds-rule) pt-6 max-md:hidden">
+        <section className="flex flex-col gap-4 border-t border-(--ds-rule) pt-4 max-md:hidden">
           <header className="flex flex-wrap items-baseline gap-4">
             <h2 className="ds-label">Every one of the {KIND[mainKind.kind]}</h2>
             <p className="ds-num text-(--ds-muted)">
               {fmt(listed.length)} credits · ISFDB
             </p>
           </header>
-          <ol className="grid gap-x-12 md:grid-cols-2">
+          <ol className="grid gap-x-8 md:grid-cols-2">
             {listed.map((line, i) => {
               const hit = lookup(line.id)!;
               return (
                 <li
                   key={i}
-                  className="flex items-baseline gap-6 border-b border-(--ds-rule) py-3"
+                  className="flex items-baseline gap-4 border-b border-(--ds-rule) py-1.5"
                 >
                   <Link
                     href={
@@ -315,12 +311,15 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
       )}
 
       {covers.length > 0 && (
-        <section className="flex flex-col gap-8 border-t border-(--ds-rule) pt-6 max-md:hidden">
+        <section className="flex flex-col gap-6 border-t border-(--ds-rule) pt-4 max-md:hidden">
           <header className="flex items-baseline gap-4">
             <h2 className="ds-label">Covers</h2>
             <p className="ds-num text-(--ds-muted)">{fmt(covers.length)}</p>
           </header>
-          <Wall issues={covers.map((id) => lookup(id)!.issue)} />
+          <Wall
+            issues={covers.map((id) => lookup(id)!.issue)}
+            columns="grid-cols-3 md:grid-cols-8 xl:grid-cols-10"
+          />
         </section>
       )}
     </article>
