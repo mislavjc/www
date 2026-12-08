@@ -36,9 +36,12 @@ import { Check } from './icons';
 
 export type PickerField = ListField | 'month';
 
-const ROW = 40;
 const VIRTUAL_FROM = 40;
-const LIST_PAD = 8;
+const LIST_PAD = 4;
+
+/** The row height the panel's CSS settles on (--bi-row: 32px, 44px on touch, 48px in a sheet). */
+const rowOf = (el: HTMLElement | null) =>
+  (el && parseFloat(getComputedStyle(el).getPropertyValue('--bi-row'))) || 32;
 
 type Row = ValueOption & { count: number };
 
@@ -46,22 +49,23 @@ type Row = ValueOption & { count: number };
 const VirtualRows = ({
   items,
   scroller,
-  row,
+  render,
 }: {
   items: Row[];
   scroller: HTMLElement | null;
-  row: (item: Row, index: number, top?: number) => React.ReactNode;
+  render: (item: Row, index: number, top?: number) => React.ReactNode;
 }) => {
   const n = items.length;
+  const row = rowOf(scroller);
   const virtual = useMemo(
     () =>
       createVirtualizer({
         count: () => n,
-        estimate: () => ROW,
+        estimate: () => row,
         overscan: 6,
         scrollMargin: LIST_PAD,
       }),
-    [n],
+    [n, row],
   );
   const [, bump] = useReducer((x: number) => x + 1, 0);
   useEffect(() => virtual.subscribe(bump), [virtual]);
@@ -70,11 +74,11 @@ const VirtualRows = ({
     [virtual, scroller],
   );
   return (
-    <div className="bi-c-virtual" style={{ height: n * ROW }}>
+    <div className="bi-c-virtual" style={{ height: n * row }}>
       {virtual
         .items()
         .map((v) =>
-          items[v.index] ? row(items[v.index], v.index, v.start) : null,
+          items[v.index] ? render(items[v.index], v.index, v.start) : null,
         )}
     </div>
   );
@@ -87,10 +91,11 @@ const reveal = (el: HTMLElement | null, index: number, reset = false) => {
     el.scrollTop = 0;
     return;
   }
-  const top = LIST_PAD + index * ROW;
+  const row = rowOf(el);
+  const top = LIST_PAD + index * row;
   if (top < el.scrollTop) el.scrollTop = top;
-  else if (top + ROW > el.scrollTop + el.clientHeight)
-    el.scrollTop = top + ROW - el.clientHeight;
+  else if (top + row > el.scrollTop + el.clientHeight)
+    el.scrollTop = top + row - el.clientHeight;
 };
 
 /**
@@ -272,7 +277,7 @@ export const ValuePicker = ({
                 <VirtualRows
                   items={items}
                   scroller={scroller}
-                  row={renderRow}
+                  render={renderRow}
                 />
               );
             }}

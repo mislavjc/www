@@ -396,7 +396,7 @@ const SearchAutocomplete = ({ variant, onDone }: FieldProps) => {
           runInside();
         }}
       >
-        <Search className="bi-s-icon" size={variant === 'page' ? 24 : 16} />
+        <Search className="bi-s-icon" size={16} />
         <AutocompleteInput
           ref={input}
           type="search"
@@ -439,7 +439,7 @@ const SearchAutocomplete = ({ variant, onDone }: FieldProps) => {
         anchor={field}
         side="bottom"
         align="start"
-        sideOffset={focusMode ? 0 : variant === 'page' ? 48 : 8}
+        sideOffset={focusMode ? 0 : variant === 'page' ? 16 : 8}
         collisionPadding={focusMode ? 0 : undefined}
         className={
           'bi-s-results bi-s-results-' +

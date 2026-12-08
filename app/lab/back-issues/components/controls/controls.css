@@ -51,7 +51,7 @@
   position: relative;
   display: inline-flex;
   align-items: center;
-  height: var(--ds-space-8);
+  height: 28px;
   max-width: 100%;
   border-radius: var(--ds-radius-object);
   background: var(--ds-surface);
@@ -90,12 +90,12 @@
 }
 
 .bi-chip-field {
-  padding-inline: var(--ds-space-3) var(--ds-space-2);
+  padding-inline: var(--ds-space-2) var(--ds-space-1);
   white-space: nowrap;
 }
 
 .bi-chip-op {
-  padding-inline: var(--ds-space-2);
+  padding-inline: var(--ds-space-1);
   border-radius: var(--ds-radius-object);
   white-space: nowrap;
 }
@@ -118,13 +118,13 @@
 
 .bi-chip-main {
   min-width: 0;
-  padding-inline: var(--ds-space-2);
+  padding-inline: var(--ds-space-1);
 }
 
 .bi-chip-toggle {
   position: absolute;
   inset: 0;
-  right: var(--ds-space-8);
+  right: 28px;
   padding: 0;
 }
 
@@ -142,39 +142,40 @@
 
 .bi-chip-remove {
   justify-content: center;
-  padding-inline: var(--ds-space-2) var(--ds-space-3);
+  padding-inline: var(--ds-space-1) var(--ds-space-2);
 }
 
-/* 40px hit areas on desktop, 44px on touch; the chip itself stays 32px. */
+/* 40px hit areas on desktop, 44px on touch; the chip itself stays 28px. */
 .bi-chip-remove::after,
 .bi-chip-op::after,
 .bi-chip-main::after,
 .bi-chip-add::after {
   content: '';
   position: absolute;
-  inset: -4px 0;
+  inset: -6px 0;
 }
 
 .bi-chip-remove::after {
-  inset: -4px -4px -4px 0;
+  inset: -6px -4px -6px 0;
   min-width: 40px;
 }
 
 /* The operator is a short word: its target reaches back over the field label. */
 .bi-chip-op::after {
-  inset: -4px 0 -4px -12px;
+  inset: -6px 0 -6px -12px;
 }
 
 .bi-chip-add {
   gap: var(--ds-space-2);
-  padding-inline: var(--ds-space-3);
+  padding-inline: var(--ds-space-2);
   border: 0;
   cursor: pointer;
   font: inherit;
 }
 
 .bi-chip-add .bi-c-kbd {
-  min-width: 20px;
+  min-width: 16px;
+  height: 16px;
 }
 
 .bi-chip .bi-c-swatch {
@@ -197,15 +198,15 @@
 }
 
 @media (pointer: coarse) {
-  .bi-chip {
-    height: 44px;
+  .bi-chips {
+    gap: var(--ds-space-4) var(--ds-space-2);
   }
 
   .bi-chip-remove::after,
   .bi-chip-op::after,
   .bi-chip-main::after,
   .bi-chip-add::after {
-    inset: 0;
+    inset: -8px 0;
   }
 
   .bi-chip-remove::after {
@@ -213,7 +214,7 @@
   }
 
   .bi-chip-op::after {
-    inset: 0 0 0 -16px;
+    inset: -8px 0 -8px -16px;
   }
 
   .bi-chip-add .bi-c-kbd {
@@ -299,6 +300,7 @@
 /* Panels: + Filter, value picker, operator menu, save view ------------ */
 
 .bi-c-panel {
+  --bi-row: 32px;
   display: flex;
   flex-direction: column;
   width: 320px;
@@ -346,8 +348,8 @@
   flex: none;
   align-items: center;
   gap: var(--ds-space-2);
-  height: 48px;
-  padding-inline: var(--ds-space-4);
+  height: 40px;
+  padding-inline: var(--ds-space-3);
   border-bottom: var(--ds-rule-line);
 }
 
@@ -384,14 +386,21 @@
 }
 
 .bi-c-picker .bi-c-scroller {
-  max-height: 416px;
+  max-height: 328px;
 }
 
 .bi-c-list,
 .bi-c-menu [role='group'] {
   display: flex;
   flex-direction: column;
-  padding: var(--ds-space-2);
+  padding: var(--ds-space-1);
+}
+
+/* Rows stay 32px under a mouse; on touch each row is its own 44px target. */
+@media (pointer: coarse) {
+  .bi-c-panel {
+    --bi-row: 44px;
+  }
 }
 
 .bi-c-virtual {
@@ -408,9 +417,9 @@
   display: flex;
   flex: none;
   align-items: center;
-  gap: var(--ds-space-3);
-  height: 40px;
-  padding-inline: var(--ds-space-3);
+  gap: var(--ds-space-2);
+  height: var(--bi-row);
+  padding-inline: var(--ds-space-2);
   border-radius: var(--ds-radius-object);
   color: var(--ds-ink);
   cursor: default;
@@ -547,9 +556,12 @@
   padding-inline: 0;
 }
 
+.bi-c-panel[data-presentation='sheet'] {
+  --bi-row: 48px;
+}
+
 .bi-c-panel[data-presentation='sheet'] .bi-c-row {
   border-radius: 0;
-  height: 48px;
   padding-inline: var(--ds-space-6);
 }
 
@@ -564,7 +576,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--ds-space-4) var(--ds-space-6);
+  gap: var(--ds-space-3) var(--ds-space-6);
 }
 
 .bi-c-views-list,
@@ -736,21 +748,22 @@
 .bi-s-field {
   display: flex;
   align-items: center;
-  gap: var(--ds-space-4);
-  border-bottom: var(--ds-rule-ink);
+  gap: var(--ds-space-3);
+  border-bottom: var(--ds-rule-line);
 }
 
 .bi-s-field-page {
-  padding-block: var(--ds-space-6);
+  min-height: 48px;
+  padding-block: var(--ds-space-2);
 }
 
-/* The field's own outline is off; its rule thickens instead. */
+/* The field's own outline is off; its hairline turns ink instead. */
 .bi-s-field-page:has(:focus-visible) {
-  box-shadow: 0 1px 0 var(--ds-ink);
+  border-bottom-color: var(--ds-ink);
 }
 
 .bi-s-field-dialog {
-  height: 56px;
+  height: 48px;
   padding-inline: var(--ds-space-4);
   border-bottom: var(--ds-rule-line);
 }
@@ -793,6 +806,10 @@
   font-family: var(--ds-font);
 }
 
+.bi-s-results-page {
+  padding-bottom: var(--ds-space-6);
+}
+
 .bi-s-results-dialog {
   max-height: min(60dvh, var(--available-height));
 }
@@ -800,7 +817,7 @@
 .bi-s-columns {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ds-space-8) var(--ds-space-12);
+  gap: var(--ds-space-6) var(--ds-space-8);
 }
 
 .bi-s-results[data-pending] .bi-s-columns,
@@ -821,7 +838,7 @@
 .bi-s-group {
   display: flex;
   flex-direction: column;
-  gap: var(--ds-space-2);
+  gap: var(--ds-space-1);
 }
 
 .bi-s-results-dialog .bi-s-group[data-empty] {
@@ -829,14 +846,15 @@
 }
 
 .bi-s-group-label {
-  padding-block: var(--ds-space-2);
+  padding-block: var(--ds-space-1);
 }
 
 .bi-s-item {
   display: flex;
-  align-items: flex-start;
-  gap: var(--ds-space-4);
-  padding: var(--ds-space-2);
+  align-items: center;
+  gap: var(--ds-space-3);
+  min-height: 40px;
+  padding: var(--ds-space-1) var(--ds-space-2);
   margin-inline: calc(-1 * var(--ds-space-2));
   border-radius: var(--ds-radius-object);
   color: inherit;
@@ -849,8 +867,8 @@
 
 .bi-s-thumb {
   flex: none;
-  width: 48px;
-  height: 64px;
+  width: 30px;
+  height: 40px;
   object-fit: cover;
   border-radius: var(--ds-radius-object);
   background: var(--ds-surface);
@@ -859,7 +877,6 @@
 .bi-s-text {
   display: flex;
   flex-direction: column;
-  gap: var(--ds-space-1);
   min-width: 0;
 }
 
@@ -891,8 +908,8 @@
   display: flex;
   align-items: center;
   gap: var(--ds-space-3);
-  margin-top: var(--ds-space-12);
-  padding-block: var(--ds-space-4);
+  margin-top: var(--ds-space-6);
+  padding-block: var(--ds-space-3);
   border: 0;
   border-top: var(--ds-rule-line);
   background: none;
@@ -976,10 +993,11 @@
   }
 
   .bi-s-field-page[data-focus-mode] {
+    border-bottom-color: var(--ds-ink);
     position: fixed;
     inset: 0 0 auto;
     z-index: 3;
-    height: 72px;
+    height: 56px;
     padding-inline: var(--ds-gutter);
     padding-block: 0;
     background: var(--ds-paper);
@@ -1002,7 +1020,7 @@
     z-index: 3;
     width: 100vw;
     max-width: none;
-    max-height: calc(100dvh - 72px);
+    max-height: calc(100dvh - 56px);
     padding-inline: var(--ds-gutter);
   }
 
