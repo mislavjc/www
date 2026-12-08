@@ -468,7 +468,7 @@ export const SearchPage = () => {
               {searching &&
                 Array.from(
                   { length: Math.max(0, 3 - issues.length) },
-                  (_, i) => <Placeholder key={i} />,
+                  (_, i) => <Placeholder key={issues.length + i} />,
                 )}
             </ol>
           </section>
