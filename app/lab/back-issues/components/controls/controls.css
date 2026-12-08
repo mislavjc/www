@@ -242,6 +242,29 @@
   }
 }
 
+/* The keys, next to + Filter while nothing is filtered (PJC, A1). */
+.bi-filter-hint {
+  margin-left: var(--ds-space-2);
+}
+
+/* On phones the count rides the + Filter row instead of the views row (PPA). */
+.bi-filter-count {
+  display: none;
+}
+
+@media (pointer: coarse), (max-width: 767px) {
+  .bi-filter-hint {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .bi-filter-count {
+    display: inline;
+    margin-left: auto;
+  }
+}
+
 /* URL line ------------------------------------------------------------ */
 
 .bi-c-url {
@@ -249,6 +272,13 @@
   align-items: center;
   gap: var(--ds-space-2);
   min-width: 0;
+}
+
+/* Phones drop the URL line (PPA, NEF). */
+@media (max-width: 767px) {
+  .bi-c-url {
+    display: none;
+  }
 }
 
 .bi-c-url-icon {
@@ -580,6 +610,31 @@
   }
 }
 
+/* Phones (PPA, NEF): one scrolling line of views under + Filter, no label,
+   counts or actions; gone once anything is filtered. */
+@media (max-width: 767px) {
+  .bi-c-views {
+    order: 1;
+  }
+
+  .bi-c-views[data-filtered],
+  .bi-c-views-actions,
+  .bi-c-views-title,
+  .bi-c-view-count {
+    display: none;
+  }
+
+  .bi-c-views-list {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow-x: auto;
+    margin-block: calc(-1 * var(--ds-space-3));
+    padding-block: var(--ds-space-3);
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+}
+
 .bi-c-saved {
   display: inline-flex;
   align-items: center;
@@ -888,5 +943,73 @@
     width: 100vw;
     height: 100dvh;
     border-radius: 0;
+  }
+}
+
+/* "/ SEARCH" on the right of the landing field (PJC); keys mean nothing on touch. */
+.bi-s-hint {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: var(--ds-space-2);
+}
+
+.bi-s-narrow,
+.bi-s-cancel {
+  display: none;
+}
+
+@media (pointer: coarse), (max-width: 767px) {
+  .bi-s-hint {
+    display: none;
+  }
+}
+
+/* Phones: focusing the landing field turns the page into search (OXC, OYN). */
+@media (max-width: 767px) {
+  .bi-s-wide {
+    display: none;
+  }
+
+  .bi-s-narrow {
+    display: inline;
+  }
+
+  .bi-s-field-page[data-focus-mode] {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 3;
+    height: 72px;
+    padding-inline: var(--ds-gutter);
+    padding-block: 0;
+    background: var(--ds-paper);
+  }
+
+  .bi-s-field-page[data-focus-mode] .bi-s-cancel {
+    display: inline-flex;
+    flex: none;
+  }
+
+  .bi-s-cover {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    background: var(--ds-paper);
+  }
+
+  .bi-s-results-focus {
+    z-index: 3;
+    width: 100vw;
+    max-width: none;
+    max-height: calc(100dvh - 72px);
+    padding-inline: var(--ds-gutter);
+  }
+
+  .bi-s-results-focus .bi-s-columns {
+    padding-inline: 0;
+  }
+
+  .bi-s-results-focus .bi-s-inside {
+    padding-inline: 0;
   }
 }

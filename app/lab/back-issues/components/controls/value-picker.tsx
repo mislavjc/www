@@ -134,7 +134,10 @@ export const ValuePicker = ({
       }));
     }
     const counts = facetCounts(state, facts.facts, field, valuesOf(field));
-    return options.map((o) => ({ ...o, count: counts.get(o.value) ?? 0 }));
+    const out = options.map((o) => ({ ...o, count: counts.get(o.value) ?? 0 }));
+    if (field === 'artist' || field === 'writer')
+      out.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+    return out;
   }, [open, facts, field, state, loading]);
   const byValue = useMemo(() => new Map(rows.map((r) => [r.value, r])), [rows]);
 

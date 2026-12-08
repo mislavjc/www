@@ -257,12 +257,31 @@ const InsideRow = ({ query, onRun }: { query: string; onRun: () => void }) => (
     <kbd className="bi-c-kbd" aria-hidden="true">
       <Return />
     </kbd>
-    <span className="ds-label">
+    <span className="ds-label bi-s-wide">
       Search inside the {readableCount()} readable scans for “{query.trim()}”
     </span>
-    <span className="ds-num bi-c-muted">takes 5–12 s the first time</span>
+    <span className="ds-label bi-s-narrow">
+      Search inside {readableCount()} scans
+    </span>
+    <span className="ds-num bi-c-muted bi-s-wide">
+      takes 5–12 s the first time
+    </span>
   </button>
 );
+
+const PHONE = '(max-width: 767px)';
+const subscribePhone = (fn: () => void) => {
+  const mq = window.matchMedia(PHONE);
+  mq.addEventListener('change', fn);
+  return () => mq.removeEventListener('change', fn);
+};
+/** Phone width; false on the server and the first client render. */
+const usePhone = () =>
+  useSyncExternalStore(
+    subscribePhone,
+    () => window.matchMedia(PHONE).matches,
+    () => false,
+  );
 
 /** Give the results room under the landing field: bring it near the top of the view first. */
 const roomBelow = (el: HTMLElement | null) => {
@@ -291,6 +310,15 @@ const SearchAutocomplete = ({ variant, onDone }: FieldProps) => {
   const { recents, remember } = useRecents();
   const [field, setField] = useState<HTMLFormElement | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const phone = usePhone();
+  const [focused, setFocused] = useState(false);
+  const focusMode = variant === 'page' && phone && focused;
+  const cancel = () => {
+    setQuery('');
+    setOpen(false);
+    setFocused(false);
+    input.current?.blur();
+  };
   const live = useRef({ query, recents });
   useEffect(() => {
     live.current = { query, recents };
@@ -312,6 +340,7 @@ const SearchAutocomplete = ({ variant, onDone }: FieldProps) => {
     if (!query.trim()) return;
     remember(query);
     setOpen(false);
+    setFocused(false);
     onDone?.();
     router.push(fullTextHref(query));
   };
@@ -321,6 +350,7 @@ const SearchAutocomplete = ({ variant, onDone }: FieldProps) => {
       onValueChange={(value, details) => {
         if (details.reason === 'item-press' && !recents.includes(value)) {
           remember(query);
+          setFocused(false);
           onDone?.();
           details.cancel();
           return;
@@ -329,6 +359,7 @@ const SearchAutocomplete = ({ variant, onDone }: FieldProps) => {
         const next = value.trim().length >= 2 || (!value && recents.length > 0);
         if (
           variant === 'page' &&
+          !focusMode &&
           query.trim().length < 2 &&
           value.trim().length >= 2
         )
@@ -347,6 +378,7 @@ const SearchAutocomplete = ({ variant, onDone }: FieldProps) => {
         className={'bi-s-field bi-s-field-' + variant}
         ref={setField}
         data-bi-search-field=""
+        data-focus-mode={focusMode ? '' : undefined}
         onSubmit={(event) => {
           event.preventDefault();
           runInside();
@@ -360,22 +392,47 @@ const SearchAutocomplete = ({ variant, onDone }: FieldProps) => {
           className={
             (variant === 'page' ? 'ds-title' : 'ds-body') + ' bi-s-input'
           }
-          placeholder="Search titles, stories, people, years…"
+          placeholder={
+            phone ? 'Search…' : 'Search titles, stories, people, years…'
+          }
           aria-label="Search Back Issues"
-          onKeyDown={onKeyDown}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape' && focusMode && !open) cancel();
+            onKeyDown(event);
+          }}
+          onFocus={() => setFocused(true)}
         />
         {typed ? (
           <span className="ds-num bi-c-muted bi-s-counts">
             {countsLine(results)}
           </span>
+        ) : variant === 'page' ? (
+          <span className="bi-s-hint" aria-hidden="true">
+            <kbd className="ds-num bi-c-kbd">/</kbd>
+            <span className="ds-label bi-c-muted">Search</span>
+          </span>
+        ) : null}
+        {focusMode ? (
+          <button
+            type="button"
+            className="bi-c-action bi-s-cancel"
+            onClick={cancel}
+          >
+            <span className="ds-label">Cancel</span>
+          </button>
         ) : null}
       </form>
+      {focusMode ? <div className="bi-s-cover" aria-hidden="true" /> : null}
       <AutocompleteContent
         anchor={field}
         side="bottom"
         align="start"
-        sideOffset={variant === 'page' ? 48 : 8}
-        className={'bi-s-results bi-s-results-' + variant}
+        sideOffset={focusMode ? 0 : variant === 'page' ? 48 : 8}
+        className={
+          'bi-s-results bi-s-results-' +
+          variant +
+          (focusMode ? ' bi-s-results-dialog bi-s-results-focus' : '')
+        }
         data-pending={pending ? '' : undefined}
         aria-busy={pending || undefined}
       >

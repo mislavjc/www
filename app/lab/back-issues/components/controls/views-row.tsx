@@ -136,7 +136,9 @@ const ViewLink = ({
   >
     <span className="ds-label bi-c-view-label">{label}</span>
     {count === undefined ? null : (
-      <span className="ds-num bi-c-muted">{count.toLocaleString('en-US')}</span>
+      <span className="ds-num bi-c-muted bi-c-view-count">
+        {count.toLocaleString('en-US')}
+      </span>
     )}
   </a>
 );
@@ -287,9 +289,12 @@ export const ViewsRow = ({ className }: { className?: string }) => {
   ];
   const shuffleSeed = state.shuffle;
   return (
-    <div className={'bi-c-views' + (className ? ' ' + className : '')}>
+    <div
+      className={'bi-c-views' + (className ? ' ' + className : '')}
+      data-filtered={state.filters.length ? '' : undefined}
+    >
       <nav className="bi-c-views-list" aria-label="Views">
-        <span className="ds-label bi-c-muted">Views</span>
+        <span className="ds-label bi-c-muted bi-c-views-title">Views</span>
         {builtIns.map((view) => (
           <ViewLink
             key={view.label}

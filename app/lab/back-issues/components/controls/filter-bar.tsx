@@ -305,6 +305,8 @@ const FIELD_SEARCH: Field[] = [
   'story',
 ];
 
+const GROUP_CAP = 3;
+
 const menuRows = (
   facts: FactsIndex,
   state: FilterState,
@@ -319,24 +321,28 @@ const menuRows = (
   }));
   if (!q) return fields;
   const key = q.length === 1 ? q.toLowerCase() : '';
-  const ranked: { row: MenuRow; score: number }[] = [];
+  const matched: { row: MenuRow; score: number }[] = [];
   for (const row of fields) {
     if (key && FIELD_META[row.field].key === key)
-      ranked.push({ row, score: 2 });
+      matched.push({ row, score: 2 });
     else {
       const hit = score(row.label, q);
-      if (hit) ranked.push({ row, score: hit.score + 0.5 });
+      if (hit) matched.push({ row, score: hit.score });
     }
   }
+  matched.sort((a, b) => b.score - a.score);
+  const values: { row: MenuRow & { count: number }; score: number }[] = [];
   if (q.length >= 2)
     for (const field of FIELD_SEARCH as ListField[]) {
       if (field === 'story' && !facts.stories) continue;
       const counts = facetCounts(state, facts.facts, field, valuesOf(field));
+      const group: (typeof values)[number][] = [];
       for (const option of valueOptions(facts, field)) {
+        const count = counts.get(option.value) ?? 0;
+        if (!count) continue;
         const hit = score(option.label, q);
         if (!hit) continue;
-        const count = counts.get(option.value) ?? 0;
-        ranked.push({
+        group.push({
           row: {
             value: 'v:' + field + ':' + option.value,
             label: option.label,
@@ -345,14 +351,14 @@ const menuRows = (
             v: option.value,
             count,
           },
-          score: hit.score + Math.min(count, 50) / 500,
+          score: hit.score,
         });
       }
+      group.sort((a, b) => b.row.count - a.row.count || b.score - a.score);
+      values.push(...group.slice(0, GROUP_CAP));
     }
-  return ranked
-    .sort((a, b) => b.score - a.score)
-    .slice(0, 8)
-    .map((r) => r.row);
+  values.sort((a, b) => b.row.count - a.row.count || b.score - a.score);
+  return [...matched, ...values].slice(0, 8).map((r) => r.row);
 };
 
 /**
@@ -480,7 +486,7 @@ export const UrlLine = () => {
   );
   const href = here ? here + serialize(state) : '';
   return (
-    <div className="bi-c-url max-md:hidden">
+    <div className="bi-c-url">
       <Link className="bi-c-url-icon" />
       <span className="ds-num bi-c-muted bi-c-url-text">{href}</span>
       <span className="ds-num bi-c-url-count" aria-live="polite">
@@ -644,6 +650,17 @@ export const FilterBar = ({
             F
           </kbd>
         </ChipItem>
+        {state.filters.length ? null : (
+          <>
+            <span
+              className="ds-label bi-c-muted bi-filter-hint"
+              aria-hidden="true"
+            >
+              F to filter · / to search
+            </span>
+            <span className="ds-num bi-filter-count">{countLabel(count)}</span>
+          </>
+        )}
       </ChipRow>
       {url ? <UrlLine /> : null}
       <AddFilter
