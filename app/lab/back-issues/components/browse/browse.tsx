@@ -236,6 +236,16 @@ export const Browse = ({
               key={run.slug}
               type="button"
               aria-pressed={pressed}
+              aria-label={
+                run.name +
+                ', ' +
+                run.from +
+                ' to ' +
+                run.to +
+                ', ' +
+                fmt(n) +
+                (n === 1 ? ' issue' : ' issues')
+              }
               className="bi-run"
               style={{ flexGrow: run.count }}
               onClick={() => update({ runs: toggle(state.runs, run.slug) })}
