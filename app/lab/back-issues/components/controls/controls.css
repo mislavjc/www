@@ -720,6 +720,10 @@
   .bi-c-action::after {
     inset-block: -15px;
   }
+
+  .bi-c-view::after {
+    inset-inline: -11px;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

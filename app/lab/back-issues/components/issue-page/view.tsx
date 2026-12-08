@@ -523,7 +523,7 @@ export const IssueDetailView = ({
                 <button
                   type="button"
                   onClick={() => openReader(issue.id, entry.leaf)}
-                  className="ds-label ds-link -mx-1 -my-2.5 px-1 py-2.5 whitespace-nowrap max-md:-my-3 max-md:py-3 pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
+                  className="ds-label ds-link -mx-1 -my-2.5 px-1 py-2.5 whitespace-nowrap max-md:-my-4 max-md:py-4 pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
                   aria-label={
                     'Read ' +
                     entry.title +
@@ -540,7 +540,7 @@ export const IssueDetailView = ({
                   href={archivePage(issue.id, entry.leaf)}
                   target="_blank"
                   rel="noreferrer"
-                  className="ds-label ds-link -mx-1 -my-2.5 px-1 py-2.5 whitespace-nowrap max-md:-my-3 max-md:py-3 pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
+                  className="ds-label ds-link -mx-1 -my-2.5 px-1 py-2.5 whitespace-nowrap max-md:-my-4 max-md:py-4 pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
                   aria-label={entry.title + ' on archive.org'}
                 >
                   <span className="max-md:hidden">

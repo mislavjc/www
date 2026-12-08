@@ -196,7 +196,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
         {ids.length > first.length && (
           <Link
             href={filterHref}
-            className="ds-label ds-link bi-hit self-start"
+            className="ds-label ds-link bi-hit-down self-start"
           >
             All {fmt(ids.length)} issues on the shelf
           </Link>

@@ -81,7 +81,7 @@ export const PeopleIndex = () => {
         </p>
       </header>
       <div className="flex flex-col gap-6 md:flex-row md:items-baseline md:justify-between">
-        <fieldset className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+        <fieldset className="flex flex-wrap items-baseline gap-x-6 gap-y-2 pointer-coarse:gap-y-8">
           <legend className="sr-only">Role</legend>
           {ROLES.map(([key, label]) => (
             <button
@@ -134,7 +134,7 @@ export const PeopleIndex = () => {
                 <span className="ds-body truncate text-(--ds-ink) group-hover:underline">
                   {person.name}
                 </span>
-                <span className="ds-label truncate text-(--ds-muted)">
+                <span className="ds-label text-pretty text-(--ds-muted)">
                   {roleLine(person.n)}
                 </span>
               </span>

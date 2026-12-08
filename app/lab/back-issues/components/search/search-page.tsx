@@ -89,13 +89,13 @@ const HitRow = ({
     hit.page ? 'p. ' + hit.page : 'leaf ' + hit.leaf;
   const shown = result.hits.slice(0, 2);
   return (
-    <li className="flex gap-4 border-t border-(--ds-rule) py-4">
+    <li className="flex gap-4 border-t border-(--ds-rule) py-5 pointer-coarse:py-6">
       <Cover id={issue.id} />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-baseline justify-between gap-4">
           <Link
             href={issueHref(run, issue)}
-            className="ds-label ds-link bi-hit text-(--ds-ink)"
+            className="ds-label ds-link -mt-5 -mb-1.5 pt-5 pb-1.5 text-(--ds-ink) pointer-coarse:-mt-6 pointer-coarse:pt-6"
           >
             {run.name} · {monthYear(issue)}
           </Link>
@@ -151,7 +151,7 @@ const HitRow = ({
                     issues,
                   })
                 }
-                className="ds-label ds-link bi-hit underline"
+                className="ds-label ds-link -mt-1.5 -mb-5 pt-1.5 pb-5 underline pointer-coarse:-mb-6 pointer-coarse:pb-6"
               >
                 Open at {at(first)}
               </button>
@@ -160,7 +160,7 @@ const HitRow = ({
                 href={hitHref(issue.id, first.leaf, query)}
                 target="_blank"
                 rel="noreferrer"
-                className="ds-label ds-link bi-hit underline"
+                className="ds-label ds-link -mt-1.5 -mb-5 pt-1.5 pb-5 underline pointer-coarse:-mb-6 pointer-coarse:pb-6"
               >
                 Archive.org {at(first)} ↗
               </a>
@@ -177,13 +177,31 @@ const HitRow = ({
   );
 };
 
+/** A hit row's shape before its hits arrive: same parts, same line heights, so nothing moves when it fills in. */
+const Bar = ({ className }: { className: string }) => (
+  <span className={'flex h-[1lh] items-center ' + className}>
+    <span className="block h-3 w-full rounded-(--ds-radius-object) bg-(--ds-surface)" />
+  </span>
+);
+
 const Placeholder = () => (
-  <li aria-hidden className="flex gap-6 border-t border-(--ds-rule) py-6">
-    <span className="block h-14 w-10 rounded-(--ds-radius-object) bg-(--ds-surface) pointer-coarse:h-15 pointer-coarse:w-11" />
-    <span className="flex flex-1 flex-col gap-3">
-      <span className="block h-3 w-56 rounded-(--ds-radius-object) bg-(--ds-surface)" />
-      <span className="block h-3 w-full rounded-(--ds-radius-object) bg-(--ds-surface)" />
-      <span className="block h-3 w-2/3 rounded-(--ds-radius-object) bg-(--ds-surface)" />
+  <li
+    aria-hidden
+    className="flex gap-4 border-t border-(--ds-rule) py-5 pointer-coarse:py-6"
+  >
+    <span className="block h-14 w-10 shrink-0 rounded-(--ds-radius-object) bg-(--ds-surface) pointer-coarse:h-15 pointer-coarse:w-11" />
+    <span className="flex min-w-0 flex-1 flex-col gap-3">
+      <Bar className="ds-label w-48" />
+      {[0, 1].map((i) => (
+        <span key={i} className="flex gap-6 max-md:flex-col max-md:gap-1">
+          <Bar className="ds-num w-12 shrink-0" />
+          <span className="flex min-w-0 flex-1 flex-col">
+            <Bar className="ds-body w-full" />
+            <Bar className="ds-body w-2/3" />
+          </span>
+        </span>
+      ))}
+      <Bar className="ds-label w-32" />
     </span>
   </li>
 );

@@ -59,7 +59,7 @@ export const ResultsHeader = ({
         </p>
       )}
     </div>
-    <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+    <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2 pointer-coarse:gap-y-8">
       <Toggle<Sort>
         label="Sort"
         value={state.sort}
