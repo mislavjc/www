@@ -42,18 +42,18 @@ const fluid =
 
 export const type = {
   display: {
-    size: fluid(48, 16, 8, 128),
-    leading: 0.92,
-    tracking: -0.04,
+    size: fluid(32, 24, 1.2, 40),
+    leading: 1,
+    tracking: -0.03,
   },
   title: {
-    size: fluid(28, 19.2, 2.2, 48),
-    leading: 1.1,
-    tracking: -0.025,
+    size: fluid(18, 16, 0.35, 20),
+    leading: 1.2,
+    tracking: -0.01,
   },
-  body: { size: 16, leading: 1.5, tracking: 0 },
-  label: { size: 12, leading: 1.334, tracking: 0.06 },
-  num: { size: 12, leading: 1.334, tracking: 0 },
+  body: { size: 14, leading: 1.5, tracking: 0 },
+  label: { size: 11, leading: 1.455, tracking: 0.06 },
+  num: { size: 11, leading: 1.455, tracking: 0 },
 } as const;
 
 export const space = {

@@ -7,9 +7,9 @@ const steps = [
     sample: 'Will swap for hardwood firewood',
     rows: [
       ['Token', '--ds-display-*'],
-      ['Size', '48 → 128px, 8vw'],
-      ['Leading', '0.92'],
-      ['Tracking', '-0.04em'],
+      ['Size', '32 → 40px'],
+      ['Leading', '1'],
+      ['Tracking', '-0.03em'],
       ['Weight', 'strong'],
       ['Use', 'One per screen'],
     ],
@@ -20,9 +20,9 @@ const steps = [
     sample: 'Seventy-six years, one cover each.',
     rows: [
       ['Token', '--ds-title-*'],
-      ['Size', '28 → 48px'],
-      ['Leading', '1.1'],
-      ['Tracking', '-0.025em'],
+      ['Size', '18 → 20px'],
+      ['Leading', '1.2'],
+      ['Tracking', '-0.01em'],
       ['Weight', 'strong'],
       ['Use', 'Section, item name'],
     ],
@@ -34,7 +34,7 @@ const steps = [
       'Scanned magazines from the Internet Archive, run by run. Six runs and 1,456 issues, one per month, each cover sampled for three colours: the spine edge, the mean and the loudest. Weird Tales issues dated before 1931 are in the public domain and open in the reader; everything else stays a cover with a link to archive.org.',
     rows: [
       ['Token', '--ds-body-*'],
-      ['Size', '16px'],
+      ['Size', '14px, 16px on touch'],
       ['Leading', '1.5'],
       ['Measure', '65ch'],
       ['Weight', 'regular'],
@@ -47,7 +47,7 @@ const steps = [
     sample: 'Weird Tales · Apr 1924 · 98 leaves',
     rows: [
       ['Token', '--ds-label-*'],
-      ['Size', '12px'],
+      ['Size', '11px'],
       ['Leading', '16px'],
       ['Tracking', '0.06em, caps'],
       ['Weight', 'medium'],

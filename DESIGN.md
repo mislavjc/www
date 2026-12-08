@@ -27,13 +27,13 @@ Components use semantic tokens (`--ds-ink`, `--ds-muted`, `--ds-surface`), never
 
 Four sizes, one face. There is no fifth size and no second family; a new role picks one of these steps and changes weight or colour. Three weights: `--ds-regular` (400) for sentences, `--ds-medium` (500) only at the label step, `--ds-strong` (700) for display and title.
 
-| Class         | Size                                               | Leading | Tracking | Weight  | Use                                                  |
-| ------------- | -------------------------------------------------- | ------- | -------- | ------- | ---------------------------------------------------- |
-| `.ds-display` | 48 → 128px (`clamp(3rem, 1rem + 8vw, 8rem)`)       | 0.92    | -0.04em  | strong  | The one headline on a screen: the ask, the hero line |
-| `.ds-title`   | 28 → 48px (`clamp(1.75rem, 1.2rem + 2.2vw, 3rem)`) | 1.1     | -0.025em | strong  | Section heads, an item's name                        |
-| `.ds-body`    | 16px                                               | 1.5     | 0        | regular | Everything read as sentences                         |
-| `.ds-label`   | 12px caps, tabular, `case`                         | 16px    | 0.06em   | medium  | Labels, nav, captions, metadata                      |
-| `.ds-num`     | label step, no caps                                | 16px    | 0        | medium  | Prices, years, counts; tabular figures               |
+| Class         | Size                                                  | Leading | Tracking | Weight  | Use                                                              |
+| ------------- | ----------------------------------------------------- | ------- | -------- | ------- | ---------------------------------------------------------------- |
+| `.ds-display` | 32 → 40px (`clamp(2rem, 1.5rem + 1.2vw, 2.5rem)`)     | 1       | -0.03em  | strong  | One moment per lab, on its landing only: the wordmark or the ask |
+| `.ds-title`   | 18 → 20px (`clamp(1.125rem, 1rem + 0.35vw, 1.25rem)`) | 1.2     | -0.01em  | strong  | Section heads, an item's name, a results sentence                |
+| `.ds-body`    | 14px (16px on touch)                                  | 1.5     | 0        | regular | Everything read as sentences                                     |
+| `.ds-label`   | 11px caps, tabular, `case`                            | 16px    | 0.06em   | medium  | Labels, nav, captions, metadata                                  |
+| `.ds-num`     | label step, no caps                                   | 16px    | 0        | medium  | Prices, years, counts; tabular figures                           |
 
 ```
 Is it a number that changes or lines up in a column? → .ds-num
@@ -45,16 +45,18 @@ Otherwise → .ds-body
 
 - Body copy is capped at `.ds-measure` (65ch). Display and title wrap with `balance`, body with `pretty` (both set by the classes).
 - Write strings in sentence case; `.ds-label` uppercases them. Never type caps into copy.
-- Display leading is 0.92, tighter than the usual 1.05, because a lab display line is one to three words at 48px or more and the masked reveal needs the line box to hug the glyphs. Keep it.
-- Exception: a wordmark fitted to the page width (Back Issues hero f, footer c) sizes itself to the width, not to the scale. Its weight and family still come from the tokens. Nothing else is exempt.
+- Display leading is 1: a lab display line is one to three words at 32–40px, so it needs no extra air.
+- No exceptions. Wordmarks fitted to the page width (the old Back Issues hero and footer) are gone; a wordmark is `.ds-display` at most.
+- **The scale is small on purpose: 11 / 14 / 20 / 40, and the content is what is big.** Why: Mislav, reviewing Back Issues v2 at 48→128 display and 28→48 titles: "why is everything so hugeeeee... lock in. do it more are.na style BUT DO NOT COPY it fully, take note from it". The page should read calm and dense: small type with almost no size jumps, many small covers, quiet labels, little chrome. A heading that reads like a sentence ("27 issues you can read here") is a title at most, never display. Display is for one moment on a lab's landing; everywhere else the biggest text is a title. Body is 14px with a pointer and 16px on touch (same step, so inputs never trigger iOS zoom).
+  <!-- Mislav, Dec 8 2026: "why is everything so hugeeeee... lock in. do it more are.na style BUT DO NOT COPY it fully, take note from it" (replaces: display 48→128, title 28→48, body 16, label 12) -->
 - **Never add a font size outside the four steps.** Why: Mislav rejected the labs for it: “too many font variants sizes, unify”. A role that seems to need a new size takes the nearest step and changes weight or colour instead.
   <!-- Mislav, Dec 2026: "too many font variants sizes, unify" -->
 - **Allo is the only typeface: display, title, body, labels and numbers. No Geist, no mono.** Why: Mislav picked it after comparing Geist and three Allo variants on a live picker, and asked for "only aloe and nothing else". Text stays dark on white so the covers and photos carry the colour.
   <!-- Mislav, Dec 2026: "only aloe and nothing else" (replaces: white background, Geist and Geist Mono, mono labels) -->
 - **Allo is set as its Display variant everywhere.** Roundness is pinned at 20 in the font file. `ss01` (single-story a) and `ss03` (open figures) come from `--ds-font-features` on `.ds-root`. Optical size is left to `font-optical-sizing: auto`; opsz runs 9–32, so 48px+ display reaches the display cut by itself. Never hand-set `"opsz"` or `"ROND"`. Why: high-level properties keep working when the fallback renders, and pinning the axis is what keeps the file at 237 KB.
-- **Labels have no mono face to lean on, so they are 12px uppercase, `--ds-medium` (500), `+0.06em`, `tabular-nums` and `'case' 1`.** Why, rule by rule (emil-typography):
-  - Mono used to separate labels from words by texture. In one family, case, size and weight do that job. Caps at 12px read a size larger than they are, so they sit under the 16px body without looking tiny.
-  - Medium, not regular: Allo at 400, in caps, at 12px goes thin and grey next to 16px body, and medium gives back the colour the mono had. Not strong (700), which would compete with titles. Medium never appears outside `.ds-label` and `.ds-num`.
+- **Labels have no mono face to lean on, so they are 11px uppercase, `--ds-medium` (500), `+0.06em`, `tabular-nums` and `'case' 1`.** Why, rule by rule (emil-typography):
+  - Mono used to separate labels from words by texture. In one family, case, size and weight do that job. Caps at 11px read a size larger than they are, so they sit under the 14px body without looking tiny.
+  - Medium, not regular: Allo at 400, in caps, at 11px goes thin and grey next to 14px body, and medium gives back the colour the mono had. Not strong (700), which would compete with titles. Medium never appears outside `.ds-label` and `.ds-num`.
   - `+0.06em`, because capitals need daylight at caption size. Body stays at 0 and display goes negative.
   - `tabular-nums` replaces the alignment the mono gave for free: years, counts and prices line up in columns and don't jitter.
   - `'case' 1` lifts brackets, dashes and the middle dot to cap height, so "1923 [1924]" and "Run shelf · Back Issues" sit centred in caps. It has no high-level property, so this is the one place a raw feature tag is right. It is written together with `--ds-font-features` because `font-feature-settings` replaces rather than merges.
