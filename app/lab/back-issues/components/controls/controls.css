@@ -160,6 +160,11 @@
   min-width: 40px;
 }
 
+/* The operator is a short word: its target reaches back over the field label. */
+.bi-chip-op::after {
+  inset: -4px 0 -4px -12px;
+}
+
 .bi-chip-add {
   gap: var(--ds-space-2);
   padding-inline: var(--ds-space-3);
@@ -205,6 +210,10 @@
 
   .bi-chip-remove::after {
     min-width: 44px;
+  }
+
+  .bi-chip-op::after {
+    inset: 0 0 0 -16px;
   }
 }
 
@@ -567,9 +576,27 @@
   cursor: pointer;
 }
 
+.bi-c-forget {
+  position: relative;
+  transition: opacity var(--ds-duration-press) ease;
+}
+
+.bi-c-forget::after {
+  content: '';
+  position: absolute;
+  inset: -13px -16px -13px 0;
+}
+
 .bi-c-saved:hover .bi-c-forget,
 .bi-c-forget:focus-visible {
   opacity: 1;
+}
+
+/* No hover on touch: the forget button stays in sight. */
+@media (hover: none) {
+  .bi-c-forget {
+    opacity: 1;
+  }
 }
 
 .bi-c-count-slot {
@@ -592,6 +619,13 @@
   content: '';
   position: absolute;
   inset: -12px -4px;
+}
+
+@media (pointer: coarse) {
+  .bi-c-view::after,
+  .bi-c-action::after {
+    inset-block: -14px;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) {

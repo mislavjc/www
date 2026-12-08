@@ -12,13 +12,13 @@ export default function NotFound() {
       <nav className="mt-12 flex gap-6">
         <Link
           href="/lab/back-issues"
-          className="ds-label ds-link -my-3 py-3 underline"
+          className="ds-label ds-link bi-hit underline"
         >
           Back Issues
         </Link>
         <Link
           href="/lab/back-issues/people"
-          className="ds-label ds-link -my-3 py-3"
+          className="ds-label ds-link bi-hit"
         >
           People
         </Link>

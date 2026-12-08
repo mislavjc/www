@@ -23,7 +23,7 @@ const Toggle = <T extends string>({
         aria-pressed={value === key}
         onClick={() => onChange(key)}
         className={
-          'ds-label ds-link -my-3 py-3 ' +
+          'ds-label ds-link bi-hit ' +
           (value === key ? 'text-(--ds-ink) underline' : 'text-(--ds-muted)')
         }
       >

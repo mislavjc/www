@@ -166,7 +166,7 @@ export const Shelf = ({
               <Link
                 href={'/lab/back-issues?run=' + run.slug}
                 className={
-                  'ds-label ds-link truncate ' +
+                  'ds-label ds-link bi-hit truncate ' +
                   (on ? 'text-(--ds-ink)' : 'text-(--ds-muted)')
                 }
               >

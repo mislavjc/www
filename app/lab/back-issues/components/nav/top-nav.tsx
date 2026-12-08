@@ -33,7 +33,7 @@ export const TopNav = ({
         href={BASE}
         aria-current={current === 'shelf' ? 'page' : undefined}
         className={
-          'ds-label ds-link -my-3 py-3 ' +
+          'ds-label ds-link bi-hit ' +
           (current === 'shelf' ? 'text-(--ds-ink)' : 'text-(--ds-muted)')
         }
       >
@@ -43,7 +43,7 @@ export const TopNav = ({
         href={BASE + '/people'}
         aria-current={current === 'people' ? 'page' : undefined}
         className={
-          'ds-label ds-link -my-3 py-3 ' +
+          'ds-label ds-link bi-hit ' +
           (current === 'people' ? 'text-(--ds-ink)' : 'text-(--ds-muted)')
         }
       >

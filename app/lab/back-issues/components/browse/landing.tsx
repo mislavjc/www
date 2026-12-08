@@ -77,7 +77,7 @@ export const Landing = () => {
           </h2>
           <Link
             href={'/lab/back-issues?month=' + month}
-            className="ds-label ds-link shrink-0 underline max-md:hidden"
+            className="ds-label ds-link bi-hit shrink-0 underline max-md:hidden"
           >
             This month in history
           </Link>

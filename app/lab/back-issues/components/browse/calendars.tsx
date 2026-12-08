@@ -38,7 +38,7 @@ export const Calendars = ({
               <h3 className="flex items-baseline gap-4">
                 <Link
                   href={'/lab/back-issues?run=' + run.slug}
-                  className="ds-label ds-link text-(--ds-ink)"
+                  className="ds-label ds-link bi-hit text-(--ds-ink)"
                 >
                   {run.name}
                 </Link>

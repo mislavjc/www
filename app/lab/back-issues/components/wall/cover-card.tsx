@@ -75,14 +75,17 @@ export const CoverCard = ({
         </div>
       </div>
       <div className="flex items-baseline justify-between gap-3 pt-3">
-        <Link href={href} className="ds-label ds-link truncate text-(--ds-ink)">
+        <Link
+          href={href}
+          className="ds-label ds-link bi-hit truncate text-(--ds-ink)"
+        >
           {withRun && <span className="max-md:hidden">{run.name} · </span>}
           {monthYear(issue)}
         </Link>
         {read ? (
           <Link
             href={href}
-            className="ds-label ds-link shrink-0 text-(--ds-muted)"
+            className="ds-label ds-link bi-hit shrink-0 text-(--ds-muted)"
             aria-label={'Read ' + run.name + ', ' + issue.label}
           >
             Read
@@ -92,7 +95,7 @@ export const CoverCard = ({
             href={iaUrl(issue.id)}
             target="_blank"
             rel="noreferrer"
-            className="ds-label ds-link shrink-0 text-(--ds-muted)"
+            className="ds-label ds-link bi-hit shrink-0 text-(--ds-muted)"
             aria-label={run.name + ', ' + issue.label + ' on archive.org'}
           >
             Archive.org ↗

@@ -67,6 +67,28 @@
   }
 }
 
+/* Back Issues rings sit 2px off the control (the A6 states board). */
+:where(.bi-root) :focus-visible {
+  outline-offset: 2px;
+}
+
+/*
+ * A text action's hit area: 40px tall on a fine pointer, 44px on touch,
+ * grown with padding the negative margin takes back, so the layout keeps the
+ * line's own height. Padding, not a pseudo-element, so truncated links keep it.
+ */
+.bi-hit {
+  padding: calc((40px - 1lh) / 2) var(--ds-space-1);
+  margin: calc((1lh - 40px) / 2) calc(-1 * var(--ds-space-1));
+}
+
+@media (pointer: coarse) {
+  .bi-hit {
+    padding-block: calc((44px - 1lh) / 2);
+    margin-block: calc((1lh - 44px) / 2);
+  }
+}
+
 /* Keyboard-driven changes land instantly. */
 [data-instant] *,
 [data-instant] {

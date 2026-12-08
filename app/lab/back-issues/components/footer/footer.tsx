@@ -28,16 +28,16 @@ export const Footer = () => (
       .
     </p>
     <nav aria-label="Back Issues" className="flex flex-wrap gap-x-6 gap-y-2">
-      <Link href={BASE} className="ds-label ds-link -my-3 py-3">
+      <Link href={BASE} className="ds-label ds-link bi-hit">
         Shelf
       </Link>
-      <Link href={BASE + '/people'} className="ds-label ds-link -my-3 py-3">
+      <Link href={BASE + '/people'} className="ds-label ds-link bi-hit">
         People
       </Link>
-      <Link href={BASE + '/search'} className="ds-label ds-link -my-3 py-3">
+      <Link href={BASE + '/search'} className="ds-label ds-link bi-hit">
         Search
       </Link>
-      <Link href="/" className="ds-label ds-link -my-3 py-3 text-(--ds-muted)">
+      <Link href="/" className="ds-label ds-link bi-hit text-(--ds-muted)">
         mislavjc.com
       </Link>
     </nav>
