@@ -1,58 +1,132 @@
 'use client';
 
-import { useMemo } from 'react';
-import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+/**
+ * The URL is the filter state. Every chip decision pushes a history entry, so
+ * Back removes the last filter; typing in a menu replaces the entry instead.
+ * Components read the state with useSyncExternalStore, so a back/forward, a
+ * view link or another component's write all land in one place.
+ */
 
-import { credits, people, runs } from './data';
+import { useEffect, useMemo, useSyncExternalStore } from 'react';
+
 import {
-  type Facts,
-  type FilterState,
-  matches,
-  parse,
-  serialize,
-} from './filters';
+  factsVersion,
+  getFacts,
+  loadStories,
+  subscribeFacts,
+  type FactsIndex,
+} from './facts';
+import { matches, parse, serialize, type FilterState } from './filters';
 
-const slugs = new Map(people.map((p) => [p.id, p.slug]));
-const named = (ids: number[] = []) =>
-  new Set(
-    ids.map((id) => slugs.get(id)).filter((s): s is string => Boolean(s)),
-  );
-
-const facts: Facts[] = runs.flatMap((run) =>
-  run.issues.map((issue, i) => ({
-    id: issue.id,
-    run: run.slug,
-    y: issue.y,
-    m: issue.m,
-    hue: issue.h,
-    readable: issue.t === 'A' && Boolean(issue.leaves),
-    first: i === 0,
-    artists: named([
-      ...(credits[issue.id]?.artist ?? []),
-      ...(credits[issue.id]?.cover ?? []),
-    ]),
-    writers: named(credits[issue.id]?.writer),
-    stories: new Set<string>(),
-  })),
-);
-
-/** Placeholder until the controls branch lands; same shape as the contract. */
-export const useFilterState = () => {
-  const params = useSearchParams();
-  const router = useRouter();
-  const pathname = usePathname();
-  const state = useMemo(() => parse(params.toString()), [params]);
-  const matching = useMemo(
-    () => new Set(facts.filter((f) => matches(state, f)).map((f) => f.id)),
-    [state],
-  );
-  const set = (
-    next: FilterState,
-    { push = false }: { push?: boolean } = {},
-  ) => {
-    const url = pathname + serialize(next);
-    if (push) router.push(url, { scroll: false });
-    else router.replace(url, { scroll: false });
+type Win = {
+  location: { pathname: string; search: string; hash: string };
+  history: {
+    state: unknown;
+    pushState(data: unknown, unused: string, url?: string): void;
+    replaceState(data: unknown, unused: string, url?: string): void;
   };
-  return { state, set, facts, matching, count: matching.size };
+  addEventListener(type: 'popstate', listener: () => void): void;
+  removeEventListener(type: 'popstate', listener: () => void): void;
+};
+
+export type SetOptions = { push?: boolean };
+
+/** A filter store over a window's location and history. Tests pass a fake window. */
+export const createFilterStore = (win: Win) => {
+  const listeners = new Set<() => void>();
+  let cachedSearch: string | undefined;
+  let cachedState: FilterState | undefined;
+  const notify = () => {
+    for (const listener of listeners) listener();
+  };
+  const onPop = () => notify();
+  return {
+    search: () => win.location.search,
+    get(): FilterState {
+      const search = win.location.search;
+      if (search !== cachedSearch || !cachedState) {
+        cachedSearch = search;
+        cachedState = parse(search);
+      }
+      return cachedState;
+    },
+    /** The URL a state would write, on the current path. */
+    href: (state: FilterState) =>
+      win.location.pathname + serialize(state) + win.location.hash,
+    set(state: FilterState, { push = true }: SetOptions = {}) {
+      const next = serialize(state);
+      if (next === (win.location.search === '?' ? '' : win.location.search))
+        return;
+      const url = win.location.pathname + next + win.location.hash;
+      if (push) win.history.pushState(win.history.state, '', url);
+      else win.history.replaceState(win.history.state, '', url);
+      notify();
+    },
+    subscribe(listener: () => void) {
+      if (!listeners.size) win.addEventListener('popstate', onPop);
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+        if (!listeners.size) win.removeEventListener('popstate', onPop);
+      };
+    },
+  };
+};
+
+export type FilterStore = ReturnType<typeof createFilterStore>;
+
+let store: FilterStore | undefined;
+const getStore = () => (store ??= createFilterStore(window));
+
+const subscribe = (listener: () => void) => getStore().subscribe(listener);
+const getSearch = () => getStore().search();
+const getServerSearch = () => '';
+
+/** Write a filter state to the URL from outside React (views, saved links). */
+export const setFilters = (state: FilterState, options?: SetOptions) =>
+  getStore().set(state, options);
+export const filtersHref = (state: FilterState) => getStore().href(state);
+
+export const countLabel = (count: number) =>
+  count.toLocaleString('en-US') + (count === 1 ? ' issue' : ' issues');
+
+export type FilterHook = {
+  state: FilterState;
+  set: (state: FilterState, options?: SetOptions) => void;
+  facts: FactsIndex;
+  matching: Set<string>;
+  count: number;
+};
+
+const BASE_TITLE = 'Back Issues';
+
+export const useFilterState = (): FilterHook => {
+  const search = useSyncExternalStore(subscribe, getSearch, getServerSearch);
+  const version = useSyncExternalStore(
+    subscribeFacts,
+    factsVersion,
+    factsVersion,
+  );
+  const state = useMemo(() => parse(search), [search]);
+  const facts = getFacts();
+  const needsStories = state.filters.some((f) => f.field === 'story');
+  useEffect(() => {
+    if (needsStories) void loadStories();
+  }, [needsStories]);
+  const matching = useMemo(() => {
+    const out = new Set<string>();
+    for (const row of facts.facts) if (matches(state, row)) out.add(row.id);
+    return out;
+  }, [state, facts, version]);
+  const count = matching.size;
+  const filtered = state.filters.length > 0;
+  useEffect(() => {
+    if (!filtered) return;
+    const before = document.title;
+    document.title = countLabel(count) + ' · ' + BASE_TITLE;
+    return () => {
+      document.title = before;
+    };
+  }, [filtered, count]);
+  return { state, set: setFilters, facts, matching, count };
 };
