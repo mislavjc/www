@@ -81,30 +81,28 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
           className="-my-3 flex items-center gap-2 py-3 max-md:hidden"
         >
           <IconArrowLeft aria-hidden className="size-3.5" />
-          <span className="ds-label ds-link text-(--ds-muted)">
-            Back Issues
-          </span>
+          <span className="ds-body ds-link text-(--ds-muted)">Back Issues</span>
         </Link>
         <Link
           href={BASE + '/people'}
           className="-my-3.5 flex items-center gap-2 py-3.5 md:hidden"
         >
           <IconArrowLeft aria-hidden className="size-3.5" />
-          <span className="ds-label ds-link text-(--ds-muted)">People</span>
+          <span className="ds-body ds-link text-(--ds-muted)">People</span>
         </Link>
-        <span aria-hidden className="ds-label text-(--ds-muted) max-md:hidden">
+        <span aria-hidden className="ds-body text-(--ds-faint) max-md:hidden">
           /
         </span>
         <Link
           href={BASE + '/people'}
-          className="ds-label ds-link bi-hit text-(--ds-muted) max-md:hidden"
+          className="ds-body ds-link bi-hit text-(--ds-muted) max-md:hidden"
         >
           People
         </Link>
-        <span aria-hidden className="ds-label text-(--ds-muted) max-md:hidden">
+        <span aria-hidden className="ds-body text-(--ds-faint) max-md:hidden">
           /
         </span>
-        <span className="ds-label text-(--ds-ink) max-md:hidden">
+        <span className="ds-body text-(--ds-ink) max-md:hidden">
           {person.name}
         </span>
         <span className="flex-1" />
@@ -118,31 +116,31 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
           className="flex min-h-10 items-center gap-2 pointer-coarse:min-h-11 max-md:min-w-11 max-md:justify-end"
         >
           <IconChainLink1 aria-hidden className="size-3.5" />
-          <span className="ds-label ds-link max-md:sr-only" aria-live="polite">
+          <span className="ds-body ds-link max-md:sr-only" aria-live="polite">
             {copied ? 'Copied' : 'Copy link'}
           </span>
         </button>
       </nav>
 
       <header className="flex flex-col gap-6">
-        <div className="flex flex-col gap-3">
+        <div className="flex flex-col gap-2">
           <p className="ds-label text-(--ds-muted)">
             {[person.role, lifespan].filter(Boolean).join(' · ')}
           </p>
           <h1 className="ds-title">{person.name}</h1>
           {person.summary && (
-            <p className="ds-body max-w-[620px] text-(--ds-ink)">
+            <p className="ds-body ds-measure mt-2 text-(--ds-ink)">
               {person.summary[0].toUpperCase() + person.summary.slice(1)}
               {person.summary.endsWith('.') ? '' : '.'}
             </p>
           )}
-          <p className="flex flex-wrap items-center gap-x-8 gap-y-2">
+          <p className="flex flex-wrap items-center gap-x-6 gap-y-1">
             {person.wikipedia && (
               <a
                 href={person.wikipedia}
                 target="_blank"
                 rel="noreferrer"
-                className="ds-label ds-link bi-hit"
+                className="ds-body ds-link bi-hit"
               >
                 Wikipedia ↗
               </a>
@@ -152,7 +150,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
                 href={'https://www.wikidata.org/wiki/' + person.wikidata}
                 target="_blank"
                 rel="noreferrer"
-                className="ds-label ds-link bi-hit max-md:hidden"
+                className="ds-body ds-link bi-hit max-md:hidden"
               >
                 Wikidata {person.wikidata} ↗
               </a>
@@ -162,14 +160,14 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
                 href={'https://www.isfdb.org/cgi-bin/ea.cgi?' + person.isfdb}
                 target="_blank"
                 rel="noreferrer"
-                className="ds-label ds-link bi-hit"
+                className="ds-body ds-link bi-hit"
               >
                 ISFDB ↗
               </a>
             )}
             <Link
               href={filterHref}
-              className="ds-label ds-link bi-hit max-md:hidden"
+              className="ds-body ds-link bi-hit max-md:hidden"
             >
               Filter the shelf by {surname}
             </Link>
@@ -196,7 +194,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
         {ids.length > first.length && (
           <Link
             href={filterHref}
-            className="ds-label ds-link bi-hit-down self-start"
+            className="ds-body ds-link bi-hit-down self-start"
           >
             All {fmt(ids.length)} issues on the shelf
           </Link>
@@ -217,7 +215,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
       <section className="flex flex-col gap-6 max-md:hidden">
         <header className="flex flex-wrap items-baseline gap-4 border-t border-(--ds-rule) pt-4">
           <h2 className="ds-label">The wall</h2>
-          <p className="ds-num text-(--ds-muted)">
+          <p className="ds-body text-(--ds-muted)">
             Their issues in colour, the rest of each year at 20%
           </p>
         </header>
@@ -230,7 +228,7 @@ export const PersonPage = ({ data }: { data: PersonData }) => {
             <h2 className="ds-label">
               {field === 'artist' ? 'Drew for' : 'Drawn by'}
             </h2>
-            <p className="ds-label text-(--ds-muted)">
+            <p className="ds-body text-(--ds-muted)">
               {field === 'artist'
                 ? 'Writers by illustrated stories'
                 : 'Artists by illustrated stories'}

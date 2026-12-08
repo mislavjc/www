@@ -107,7 +107,7 @@ const Section = ({
   >
     <header className="flex flex-col gap-1">
       <h2 className="ds-label text-(--ds-ink)">{title}</h2>
-      {note && <p className="ds-label text-(--ds-muted)">{note}</p>}
+      {note && <p className="ds-body text-(--ds-muted)">{note}</p>}
     </header>
     <div className="min-w-0">{children}</div>
   </section>
@@ -122,7 +122,9 @@ const Fact = ({
 }) => (
   <div className="flex items-baseline justify-between gap-6 border-b border-(--ds-rule) py-2">
     <dt className="ds-label shrink-0 text-(--ds-muted)">{label}</dt>
-    <dd className="ds-label min-w-0 text-right text-(--ds-ink)">{children}</dd>
+    <dd className="ds-body min-w-0 text-right text-(--ds-ink) tabular-nums">
+      {children}
+    </dd>
   </div>
 );
 
@@ -158,9 +160,16 @@ const Thumb = ({
 const Tile = ({ issue, sub }: { issue: Issue; sub?: string }) => (
   <li className="flex min-w-0 flex-col gap-1">
     <Thumb issue={issue} />
-    <span className="ds-label text-(--ds-ink)">{monthYear(issue)}</span>
+    <span className="ds-body truncate text-(--ds-ink) tabular-nums text-nowrap!">
+      {monthYear(issue)}
+    </span>
     {sub && (
-      <span className="ds-label line-clamp-2 text-(--ds-muted)">{sub}</span>
+      <span
+        title={sub}
+        className="ds-body truncate text-(--ds-muted) text-nowrap!"
+      >
+        {sub}
+      </span>
     )}
   </li>
 );
@@ -290,19 +299,19 @@ export const IssueDetailView = ({
           className="-my-3 flex items-center gap-2 py-3 pointer-coarse:-my-3.5 pointer-coarse:py-3.5"
         >
           <IconArrowLeft aria-hidden className="size-3.5" />
-          <span className="ds-label ds-link text-(--ds-muted) max-md:hidden">
+          <span className="ds-body ds-link text-(--ds-muted) max-md:hidden">
             Back Issues
           </span>
-          <span className="ds-label ds-link text-(--ds-ink) md:hidden">
+          <span className="ds-body ds-link text-(--ds-ink) md:hidden">
             {run.name}
           </span>
         </Link>
-        <span aria-hidden className="ds-label text-(--ds-muted) max-md:hidden">
+        <span aria-hidden className="ds-body text-(--ds-faint) max-md:hidden">
           /
         </span>
         <Link
           href={closeHref}
-          className="ds-label ds-link bi-hit text-(--ds-ink) max-md:hidden"
+          className="ds-body ds-link bi-hit text-(--ds-ink) max-md:hidden"
         >
           {run.name}
         </Link>
@@ -316,7 +325,9 @@ export const IssueDetailView = ({
             aria-label={'Previous issue, ' + prev.label}
             className="flex h-10 items-center gap-2 max-md:hidden"
           >
-            <span className="ds-label text-(--ds-ink)">{monthYear(prev)}</span>
+            <span className="ds-body text-(--ds-ink) tabular-nums">
+              {monthYear(prev)}
+            </span>
             <kbd className="ds-label flex h-5 min-w-5 items-center justify-center rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted)">
               ←
             </kbd>
@@ -334,7 +345,9 @@ export const IssueDetailView = ({
             <kbd className="ds-label flex h-5 min-w-5 items-center justify-center rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted)">
               →
             </kbd>
-            <span className="ds-label text-(--ds-ink)">{monthYear(next)}</span>
+            <span className="ds-body text-(--ds-ink) tabular-nums">
+              {monthYear(next)}
+            </span>
           </Link>
         )}
         {onClose ? (
@@ -344,7 +357,7 @@ export const IssueDetailView = ({
             aria-keyshortcuts="Escape"
             className="flex h-10 items-center justify-end gap-2 max-md:h-11 max-md:min-w-11"
           >
-            <span className="ds-label ds-link">Close</span>
+            <span className="ds-body ds-link">Close</span>
             <kbd className="ds-label flex h-5 min-w-5 items-center justify-center rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted) max-md:hidden">
               Esc
             </kbd>
@@ -355,7 +368,7 @@ export const IssueDetailView = ({
             aria-keyshortcuts="Escape"
             className="flex h-10 items-center justify-end gap-2 max-md:h-11 max-md:min-w-11"
           >
-            <span className="ds-label ds-link">Close</span>
+            <span className="ds-body ds-link">Close</span>
             <kbd className="ds-label flex h-5 min-w-5 items-center justify-center rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted) max-md:hidden">
               Esc
             </kbd>
@@ -386,7 +399,7 @@ export const IssueDetailView = ({
           </ul>
         </div>
 
-        <div className="flex max-w-[640px] flex-col gap-6">
+        <div className="flex max-w-[640px] flex-col gap-4">
           <div data-bi-stagger className="flex flex-col gap-2">
             <p className="ds-label text-(--ds-muted)">
               {run.name} · {run.place}
@@ -399,16 +412,13 @@ export const IssueDetailView = ({
             </h1>
           </div>
           {lede(detail, people) && (
-            <p
-              data-bi-stagger
-              className="ds-body max-w-[560px] text-(--ds-ink)"
-            >
+            <p data-bi-stagger className="ds-body ds-measure text-(--ds-ink)">
               {lede(detail, people)}
             </p>
           )}
           <dl
             data-bi-stagger
-            className="flex flex-col border-t border-(--ds-rule) max-md:hidden"
+            className="mt-2 flex flex-col border-t border-(--ds-rule) max-md:hidden"
           >
             {detail?.vol && <Fact label="Volume">{detail.vol}</Fact>}
             {detail?.price && <Fact label="Price">{detail.price}</Fact>}
@@ -447,22 +457,22 @@ export const IssueDetailView = ({
                   onClick={() => openReader(issue.id)}
                   className="flex min-h-11 items-center justify-between border-y border-(--ds-ink) md:hidden"
                 >
-                  <span className="ds-label">Read the issue →</span>
+                  <span className="ds-body">Read the issue →</span>
                   {issue.leaves && (
-                    <span className="ds-num text-(--ds-muted)">
+                    <span className="ds-body text-(--ds-muted) tabular-nums">
                       {issue.leaves} pages
                     </span>
                   )}
                 </button>
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2 max-md:hidden">
-                  <span className="ds-label text-(--ds-muted)">
+                  <span className="ds-body text-(--ds-muted)">
                     Opens the paper reader at the cover · R
                   </span>
                   <a
                     href={iaUrl(issue.id)}
                     target="_blank"
                     rel="noreferrer"
-                    className="ds-label ds-link bi-hit"
+                    className="ds-body ds-link bi-hit"
                   >
                     Open on archive.org ↗
                   </a>
@@ -484,9 +494,9 @@ export const IssueDetailView = ({
                   rel="noreferrer"
                   className="flex min-h-11 items-center justify-between border-y border-(--ds-ink) md:hidden"
                 >
-                  <span className="ds-label">Open on archive.org ↗</span>
+                  <span className="ds-body">Open on archive.org ↗</span>
                 </a>
-                <p className="ds-label text-(--ds-muted) max-md:hidden">
+                <p className="ds-body text-(--ds-muted) max-md:hidden">
                   Pages stay on archive.org. Each contents line opens the exact
                   page there.
                 </p>
@@ -498,7 +508,7 @@ export const IssueDetailView = ({
             className="flex flex-wrap items-center gap-x-3 gap-y-1"
           >
             <span className="ds-label text-(--ds-ink)">{rights.label}</span>
-            <span className="ds-label text-(--ds-muted)">{rights.note}</span>
+            <span className="ds-body text-(--ds-muted)">{rights.note}</span>
           </p>
         </div>
       </div>
@@ -523,7 +533,7 @@ export const IssueDetailView = ({
                 <button
                   type="button"
                   onClick={() => openReader(issue.id, entry.leaf)}
-                  className="ds-label ds-link -mx-1 -my-2.5 px-1 py-2.5 whitespace-nowrap max-md:-my-4 max-md:py-4 pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
+                  className="ds-body ds-link -mx-1 -my-2.5 px-1 py-2.5 whitespace-nowrap max-md:-my-4 max-md:py-4 pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
                   aria-label={
                     'Read ' +
                     entry.title +
@@ -540,7 +550,7 @@ export const IssueDetailView = ({
                   href={archivePage(issue.id, entry.leaf)}
                   target="_blank"
                   rel="noreferrer"
-                  className="ds-label ds-link -mx-1 -my-2.5 px-1 py-2.5 whitespace-nowrap max-md:-my-4 max-md:py-4 pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
+                  className="ds-body ds-link -mx-1 -my-2.5 px-1 py-2.5 whitespace-nowrap max-md:-my-4 max-md:py-4 pointer-coarse:inline-flex pointer-coarse:min-w-11 pointer-coarse:justify-end"
                   aria-label={entry.title + ' on archive.org'}
                 >
                   <span className="max-md:hidden">
@@ -554,7 +564,7 @@ export const IssueDetailView = ({
                   key={i}
                   className="flex items-baseline gap-4 border-b border-(--ds-rule) py-2 max-md:py-3"
                 >
-                  <span className="ds-num w-8 shrink-0 text-(--ds-muted)">
+                  <span className="ds-num w-8 shrink-0 text-right text-(--ds-muted)">
                     {entry.page}
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-1 md:flex-row md:items-baseline md:gap-6">
@@ -564,7 +574,7 @@ export const IssueDetailView = ({
                         {entry.part ? ' (' + entry.part + ')' : ''}
                       </span>
                       {entry.type && (
-                        <span className="ds-label text-(--ds-muted) max-md:hidden">
+                        <span className="ds-body text-(--ds-muted) max-md:hidden">
                           {entry.type}
                         </span>
                       )}
@@ -614,7 +624,7 @@ export const IssueDetailView = ({
                       : 'No summary yet')}
                 </p>
                 <p className="flex flex-wrap items-center gap-x-4">
-                  <span className="ds-label text-(--ds-muted)">
+                  <span className="ds-body text-(--ds-muted) tabular-nums">
                     {person.total} {person.total === 1 ? 'issue' : 'issues'}
                   </span>
                   {person.wikipedia && (
@@ -622,7 +632,7 @@ export const IssueDetailView = ({
                       href={person.wikipedia}
                       target="_blank"
                       rel="noreferrer"
-                      className="ds-label ds-link bi-hit"
+                      className="ds-body ds-link bi-hit"
                     >
                       Wikipedia ↗
                     </a>
@@ -635,7 +645,7 @@ export const IssueDetailView = ({
             <button
               type="button"
               onClick={() => setAllPeople(true)}
-              className="ds-label ds-link mt-4 min-h-10 pointer-coarse:min-h-11"
+              className="ds-body ds-link mt-4 min-h-10 pointer-coarse:min-h-11"
             >
               All {cast.length} people
             </button>
@@ -706,7 +716,7 @@ export const IssueDetailView = ({
         <Section title="Period ads" note="Cropped live from the scan (IIIF)">
           <ul className="grid grid-cols-2 gap-4 md:grid-cols-4">
             {detail.ads.map((ad) => (
-              <li key={ad.leaf + ad.caption} className="flex flex-col gap-3">
+              <li key={ad.leaf + ad.caption} className="flex flex-col gap-2">
                 <button
                   type="button"
                   onClick={() => openReader(issue.id, ad.leaf)}
@@ -730,7 +740,7 @@ export const IssueDetailView = ({
                     style={adBox((ad.region[2] * issue.a) / ad.region[3])}
                   />
                 </button>
-                <span className="ds-label text-(--ds-ink)">{ad.caption}</span>
+                <span className="ds-body text-(--ds-ink)">{ad.caption}</span>
               </li>
             ))}
           </ul>

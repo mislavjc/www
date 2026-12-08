@@ -189,8 +189,8 @@ export const NoResults = ({
                 className="flex min-h-10 items-center gap-3 text-left max-md:min-h-11"
               >
                 <IconCrossSmall aria-hidden className="size-3.5 shrink-0" />
-                <span className="ds-label text-(--ds-muted)">Remove</span>
-                <span className="ds-label ds-link">
+                <span className="ds-body text-(--ds-muted)">Remove</span>
+                <span className="ds-body ds-link">
                   {chipText(state, plan.removal.i)}
                 </span>
                 <span className="ds-num text-(--ds-muted)">
@@ -207,8 +207,8 @@ export const NoResults = ({
                 className="flex min-h-10 items-center gap-3 text-left max-md:min-h-11"
               >
                 <IconArrowsRepeat aria-hidden className="size-3.5 shrink-0" />
-                <span className="ds-label text-(--ds-muted)">Change</span>
-                <span className="ds-label ds-link">
+                <span className="ds-body text-(--ds-muted)">Change</span>
+                <span className="ds-body ds-link">
                   {fieldName[plan.change.field]} to{' '}
                   {valueName(plan.change.field, plan.change.value)}
                 </span>
@@ -226,7 +226,7 @@ export const NoResults = ({
               className="flex min-h-10 items-center gap-3 text-left max-md:min-h-11"
             >
               <IconArrowLeft aria-hidden className="size-3.5 shrink-0" />
-              <span className="ds-label ds-link">Undo last filter</span>
+              <span className="ds-body ds-link">Undo last filter</span>
               <kbd
                 aria-hidden
                 className="ds-label rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted)"
@@ -238,10 +238,10 @@ export const NoResults = ({
         </ul>
       </div>
       {nearest && nearestIssues.length > 0 && (
-        <section className="flex flex-col gap-12">
+        <section className="flex flex-col gap-6">
           <header className="flex flex-wrap items-baseline gap-4 border-t border-(--ds-rule) pt-4">
             <h3 className="ds-label">Nearest</h3>
-            <p className="ds-num text-(--ds-muted)">
+            <p className="ds-body text-(--ds-muted)">
               {resultsSentence(nearest.next, nearest.n)}
             </p>
           </header>

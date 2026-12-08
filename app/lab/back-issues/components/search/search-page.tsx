@@ -35,13 +35,9 @@ const Snippet = ({ hit }: { hit: FullTextHit }) => {
     if (start > at)
       parts.push(<span key={'t' + i}>{hit.snippet.slice(at, start)}</span>);
     parts.push(
-      <strong
-        key={'m' + i}
-        className="text-(--ds-ink)"
-        style={{ fontWeight: 'var(--ds-strong)' }}
-      >
+      <mark key={'m' + i} className="bg-transparent text-(--ds-ink)">
         {hit.snippet.slice(start, end)}
-      </strong>,
+      </mark>,
     );
     at = end;
   });
@@ -95,11 +91,11 @@ const HitRow = ({
         <div className="flex items-baseline justify-between gap-4">
           <Link
             href={issueHref(run, issue)}
-            className="ds-label ds-link -mt-5 -mb-1.5 pt-5 pb-1.5 text-(--ds-ink) pointer-coarse:-mt-6 pointer-coarse:pt-6"
+            className="ds-body ds-link -mt-5 -mb-1.5 pt-5 pb-1.5 text-(--ds-ink) pointer-coarse:-mt-6 pointer-coarse:pt-6"
           >
             {run.name} · {monthYear(issue)}
           </Link>
-          <span className="ds-num shrink-0 text-(--ds-muted)">
+          <span className="ds-body shrink-0 text-(--ds-muted) tabular-nums">
             {result.hits.length} {result.hits.length === 1 ? 'page' : 'pages'}
           </span>
         </div>
@@ -151,7 +147,7 @@ const HitRow = ({
                     issues,
                   })
                 }
-                className="ds-label ds-link -mt-1.5 -mb-5 pt-1.5 pb-5 underline pointer-coarse:-mb-6 pointer-coarse:pb-6"
+                className="ds-body ds-link -mt-1.5 -mb-5 pt-1.5 pb-5 underline pointer-coarse:-mb-6 pointer-coarse:pb-6"
               >
                 Open at {at(first)}
               </button>
@@ -160,13 +156,13 @@ const HitRow = ({
                 href={hitHref(issue.id, first.leaf, query)}
                 target="_blank"
                 rel="noreferrer"
-                className="ds-label ds-link -mt-1.5 -mb-5 pt-1.5 pb-5 underline pointer-coarse:-mb-6 pointer-coarse:pb-6"
+                className="ds-body ds-link -mt-1.5 -mb-5 pt-1.5 pb-5 underline pointer-coarse:-mb-6 pointer-coarse:pb-6"
               >
                 Archive.org {at(first)} ↗
               </a>
             ))}
           {result.hits.length > shown.length && (
-            <span className="ds-num text-(--ds-muted)">
+            <span className="ds-body text-(--ds-muted) tabular-nums">
               + {result.hits.length - shown.length} more{' '}
               {result.hits.length - shown.length === 1 ? 'page' : 'pages'}
             </span>
@@ -191,7 +187,7 @@ const Placeholder = () => (
   >
     <span className="block h-14 w-10 shrink-0 rounded-(--ds-radius-object) bg-(--ds-surface) pointer-coarse:h-15 pointer-coarse:w-11" />
     <span className="flex min-w-0 flex-1 flex-col gap-3">
-      <Bar className="ds-label w-48" />
+      <Bar className="ds-body w-48" />
       {[0, 1].map((i) => (
         <span key={i} className="flex gap-6 max-md:flex-col max-md:gap-1">
           <Bar className="ds-num w-12 shrink-0" />
@@ -201,7 +197,7 @@ const Placeholder = () => (
           </span>
         </span>
       ))}
-      <Bar className="ds-label w-32" />
+      <Bar className="ds-body w-32" />
     </span>
   </li>
 );
@@ -227,7 +223,7 @@ const Instant = ({ query }: { query: string }) => {
                   href={BASE + '/' + hit.run.slug + '/' + hit.id}
                   className="flex min-w-0 flex-col gap-1"
                 >
-                  <span className="ds-label text-(--ds-ink)">{hit.title}</span>
+                  <span className="ds-body text-(--ds-ink)">{hit.title}</span>
                   {hit.quote && (
                     <span className="ds-body text-(--ds-muted)">
                       “{hit.quote}”
@@ -255,7 +251,7 @@ const Instant = ({ query }: { query: string }) => {
                   <span className="ds-body ds-link text-(--ds-ink)">
                     {hit.person.name}
                   </span>
-                  <span className="ds-num text-(--ds-muted)">
+                  <span className="ds-body text-(--ds-muted) tabular-nums">
                     {fmt(hit.person.total)}{' '}
                     {hit.person.total === 1 ? 'issue' : 'issues'}
                   </span>
@@ -358,7 +354,7 @@ export const SearchPage = () => {
               <kbd className="ds-label flex h-5 min-w-5 items-center justify-center rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted)">
                 ↵
               </kbd>
-              <span className="ds-label">Inside the pages</span>
+              <span className="ds-body">Inside the pages</span>
             </button>
           )}
         </form>
@@ -409,7 +405,7 @@ export const SearchPage = () => {
                         aria-pressed={sort === key}
                         onClick={() => setSort(key)}
                         className={
-                          'ds-label ds-link bi-hit ' +
+                          'ds-body ds-link bi-hit ' +
                           (sort === key
                             ? 'text-(--ds-ink) underline'
                             : 'text-(--ds-muted)')
@@ -423,7 +419,7 @@ export const SearchPage = () => {
               </div>
               <div className="flex items-baseline justify-between gap-4">
                 <p
-                  className="ds-num min-w-0 whitespace-normal text-(--ds-muted)"
+                  className="ds-body min-w-0 text-(--ds-muted)"
                   aria-live="polite"
                 >
                   {full.status === 'error'
@@ -443,7 +439,7 @@ export const SearchPage = () => {
                     <kbd className="ds-label flex h-5 min-w-5 items-center justify-center rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted)">
                       Esc
                     </kbd>
-                    <span className="ds-label ds-link">Stop</span>
+                    <span className="ds-body ds-link">Stop</span>
                   </button>
                 )}
               </div>

@@ -77,17 +77,18 @@ export const CoverCard = ({
       <div className="flex items-baseline justify-between gap-2 pt-2">
         <Link
           href={href}
-          className="ds-label ds-link bi-hit truncate text-(--ds-ink)"
+          className="ds-body ds-link bi-hit truncate text-(--ds-ink) tabular-nums text-nowrap!"
         >
           {monthYear(issue)}
         </Link>
         {read ? (
           <Link
             href={href}
-            className="ds-label ds-link bi-hit inline-flex min-w-10 shrink-0 justify-end text-(--ds-muted) pointer-coarse:min-w-11"
+            className="ds-body ds-link bi-hit relative shrink-0 text-(--ds-muted) after:absolute after:inset-y-0 after:-right-2 after:-left-6 after:content-['']"
             aria-label={'Read ' + run.name + ', ' + issue.label}
           >
-            Read
+            <span className="max-md:hidden">Read</span>
+            <span className="md:hidden">→</span>
           </Link>
         ) : (
           <a
@@ -95,7 +96,7 @@ export const CoverCard = ({
             target="_blank"
             rel="noreferrer"
             title="Open on archive.org"
-            className="ds-label ds-link bi-hit inline-flex min-w-10 shrink-0 justify-end text-(--ds-muted) pointer-coarse:min-w-11"
+            className="ds-body ds-link bi-hit relative shrink-0 text-(--ds-muted) after:absolute after:inset-y-0 after:-right-2 after:-left-6 after:content-['']"
             aria-label={run.name + ', ' + issue.label + ' on archive.org'}
           >
             ↗
@@ -103,7 +104,12 @@ export const CoverCard = ({
         )}
       </div>
       {withRun && (
-        <p className="ds-label line-clamp-2 text-(--ds-muted)">{run.name}</p>
+        <p
+          title={run.name}
+          className="ds-body truncate text-(--ds-muted) text-nowrap!"
+        >
+          {run.name}
+        </p>
       )}
     </article>
   );

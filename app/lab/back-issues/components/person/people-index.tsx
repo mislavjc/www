@@ -72,9 +72,9 @@ export const PeopleIndex = () => {
   return (
     <div className="flex flex-col gap-8 md:gap-12">
       <TopNav current="people" />
-      <header className="flex flex-col gap-2">
+      <header className="flex flex-col gap-4">
         <h1 className="ds-title">People</h1>
-        <p className="ds-body max-w-(--ds-measure) text-(--ds-muted)">
+        <p className="ds-body ds-measure text-(--ds-muted)">
           {fmt(sorted.length)} writers, artists and editors credited in the six
           runs, most issues first. Credits come from the ISFDB and the
           magazines’ own contents pages.
@@ -93,7 +93,7 @@ export const PeopleIndex = () => {
                 setShown(PAGE);
               }}
               className={
-                'ds-label ds-link bi-hit ' +
+                'ds-body ds-link bi-hit ' +
                 (role === key
                   ? 'text-(--ds-ink) underline'
                   : 'text-(--ds-muted)')
@@ -115,7 +115,7 @@ export const PeopleIndex = () => {
             placeholder="Find a person"
             autoComplete="off"
             spellCheck={false}
-            className="ds-body min-w-0 flex-1 bg-transparent outline-none placeholder:text-(--ds-muted)"
+            className="ds-body min-w-0 flex-1 bg-transparent outline-none placeholder:text-(--ds-faint)"
           />
           <span className="ds-num text-(--ds-muted)" aria-live="polite">
             {fmt(list.length)}
@@ -131,14 +131,14 @@ export const PeopleIndex = () => {
               className="group flex min-h-11 items-baseline justify-between gap-4 py-2"
             >
               <span className="flex min-w-0 flex-col">
-                <span className="ds-body truncate text-(--ds-ink) group-hover:underline">
+                <span className="ds-body text-(--ds-ink) group-hover:underline">
                   {person.name}
                 </span>
-                <span className="ds-label text-pretty text-(--ds-muted)">
+                <span className="ds-body text-(--ds-muted)">
                   {roleLine(person.n)}
                 </span>
               </span>
-              <span className="ds-num shrink-0 text-(--ds-muted)">
+              <span className="ds-body shrink-0 text-right text-(--ds-muted) tabular-nums">
                 {fmt(person.total)} {person.total === 1 ? 'issue' : 'issues'}
               </span>
             </Link>
