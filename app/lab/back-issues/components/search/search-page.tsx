@@ -124,7 +124,7 @@ const HitRow = ({
                   {at(hit)}
                 </a>
               )}
-              <p className="ds-body min-w-0 text-(--ds-muted)">
+              <p className="ds-body line-clamp-2 min-w-0 text-(--ds-muted)">
                 <Snippet hit={hit} />
               </p>
             </li>
@@ -337,7 +337,7 @@ export const SearchPage = () => {
           on the shelf. The Internet Archive answers in a few seconds.
         </p>
       ) : (
-        <div className="grid gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-16">
+        <div className="grid grid-cols-1 gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-16">
           <div className="max-md:order-2">
             <Instant query={query} />
           </div>
@@ -389,7 +389,10 @@ export const SearchPage = () => {
                 )}
               </div>
               <div className="flex items-baseline justify-between gap-4">
-                <p className="ds-num text-(--ds-muted)" aria-live="polite">
+                <p
+                  className="ds-num min-w-0 whitespace-normal text-(--ds-muted)"
+                  aria-live="polite"
+                >
                   {full.status === 'error'
                     ? 'Try again in a moment.'
                     : searching
