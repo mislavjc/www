@@ -3,6 +3,8 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
+import type { Issue } from '../../lib/data';
+import { MORPH } from '../../lib/morph';
 import { morphHooks } from '../issue/morph';
 
 import { loadReader3d, reader3d } from './chunks';
@@ -18,10 +20,35 @@ const subscribe = (listener: () => void) => {
   };
 };
 
-/** Load the reader's code and mount its canvas, ahead of any "Read the issue". */
-export const warmReader = () => {
-  if (reader3d.gl && reader3d.scene) return;
-  void loadReader3d().then(notify);
+const loadNow = (issue?: Issue) =>
+  loadReader3d().then(() => {
+    if (issue) reader3d.preload?.(issue);
+    notify();
+  });
+
+/**
+ * Ahead of any "Read the issue": load the reader's code, mount its canvas,
+ * and fetch the issue's cover and first spread as textures, so the hand-off
+ * waits on nothing.
+ */
+export const warmReader = (issue?: Issue) => {
+  void loadNow(issue);
+};
+
+/** warmReader once the Morph has landed and the main thread is idle, so nothing competes with the open. */
+export const warmReaderLater = (issue: Issue) => {
+  const state = { timer: 0, idle: 0 };
+  state.timer = window.setTimeout(() => {
+    if (typeof window.requestIdleCallback === 'function')
+      state.idle = window.requestIdleCallback(() => warmReader(issue), {
+        timeout: 1000,
+      });
+    else warmReader(issue);
+  }, MORPH.open);
+  return () => {
+    window.clearTimeout(state.timer);
+    if (state.idle) window.cancelIdleCallback(state.idle);
+  };
 };
 
 /**
@@ -57,7 +84,7 @@ export const ReaderHost = () => {
     };
   }, [id]);
   useEffect(() => {
-    if (request) warmReader();
+    if (request) warmReader(request.issue);
   }, [request]);
 
   const root =

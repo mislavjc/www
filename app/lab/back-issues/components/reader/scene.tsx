@@ -19,8 +19,17 @@ import {
   type MeshBasicMaterial,
 } from 'three';
 
+import { hex } from 'lib/lab/tokens';
+
 import { iaUrl } from '../../lib/data';
-import { bezier, CURVE, easing, MORPH, READER } from '../../lib/morph';
+import {
+  bezier,
+  CURVE,
+  easing,
+  MORPH,
+  READER,
+  slowRate,
+} from '../../lib/morph';
 
 import { glStore } from './gl-store';
 import { PageGrid } from './grid';
@@ -158,12 +167,12 @@ const shadowTexture = () => {
   canvas.width = size;
   canvas.height = size;
   const ctx = canvas.getContext('2d')!;
-  ctx.fillStyle = '#000';
+  ctx.fillStyle = hex.ink;
   ctx.fillRect(0, 0, size, size);
-  ctx.shadowColor = '#fff';
+  ctx.shadowColor = hex.paper;
   ctx.shadowBlur = inset * 0.9;
   ctx.shadowOffsetX = size;
-  ctx.fillStyle = '#fff';
+  ctx.fillStyle = hex.paper;
   ctx.fillRect(inset - size, inset, size - inset * 2, size - inset * 2);
   return new CanvasTexture(canvas);
 };
@@ -281,7 +290,7 @@ const Rig = ({
 
     const ends = endsRef.current;
     if (tl.dir !== 0) {
-      tl.t = Math.min(1, tl.t + dt / ends.dur);
+      tl.t = Math.min(1, tl.t + (Math.min(delta, 0.1) * slowRate()) / ends.dur);
       if (tl.t >= 1) {
         const dir = tl.dir;
         tl.dir = 0;
@@ -386,7 +395,7 @@ const Rig = ({
         <planeGeometry />
         <meshBasicMaterial
           ref={shadowMat}
-          color="#000000"
+          color={hex.ink}
           alphaMap={shadowMap}
           transparent
           depthWrite={false}
@@ -601,11 +610,12 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     if (!el) return;
     const from = getComputedStyle(el).opacity;
     for (const anim of el.getAnimations()) anim.cancel();
-    el.animate([{ opacity: from }, { opacity: show ? 1 : 0 }], {
+    const fade = el.animate([{ opacity: from }, { opacity: show ? 1 : 0 }], {
       duration: reducedMotion() ? MORPH.cut : READER.fade,
       easing: easing(CURVE.page),
       fill: 'forwards',
     });
+    fade.playbackRate = slowRate();
   }, []);
 
   /** Unmount once the DOM cover is back on top of the last GL frame. */
@@ -669,6 +679,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
 
   const onArrive = useCallback(
     (dir: 1 | -1) => {
+      performance.mark(dir > 0 ? 'bi-reader:landed' : 'bi-reader:home');
       if (dir > 0) startTransition(() => setPhase('read'));
       else finishClose();
       invalidateRef.current();
@@ -699,6 +710,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       shownRef.current = () =>
         requestAnimationFrame(() => {
           if (!showRef.current) return;
+          performance.mark('bi-reader:handover');
           if (el) el.style.visibility = 'hidden';
           timelineRef.current = { t: 0, dir: 1 };
           const ctl = ctlRef.current;
@@ -706,6 +718,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
             ctl.opening = 0;
             ctl.openDir = 1;
             ctl.onOpened = () => {
+              performance.mark('bi-reader:opened');
               setTurned(1);
               setOpened(true);
             };

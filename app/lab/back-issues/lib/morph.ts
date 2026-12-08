@@ -16,7 +16,7 @@ export const MORPH = {
   pageOut: 220,
   /** Each text block: translateY + opacity. */
   text: 220,
-  /** Text starts at this share of the cover's travel (≈145ms). */
+  /** Text starts at this share of the cover's travel (about 145 milliseconds). */
   textAt: 0.4,
   /** Between text blocks. */
   stagger: 40,
@@ -34,7 +34,7 @@ export const MORPH = {
 export const READER = {
   /** Travel from the cover rect to the reading pose, seconds (frame loop). */
   travel: 0.36,
-  /** The cover's hinge as the reader opens, seconds. Open ≤ 400ms in all. */
+  /** The cover's hinge as the reader opens, seconds. The open takes 400 milliseconds at most. */
   hinge: 0.4,
   /** Backdrop and chrome fade, ms. */
   fade: 220,
@@ -122,4 +122,24 @@ export const fitBox = (thumb: Box, aspect: number): Box => {
     width,
     height: thumb.height,
   };
+};
+
+/**
+ * Dev only: `?slow=0.25` plays every Morph and reader animation at that rate,
+ * for recordings and for checking the choreography by eye. Production
+ * always runs at 1. For frame-exact captures pair it with the WWW-35 kit
+ * (patched clock + CDP Animation.setPlaybackRate) instead.
+ */
+let slow: number | null = null;
+
+export const slowRate = () => {
+  if (process.env.NODE_ENV === 'production' || typeof window === 'undefined')
+    return 1;
+  if (slow === null) {
+    const rate = Number(
+      new URLSearchParams(window.location.search).get('slow'),
+    );
+    slow = rate > 0 && rate <= 1 ? rate : 1;
+  }
+  return slow;
 };

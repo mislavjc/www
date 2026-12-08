@@ -18,7 +18,7 @@ import {
 import { hex } from 'lib/lab/tokens';
 
 import { coverUrl, pageUrl, type Issue } from '../../lib/data';
-import { READER } from '../../lib/morph';
+import { READER, slowRate } from '../../lib/morph';
 
 import { isTurning, stepSheet, type Drag, type Sim } from './paper';
 import {
@@ -466,7 +466,10 @@ export const Magazine = ({
         1,
         Math.max(
           0,
-          ctl.opening + (ctl.openDir > 0 ? dt / OPEN : -dt / (OPEN * 0.7)),
+          ctl.opening +
+            (ctl.openDir > 0
+              ? (Math.min(delta, 0.1) * slowRate()) / OPEN
+              : -(Math.min(delta, 0.1) * slowRate()) / (OPEN * 0.7)),
         ),
       );
       ctl.opening = x;

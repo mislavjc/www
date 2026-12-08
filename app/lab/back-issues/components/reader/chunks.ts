@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
 
+import type { Issue } from '../../lib/data';
+
 import type { ReaderProps } from './types';
 
 /**
@@ -10,7 +12,9 @@ import type { ReaderProps } from './types';
 export const reader3d: {
   gl: ComponentType | null;
   scene: ComponentType<ReaderProps> | null;
-} = { gl: null, scene: null };
+  /** Fetch and decode an issue's cover and first spread as textures. */
+  preload: ((issue: Issue) => void) | null;
+} = { gl: null, scene: null, preload: null };
 
 let loading: Promise<void> | null = null;
 
@@ -22,6 +26,7 @@ export const loadReader3d = () => {
   loading ??= Promise.all([import('./gl'), import('./scene')]).then(
     ([gl, scene]) => {
       reader3d.gl = gl.default;
+      reader3d.preload = gl.preload;
       reader3d.scene = scene.default;
     },
   );
