@@ -269,6 +269,18 @@ const InsideRow = ({ query, onRun }: { query: string; onRun: () => void }) => (
   </button>
 );
 
+/** Phones show what fits above "Search inside" (OXC): two issues, three people, stories only when nothing else matched. */
+const phoneCut = (results: InstantResults): InstantResults => {
+  const issues = results.issues.slice(0, 2);
+  const people = results.people.slice(0, 3);
+  return {
+    ...results,
+    issues,
+    people,
+    stories: issues.length || people.length ? [] : results.stories.slice(0, 3),
+  };
+};
+
 const PHONE = '(max-width: 767px)';
 const subscribePhone = (fn: () => void) => {
   const mq = window.matchMedia(PHONE);
@@ -428,6 +440,7 @@ const SearchAutocomplete = ({ variant, onDone }: FieldProps) => {
         side="bottom"
         align="start"
         sideOffset={focusMode ? 0 : variant === 'page' ? 48 : 8}
+        collisionPadding={focusMode ? 0 : undefined}
         className={
           'bi-s-results bi-s-results-' +
           variant +
@@ -440,7 +453,10 @@ const SearchAutocomplete = ({ variant, onDone }: FieldProps) => {
           className={typed ? 'bi-s-columns' : 'bi-s-recent-list'}
         >
           {typed ? (
-            <Groups results={results} query={query} />
+            <Groups
+              results={focusMode ? phoneCut(results) : results}
+              query={query}
+            />
           ) : (
             <RecentGroup recents={recents} />
           )}

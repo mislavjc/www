@@ -983,6 +983,7 @@
     padding-inline: var(--ds-gutter);
     padding-block: 0;
     background: var(--ds-paper);
+    box-shadow: none;
   }
 
   .bi-s-field-page[data-focus-mode] .bi-s-cancel {
