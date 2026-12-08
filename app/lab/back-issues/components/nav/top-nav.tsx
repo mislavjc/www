@@ -18,11 +18,7 @@ export const TopNav = ({
       aria-label="Back Issues"
       className="flex min-h-10 items-center text-(--ds-ink) pointer-coarse:min-h-11"
     >
-      <span
-        aria-hidden
-        className="ds-body max-md:hidden"
-        style={{ fontWeight: 'var(--ds-strong)' }}
-      >
+      <span aria-hidden className="ds-body max-md:hidden">
         Back Issues
       </span>
       <span aria-hidden className="ds-title md:hidden">
@@ -37,7 +33,7 @@ export const TopNav = ({
         href={BASE}
         aria-current={current === 'shelf' ? 'page' : undefined}
         className={
-          'ds-label ds-link bi-hit ' +
+          'ds-body ds-link bi-hit ' +
           (current === 'shelf' ? 'text-(--ds-ink)' : 'text-(--ds-muted)')
         }
       >
@@ -47,7 +43,7 @@ export const TopNav = ({
         href={BASE + '/people'}
         aria-current={current === 'people' ? 'page' : undefined}
         className={
-          'ds-label ds-link bi-hit ' +
+          'ds-body ds-link bi-hit ' +
           (current === 'people' ? 'text-(--ds-ink)' : 'text-(--ds-muted)')
         }
       >
@@ -63,7 +59,7 @@ export const TopNav = ({
       className="flex h-10 items-center gap-2 max-md:size-11 max-md:justify-center"
     >
       <IconMagnifyingGlass aria-hidden className="size-4 max-md:size-5" />
-      <span className="ds-label max-md:sr-only">Search</span>
+      <span className="ds-body max-md:sr-only">Search</span>
       <kbd className="ds-label flex h-5 min-w-5 items-center justify-center rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted) max-md:hidden">
         /
       </kbd>

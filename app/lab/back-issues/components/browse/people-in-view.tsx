@@ -45,7 +45,7 @@ export const PeopleInView = () => {
           prefetch={false}
           className="flex min-h-10 items-center pointer-coarse:min-h-11 gap-2"
         >
-          <span className="ds-label text-(--ds-ink) underline decoration-1 underline-offset-4">
+          <span className="ds-body text-(--ds-ink) underline decoration-1 underline-offset-4">
             {person.name}
           </span>
           <span className="ds-num text-(--ds-muted)">{fmt(n)}</span>
@@ -53,7 +53,7 @@ export const PeopleInView = () => {
       ))}
       <Link
         href={BASE + '/people'}
-        className="ds-label flex min-h-10 items-center pointer-coarse:min-h-11 text-(--ds-muted) underline decoration-1 underline-offset-4"
+        className="ds-body flex min-h-10 items-center text-(--ds-muted) tabular-nums underline decoration-1 underline-offset-4 pointer-coarse:min-h-11"
       >
         All {fmt(people.length)}
       </Link>

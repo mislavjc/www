@@ -107,7 +107,7 @@ const RunSpines = ({
           }}
         >
           <span
-            className="ds-label pointer-events-none absolute bottom-full mb-2 whitespace-nowrap"
+            className="ds-body pointer-events-none absolute bottom-full mb-2 whitespace-nowrap"
             style={hover! > n / 2 ? { right: 0 } : { left: 0 }}
           >
             {label} · {monthYear(issue)}
@@ -173,8 +173,9 @@ export const Shelf = ({
             >
               <Link
                 href={'/lab/back-issues?run=' + run.slug}
+                title={run.name}
                 className={
-                  'ds-label ds-link bi-hit truncate ' +
+                  'ds-body ds-link bi-hit truncate text-nowrap! ' +
                   (on ? 'text-(--ds-ink)' : 'text-(--ds-muted)')
                 }
               >
