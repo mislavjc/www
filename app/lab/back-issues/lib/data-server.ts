@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-import { findIssue, type Issue, people, runs } from './data';
+import { findIssue, type Issue, runs } from './data';
 import type { IssueDetail, PersonDetail, PersonLite } from './model';
 
 /**
@@ -51,8 +51,13 @@ export const getPersonBySlug = (slug: string): PersonRecord | undefined => {
 
 /** Every person in people.json by id. */
 export const peopleById = new Map<number, PersonLite>(
-  people.map((p) => [p.id, p]),
+  read<PersonLite[]>('people.json').map((p) => [p.id, p]),
 );
+
+/** The name behind an old /people/<slug> URL, for its redirect to search. */
+export const personSlugName = (slug: string) =>
+  [...peopleById.values()].find((p) => p.slug === slug)?.name ??
+  getPersonBySlug(slug)?.name;
 
 /** Display name for any PersonRef id, including letter writers. */
 export const personName = (id: number) =>

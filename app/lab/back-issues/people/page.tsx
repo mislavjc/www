@@ -1,17 +1,6 @@
-import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
 
-import { Footer } from '../components/footer/footer';
-import { PeopleIndex } from '../components/person/people-index';
-
-export const metadata: Metadata = { title: 'People · Back Issues (lab)' };
-
+/** People are found through search now. */
 export default function Page() {
-  return (
-    <div className="px-(--ds-gutter)">
-      <main>
-        <PeopleIndex />
-      </main>
-      <Footer />
-    </div>
-  );
+  redirect('/lab/back-issues');
 }

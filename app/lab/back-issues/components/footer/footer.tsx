@@ -1,11 +1,10 @@
 import Link from 'next/link';
 
 import { ISFDB_CREDIT } from '../../lib/data';
-import { BASE } from '../browse/meta';
 
 /** Where the scans and the credits come from, and the way back out. */
 export const Footer = () => (
-  <footer className="mt-16 flex flex-col gap-4 border-t border-(--ds-rule) pt-4 pb-8 md:mt-16 md:flex-row md:items-baseline md:justify-between">
+  <footer className="mt-16 flex flex-col gap-4 border-t border-(--ds-rule) pt-4 pb-8 md:flex-row md:items-baseline md:justify-between">
     <p className="ds-body max-w-(--ds-measure) text-(--ds-muted)">
       Scans from the Internet Archive.{' '}
       <a
@@ -27,19 +26,12 @@ export const Footer = () => (
       </a>
       .
     </p>
-    <nav aria-label="Back Issues" className="flex flex-wrap gap-x-6 gap-y-2">
-      <Link href={BASE} className="ds-body ds-link bi-hit">
-        Shelf
-      </Link>
-      <Link href={BASE + '/people'} className="ds-body ds-link bi-hit">
-        People
-      </Link>
-      <Link href={BASE + '/search'} className="ds-body ds-link bi-hit">
-        Search
-      </Link>
-      <Link href="/" className="ds-body ds-link bi-hit text-(--ds-muted)">
-        mislavjc.com
-      </Link>
-    </nav>
+    <Link
+      href="/"
+      prefetch={false}
+      className="ds-body ds-link bi-hit text-(--ds-muted)"
+    >
+      mislavjc.com
+    </Link>
   </footer>
 );

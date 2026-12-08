@@ -18,16 +18,29 @@ export const ScrollMemory = () => {
   useEffect(() => {
     const root = document.querySelector<HTMLElement>('.bi-root');
     if (!root) return;
-    const onScroll = () =>
-      sessionStorage.setItem(key(), String(Math.round(root.scrollTop)));
+    let timer = 0;
+    let pending: [string, number] | null = null;
+    const flush = () => {
+      window.clearTimeout(timer);
+      if (pending) sessionStorage.setItem(pending[0], String(pending[1]));
+      pending = null;
+    };
+    const onScroll = () => {
+      pending = [key(), root.scrollTop];
+      window.clearTimeout(timer);
+      timer = window.setTimeout(flush, 150);
+    };
     const onPop = () => {
       memory.pop = true;
     };
     root.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('popstate', onPop);
+    window.addEventListener('pagehide', flush);
     return () => {
+      flush();
       root.removeEventListener('scroll', onScroll);
       window.removeEventListener('popstate', onPop);
+      window.removeEventListener('pagehide', flush);
     };
   }, []);
 

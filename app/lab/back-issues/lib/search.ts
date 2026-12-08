@@ -1,237 +1,181 @@
 /**
- * Instant, client-side search: issues, people and stories ranked with
- * ui-sdk's fuzzyScore and highlighted with matchSegments. Runs on every
- * keystroke over prebuilt strings; stories join once stories.json lands.
+ * Search over the wall. A query is read for dates and magazine names first
+ * ("feb 1928", "1955", "1950s", "weird tales"); whatever text is left matches
+ * people and story titles from the lazy index. Every match shows; no cap.
  */
 
-import {
-  fuzzyScore,
-  matchRanges,
-  matchSegments,
-  type MatchRange,
-  type MatchSegment,
-} from '@ui-sdk/core/text-match';
+/** What matching needs per issue; the wall's covers carry it as data attributes. */
+export type Fact = { run: string; y: number; m: number };
 
-import {
-  MONTH_NAMES,
-  type FactsIndex,
-  type IssueRow,
-  type RunRow,
-  type Story,
-} from './facts';
-import type { PersonLite } from './model';
+export type RunName = { slug: string; name: string };
 
-const THRESHOLD = 0.5;
-
-export type Scored = { score: number; ranges: MatchRange[] };
-
-/** Score text against a query; every word of the query has to land. */
-export const score = (text: string, query: string): Scored | undefined => {
-  const words = query.trim().split(/\s+/).filter(Boolean);
-  if (!words.length) return { score: 1, ranges: [] };
-  let total = 0;
-  const ranges: MatchRange[] = [];
-  for (const word of words) {
-    const s = fuzzyScore(text, word);
-    if (s < THRESHOLD) return undefined;
-    total += s;
-    ranges.push(...matchRanges(text, word, 'fuzzy'));
-  }
-  ranges.sort((a, b) => a.start - b.start);
-  const merged: MatchRange[] = [];
-  for (const r of ranges) {
-    const last = merged.at(-1);
-    if (last && r.start <= last.end) last.end = Math.max(last.end, r.end);
-    else merged.push({ ...r });
-  }
-  return { score: total / words.length, ranges: merged };
+/** The lazy index (public/lab/back-issues/data/search.json). Issues are wall positions. */
+export type SearchIndex = {
+  people: [name: string, issues: number[]][];
+  stories: [title: string, issue: number][];
 };
 
-/** The text split into matched and unmatched pieces, for <mark>. */
-export const segments = (text: string, query: string): MatchSegment[] => {
-  const hit = query.trim() ? score(text, query) : undefined;
-  return hit?.ranges.length
-    ? matchSegments(text, hit.ranges)
-    : [{ text, match: false }];
-};
+export const INDEX_URL = '/lab/back-issues/data/search.json';
 
-export type IssueHit = {
-  kind: 'issue';
-  id: string;
-  run: RunRow;
-  issue: IssueRow;
-  /** "Weird Tales · May 1924" */
-  title: string;
-  /** A matching story in it, quoted under the title. */
-  quote?: string;
-  score: number;
-};
+let index: SearchIndex | undefined;
+let loading: Promise<SearchIndex> | undefined;
+const waiting = new Set<() => void>();
 
-export type PersonHit = {
-  kind: 'person';
-  person: PersonLite;
-  /** "Wrote “The Werewolf of Ponkert” · 2 issues" */
-  note: string;
-  score: number;
-};
+export const getIndex = () => index;
 
-export type StoryHit = {
-  kind: 'story';
-  story: Story;
-  issueId: string;
-  /** "H. Warner Munn · Weird Tales, Jul 1925" */
-  note: string;
-  score: number;
-};
+/** Fetch the index once; callers subscribe to hear when it lands. */
+export const loadIndex = () =>
+  (loading ??= fetch(INDEX_URL)
+    .then((r) => r.json() as Promise<SearchIndex>)
+    .then((data) => {
+      index = data;
+      waiting.forEach((fn) => fn());
+      return data;
+    }));
 
-export type InstantResults = {
-  query: string;
-  issues: IssueHit[];
-  people: PersonHit[];
-  stories: StoryHit[];
-  /** True while stories.json has not landed, so story matches may still come. */
-  pending: boolean;
-  total: number;
-};
-
-const issueText = new WeakMap<FactsIndex, { id: string; text: string }[]>();
-
-const issueTexts = (index: FactsIndex) => {
-  let list = issueText.get(index);
-  if (!list) {
-    list = [];
-    for (const [id, { run, issue }] of index.issues)
-      list.push({
-        id,
-        text:
-          run.name +
-          ' ' +
-          MONTH_NAMES[issue.m - 1] +
-          ' ' +
-          issue.y +
-          ' ' +
-          issue.label,
-      });
-    issueText.set(index, list);
-  }
-  return list;
-};
-
-export const issueTitle = (run: RunRow, issue: IssueRow) =>
-  run.name + ' · ' + issue.label;
-
-const issuesLabel = (n: number) => n + (n === 1 ? ' issue' : ' issues');
-
-export const searchInstant = (
-  index: FactsIndex,
-  query: string,
-  limit = 5,
-): InstantResults => {
-  const q = query.trim();
-  const empty = {
-    query,
-    issues: [],
-    people: [],
-    stories: [],
-    pending: !index.stories,
-    total: 0,
-  };
-  if (q.length < 2) return empty;
-
-  const stories: StoryHit[] = [];
-  for (const story of index.stories?.values() ?? []) {
-    const hit = score(story.title, q);
-    if (!hit) continue;
-    const issueId = story.issues[0];
-    const at = index.issues.get(issueId);
-    const by = story.people
-      .map((id) => index.personById.get(id)?.name)
-      .filter(Boolean);
-    stories.push({
-      kind: 'story',
-      story,
-      issueId,
-      note: [by.join(', '), at ? at.run.name + ', ' + at.issue.label : '']
-        .filter(Boolean)
-        .join(' · '),
-      score: hit.score,
-    });
-  }
-  stories.sort(
-    (a, b) => b.score - a.score || a.story.title.localeCompare(b.story.title),
-  );
-
-  const issueScores = new Map<string, { score: number; quote?: string }>();
-  for (const { id, text } of issueTexts(index)) {
-    const hit = score(text, q);
-    if (hit) issueScores.set(id, { score: hit.score });
-  }
-  for (const s of stories)
-    for (const id of s.story.issues) {
-      const prev = issueScores.get(id);
-      if (!prev || (!prev.quote && prev.score < s.score))
-        issueScores.set(id, { score: s.score, quote: s.story.title });
-    }
-  const issues: IssueHit[] = [];
-  for (const [id, { score: sc, quote }] of issueScores) {
-    const at = index.issues.get(id);
-    if (!at) continue;
-    issues.push({
-      kind: 'issue',
-      id,
-      run: at.run,
-      issue: at.issue,
-      title: issueTitle(at.run, at.issue),
-      quote,
-      score: sc,
-    });
-  }
-  issues.sort(
-    (a, b) =>
-      b.score - a.score || a.issue.y - b.issue.y || a.issue.m - b.issue.m,
-  );
-
-  const people = new Map<number, PersonHit>();
-  for (const person of index.people) {
-    const hit = score(person.name, q);
-    if (hit)
-      people.set(person.id, {
-        kind: 'person',
-        person,
-        note: issuesLabel(person.total),
-        score: hit.score,
-      });
-  }
-  for (const s of stories.slice(0, 20))
-    for (const id of s.story.people) {
-      const person = index.personById.get(id);
-      if (!person || people.has(id)) continue;
-      people.set(id, {
-        kind: 'person',
-        person,
-        note: 'Wrote “' + s.story.title + '” · ' + issuesLabel(person.total),
-        score: s.score * 0.9,
-      });
-    }
-  const peopleList = [...people.values()].sort(
-    (a, b) => b.score - a.score || b.person.total - a.person.total,
-  );
-
-  return {
-    query,
-    issues: issues.slice(0, limit),
-    people: peopleList.slice(0, limit),
-    stories: stories.slice(0, limit),
-    pending: !index.stories,
-    total: issues.length + peopleList.length + stories.length,
+export const onIndex = (fn: () => void) => {
+  waiting.add(fn);
+  return () => {
+    waiting.delete(fn);
   };
 };
 
-export const countsLine = (r: InstantResults) =>
-  [
-    [r.issues.length, 'issue', 'issues'],
-    [r.people.length, 'person', 'people'],
-    [r.stories.length, 'story', 'stories'],
-  ]
-    .map(([n, one, many]) => n + ' ' + (n === 1 ? one : many))
-    .join(' · ');
+export const normalize = (text: string) =>
+  text
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^a-z0-9&]+/g, ' ')
+    .trim();
+
+const MONTHS = [
+  'jan',
+  'feb',
+  'mar',
+  'apr',
+  'may',
+  'jun',
+  'jul',
+  'aug',
+  'sep',
+  'oct',
+  'nov',
+  'dec',
+];
+
+const monthOf = (word: string) => {
+  if (word.length < 3) return 0;
+  const at = MONTHS.findIndex((m) => word.startsWith(m));
+  return at < 0 ? 0 : at + 1;
+};
+
+/** Extra names a magazine answers to; "if" only on its own, it is a common word. */
+const ALIASES: Record<string, string[]> = {
+  'arts-architecture': ['arts and architecture', 'arts & architecture', 'a&a'],
+  'weird-tales': ['weird'],
+  'amazing-stories': ['amazing'],
+  'worlds-of-if': ['worlds of if'],
+  gradjevinar: ['gradevinar', 'gradjevinar'],
+};
+
+export type Query = {
+  year?: number;
+  month?: number;
+  decade?: number;
+  run?: string;
+  /** Left over for people and story titles, normalized. */
+  text: string;
+};
+
+export const parseQuery = (raw: string, runs: RunName[]): Query => {
+  let rest = ' ' + normalize(raw) + ' ';
+  const query: Query = { text: '' };
+
+  const decade = rest.match(/ (1[89]\d)0 ?s /) ?? rest.match(/ (\d)0s /);
+  if (decade) {
+    query.decade =
+      decade[1].length === 1 ? 1900 + Number(decade[1]) * 10 : Number(decade[1]) * 10;
+    rest = rest.replace(decade[0], ' ');
+  }
+  const year = rest.match(/ (1[89]\d\d) /);
+  if (year) {
+    query.year = Number(year[1]);
+    rest = rest.replace(year[0], ' ');
+    for (const word of rest.trim().split(' ')) {
+      const month = monthOf(word);
+      if (month && MONTHS[month - 1] && word.length <= 9) {
+        query.month = month;
+        rest = rest.replace(' ' + word + ' ', ' ');
+        break;
+      }
+    }
+  }
+  const text = rest.trim();
+  for (const run of runs) {
+    const names = [normalize(run.name), ...(ALIASES[run.slug] ?? [])];
+    if (run.slug === 'worlds-of-if' && text === 'if') names.push('if');
+    const hit = names.find((n) => (' ' + rest + ' ').includes(' ' + n + ' '));
+    if (hit) {
+      query.run = run.slug;
+      rest = (' ' + rest + ' ').replace(' ' + hit + ' ', ' ');
+      break;
+    }
+  }
+  query.text = rest.replace(/\s+/g, ' ').trim();
+  return query;
+};
+
+export type TextMatch = {
+  issues: Set<number>;
+  /** Set when the text names one person: the heading reads "Issues with …". */
+  person?: string;
+};
+
+const wordsMatch = (name: string, words: string[]) => {
+  const parts = normalize(name).split(' ');
+  return words.every((w) => parts.some((p) => p.startsWith(w)));
+};
+
+/** People and story titles for the leftover text; undefined until the index lands. */
+export const matchText = (text: string, data = index): TextMatch | undefined => {
+  if (!data) return undefined;
+  const words = text.split(' ').filter(Boolean);
+  const issues = new Set<number>();
+  const people = data.people.filter(([name]) => wordsMatch(name, words));
+  const exact = people.find(([name]) => normalize(name) === text);
+  if (exact || people.length === 1) {
+    const [name, list] = exact ?? people[0];
+    return { issues: new Set(list), person: name };
+  }
+  for (const [, list] of people) for (const i of list) issues.add(i);
+  for (const [title, i] of data.stories)
+    if (normalize(title).includes(text)) issues.add(i);
+  return { issues };
+};
+
+/**
+ * Which wall positions match. `pending` is true while text waits on the index.
+ */
+export const matchAll = (
+  facts: Fact[],
+  query: Query,
+  filter: { runs: string[]; decade: string },
+) => {
+  const decade = filter.decade ? Number(filter.decade.slice(0, 4)) : undefined;
+  const text = query.text.length >= 2 ? matchText(query.text) : null;
+  const pending = text === undefined;
+  const out = new Set<number>();
+  facts.forEach((f, i) => {
+    if (filter.runs.length && !filter.runs.includes(f.run)) return;
+    if (decade !== undefined && Math.floor(f.y / 10) * 10 !== decade) return;
+    if (query.run && f.run !== query.run) return;
+    if (query.decade !== undefined && Math.floor(f.y / 10) * 10 !== query.decade)
+      return;
+    if (query.year !== undefined && f.y !== query.year) return;
+    if (query.month !== undefined && f.m !== query.month) return;
+    if (text && !text.issues.has(i)) return;
+    if (pending) return;
+    out.add(i);
+  });
+  return { matches: out, pending, person: text?.person };
+};

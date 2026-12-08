@@ -1,8 +1,6 @@
-import creditsData from '../data/credits.json';
-import peopleData from '../data/people.json';
 import data from '../data/runs.json';
 
-import type { Credits, IssueExtra, PersonLite } from './model';
+import type { IssueExtra } from './model';
 
 export type Issue = IssueExtra & {
   id: string;
@@ -29,10 +27,6 @@ export type Run = {
 };
 
 export const runs = data.runs as Run[];
-/** Everyone credited in the runs (filter values, search, chips). */
-export const people = peopleData as PersonLite[];
-/** issueId -> person ids by role. */
-export const credits = creditsData as Credits;
 /** Attribution for ISFDB-derived contents and credits. */
 export const ISFDB_CREDIT = {
   text: 'Contents and credits: ISFDB, CC BY 4.0',
@@ -74,23 +68,3 @@ export const pageUrl = (id: string, leaf: number, w = 800) =>
 export const iaUrl = (id: string) => 'https://archive.org/details/' + id;
 
 export const ATLAS = { cols: 32, cellW: 64, cellH: 88 } as const;
-
-export const years = (run: Run) => {
-  const out: number[] = [];
-  for (let y = run.from; y <= run.to; y++) out.push(y);
-  return out;
-};
-
-export const byYear = (run: Run) => {
-  const map = new Map<number, Issue[]>();
-  for (const issue of run.issues) {
-    const list = map.get(issue.y) ?? [];
-    list.push(issue);
-    map.set(issue.y, list);
-  }
-  return map;
-};
-
-export const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(
-  ' ',
-);

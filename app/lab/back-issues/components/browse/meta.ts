@@ -1,17 +1,13 @@
-import {
-  findIssue,
-  type Issue,
-  isReadable,
-  MONTHS,
-  type Run,
-  runs,
-} from '../../lib/data';
+import { isReadable, type Issue, type Run, runs } from '../../lib/data';
 import type { Tier } from '../../lib/model';
 
+/** Shared with the issue page, which still imports these from here. */
 export const BASE = '/lab/back-issues';
 
 export const issueHref = (run: Run, issue: Issue) =>
   BASE + '/' + run.slug + '/' + encodeURIComponent(issue.id);
+
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
 export const monthYear = (issue: Issue) =>
   (MONTHS[issue.m - 1] ?? '') + ' ' + issue.y;
@@ -33,26 +29,3 @@ const owner = new Map(
 
 export const runOf = (issue: Issue | string) =>
   owner.get(typeof issue === 'string' ? issue : issue.id)!;
-
-export const lookup = (id: string) => findIssue(id);
-
-export const allIssues = runs.flatMap((run) => run.issues);
-
-export const totals = {
-  runs: runs.length,
-  issues: allIssues.length,
-  from: Math.min(...runs.map((run) => run.from)),
-  to: Math.max(...runs.map((run) => run.to)),
-  readable: allIssues.filter(readableHere).length,
-};
-
-export const fmt = (n: number) => n.toLocaleString('en-US');
-
-export const totalsLine =
-  totals.runs +
-  ' runs · ' +
-  fmt(totals.issues) +
-  ' issues · ' +
-  totals.from +
-  '–' +
-  totals.to;

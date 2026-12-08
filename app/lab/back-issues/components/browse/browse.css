@@ -1,0 +1,219 @@
+/* The browse page: magazine toggles, search row, chips and the wall. */
+
+.bi-shelf {
+  display: flex;
+  gap: var(--ds-space-3);
+}
+
+.bi-run {
+  position: relative;
+  display: flex;
+  flex-basis: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ds-space-1);
+  min-width: 0;
+  padding: 0 0 var(--ds-space-1);
+  border: 0;
+  background: none;
+  color: var(--ds-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bi-run-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bi-run[aria-pressed='true'] .bi-run-name {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.bi-strip {
+  display: block;
+  width: 100%;
+  height: 120px;
+  margin-bottom: var(--ds-space-1);
+  border-bottom: var(--ds-rule-ink);
+}
+
+.bi-strip rect {
+  transition: opacity var(--ds-duration-fade) ease-out;
+}
+
+.bi-strip rect[data-off] {
+  opacity: 0.2;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-run:hover .bi-run-name {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+}
+
+@media (max-width: 767px) {
+  .bi-shelf {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ds-space-4) var(--ds-space-3);
+  }
+
+  .bi-strip {
+    height: 48px;
+  }
+}
+
+.bi-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--ds-space-3);
+}
+
+.bi-search {
+  display: flex;
+  flex: 1 1 280px;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: 44px;
+  border-bottom: var(--ds-rule-line);
+  color: var(--ds-muted);
+}
+
+.bi-search:focus-within {
+  border-bottom-color: var(--ds-ink);
+}
+
+.bi-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ds-ink);
+}
+
+.bi-search input::placeholder {
+  color: var(--ds-faint);
+  opacity: 1;
+}
+
+.bi-decade {
+  min-height: 44px;
+  padding-inline: var(--ds-space-2);
+  border: 0;
+  border-bottom: var(--ds-rule-line);
+  border-radius: 0;
+  background: none;
+  color: var(--ds-ink);
+}
+
+.bi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  max-width: 240px;
+  height: 28px;
+  padding-left: var(--ds-space-2);
+  border-radius: var(--ds-radius-object);
+  background: var(--ds-surface);
+}
+
+.bi-chip-x {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--ds-muted);
+  cursor: pointer;
+}
+
+.bi-chip-x::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-chip-x:hover {
+    color: var(--ds-ink);
+  }
+}
+
+/* The wall ------------------------------------------------------------ */
+
+.bi-year {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 640px;
+}
+
+.bi-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--ds-space-6) var(--ds-space-3);
+}
+
+@media (min-width: 640px) {
+  .bi-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1024px) {
+  .bi-grid {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: var(--ds-space-8) var(--ds-space-4);
+  }
+}
+
+.bi-cover {
+  position: relative;
+  min-width: 0;
+}
+
+.bi-well {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 3 / 4;
+  margin-bottom: var(--ds-space-2);
+}
+
+.bi-thumb {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+}
+
+/* The whole card is the link's target; the Morph still flies from the cover. */
+.bi-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.bi-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--ds-radius-object);
+  transition: translate var(--ds-duration-press) ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-cover:hover .bi-thumb img {
+    translate: 0 -2px;
+  }
+}

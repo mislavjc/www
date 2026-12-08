@@ -3,13 +3,13 @@
   python3 scripts/back-issues/build.py [--no-net]
 
 Writes app/lab/back-issues/data/{runs,people,credits,people-detail}.json,
-data/details/<run>.json and public/lab/back-issues/data/stories.json.
+data/details/<run>.json and public/lab/back-issues/data/search.json (search_index.py).
 """
 import json, os, re, sys, unicodedata
 from collections import defaultdict
 from common import ROOT, CACHE, runs as load_runs, tier_of
 from color import hue_bucket
-import isfdb_issues, ia_pages, descriptions, wikidata
+import isfdb_issues, ia_pages, descriptions, wikidata, search_index
 try:
     import ocr_toc
 except ImportError:
@@ -224,14 +224,6 @@ def main():
                 if summ: pd['summary'] = summ[0].upper() + summ[1:]
         detail[p] = pd
 
-    # stories
-    stories = []
-    for run in R['runs']:
-        for i in run['issues']:
-            for e in details[i['id']]['contents']:
-                if e['title'] and e.get('type') not in ('letters',):
-                    stories.append([e['title'], i['id'], [r['id'] for r in e['writers'] + e['artists']]])
-
     # write
     by_run = {}
     for run in R['runs']:
@@ -243,7 +235,6 @@ def main():
     dump(os.path.join(DATA, 'people.json'), people)
     dump(os.path.join(DATA, 'credits.json'), credits)
     dump(os.path.join(DATA, 'people-detail.json'), {str(k): strip_private(v) for k, v in detail.items()})
-    dump(os.path.join(PUBLIC, 'stories.json'), stories)
 
     # report
     print('run issues contents entries withLeaf tierA readable')
@@ -257,7 +248,7 @@ def main():
           'enwiki', sum(1 for d in detail.values() if 'wikipedia' in d), 'summary', sum(1 for d in detail.values() if 'summary' in d))
     for f in ['runs.json', 'people.json', 'credits.json', 'people-detail.json']:
         print(f, os.path.getsize(os.path.join(DATA, f)))
-    print('stories.json', os.path.getsize(os.path.join(PUBLIC, 'stories.json')), len(stories))
+    search_index.build()
     for run in R['runs']:
         print('details', run['slug'], os.path.getsize(os.path.join(DATA, 'details', run['slug'] + '.json')))
 
