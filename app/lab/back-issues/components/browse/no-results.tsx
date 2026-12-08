@@ -4,6 +4,7 @@ import { useMemo } from 'react';
 import { IconArrowLeft } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconArrowLeft';
 import { IconArrowsRepeat } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconArrowsRepeat';
 import { IconCrossSmall } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconCrossSmall';
+import { useShortcut } from '@ui-sdk/react/shortcuts';
 import { useRouter } from 'next/navigation';
 
 import { runs } from '../../lib/data';
@@ -101,6 +102,9 @@ export const NoResults = ({
   onChange: (state: FilterState) => void;
 }) => {
   const router = useRouter();
+  useShortcut('mod+z', () => router.back(), {
+    description: 'Undo last filter',
+  });
   const plan = useMemo(() => {
     const removals = state.filters
       .map((f, i) => {
@@ -218,11 +222,15 @@ export const NoResults = ({
             <button
               type="button"
               onClick={() => router.back()}
+              aria-keyshortcuts="Meta+Z"
               className="flex min-h-10 items-center gap-3 text-left max-md:min-h-11"
             >
               <IconArrowLeft aria-hidden className="size-3.5 shrink-0" />
               <span className="ds-label ds-link">Undo last filter</span>
-              <kbd className="ds-label rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted)">
+              <kbd
+                aria-hidden
+                className="ds-label rounded-(--ds-radius-object) bg-(--ds-surface) px-1 text-(--ds-muted)"
+              >
                 ⌘Z
               </kbd>
             </button>
