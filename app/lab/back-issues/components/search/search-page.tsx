@@ -124,7 +124,7 @@ const HitRow = ({
                   {at(hit)}
                 </a>
               )}
-              <p className="ds-body min-w-0 text-(--ds-muted)">
+              <p className="ds-body line-clamp-2 min-w-0 text-(--ds-muted)">
                 <Snippet hit={hit} />
               </p>
             </li>

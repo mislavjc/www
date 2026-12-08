@@ -35,7 +35,7 @@ export const PeopleInView = () => {
   return (
     <section
       aria-label="People in view"
-      className="flex flex-wrap items-center gap-x-6 gap-y-2"
+      className="flex flex-wrap items-center gap-x-6 gap-y-2 max-md:hidden"
     >
       <h2 className="ds-label text-(--ds-muted)">People in view</h2>
       {top.map(({ person, n }) => (

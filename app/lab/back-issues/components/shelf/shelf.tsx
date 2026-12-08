@@ -153,14 +153,14 @@ export const Shelf = ({
         ))}
       </div>
       <div className="h-px bg-(--ds-ink)" />
-      <ul className="flex gap-2 pt-3 md:gap-4">
+      <ul className="flex gap-2 pt-3 max-md:justify-between md:gap-4">
         {runs.map((run, i) => {
           const count = counts[i];
           const on = count === null || count > 0;
           return (
             <li
               key={run.slug}
-              className="flex min-w-0 flex-col gap-1"
+              className="flex min-w-0 flex-col gap-1 max-md:flex-none!"
               style={{ flex: run.issues.length + ' 1 0' }}
             >
               <Link
