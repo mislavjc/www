@@ -56,7 +56,7 @@ const Cover = ({ id }: { id: string }) => {
       href={issueHref(run, issue)}
       data-bi-thumb={issue.id}
       aria-label={run.name + ', ' + issue.label}
-      className="ds-img block w-16 shrink-0 self-start rounded-(--ds-radius-object) bg-cover max-md:w-12"
+      className="ds-img block w-10 shrink-0 self-start rounded-(--ds-radius-object) bg-cover"
       style={{
         ...atlasCell(
           run,
@@ -89,7 +89,7 @@ const HitRow = ({
     hit.page ? 'p. ' + hit.page : 'leaf ' + hit.leaf;
   const shown = result.hits.slice(0, 2);
   return (
-    <li className="flex gap-6 border-t border-(--ds-rule) py-6 max-md:gap-4">
+    <li className="flex gap-4 border-t border-(--ds-rule) py-4">
       <Cover id={issue.id} />
       <div className="flex min-w-0 flex-1 flex-col gap-3">
         <div className="flex items-baseline justify-between gap-4">
@@ -119,7 +119,7 @@ const HitRow = ({
                       issues,
                     })
                   }
-                  className="ds-num ds-link w-14 shrink-0 pt-1 text-left text-(--ds-ink)"
+                  className="ds-num ds-link w-12 shrink-0 pt-0.5 text-left text-(--ds-ink)"
                 >
                   {at(hit)}
                 </button>
@@ -128,7 +128,7 @@ const HitRow = ({
                   href={hitHref(issue.id, hit.leaf, query)}
                   target="_blank"
                   rel="noreferrer"
-                  className="ds-num ds-link w-14 shrink-0 pt-1 text-(--ds-ink)"
+                  className="ds-num ds-link w-12 shrink-0 pt-0.5 text-(--ds-ink)"
                 >
                   {at(hit)}
                 </a>
@@ -179,7 +179,7 @@ const HitRow = ({
 
 const Placeholder = () => (
   <li aria-hidden className="flex gap-6 border-t border-(--ds-rule) py-6">
-    <span className="block h-22 w-16 rounded-(--ds-radius-object) bg-(--ds-surface)" />
+    <span className="block h-14 w-10 rounded-(--ds-radius-object) bg-(--ds-surface)" />
     <span className="flex flex-1 flex-col gap-3">
       <span className="block h-3 w-56 rounded-(--ds-radius-object) bg-(--ds-surface)" />
       <span className="block h-3 w-full rounded-(--ds-radius-object) bg-(--ds-surface)" />
@@ -195,15 +195,15 @@ const Instant = ({ query }: { query: string }) => {
   const people = results.people.slice(0, 6);
   if (!issues.length && !people.length) return null;
   return (
-    <aside className="flex flex-col gap-12">
+    <aside className="flex flex-col gap-8">
       {issues.length > 0 && (
-        <section className="flex flex-col gap-4">
+        <section className="flex flex-col gap-3">
           <h2 className="ds-label text-(--ds-muted)">
             Issues · {results.issues.length}
           </h2>
-          <ul className="flex flex-col gap-4">
+          <ul className="flex flex-col gap-3">
             {issues.map((hit) => (
-              <li key={hit.id} className="flex gap-4">
+              <li key={hit.id} className="flex gap-3">
                 <Cover id={hit.id} />
                 <Link
                   href={BASE + '/' + hit.run.slug + '/' + hit.id}
@@ -222,11 +222,11 @@ const Instant = ({ query }: { query: string }) => {
         </section>
       )}
       {people.length > 0 && (
-        <section className="flex flex-col gap-4">
+        <section className="flex flex-col gap-3">
           <h2 className="ds-label text-(--ds-muted)">
             People · {results.people.length}
           </h2>
-          <ul className="flex flex-col gap-4">
+          <ul className="flex flex-col gap-3">
             {people.map((hit) => (
               <li key={hit.person.id}>
                 <Link
@@ -296,10 +296,10 @@ export const SearchPage = () => {
   const pct = full.total ? Math.round((full.done / full.total) * 100) : 0;
 
   return (
-    <div className="flex flex-col gap-12 md:gap-16">
+    <div className="flex flex-col gap-8 md:gap-12">
       <TopNav current="search" />
       <div className="max-md:hidden">
-        <Shelf lit={lit} className="h-[280px]" />
+        <Shelf lit={lit} className="h-20 md:h-[150px]" />
       </div>
       <search>
         <form
@@ -352,12 +352,12 @@ export const SearchPage = () => {
           on the shelf. The Internet Archive answers in a few seconds.
         </p>
       ) : (
-        <div className="grid grid-cols-1 gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-16">
+        <div className="grid grid-cols-1 gap-8 md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] md:gap-12">
           <div className="max-md:order-2">
             <Instant query={query} />
           </div>
           <section
-            className="flex min-h-[600px] flex-col gap-6"
+            className="flex min-h-[600px] flex-col gap-4"
             aria-busy={searching}
           >
             <header className="flex flex-col gap-3">

@@ -127,7 +127,7 @@ const RunSpines = ({
 export const Shelf = ({
   lit = null,
   only,
-  className = 'h-60 md:h-[500px]',
+  className = 'h-24 md:h-[180px]',
 }: {
   lit?: Set<string> | null;
   only?: string[];

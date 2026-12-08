@@ -42,8 +42,8 @@ export const Landing = () => {
   const stands = onTheStands(month);
 
   return (
-    <div className="flex flex-col gap-12 md:gap-24">
-      <header className="flex flex-col gap-2 pt-12 md:flex-row md:items-end md:justify-between md:gap-12 md:pt-16">
+    <div className="flex flex-col gap-10 md:gap-12">
+      <header className="flex flex-col gap-2 pt-12 md:flex-row md:items-end md:justify-between md:gap-12 md:pt-8">
         <h1 className="ds-display">Back Issues</h1>
         <div className="flex flex-col gap-3 md:w-[340px]">
           <p className="ds-num text-(--ds-ink)">{totalsLine}</p>
@@ -56,8 +56,8 @@ export const Landing = () => {
         </div>
       </header>
 
-      <div className="flex flex-col gap-12 md:gap-16">
-        <Shelf className="h-60 md:h-[500px]" />
+      <div className="flex flex-col gap-8">
+        <Shelf className="h-24 md:h-[180px]" />
         <SearchField />
       </div>
 
@@ -68,7 +68,7 @@ export const Landing = () => {
 
       <PeopleInView />
 
-      <section className="flex flex-col gap-6 md:gap-8">
+      <section className="flex flex-col gap-6">
         <header className="flex items-baseline justify-between gap-6">
           <h2 className="ds-title">
             {MONTH_NAMES[month - 1]}, on{' '}
@@ -82,16 +82,10 @@ export const Landing = () => {
             This month in history
           </Link>
         </header>
-        <ul className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 md:gap-x-12 md:gap-y-12">
+        <ul className="grid grid-cols-3 gap-x-3 gap-y-6 md:grid-cols-6 md:gap-x-6">
           {stands.map(({ run, issue }, i) => (
             <li key={issue.id}>
-              <CoverCard
-                run={run}
-                issue={issue}
-                size="lg"
-                withRun
-                eager={i < 3}
-              />
+              <CoverCard run={run} issue={issue} withRun eager={i < 6} />
             </li>
           ))}
         </ul>

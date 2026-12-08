@@ -20,7 +20,7 @@ export const Calendars = ({
   newest: boolean;
   single: boolean;
 }) => (
-  <div className="flex flex-col gap-16">
+  <div className="flex flex-col gap-12">
     {runs.map((run) => {
       const hits = run.issues.filter((issue) => lit.has(issue.id));
       if (!hits.length) return null;

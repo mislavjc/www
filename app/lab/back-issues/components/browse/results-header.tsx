@@ -45,10 +45,19 @@ export const ResultsHeader = ({
   state: FilterState;
   onChange: (state: FilterState) => void;
 }) => (
-  <header className="flex flex-col gap-4 border-t border-(--ds-rule) pt-4 md:flex-row md:items-baseline md:gap-6">
-    <div className="flex min-w-0 flex-1 flex-col gap-2">
-      <h2 className="ds-title">{sentence}</h2>
-      {detail && <p className="ds-num text-(--ds-muted)">{detail}</p>}
+  <header className="flex flex-col gap-3 border-t border-(--ds-rule) pt-4 md:flex-row md:items-baseline md:gap-6">
+    <div className="flex min-w-0 flex-1 items-baseline gap-3">
+      <h2
+        title={sentence}
+        className="ds-title min-w-0 max-md:line-clamp-2 md:truncate md:text-nowrap!"
+      >
+        {sentence}
+      </h2>
+      {detail && (
+        <p className="ds-num shrink-0 text-(--ds-muted) max-md:hidden">
+          {detail}
+        </p>
+      )}
     </div>
     <div className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
       <Toggle<Sort>

@@ -33,7 +33,7 @@ export const CoverCard = ({
       <div
         className={
           'relative flex items-center justify-center rounded-(--ds-radius-card) bg-(--ds-surface) ' +
-          (size === 'lg' ? 'p-6 md:p-12' : 'p-6')
+          (size === 'lg' ? 'p-6 md:p-8' : 'p-3 md:p-4')
         }
       >
         <div
@@ -74,12 +74,11 @@ export const CoverCard = ({
           </Link>
         </div>
       </div>
-      <div className="flex items-baseline justify-between gap-3 pt-3 max-md:gap-2">
+      <div className="flex items-baseline justify-between gap-2 pt-2">
         <Link
           href={href}
-          className="ds-label ds-link bi-hit truncate text-(--ds-ink) max-md:shrink-0"
+          className="ds-label ds-link bi-hit truncate text-(--ds-ink)"
         >
-          {withRun && <span className="max-md:hidden">{run.name} · </span>}
           {monthYear(issue)}
         </Link>
         {read ? (
@@ -95,14 +94,17 @@ export const CoverCard = ({
             href={iaUrl(issue.id)}
             target="_blank"
             rel="noreferrer"
+            title="Open on archive.org"
             className="ds-label ds-link bi-hit shrink-0 text-(--ds-muted)"
             aria-label={run.name + ', ' + issue.label + ' on archive.org'}
           >
-            <span className="max-md:hidden">Archive.org</span>
-            <span className="md:hidden">Archive</span> ↗
+            ↗
           </a>
         )}
       </div>
+      {withRun && (
+        <p className="ds-label truncate text-(--ds-muted)">{run.name}</p>
+      )}
     </article>
   );
 };
