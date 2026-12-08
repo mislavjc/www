@@ -181,6 +181,11 @@ export default defineConfig({
     '*': 'vp check --fix',
   },
   fmt: {
+    ignorePatterns: [
+      'app/lab/back-issues/data/**',
+      'public/lab/back-issues/data/**',
+      'scripts/back-issues/*.json',
+    ],
     printWidth: 80,
     tabWidth: 2,
     semi: true,
