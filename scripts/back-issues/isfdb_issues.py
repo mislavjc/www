@@ -13,7 +13,7 @@ MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'Augus
 WRITER = {'SHORTFICTION', 'SERIAL', 'NOVEL', 'POEM', 'ESSAY', 'NONFICTION', 'REVIEW', 'INTERVIEW', 'COLLECTION', 'ANTHOLOGY', 'CHAPBOOK', 'OMNIBUS'}
 TYPE = {'SERIAL': 'serial', 'NOVEL': 'novel', 'POEM': 'poem', 'ESSAY': 'essay', 'NONFICTION': 'essay',
         'REVIEW': 'review', 'INTERVIEW': 'interview', 'INTERIORART': 'illustration'}
-SKIP_NAMES = {'uncredited', 'unknown', 'Anonymous', '(unknown)'}
+SKIP_NAMES = {'uncredited', 'unknown', 'Anonymous', '(unknown)', 'The Editor', 'The Editors', 'Editor', 'Editors'}
 
 def clean(s):
     return html.unescape(s or '').strip()

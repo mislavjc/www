@@ -53,7 +53,21 @@ def main():
     born = {int(a[0]): (a[2], a[3]) for a in authors.values()}
     syn = {}
 
+    full_by_surname = defaultdict(set)
+    for run in R['runs']:
+        if run['slug'] != 'byte':
+            continue
+        for i in run['issues']:
+            for e in descriptions.byte_contents(descriptions.meta(i['id']).get('description') or ''):
+                for n in e.get('_names', []):
+                    parts = n.replace('.', '').split()
+                    if len(parts) >= 2:
+                        full_by_surname[parts[-1].lower()].add(n)
+
     def synthetic(name):
+        name = re.sub(r'\s+', ' ', name).strip()
+        if len(name.split()) == 1 and len(full_by_surname.get(name.lower(), ())) == 1:
+            name = next(iter(full_by_surname[name.lower()]))
         key = re.sub(r'[^a-z]', '', name.lower())
         if key not in syn:
             syn[key] = SYN + len(syn) + 1
@@ -82,10 +96,12 @@ def main():
             elif run['slug'] == 'worlds-of-if' and desc:
                 t = descriptions.if_description(desc)
                 if t: d['description'] = t
-            if not d['contents'] and ocr_toc and run['slug'] in ('arts-architecture', 'gradjevinar', 'byte'):
-                es = ocr_toc.contents(run['slug'], iid)
+            if not d['contents'] and ocr_toc and run['slug'] in ('arts-architecture', 'gradjevinar'):
+                es = ocr_toc.contents(run['slug'], iid, d.get('leaves'), synthetic)
                 if es:
                     d['contents'] = es; d['source'] = 'ocr'
+                    if es[0].get('_editor') and not d['editors']:
+                        d['editors'] = [es[0]['_editor']]
             # printed page -> leaf
             pm = ia_pages.page_numbers(iid)
             if pm and d['contents']:
