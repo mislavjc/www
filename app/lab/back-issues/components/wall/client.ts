@@ -34,7 +34,9 @@ export type WallFilter = { runs: string[]; decade: string; text: boolean };
  * Each cover is built once; filtering flips `hidden` on covers and years.
  */
 export const loadWall = async () => {
-  const data = (await (await fetch(WALL_URL)).json()) as WallData;
+  const data = (await (
+    await fetch(WALL_URL, { priority: 'low' } as RequestInit)
+  ).json()) as WallData;
   const runs = data.runs.map(([slug, name]) => ({
     slug,
     name,

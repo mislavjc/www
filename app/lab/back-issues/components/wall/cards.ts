@@ -4,8 +4,13 @@ import { coverUrl } from '../../lib/cover';
 const WELL = 3 / 4;
 /** Aspects outside this are bad metadata (a missing cover); they get the plain well. */
 const SANE = [0.5, 1.6] as const;
-/** Cover width per grid: 3 columns on phones, 5 from 640px, 8 from 1024px. */
-const SIZES = '(min-width: 1024px) 12vw, (min-width: 640px) 19vw, 31vw';
+/**
+ * Rendered cover width per grid, gutters and gaps included: 3 columns on
+ * phones, 5 from 640px (gutter 48px from 768px), 8 from 1024px. A 1.75x
+ * phone lands on 256w, a 1x desktop on 192w.
+ */
+const SIZES =
+  '(min-width: 1024px) calc((100vw - 208px) / 8), (min-width: 768px) calc((100vw - 144px) / 5), (min-width: 640px) calc((100vw - 96px) / 5), calc((100vw - 72px) / 3)';
 const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 
 type CardRun = { slug: string; name: string };
@@ -89,6 +94,8 @@ export const cardHtml = (
     '" srcset="' +
     coverUrl(issue.id, 192) +
     ' 192w, ' +
+    coverUrl(issue.id, 256) +
+    ' 256w, ' +
     coverUrl(issue.id, 384) +
     ' 384w" sizes="' +
     SIZES +
@@ -146,8 +153,8 @@ export const byYear = (items: WallItem[]) => {
 
 /** Covers the server renders: whole years until this many, enough to fill a desktop screen. */
 const FIRST = 40;
-/** The first screen's covers load eagerly; the first two ask for priority. */
-const EAGER = 8;
+/** A phone's first screen loads eagerly (desktop's in-view covers follow at layout); the first two ask for priority. */
+const EAGER = 6;
 const PRIORITY = 2;
 
 /** How many of the oldest-first items the server renders: whole years, at least FIRST. */

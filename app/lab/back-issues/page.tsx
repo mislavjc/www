@@ -48,7 +48,11 @@ const intro =
 
 /** The one browse page: the magazines, search and decade, then every cover. */
 export default function BackIssuesPage() {
-  preload(WALL_URL, { as: 'fetch', crossOrigin: 'anonymous' });
+  preload(WALL_URL, {
+    as: 'fetch',
+    crossOrigin: 'anonymous',
+    fetchPriority: 'low',
+  });
   return (
     <div className="px-(--ds-gutter)">
       <a href="#bi-wall" className="bi-skip ds-body">
