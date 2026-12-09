@@ -58,6 +58,8 @@ export const loadWall = async () => {
   const covers: HTMLElement[] = [];
   const sections = new Map<number, HTMLElement>();
   const built = new Set<number>();
+  /** Years whose covers are all in; a year shows only once complete, so the wall grows at its end. */
+  const ready = new Set<number>();
   const state = {
     matches: null as Set<number> | null,
     filter: { runs: [], decade: '', text: false } as WallFilter,
@@ -87,11 +89,24 @@ export const loadWall = async () => {
   const yearShown = (year: number) =>
     years.get(year)!.some((item) => on(item.at));
 
+  /**
+   * The head script's style holds the wall's height while the shown years
+   * build; let it go once every shown year is in. Its filter rules give way
+   * to `hidden` as soon as the client takes over.
+   */
+  const release = () => {
+    const prehide = document.getElementById('bi-prehide');
+    if (!prehide) return;
+    if (state.queue.some((y) => yearShown(y)) || (state.running && cursor.year))
+      prehide.textContent = '#bi-rest{min-height:100vh}';
+    else prehide.remove();
+  };
+  const cursor = { year: 0, i: 0 };
+
   /** Build the queued years' covers a few at a time, years with matches first. */
   const build = () => {
     if (state.running) return;
     state.running = true;
-    const cursor = { year: 0, i: 0 };
     const step = () => {
       const t0 = performance.now();
       while (performance.now() - t0 < BUDGET) {
@@ -100,6 +115,7 @@ export const loadWall = async () => {
           const year = state.queue.splice(Math.max(at, 0), 1)[0];
           if (year === undefined) {
             state.running = false;
+            release();
             return;
           }
           cursor.year = year;
@@ -123,8 +139,13 @@ export const loadWall = async () => {
           built.add(list[k].at);
         }
         cursor.i = end;
-        settleTab(cursor.year);
-        if (end >= list.length) cursor.year = 0;
+        if (end >= list.length) {
+          ready.add(cursor.year);
+          sections.get(cursor.year)!.hidden = !yearShown(cursor.year);
+          settleTab(cursor.year);
+          cursor.year = 0;
+          release();
+        }
       }
       nextTask(step);
     };
@@ -140,17 +161,18 @@ export const loadWall = async () => {
     });
     for (const section of document.querySelectorAll<HTMLElement>(
       '#bi-first section',
-    ))
+    )) {
       sections.set(Number(section.dataset.y), section);
+      ready.add(Number(section.dataset.y));
+    }
     const rest = document.getElementById('bi-rest')!;
     const later = [...years.keys()].filter((y) => !sections.has(y));
     rest.innerHTML = later
-      .map((y) => yearHtml(y, years.get(y)!.length, '', !yearShown(y)))
+      .map((y) => yearHtml(y, years.get(y)!.length, '', true))
       .join('');
     for (const section of rest.querySelectorAll<HTMLElement>('section'))
       sections.set(Number(section.dataset.y), section);
     state.queue = later;
-    build();
   };
 
   const spines: Element[] = [];
@@ -240,19 +262,19 @@ export const loadWall = async () => {
   const show = (matches: Set<number>, filter: WallFilter) => {
     state.matches = matches.size === items.length ? null : matches;
     state.filter = filter;
-    document.getElementById('bi-prehide')?.remove();
     for (const at of built) {
       const el = covers[at];
       const off = !on(at);
       if (el.hidden !== off) el.hidden = off;
     }
     for (const [year, section] of sections) {
-      const off = !yearShown(year);
+      const off = !ready.has(year) || !yearShown(year);
       if (section.hidden !== off) section.hidden = off;
       if (!off) settleTab(year);
     }
     dim();
     if (state.queue.length) build();
+    release();
   };
 
   return { facts, mount, drawStrips, show };
