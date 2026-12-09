@@ -7,7 +7,7 @@ data/details/<run>.json and public/lab/back-issues/data/search.json (search_inde
 """
 import json, os, re, sys, unicodedata
 from collections import defaultdict
-from common import ROOT, CACHE, runs as load_runs, tier_of
+from common import ROOT, CACHE, runs as load_runs, tier_of, curl_contents
 from color import hue_bucket
 import isfdb_issues, ia_pages, descriptions, wikidata, search_index
 try:
@@ -227,7 +227,7 @@ def main():
     # write
     by_run = {}
     for run in R['runs']:
-        by_run[run['slug']] = {i['id']: strip_private(details[i['id']]) for i in run['issues']}
+        by_run[run['slug']] = {i['id']: curl_contents(strip_private(details[i['id']])) for i in run['issues']}
         dump(os.path.join(DATA, 'details', run['slug'] + '.json'), by_run[run['slug']])
     R['generated'] = __import__('datetime').date.today().isoformat()
     R['credit'] = 'Contents and credits: ISFDB, CC BY 4.0'

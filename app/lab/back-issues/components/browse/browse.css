@@ -122,6 +122,20 @@
   transform: none;
 }
 
+/* The footer skip sits where it falls in tab order, under the results row, so focusing it doesn't scroll the page. */
+.bi-skip-end {
+  top: auto;
+  bottom: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: none;
+}
+
+.bi-skip-end:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
 #bi-wall:focus,
 #bi-footer:focus,
 [data-bi-results]:focus {
@@ -181,6 +195,7 @@
 
 .bi-decade {
   flex: none;
+  min-width: 40px;
   min-height: 44px;
   justify-content: center;
 }
@@ -203,16 +218,13 @@
   }
 }
 
-.bi-clear {
-  min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ds-ink);
-  text-decoration-line: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-  cursor: pointer;
+/* Nothing matches: a row's worth of space, so the footer stays put and clearing doesn't jump. */
+.bi-empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  min-height: 16rem;
+  padding-block: var(--ds-space-8);
 }
 
 .bi-chip {

@@ -416,8 +416,38 @@ export const Browse = ({
     return null;
   })();
 
+  /** With nothing shown: what's missing, why, and the one action that brings covers back. */
+  const empty = (() => {
+    if (count !== 0) return null;
+    const names = state.runs.map(runName).join(' and ');
+    const text = state.q.trim();
+    const title =
+      'No ' +
+      (names ? names + ' ' : '') +
+      'issues' +
+      (text ? ' match “' + text + '”' : '') +
+      (state.decade ? (text ? ' in the ' : ' from the ') + state.decade : '');
+    const only =
+      state.runs.length === 1
+        ? runs.find((r) => r.slug === state.runs[0])
+        : undefined;
+    const why = !blocker
+      ? 'Try a magazine, a year, a person or a story title.'
+      : 'decade' in blocker.clear && !('runs' in blocker.clear)
+        ? only
+          ? only.name + ' ran ' + only.from + '–' + only.to + '.'
+          : 'Other decades have matches.'
+        : 'runs' in blocker.clear && !('decade' in blocker.clear)
+          ? 'Other magazines have matches.'
+          : 'Each filter has matches on its own.';
+    const action = blocker
+      ? { label: blocker.action, clear: blocker.clear }
+      : { label: 'Clear search', clear: { q: '' } };
+    return { title, why, action };
+  })();
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="relative flex flex-col gap-6">
       <Suspense fallback={null}>
         <SearchSync />
       </Suspense>
@@ -535,36 +565,26 @@ export const Browse = ({
       </fieldset>
 
       <div data-bi-results tabIndex={-1} className="flex flex-col gap-2">
-        {result?.person ? (
-          <h2 className="ds-title">{'Issues with ' + result.person}</h2>
-        ) : null}
         <div className="flex min-h-7 flex-wrap items-center gap-2">
           <output
             className="ds-body inline-flex min-h-7 items-center tabular-nums"
             aria-live="polite"
             aria-atomic="true"
           >
-            {shown === null ? 'Searching…' : issues(shown)}
+            <span>
+              {shown === null
+                ? 'Searching…'
+                : issues(shown) +
+                  (result?.person ? ' with ' + result.person : '')}
+            </span>
             <span className="bi-sr">
               {[state.q.trim(), ...state.runs.map(runName), state.decade]
                 .filter(Boolean)
                 .map((part) => ', ' + part)
-                .join('')}
+                .join('') +
+                (empty ? '. ' + empty.title + '. ' + empty.why : '')}
             </span>
-            {blocker ? ' · ' + blocker.label : null}
           </output>
-          {blocker ? (
-            <button
-              type="button"
-              className="ds-body bi-clear"
-              onClick={() => {
-                setNotice('');
-                update(blocker.clear);
-              }}
-            >
-              {blocker.action}
-            </button>
-          ) : null}
           {state.runs.map((slug) => (
             <Chip
               key={slug}
@@ -607,7 +627,25 @@ export const Browse = ({
         </div>
       </div>
       <output className="bi-sr">{notice}</output>
-      <a href="#bi-footer" className="bi-skip ds-body">
+      {empty ? (
+        <section className="bi-empty" aria-labelledby="bi-empty-title">
+          <h2 id="bi-empty-title" className="ds-title">
+            {empty.title}
+          </h2>
+          <p className="ds-body text-(--ds-muted)">{empty.why}</p>
+          <button
+            type="button"
+            className="ds-body ds-press mt-2 inline-flex h-11 items-center self-start rounded-(--ds-radius-object) bg-(--ds-ink) px-6 text-(--ds-paper)"
+            onClick={() => {
+              setNotice('');
+              update(empty.action.clear);
+            }}
+          >
+            {empty.action.label}
+          </button>
+        </section>
+      ) : null}
+      <a href="#bi-footer" className="bi-skip bi-skip-end ds-body">
         Skip to footer
       </a>
     </div>
