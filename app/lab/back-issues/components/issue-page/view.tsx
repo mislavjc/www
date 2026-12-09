@@ -100,6 +100,18 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
   const contents = detail?.contents ?? [];
   const closeHref = BASE + '?run=' + run.slug;
   const title = run.name + ', ' + longDate(issue);
+  const byOf = (entry: (typeof contents)[number]) =>
+    entry.writers
+      .map((ref) => ref.as ?? names[ref.id])
+      .filter(Boolean) as string[];
+  const labelOf = (entry: (typeof contents)[number]) =>
+    entry.title + (entry.part ? ' (' + entry.part + ')' : '');
+  const matches = (entry: (typeof contents)[number]) =>
+    query.length > 1 &&
+    [labelOf(entry), ...byOf(entry)].some((text) =>
+      text.toLowerCase().includes(query),
+    );
+  const found = contents.filter((entry) => matches(entry)).slice(0, 3);
 
   const fetchDialog = () => {
     if (!Dialog) void loadDialog().then((mod) => setDialog(() => mod.default));
@@ -214,6 +226,39 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
             <p className="ds-body text-(--ds-muted)">{rightsLine(issue)}</p>
           </div>
 
+          {found.length > 0 && (
+            <div data-bi-stagger className="flex flex-col items-start gap-1">
+              <p className="ds-label text-(--ds-muted)">Matches your search</p>
+              {found.map((entry, i) => {
+                const label = labelOf(entry);
+                const by = byOf(entry);
+                const text =
+                  '“' +
+                  label +
+                  '”' +
+                  (by.length ? ', ' + by.join(' and ') : '');
+                return entry.leaf === undefined ? (
+                  <p key={i} className="ds-body text-(--ds-ink)">
+                    {text}
+                    {entry.page ? ', p.' + entry.page : ''}
+                  </p>
+                ) : (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => read(entry.leaf)}
+                    onPointerEnter={warm}
+                    onFocus={warm}
+                    className="ds-body ds-link bi-hit text-left text-(--ds-ink)"
+                  >
+                    {text}
+                    {entry.page ? ', p.' + entry.page : ''} →
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           <a
             data-bi-stagger
             href={iaUrl(issue.id)}
@@ -231,16 +276,9 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
           <h2 className="ds-label text-(--ds-ink)">Contents</h2>
           <ol className="border-t border-(--ds-rule)">
             {contents.map((entry, i) => {
-              const by = entry.writers
-                .map((ref) => ref.as ?? names[ref.id])
-                .filter(Boolean) as string[];
-              const label =
-                entry.title + (entry.part ? ' (' + entry.part + ')' : '');
-              const hit =
-                query.length > 1 &&
-                [label, ...by].some((text) =>
-                  text.toLowerCase().includes(query),
-                );
+              const by = byOf(entry);
+              const label = labelOf(entry);
+              const hit = matches(entry);
               return (
                 <li
                   key={i}

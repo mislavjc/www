@@ -43,8 +43,15 @@ export const isReadable = (issue: Issue) =>
   issue.t === 'A' && Boolean(issue.leaves);
 
 /** archive.org's BookReader, embeddable, at a leaf (the cover by default). */
-export const embedUrl = (id: string, leaf = 0) =>
-  'https://archive.org/embed/' + encodeURIComponent(id) + '/page/n' + leaf;
+/**
+ * IA's own reader. Without a leaf it opens where the scan's own metadata says
+ * the magazine starts (the cover); n0 is sometimes a scanning target or a
+ * crate label.
+ */
+export const embedUrl = (id: string, leaf?: number) =>
+  'https://archive.org/embed/' +
+  encodeURIComponent(id) +
+  (leaf === undefined ? '' : '/page/n' + leaf);
 
 /** The one rights line under Read. */
 export const rightsLine = (issue: Issue) =>
