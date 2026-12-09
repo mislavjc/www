@@ -17,6 +17,7 @@ import type { Issue } from '../../lib/data';
 import { isReadable } from '../../lib/read';
 
 import { glStore } from './gl-store';
+import { Z } from './layers';
 import { backKey, coverKey, frontKey } from './magazine';
 import { sheetsOf } from './stage';
 import { holdAhead, setRenderer, solidTexture } from './textures';
@@ -137,8 +138,11 @@ export default function ReaderGL() {
     <div
       aria-hidden
       data-fps-surface="reader"
-      className="pointer-events-none fixed inset-0 z-[121]"
-      style={{ visibility: node ? 'visible' : 'hidden' }}
+      className="pointer-events-none fixed inset-0"
+      style={{
+        visibility: node ? 'visible' : 'hidden',
+        zIndex: Z.readerCanvas,
+      }}
     >
       <Canvas
         className="!absolute inset-0"

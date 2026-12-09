@@ -36,6 +36,7 @@ import { iaUrl } from '../../lib/read';
 import { readerStore } from './context';
 import { glStore } from './gl-store';
 import { PageGrid } from './grid';
+import { Z } from './layers';
 import {
   backKey,
   createCtl,
@@ -141,8 +142,10 @@ const ZOOM_ROOT = (2 * Math.PI) / (0.35 * 1.2);
  * How far a zoomed page pans up or down, world px: far enough that its top
  * and bottom edges clear the zoomed chrome's bars, which sit over the scan.
  */
-const zoomRoom = (h: number, H: number) =>
-  Math.max(0, h / 2 - H / (2 * ZOOM)) + (CHROME.top + 24) / ZOOM + 24;
+const zoomRoom = (h: number, H: number, single: boolean) =>
+  Math.max(0, h / 2 - H / (2 * ZOOM)) +
+  ((single ? 2 : 1) * CHROME.top + 24) / ZOOM +
+  24;
 
 const reducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -692,7 +695,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     (on: boolean, x = 0, y = 0, instant = false) => {
       const zm = zoomRef.current;
       const mx = Math.max(0, layout.w - W / (2 * ZOOM)) + 24;
-      const my = zoomRoom(layout.h, H);
+      const my = zoomRoom(layout.h, H, layout.single);
       zm.on = on;
       zm.x = Math.min(mx, Math.max(-mx, x));
       zm.y = Math.min(my, Math.max(-my, y));
@@ -705,7 +708,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       setZoomed(on);
       invalidateRef.current();
     },
-    [layout.w, layout.h, W, H],
+    [layout.w, layout.h, layout.single, W, H],
   );
 
   /** The reading table: the page's own paper, faded over the issue page as the magazine travels. */
@@ -1265,7 +1268,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     if (pn && pn.id === event.pointerId) {
       const zm = zoomRef.current;
       const mx = Math.max(0, layout.w - W / (2 * ZOOM)) + 24;
-      const my = zoomRoom(layout.h, H);
+      const my = zoomRoom(layout.h, H, layout.single);
       zm.x = Math.min(mx, Math.max(-mx, pn.zx - (event.clientX - pn.x) / ZOOM));
       zm.y = Math.min(my, Math.max(-my, pn.zy + (event.clientY - pn.y) / ZOOM));
       zm.cx = zm.x;
@@ -1413,7 +1416,20 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
         }}
       >
         Page sound{' '}
-        <span className="text-(--ds-muted)">{sound ? 'on' : 'off'}</span>
+        <span className="inline-grid text-(--ds-muted)">
+          <span
+            className="[grid-area:1/1]"
+            style={{ visibility: sound ? 'visible' : 'hidden' }}
+          >
+            on
+          </span>
+          <span
+            className="[grid-area:1/1]"
+            style={{ visibility: sound ? 'hidden' : 'visible' }}
+          >
+            off
+          </span>
+        </span>
       </button>
       <a
         className="ds-link ds-label bi-hit"
@@ -1491,15 +1507,16 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
         ref={backdrop}
         data-reader-overlay
         aria-hidden
-        className="fixed inset-0 z-[120] bg-(--ds-paper)"
-        style={{ opacity: 0 }}
+        className="fixed inset-0 bg-(--ds-paper)"
+        style={{ opacity: 0, zIndex: Z.readerBackdrop }}
       />
       <div
         data-reader-overlay
         role="dialog"
         aria-modal="true"
         aria-label={run.name + ', ' + longDate(issue) + ', reader'}
-        className="fixed inset-0 z-[122]"
+        className="fixed inset-0 isolate"
+        style={{ zIndex: Z.readerChrome }}
       >
         <div
           inert={grid}
@@ -1556,7 +1573,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
             <span className="text-(--ds-muted)">{longDate(issue)}</span>
           </span>
           <span
-            className="flex shrink-0 items-center gap-6"
+            className="flex min-w-0 flex-wrap items-center justify-end gap-x-6 gap-y-2"
             style={{ pointerEvents: chrome ? 'auto' : 'none' }}
           >
             {zoomed ? outside : null}
@@ -1657,7 +1674,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
                     min={pageOffset(issue) === undefined ? 0 : 1}
                     value={goTo}
                     onChange={(event) => setGoTo(event.target.value)}
-                    className="ds-num h-8 w-16 rounded-(--ds-radius-object) border border-(--ds-rule) bg-transparent px-2 text-base [appearance:textfield] focus-visible:outline-2 focus-visible:outline-(--ds-ink) sm:text-[length:inherit] [&::-webkit-inner-spin-button]:appearance-none"
+                    className="ds-num h-8 w-16 pointer-coarse:h-11 rounded-(--ds-radius-object) border border-(--ds-rule) bg-transparent px-2 text-base [appearance:textfield] focus-visible:outline-2 focus-visible:outline-(--ds-ink) sm:text-[length:inherit] [&::-webkit-inner-spin-button]:appearance-none"
                   />
                 </form>
               ) : null}

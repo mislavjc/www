@@ -4,6 +4,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 
 import { coverUrl } from '../../lib/cover';
 import { embedUrl } from '../../lib/read';
+import { lockScroll } from '../reader/scroll-lock';
 
 /**
  * archive.org's own reader for every issue the paper reader doesn't open,
@@ -38,7 +39,9 @@ export default function EmbedDialog({
         ? document.activeElement
         : null;
     node.showModal();
+    const unlock = lockScroll();
     return () => {
+      unlock();
       node.close();
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });
     };
@@ -48,7 +51,7 @@ export default function EmbedDialog({
     <dialog
       ref={dialog}
       aria-label={title}
-      className="fixed inset-0 m-0 flex size-full max-h-none max-w-none flex-col bg-(--ds-paper) p-0 text-(--ds-ink) backdrop:bg-(--ds-paper)"
+      className="fixed inset-0 m-0 flex size-full max-h-none max-w-none flex-col overscroll-contain bg-(--ds-paper) p-0 text-(--ds-ink) backdrop:bg-(--ds-paper)"
       onCancel={(event) => {
         event.preventDefault();
         onClose();
