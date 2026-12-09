@@ -292,6 +292,17 @@
     );
 }
 
+/* The mixed wall is one grid; each offscreen cover skips its own layout. */
+.bi-mix .bi-cover {
+  --card: calc(
+    (100cqi - (var(--cols) - 1) * var(--gap-x)) / var(--cols) * 4 / 3 +
+      var(--ds-space-2) + 2 * var(--ds-body-size) * var(--ds-body-leading)
+  );
+  content-visibility: auto;
+  contain-intrinsic-width: auto 0px;
+  contain-intrinsic-height: auto var(--card);
+}
+
 .bi-grid {
   display: grid;
   grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
@@ -315,6 +326,9 @@
   display: block;
   max-width: 100%;
   max-height: 100%;
+  border-radius: var(--ds-radius-object);
+  background-size: 100% 100%;
+  transition: translate var(--ds-duration-press) ease-out;
 }
 
 /* The whole card is the link's target; the Morph still flies from the cover. */
@@ -329,11 +343,59 @@
   width: 100%;
   height: 100%;
   border-radius: var(--ds-radius-object);
-  transition: translate var(--ds-duration-press) ease-out;
+}
+
+/* A client-built cover fades in over its blur once loaded: opacity only. */
+.bi-thumb img[data-fade] {
+  opacity: 0;
+  transition: opacity var(--ds-duration-fade) ease-out;
+}
+
+.bi-thumb img[data-in] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bi-thumb img[data-fade] {
+    transition: none;
+  }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .bi-cover:hover .bi-thumb img {
+  .bi-cover:hover .bi-thumb {
     translate: 0 -2px;
+  }
+}
+
+/* Mixed · Oldest · Newest: text toggles at the end of the count row. */
+.bi-sort {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  color: var(--ds-muted);
+}
+
+.bi-sort-b {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.bi-sort-b[aria-pressed='true'] {
+  color: var(--ds-ink);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-sort-b:hover {
+    color: var(--ds-ink);
   }
 }

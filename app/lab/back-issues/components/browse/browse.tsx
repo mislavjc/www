@@ -15,7 +15,7 @@ import IconCrossSmall from '@central-icons-react/square-outlined-radius-0-stroke
 import IconMagnifyingGlass from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconMagnifyingGlass';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { decadeOf, type BrowseState } from '../../lib/filters';
+import { decadeOf, SORTS, type BrowseState } from '../../lib/filters';
 import { hoverIntent } from '../../lib/hover-intent';
 import { loadIndex, matchAll, onIndex, parseQuery } from '../../lib/search';
 import { notifySearch, useBrowseState } from '../../lib/use-filters';
@@ -32,6 +32,8 @@ export type ShelfRun = {
   to: number;
   count: number;
 };
+
+const SORT_NAMES = { mixed: 'Mixed', oldest: 'Oldest', newest: 'Newest' };
 
 const fmt = (n: number) => n.toLocaleString('en-US');
 
@@ -201,7 +203,6 @@ export const Browse = ({
     let live = true;
     void loadWall().then((next) => {
       if (!live) return;
-      next.mount();
       setWall(next);
       requestAnimationFrame(() => setTimeout(next.drawStrips, 0));
     });
@@ -243,8 +244,8 @@ export const Browse = ({
 
   useLayoutEffect(() => {
     if (wall && result && !result.pending)
-      wall.show(result.matches, result.filter);
-  }, [wall, result]);
+      wall.show(result.matches, result.filter, state.sort);
+  }, [wall, result, state.sort]);
 
   /** Cover links: soft navigation into the Morph modal, prefetched on intent. */
   useEffect(() => {
@@ -500,6 +501,26 @@ export const Browse = ({
               onRemove={() => update({ q: '' })}
             />
           ) : null}
+          <fieldset className="bi-sort">
+            <legend className="bi-sr">Order</legend>
+            {SORTS.map((sort, i) => (
+              <span key={sort} className="contents">
+                {i ? (
+                  <span aria-hidden="true" className="text-(--ds-faint)">
+                    ·
+                  </span>
+                ) : null}
+                <button
+                  type="button"
+                  className="ds-body bi-sort-b"
+                  aria-pressed={state.sort === sort}
+                  onClick={() => update({ sort })}
+                >
+                  {SORT_NAMES[sort]}
+                </button>
+              </span>
+            ))}
+          </fieldset>
         </div>
       </div>
       <a href="#bi-footer" className="bi-skip ds-body">

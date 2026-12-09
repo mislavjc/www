@@ -3,12 +3,19 @@
  *   ?q=lovecraft           search text
  *   ?run=weird-tales,byte  magazines (any of)
  *   ?decade=1950s          one decade
+ *   ?sort=oldest           order (mixed when absent)
  */
+
+/** How the wall is ordered. Mixed spreads magazines and eras; the others group by year. */
+export type Sort = 'mixed' | 'oldest' | 'newest';
+export const SORTS: Sort[] = ['mixed', 'oldest', 'newest'];
+export const DEFAULT_SORT: Sort = 'mixed';
 
 export type BrowseState = {
   q: string;
   runs: string[];
   decade: string;
+  sort: Sort;
 };
 
 const DECADE = /^\d{3}0s$/;
@@ -24,6 +31,7 @@ export const parse = (search: string | URLSearchParams): BrowseState => {
       .map((v) => v.trim())
       .filter(Boolean),
     decade: DECADE.test(decade) ? decade : '',
+    sort: SORTS.find((s) => s === params.get('sort')) ?? DEFAULT_SORT,
   };
 };
 
@@ -33,6 +41,7 @@ export const serialize = (state: BrowseState) => {
   if (state.runs.length)
     parts.push('run=' + state.runs.map((r) => encodeURIComponent(r)).join(','));
   if (state.decade) parts.push('decade=' + state.decade);
+  if (state.sort !== DEFAULT_SORT) parts.push('sort=' + state.sort);
   return parts.length ? '?' + parts.join('&') : '';
 };
 
