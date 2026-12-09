@@ -8,8 +8,7 @@ import './morph.css';
 
 /**
  * Installs the Morph's global listeners: the 600w preload on pointerover and
- * pointerdown, the pressed thumb, and the hold on Back that lets the close
- * play before the router unmounts the overlay.
+ * pointerdown, the pressed thumb, and the close on the browser's Back.
  */
 export const MorphRoot = () => {
   useEffect(installMorph, []);

@@ -22,8 +22,8 @@ import { parseIssuePath } from './paths';
  *
  * Opening is a plain soft navigation (thumbs are links); the intercepted
  * route mounts the overlay, and openMorph runs before its first paint.
- * Esc, Close and Back are one path: history.back(), whose popstate is held
- * here until the close has played, then handed to the router.
+ * Esc and Close play the close, then go Back; the browser's Back plays the
+ * same close on a copy of the overlay while the router unmounts the real one.
  */
 
 const PAGE = easing(CURVE.page);
@@ -42,6 +42,8 @@ type Session = {
   anims: Animation[];
   closing: Promise<void> | null;
   mounted: number;
+  /** A copy of the overlay left in its place when the router unmounts it. */
+  ghost: HTMLElement | null;
 };
 
 let session: Session | null = null;
@@ -109,6 +111,9 @@ const sourceBox = (source: Source, aspect: number) => {
   return source.spine ? spineBox(rect, aspect) : fitBox(rect, aspect);
 };
 
+/** A box something can travel from or to: laid out, with an area. */
+const sized = (b: Box) => b.width > 0 && b.height > 0;
+
 /** The cover's laid-out box, without whatever transform it carries now. */
 const layoutBox = (cover: HTMLElement) => {
   const transform = cover.style.transform;
@@ -169,6 +174,7 @@ const abort = () => {
   if (!current) return;
   session = null;
   freeze(current.anims);
+  current.ghost?.remove();
   hide(current.source, false);
   restorePage(current.page);
 };
@@ -211,6 +217,7 @@ export const openMorph = (id: string, overlay: HTMLElement) => {
     anims: [],
     closing: null,
     mounted: 1,
+    ghost: null,
   };
   session = current;
 
@@ -263,9 +270,21 @@ export const openMorph = (id: string, overlay: HTMLElement) => {
     return release(current);
   }
 
-  hide(source, true);
   const to = layoutBox(cover);
-  const from = sourceBox(source, to.width / to.height);
+  const from = sized(to) ? sourceBox(source, to.width / to.height) : to;
+  if (!sized(to) || !sized(from)) {
+    for (const block of blocks)
+      track(
+        block.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: MORPH.cut,
+          easing: 'ease-out',
+          fill: 'backwards',
+        }),
+      );
+    land();
+    return release(current);
+  }
+  hide(source, true);
   cover.style.transformOrigin = '0 0';
   const flight = track(
     cover.animate([{ transform: invert(from, to) }, { transform: 'none' }], {
@@ -298,6 +317,8 @@ export const openMorph = (id: string, overlay: HTMLElement) => {
 /** A different issue in the same overlay: nothing travels. */
 const switchTo = (current: Session, id: string, overlay: HTMLElement) => {
   current.mounted++;
+  current.ghost?.remove();
+  current.ghost = null;
   current.overlay = overlay;
   if (current.id === id) return;
   current.id = id;
@@ -307,16 +328,47 @@ const switchTo = (current: Session, id: string, overlay: HTMLElement) => {
   coverOf(overlay)?.setAttribute('data-bi-landed', '');
 };
 
+/** An inert copy of the overlay, in its place, for the close to play on. */
+const ghostOf = (live: HTMLElement) => {
+  const ghost = live.cloneNode(true) as HTMLElement;
+  ghost.removeAttribute('role');
+  ghost.removeAttribute('aria-modal');
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.inert = true;
+  live.after(ghost);
+  ghost.scrollTop = live.scrollTop;
+  return ghost;
+};
+
+/** Play the close on a copy of the overlay, then drop the copy. */
+const closeOnGhost = (current: Session, ghost: HTMLElement) => {
+  current.overlay = ghost;
+  current.ghost = null;
+  void closeMorph().then(() => ghost.remove());
+};
+
 /**
- * The overlay's cleanup. A switch remounts it in the same commit, and a
- * close has already played by the time it unmounts; anything else (a link
- * out of the overlay to another page) ends the session with no motion.
+ * The overlay's cleanup. A switch remounts it in the same commit, and Esc or
+ * Close have already played the close by the time it unmounts. Anything else
+ * (the browser's Back, which the router takes first) leaves a copy in its
+ * place and plays the close on that.
  */
 const release = (current: Session) => () => {
   current.mounted--;
+  if (session === current && !current.closing && current.overlay.isConnected) {
+    freeze(current.anims);
+    current.ghost?.remove();
+    current.ghost = ghostOf(current.overlay);
+  }
   window.setTimeout(() => {
-    if (session === current && current.mounted <= 0 && !current.closing)
-      abort();
+    const ghost = current.ghost;
+    if (session !== current || current.mounted > 0 || current.closing) {
+      if (ghost && current.mounted > 0) ghost.remove();
+      if (current.mounted > 0) current.ghost = null;
+      return;
+    }
+    if (ghost?.isConnected) closeOnGhost(current, ghost);
+    else abort();
   }, 50);
 };
 
@@ -326,7 +378,8 @@ export const closeMorph = () => {
   if (!current) return Promise.resolve();
   if (current.closing) return current.closing;
   const { overlay, page } = current;
-  const cover = coverOf(overlay);
+  const found = coverOf(overlay);
+  const cover = found?.isConnected && sized(layoutBox(found)) ? found : null;
   freeze(current.anims);
   const cut = reduced() || !cover;
 
@@ -361,10 +414,13 @@ export const closeMorph = () => {
   const source = current.source?.element.isConnected
     ? current.source
     : findSource(current.id, overlay);
-  if (cover && !cut && source && source.element.getClientRects().length) {
+  const to = cover ? layoutBox(cover) : null;
+  const target =
+    to && source?.element.isConnected
+      ? sourceBox(source, to.width / to.height)
+      : null;
+  if (cover && to && !cut && target && sized(target)) {
     const from = cover.style.transform || 'none';
-    const to = layoutBox(cover);
-    const target = sourceBox(source, to.width / to.height);
     cover.style.transformOrigin = '0 0';
     travel = cover.animate(
       [{ transform: from }, { transform: invert(target, to) }],
@@ -429,12 +485,12 @@ const finish = (current: Session, source: Source | null) => {
 export const isOpen = () => Boolean(session && !session.closing);
 
 /**
- * Esc and Close: one path with Back. The popstate it fires is held below
- * until the close has played.
+ * Esc and Close: the close plays on the live overlay, then Back hands the
+ * URL to the router, which unmounts what is left of it.
  */
 export const requestClose = () => {
   if (!session || session.closing) return;
-  window.history.back();
+  void closeMorph().then(() => window.history.back());
 };
 
 /** Hooks a reader may set, so Back while reading closes the reader first. */
@@ -442,18 +498,22 @@ export const morphHooks: { beforeClose: (() => void) | null } = {
   beforeClose: null,
 };
 
-const back = { replaying: false };
-
-const onPop = (event: PopStateEvent) => {
-  if (back.replaying || !session) return;
+/**
+ * The browser's Back. The Morph's listeners mount once the page is idle, so
+ * the router usually takes this popstate first and the overlay's cleanup
+ * plays the close on a copy. If this runs first, the copy starts here.
+ */
+const onPop = () => {
+  const current = session;
+  if (!current || current.closing) return;
   if (parseIssuePath(window.location.pathname)) return;
-  event.stopImmediatePropagation();
   morphHooks.beforeClose?.();
-  void closeMorph().then(() => {
-    back.replaying = true;
-    window.dispatchEvent(new PopStateEvent('popstate', { state: event.state }));
-    back.replaying = false;
-  });
+  if (current.ghost || !current.overlay.isConnected) return;
+  freeze(current.anims);
+  const live = current.overlay;
+  const ghost = ghostOf(live);
+  live.style.visibility = 'hidden';
+  closeOnGhost(current, ghost);
 };
 
 const warmed = new Set<string>();
@@ -506,7 +566,7 @@ export const pressSource = (
   pressed = { id, source: { element, spine }, at: performance.now() };
 };
 
-/** Installs the global listeners once. Capture, so Back is held before the router sees it. */
+/** Installs the global listeners once. */
 export const installMorph = () => {
   window.addEventListener('popstate', onPop, true);
   const stopIntent = hoverIntent(document, thumbElement, onIntent);
