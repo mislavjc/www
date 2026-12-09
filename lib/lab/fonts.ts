@@ -2,14 +2,14 @@ import localFont from 'next/font/local';
 
 /**
  * Allo (SIL OFL 1.1, lib/lab/allo/OFL.txt) with the roundness axis pinned at
- * 20; wght and opsz stay variable. Split in two: the Latin and Croatian file
- * preloads; the Cyrillic file is limited by unicode-range, so it downloads
+ * 20 and wght cut to 400–600, the range the tokens use; opsz stays variable.
+ * Split in two: the Latin and Croatian file preloads; the Cyrillic file is limited by unicode-range, so it downloads
  * only when a page shows a Cyrillic glyph. It leads --ds-font without a
  * fallback of its own, so Latin text falls through to Allo, not to Arial.
  */
 const allo = localFont({
   src: './allo/Allo-Lab-Latin.woff2',
-  weight: '100 900',
+  weight: '400 600',
   variable: '--ds-allo',
   display: 'swap',
   preload: true,
@@ -17,7 +17,7 @@ const allo = localFont({
 
 const alloCyrillic = localFont({
   src: './allo/Allo-Lab-Cyrillic.woff2',
-  weight: '100 900',
+  weight: '400 600',
   variable: '--ds-allo-cyrillic',
   display: 'swap',
   preload: false,
