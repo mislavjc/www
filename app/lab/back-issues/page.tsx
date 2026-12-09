@@ -8,9 +8,18 @@ import { Footer } from './components/footer/footer';
 import { WALL_URL } from './components/wall/cards';
 import { Wall } from './components/wall/wall';
 
+/** Shelf names that fit a phone's three columns. */
+const SHORT: Record<string, string> = {
+  'arts-architecture': 'A&A',
+  'amazing-stories': 'Amazing',
+  'worlds-of-if': 'If',
+  gradjevinar: 'Građ.',
+};
+
 const shelf: ShelfRun[] = runs.map((run) => ({
   slug: run.slug,
   name: run.name,
+  short: SHORT[run.slug] ?? run.name,
   from: run.from,
   to: run.to,
   count: run.issues.length,

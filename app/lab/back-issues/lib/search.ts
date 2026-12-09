@@ -136,6 +136,26 @@ const wordsMatch = (name: string, words: string[]) => {
   return words.every((w) => parts.some((p) => p.startsWith(w)));
 };
 
+/** Credits a person needs, and how far ahead of the next, to own a bare surname. */
+const OWNS = { credits: 3, lead: 4 };
+
+/**
+ * The person a name like "lovecraft" means: whole-word matches only, the
+ * most-credited of them, well ahead of the next. H. P. Lovecraft's 115
+ * issues own "lovecraft" over Edgar Lovecraft's one.
+ */
+const dominant = (people: [string, number[]][], words: string[]) => {
+  const whole = people
+    .filter(([name]) => {
+      const parts = normalize(name).split(' ');
+      return words.every((w) => parts.includes(w));
+    })
+    .toSorted((a, b) => b[1].length - a[1].length);
+  const [top, next] = whole;
+  if (!top || top[1].length < OWNS.credits) return undefined;
+  return !next || top[1].length >= next[1].length * OWNS.lead ? top : undefined;
+};
+
 /** People and story titles for the leftover text; undefined until the index lands. */
 export const matchText = (
   text: string,
@@ -146,10 +166,9 @@ export const matchText = (
   const issues = new Set<number>();
   const people = data.people.filter(([name]) => wordsMatch(name, words));
   const exact = people.find(([name]) => normalize(name) === text);
-  if (exact || people.length === 1) {
-    const [name, list] = exact ?? people[0];
-    return { issues: new Set(list), person: name };
-  }
+  const one =
+    exact ?? (people.length === 1 ? people[0] : dominant(people, words));
+  if (one) return { issues: new Set(one[1]), person: one[0] };
   for (const [, list] of people) for (const i of list) issues.add(i);
   for (const [title, i] of data.stories)
     if (normalize(title).includes(text)) issues.add(i);

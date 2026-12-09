@@ -58,14 +58,24 @@ export type Load = 'priority' | 'eager' | 'lazy';
 /**
  * One cover as HTML, shared by the server's first screen and the client's
  * rest. The link carries data-bi-thumb so the Morph flies from it; the
- * captions are for the eye, the image's alt names the link.
+ * captions are for the eye, the image's alt names the link. Each year's
+ * grid is one tab stop: only its current cover has tabindex 0.
  */
-export const cardHtml = ({ run, issue }: WallItem, load: Load) => {
+export const cardHtml = (
+  { run, issue }: WallItem,
+  load: Load,
+  tab = false,
+  hidden = false,
+) => {
   const a = issue.a >= SANE[0] && issue.a <= SANE[1] ? issue.a : WELL;
   const date = (MONTHS[issue.m - 1] ?? '') + ' ' + issue.y;
   const name = escape(run.name);
   return (
-    '<li class="bi-cover"><div class="bi-well"><a class="bi-thumb" href="/lab/back-issues/' +
+    '<li class="bi-cover"' +
+    (hidden ? ' hidden' : '') +
+    '><div class="bi-well"><a class="bi-thumb" tabindex="' +
+    (tab ? 0 : -1) +
+    '" href="/lab/back-issues/' +
     run.slug +
     '/' +
     encodeURIComponent(issue.id) +
@@ -101,8 +111,15 @@ export const cardHtml = ({ run, issue }: WallItem, load: Load) => {
 };
 
 /** A year's section around its cards' HTML. */
-export const yearHtml = (year: number, count: number, cards: string) =>
-  '<section class="bi-year flex flex-col gap-3" data-y="' +
+export const yearHtml = (
+  year: number,
+  count: number,
+  cards: string,
+  hidden = false,
+) =>
+  '<section class="bi-year flex flex-col gap-3"' +
+  (hidden ? ' hidden' : '') +
+  ' data-y="' +
   year +
   '" style="--n:' +
   count +
@@ -155,7 +172,9 @@ export const wallHtml = (items: WallItem[]) => {
       yearHtml(
         year,
         list.length,
-        list.map((item) => cardHtml(item, loadFor(n++, true))).join(''),
+        list
+          .map((item, i) => cardHtml(item, loadFor(n++, true), i === 0))
+          .join(''),
       ),
     )
     .join('');

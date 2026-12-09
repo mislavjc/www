@@ -14,7 +14,7 @@ import IconCrossSmall from '@central-icons-react/square-outlined-radius-0-stroke
 import IconMagnifyingGlass from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconMagnifyingGlass';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { decadeOf, serialize, type BrowseState } from '../../lib/filters';
+import { decadeOf, type BrowseState } from '../../lib/filters';
 import { hoverIntent } from '../../lib/hover-intent';
 import { loadIndex, matchAll, onIndex, parseQuery } from '../../lib/search';
 import { notifySearch, useBrowseState } from '../../lib/use-filters';
@@ -25,6 +25,8 @@ import './browse.css';
 export type ShelfRun = {
   slug: string;
   name: string;
+  /** The name on a phone's shelf. */
+  short: string;
   from: number;
   to: number;
   count: number;
@@ -154,6 +156,7 @@ export const Browse = ({
     let live = true;
     void loadWall().then((next) => {
       if (!live) return;
+      next.mount();
       setWall(next);
       requestAnimationFrame(() => setTimeout(next.drawStrips, 0));
     });
@@ -163,7 +166,10 @@ export const Browse = ({
   }, []);
 
   useEffect(() => {
-    if (state.q.trim()) void loadIndex();
+    const text = state.q.trim();
+    if (text) void loadIndex();
+    if (text) sessionStorage.setItem('bi:q', text);
+    else sessionStorage.removeItem('bi:q');
   }, [state.q]);
 
   const result = useMemo(() => {
@@ -182,17 +188,17 @@ export const Browse = ({
       if (inRuns) perDecade[decade] = (perDecade[decade] ?? 0) + 1;
       if (inRuns && inDecade) matches.add(i);
     }
-    const search = serialize({
-      q,
+    const filter = {
       runs: runKey ? runKey.split(',') : [],
       decade: state.decade,
-    });
-    return { ...base, matches, perRun, perDecade, search, version };
+      text: Boolean(q.trim()),
+    };
+    return { ...base, matches, perRun, perDecade, filter, version };
   }, [wall, q, runKey, state.decade, runs, version]);
 
   useLayoutEffect(() => {
     if (wall && result && !result.pending)
-      wall.show(result.matches, result.search);
+      wall.show(result.matches, result.filter);
   }, [wall, result]);
 
   /** Cover links: soft navigation into the Morph modal, prefetched on intent. */
@@ -227,11 +233,51 @@ export const Browse = ({
       event.preventDefault();
       router.push(a.getAttribute('href')!, { scroll: false });
     };
+    const onKey = (event: KeyboardEvent) => {
+      const link = linkOf(event.target);
+      const grid = link?.closest('ul');
+      if (!link || !grid || event.altKey || event.metaKey || event.ctrlKey)
+        return;
+      const links = [
+        ...grid.querySelectorAll<HTMLAnchorElement>('li:not([hidden]) a'),
+      ];
+      const at = links.indexOf(link);
+      const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+      const to =
+        {
+          ArrowLeft: at - 1,
+          ArrowRight: at + 1,
+          ArrowUp: at - cols,
+          ArrowDown: at + cols,
+          Home: 0,
+          End: links.length - 1,
+        }[event.key] ?? null;
+      if (to === null) return;
+      event.preventDefault();
+      const next = links[Math.max(0, Math.min(links.length - 1, to))];
+      if (next === link) return;
+      link.tabIndex = -1;
+      next.tabIndex = 0;
+      next.focus();
+    };
+    const onFocus = (event: FocusEvent) => {
+      const link = linkOf(event.target);
+      if (!link || link.tabIndex === 0) return;
+      for (const other of link
+        .closest('ul')!
+        .querySelectorAll<HTMLAnchorElement>('a[tabindex="0"]'))
+        other.tabIndex = -1;
+      link.tabIndex = 0;
+    };
+    el.addEventListener('keydown', onKey);
+    el.addEventListener('focusin', onFocus);
     el.addEventListener('pointerdown', onIntent);
     el.addEventListener('focusin', onIntent);
     el.addEventListener('click', onClick);
     return () => {
       stopHover();
+      el.removeEventListener('keydown', onKey);
+      el.removeEventListener('focusin', onFocus);
       el.removeEventListener('pointerdown', onIntent);
       el.removeEventListener('focusin', onIntent);
       el.removeEventListener('click', onClick);
@@ -301,9 +347,15 @@ export const Browse = ({
                 preserveAspectRatio="none"
                 aria-hidden="true"
               />
-              <span className="ds-body bi-run-name">{run.name}</span>
-              <span className="ds-num bi-run-meta text-(--ds-muted)">
-                {run.from + '–' + run.to + ' · ' + fmt(n)}
+              <span className="ds-body bi-run-name">
+                <span className="bi-run-long">{run.name}</span>
+                <span className="bi-run-short">{run.short}</span>
+              </span>
+              <span className="ds-num text-(--ds-muted)">
+                <span className="bi-run-years">
+                  {run.from + '–' + run.to + ' · '}
+                </span>
+                {fmt(n)}
               </span>
             </button>
           );
@@ -349,7 +401,14 @@ export const Browse = ({
           >
             {shown === null
               ? 'Searching…'
-              : fmt(shown) + (shown === 1 ? ' issue' : ' issues')}
+              : [
+                  fmt(shown) + (shown === 1 ? ' issue' : ' issues'),
+                  state.q.trim(),
+                  ...state.runs.map(runName),
+                  state.decade,
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
           </output>
           {state.runs.map((slug) => (
             <Chip
@@ -379,13 +438,10 @@ export const Browse = ({
   );
 };
 
-/** Wait this long after a keyboard change before applying it, so arrowing through decades doesn't filter on each step. */
-const SETTLE = 500;
-
 /**
  * The decade select. A pick from the open menu applies at once; arrow or
- * letter keys on the closed select (which fire change in Chrome) apply on
- * Enter, on blur, or once the keys have settled.
+ * letter keys on the closed select (which fire change in Chrome) only move
+ * a draft, applied on Enter or blur.
  */
 const DecadeSelect = ({
   value,
@@ -398,13 +454,10 @@ const DecadeSelect = ({
 }) => {
   const [draft, setDraft] = useState<string | null>(null);
   const keyed = useRef(false);
-  const timer = useRef(0);
   const commit = (next: string | null) => {
-    window.clearTimeout(timer.current);
     setDraft(null);
     if (next !== null && next !== value) onCommit(next);
   };
-  useEffect(() => () => window.clearTimeout(timer.current), []);
   return (
     <select
       className="ds-body bi-decade"
@@ -416,14 +469,13 @@ const DecadeSelect = ({
       onKeyDown={(event) => {
         keyed.current = event.key !== 'Enter';
         if (event.key === 'Enter') commit(draft);
+        if (event.key === 'Escape' && draft !== null) setDraft(null);
       }}
       onBlur={() => commit(draft)}
       onChange={(event) => {
         const next = event.target.value;
-        if (!keyed.current) return commit(next);
-        setDraft(next);
-        window.clearTimeout(timer.current);
-        timer.current = window.setTimeout(() => commit(next), SETTLE);
+        if (keyed.current) setDraft(next);
+        else commit(next);
       }}
     >
       <option value="">All decades</option>

@@ -55,8 +55,15 @@
   border-bottom: var(--ds-rule-ink);
 }
 
+/* Dimmed spines: a whole strip or decade group for runs and decades, single rects only for text search. */
+.bi-strip[data-off] > g,
+.bi-strip > g[data-off],
 .bi-strip rect[data-off] {
   opacity: 0.2;
+}
+
+.bi-run-short {
+  display: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -84,11 +91,20 @@
   }
 }
 
-/* Phones: names only, so search and the first covers fit the first screen. */
+/* Phones: short names over the count, so search and the first covers fit the first screen. */
 @media (max-width: 639px) {
-  .bi-run-meta {
+  .bi-run-long,
+  .bi-run-years {
     display: none;
   }
+
+  .bi-run-short {
+    display: inline;
+  }
+}
+
+#bi-wall [hidden] {
+  display: none;
 }
 
 .bi-skip {
@@ -121,7 +137,7 @@
 
 .bi-search {
   display: flex;
-  flex: 1 1 280px;
+  flex: 1 1 160px;
   align-items: center;
   gap: var(--ds-space-2);
   min-height: 44px;
@@ -153,6 +169,7 @@
 }
 
 .bi-decade {
+  flex: none;
   min-height: 44px;
   padding-inline: var(--ds-space-2);
   border: 0;
@@ -286,7 +303,7 @@
   transition: translate var(--ds-duration-press) ease-out;
 }
 
-@media (hover: hover) and (pointer: fine) {
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .bi-cover:hover .bi-thumb img {
     translate: 0 -2px;
   }
