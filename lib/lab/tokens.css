@@ -174,7 +174,7 @@ body:has(.ds-shell) {
   line-height: var(--ds-body-leading);
   letter-spacing: 0;
   text-transform: none;
-  text-wrap: pretty;
+  text-wrap-style: pretty;
 }
 
 .ds-label,
@@ -226,6 +226,11 @@ body:has(.ds-shell) {
   display: block;
   outline: 1px solid var(--ds-outline);
   outline-offset: -1px;
+}
+
+.ds-img:focus-visible {
+  outline: var(--ds-focus);
+  outline-offset: 2px;
 }
 
 .ds-press {
