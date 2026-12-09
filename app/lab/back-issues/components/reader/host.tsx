@@ -8,6 +8,7 @@ import { morphHooks } from '../issue/morph';
 
 import { loadReader3d, reader3d } from './chunks';
 import { readerStore, useReaderRequest, type ReaderRequest } from './context';
+import { lockScroll } from './scroll-lock';
 
 const hosts = { owner: 0, next: 0 };
 const listeners = new Set<() => void>();
@@ -110,8 +111,10 @@ const Reading = ({
       ...document.querySelectorAll<HTMLElement>('.bi-root > *'),
     ].filter((el) => el !== layer && !el.inert);
     for (const el of under) el.inert = true;
+    const unlock = lockScroll();
     morphHooks.beforeClose = () => readerStore.close();
     return () => {
+      unlock();
       for (const el of under) el.inert = false;
       morphHooks.beforeClose = null;
       const trigger = request.trigger;

@@ -9,12 +9,15 @@ import { coverUrl } from '../../lib/cover';
 import type { Issue } from '../../lib/data';
 import { pageUrl } from '../../lib/read';
 
+import { LOCAL } from './layers';
 import { pageLabel } from './pages';
 
 const EASE = ease.enter;
 
 /** Gutter between tiles, CSS px: gap-x-3 / md:gap-x-4, gap-y-4. */
 const GAP_Y = 16;
+/** Room above the first row, so its focus ring (2px out) is not clipped. */
+const PAD = 4;
 /** Rows mounted beyond the visible ones, each way. */
 const OVERSCAN = 2;
 
@@ -98,10 +101,10 @@ export const PageGrid = ({
     const h = c.col / aspect + labelH + GAP_Y;
     if (inner.current)
       inner.current.style.height =
-        Math.ceil(leaves / c.cols) * h - GAP_Y + 64 + 'px';
+        PAD + Math.ceil(leaves / c.cols) * h - GAP_Y + 64 + 'px';
     el.scrollTop = Math.max(
       0,
-      Math.floor(first / c.cols) * h - next.height / 2 + h / 2,
+      PAD + Math.floor(first / c.cols) * h - next.height / 2 + h / 2,
     );
     setM({ ...next, top: el.scrollTop });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -163,7 +166,7 @@ export const PageGrid = ({
     const to = Math.max(0, Math.min(leaves - 1, leaf));
     setActive(to);
     if (el && m) {
-      const top = rowOf(to) * rowH;
+      const top = PAD + rowOf(to) * rowH;
       if (top < el.scrollTop) el.scrollTop = top;
       else if (top + rowH > el.scrollTop + m.height)
         el.scrollTop = top + rowH - m.height;
@@ -211,7 +214,7 @@ export const PageGrid = ({
 
   const top = m?.top ?? 0;
   const height = m?.height ?? 0;
-  const from = m ? Math.max(0, Math.floor(top / rowH) - OVERSCAN) : 0;
+  const from = m ? Math.max(0, Math.floor((top - PAD) / rowH) - OVERSCAN) : 0;
   const to = m
     ? Math.min(rows - 1, Math.ceil((top + height) / rowH) + OVERSCAN)
     : -1;
@@ -223,7 +226,8 @@ export const PageGrid = ({
       ref={section}
       aria-label="Pages"
       onKeyDown={onKeyDown}
-      className="fixed inset-0 z-10 flex flex-col bg-(--ds-paper)"
+      className="fixed inset-0 flex flex-col bg-(--ds-paper)"
+      style={{ zIndex: LOCAL }}
       custom={instant}
       variants={{
         hidden: (skip: boolean) => ({
@@ -265,14 +269,14 @@ export const PageGrid = ({
         <div
           ref={inner}
           className="relative px-(--ds-gutter) pb-16"
-          style={{ height: m ? rows * rowH - GAP_Y + 64 : undefined }}
+          style={{ height: m ? PAD + rows * rowH - GAP_Y + 64 : undefined }}
         >
           {shown.map((r) => (
             <div
               key={r}
               className="absolute inset-x-(--ds-gutter) grid"
               style={{
-                top: r * rowH,
+                top: PAD + r * rowH,
                 gridTemplateColumns: 'repeat(' + cols + ', minmax(0, 1fr))',
                 columnGap: gap,
               }}
@@ -366,7 +370,7 @@ const Thumb = ({
   const loading = state === 'loading';
   return (
     <span
-      className="relative block overflow-hidden"
+      className="relative block overflow-hidden transition-opacity duration-(--ds-duration-press) ease-out group-hover:opacity-80 group-focus-visible:opacity-80"
       style={{
         aspectRatio: String(aspect),
         backgroundColor: tint ?? 'var(--ds-stock)',
@@ -389,7 +393,7 @@ const Thumb = ({
         draggable={false}
         onLoad={() => setState((now) => (now === 'cached' ? now : 'loaded'))}
         className={
-          'relative block size-full object-cover group-hover:opacity-80 group-focus-visible:opacity-80' +
+          'relative block size-full object-cover' +
           (state === 'cached'
             ? ''
             : ' transition-opacity duration-(--ds-duration-fade) ease-out')

@@ -57,36 +57,47 @@ const still = () => () => {};
 const shortDate = (issue: Issue) =>
   longDate(issue).replace(/^(\w{3})\w*/, '$1');
 
-/** A related cover with its date under it. */
+/**
+ * A related cover with its date under it, in the wall's 3:4 well so every
+ * caption sits on one baseline; odd scans are contained as on the wall.
+ */
 const Tile = ({ run, issue }: { run: RunRef; issue: Issue }) => (
-  <li className="flex min-w-0 flex-col gap-1">
-    <Link
-      href={issuePath(run, issue)}
-      replace
-      scroll={false}
-      prefetch={false}
-      data-bi-thumb={issue.id}
-      aria-label={run.name + ', ' + issue.label}
-      className="ds-img ds-press block overflow-hidden rounded-(--ds-radius-object)"
-      style={{
-        aspectRatio: String(issue.a),
-        backgroundColor: issue.c,
-        backgroundImage: issue.th
-          ? 'url(' + placeholder(issue.th) + ')'
-          : undefined,
-        backgroundSize: 'cover',
-      }}
-    >
-      <FadeImg
-        src={coverUrl(issue.id, 192)}
-        alt=""
-        loading="lazy"
-        decoding="async"
-        draggable={false}
-        className="size-full object-cover"
-      />
-    </Link>
-    <span className="ds-body truncate text-(--ds-muted) tabular-nums text-nowrap!">
+  <li className="group/tile flex min-w-0 flex-col gap-1">
+    <div className="flex aspect-[3/4] min-h-0 items-end justify-center">
+      <Link
+        href={issuePath(run, issue)}
+        replace
+        scroll={false}
+        prefetch={false}
+        data-bi-thumb={issue.id}
+        aria-label={run.name + ', ' + issue.label}
+        className={
+          'block rounded-(--ds-radius-object) motion-safe:group-hover/tile:-translate-y-0.5 ' +
+          (coverAspect(issue) >= 0.75 ? 'w-full' : 'h-full')
+        }
+        style={{
+          aspectRatio: String(coverAspect(issue)),
+          backgroundColor: issue.c,
+          backgroundImage: issue.th
+            ? 'url(' + placeholder(issue.th) + ')'
+            : undefined,
+          backgroundSize: 'cover',
+        }}
+      >
+        <FadeImg
+          src={coverUrl(issue.id, 192)}
+          alt=""
+          loading="lazy"
+          decoding="async"
+          draggable={false}
+          className={
+            'ds-img size-full rounded-(--ds-radius-object) ' +
+            (coverAspect(issue) === issue.a ? 'object-cover' : 'object-contain')
+          }
+        />
+      </Link>
+    </div>
+    <span className="ds-body truncate text-(--ds-muted) tabular-nums">
       {shortDate(issue)}
     </span>
   </li>
@@ -262,7 +273,12 @@ export const IssueDetailView = ({
               onPointerEnter={warm}
               onPointerDown={warm}
               onFocus={warm}
-              className="ds-body ds-press inline-flex h-11 items-center rounded-(--ds-radius-object) bg-(--ds-ink) px-6 text-(--ds-paper)"
+              className="ds-body ds-press inline-flex h-11 items-center rounded-(--ds-radius-object) bg-(--ds-ink) px-6 text-(--ds-paper) hover:bg-[color-mix(in_oklch,var(--ds-ink)_84%,var(--ds-paper))]"
+              style={{
+                transitionProperty: 'scale, background-color',
+                transitionDuration: 'var(--ds-duration-press)',
+                transitionTimingFunction: 'ease-out',
+              }}
             >
               <span
                 className="transition-opacity duration-(--ds-duration-press) ease-out"
@@ -336,7 +352,7 @@ export const IssueDetailView = ({
                   key={i}
                   data-bi-hit={hit || undefined}
                   className={
-                    'group/row relative flex items-baseline gap-4 border-b border-(--ds-rule) py-2 max-md:py-3' +
+                    'group/row relative isolate flex items-baseline gap-4 border-b border-(--ds-rule) py-2 max-md:py-3' +
                     (hit ? ' -mx-2 bg-(--ds-surface) px-2' : '')
                   }
                 >
@@ -360,7 +376,7 @@ export const IssueDetailView = ({
                             '”' +
                             (entry.page ? ', page ' + entry.page : '')
                           }
-                          className="text-left text-(--ds-ink) underline decoration-(--ds-rule) underline-offset-4 group-hover/row:decoration-(--ds-ink) hover:decoration-(--ds-ink) pointer-coarse:after:absolute pointer-coarse:after:inset-0 pointer-coarse:after:content-['']"
+                          className="text-left text-(--ds-ink) underline decoration-(--ds-rule) underline-offset-4 group-hover/row:decoration-(--ds-ink) after:absolute after:inset-0 after:content-[''] hover:decoration-(--ds-ink)"
                         >
                           {label}
                         </button>
@@ -375,7 +391,7 @@ export const IssueDetailView = ({
                               href={BASE + '?q=' + encodeURIComponent(name)}
                               prefetch={false}
                               data-bi-person
-                              className="ds-link bi-hit relative z-10"
+                              className="ds-link relative z-1 py-1 pointer-coarse:py-2.5"
                             >
                               {name}
                             </Link>
@@ -392,7 +408,7 @@ export const IssueDetailView = ({
                       onClick={() => read(entry.leaf)}
                       onPointerEnter={warm}
                       onPointerDown={warm}
-                      className="ds-body shrink-0 text-(--ds-muted) group-hover/row:text-(--ds-ink) max-md:hidden"
+                      className="ds-body w-28 shrink-0 text-right text-(--ds-muted) tabular-nums group-hover/row:text-(--ds-ink) max-md:hidden"
                     >
                       Read{entry.page ? ' p.' + entry.page : ''} →
                     </button>
