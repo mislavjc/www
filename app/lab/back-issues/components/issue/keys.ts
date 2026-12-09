@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 
-import type { Issue, Run } from '../../lib/data';
+import type { Issue } from '../../lib/data';
 import { readerStore } from '../reader/context';
 
 const typing = (target: EventTarget | null) =>
@@ -15,8 +15,8 @@ const typing = (target: EventTarget | null) =>
  * the run with no motion. The reader, when open, owns every key.
  */
 export const useIssueKeys = (
-  run: Run,
-  issue: Issue,
+  prev: Issue | undefined,
+  next: Issue | undefined,
   { close, go }: { close: () => void; go: (issue: Issue) => void },
 ) => {
   useEffect(() => {
@@ -29,13 +29,12 @@ export const useIssueKeys = (
       }
       if (typing(event.target)) return;
       if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-      const index = run.issues.findIndex((item) => item.id === issue.id);
-      const next = run.issues[index + (event.key === 'ArrowRight' ? 1 : -1)];
-      if (!next) return;
+      const to = event.key === 'ArrowRight' ? next : prev;
+      if (!to) return;
       event.preventDefault();
-      go(next);
+      go(to);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [run, issue, close, go]);
+  }, [prev, next, close, go]);
 };

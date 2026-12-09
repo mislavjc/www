@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from 'react';
 
-import { coverUrl, type Issue } from '../../lib/data';
+import { coverUrl } from '../../lib/cover';
+import type { Issue } from '../../lib/data';
 
 /**
  * The cover in a box that already has its aspect ratio, its colour and the

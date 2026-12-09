@@ -1,16 +1,14 @@
-import { getRun, type Issue, type Run } from '../../lib/data';
+import type { Issue } from '../../lib/data';
+import type { RunRef } from '../../lib/read';
 
 export const BASE = '/lab/back-issues';
 
-export const issuePath = (run: Run, issue: Issue) =>
+export const issuePath = (run: RunRef, issue: Pick<Issue, 'id'>) =>
   BASE + '/' + run.slug + '/' + encodeURIComponent(issue.id);
 
-/** The run and issue an issue URL names, or null for any other path. */
+/** The run slug and issue id an issue URL names, or null for any other path. */
 export const parseIssuePath = (pathname: string) => {
   const match = pathname.match(/^\/lab\/back-issues\/([^/]+)\/([^/]+)\/?$/);
-  if (!match) return null;
-  const run = getRun(match[1]);
-  const id = decodeURIComponent(match[2]);
-  const issue = run?.issues.find((item) => item.id === id);
-  return run && issue ? { run, issue } : null;
+  if (!match || match[1] === 'people') return null;
+  return { slug: match[1], id: decodeURIComponent(match[2]) };
 };

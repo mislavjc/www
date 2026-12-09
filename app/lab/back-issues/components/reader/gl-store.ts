@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 
-import { coverUrl, isReadable, pageUrl, type Issue } from '../../lib/data';
+import { coverUrl } from '../../lib/cover';
+import type { Issue } from '../../lib/data';
+import { isReadable, pageUrl } from '../../lib/read';
 
 import { loadReader3d } from './chunks';
 import { spreadLeaves } from './pages';

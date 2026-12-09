@@ -17,8 +17,10 @@ import {
 
 import { hex } from 'lib/lab/tokens';
 
-import { coverUrl, pageUrl, type Issue } from '../../lib/data';
+import { coverUrl } from '../../lib/cover';
+import type { Issue } from '../../lib/data';
 import { READER, slowRate } from '../../lib/morph';
+import { pageUrl } from '../../lib/read';
 
 import { leafAt } from './pages';
 import { isTurning, stepSheet, type Drag, type Sim } from './paper';
@@ -28,7 +30,7 @@ import {
   setSheetMaps,
 } from './paper-material';
 import { readerLayout, type ReaderLayout } from './stage';
-import { hasTexture, solidTexture, texKey, useAtlasCover } from './textures';
+import { hasTexture, solidTexture, texKey, useCachedCover } from './textures';
 
 export const PAPER = hex.stock;
 const EDGE = hex.stockEdge;
@@ -408,7 +410,7 @@ export const Magazine = ({
     invalidate();
   }, [textures, invalidate]);
 
-  const placeholder = useAtlasCover(issue);
+  const placeholder = useCachedCover(issue);
   const cover = textures.get(coverKey(issue)) ?? placeholder ?? undefined;
   const spine = useMemo(() => {
     const slice = cover ? spineSlice(cover) : null;

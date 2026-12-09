@@ -1,12 +1,20 @@
 'use client';
 
-import { type ComponentType, useState } from 'react';
+import { type ComponentType, useState, useSyncExternalStore } from 'react';
+import { preconnect } from 'react-dom';
 import { IconArrowLeft } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconArrowLeft';
 import Link from 'next/link';
 
-import { coverUrl, iaUrl, type Issue, type Run } from '../../lib/data';
+import { coverUrl } from '../../lib/cover';
+import type { Issue } from '../../lib/data';
 import type { IssueDetail } from '../../lib/model';
-import { longDate, related, rightsLine } from '../../lib/read';
+import {
+  iaUrl,
+  type IssueContext,
+  longDate,
+  rightsLine,
+  type RunRef,
+} from '../../lib/read';
 import { BASE, issuePath } from '../issue/paths';
 import { openReader, readable } from '../reader/context';
 import { warmReader } from '../reader/host';
@@ -14,8 +22,7 @@ import { warmReader } from '../reader/host';
 import { IssueCover } from './cover';
 
 type Props = {
-  run: Run;
-  issue: Issue;
+  context: IssueContext;
   detail?: IssueDetail | null;
   /** Writer names by person id. */
   names: Record<number, string>;
@@ -31,11 +38,24 @@ type EmbedDialog = ComponentType<{
   onClose: () => void;
 }>;
 
+const loadDialog = () => import('./embed-dialog');
+
+/** The query the wall was searched with, if the issue was opened from it. */
+const searched = () => {
+  try {
+    return (window.sessionStorage.getItem('bi:q') ?? '').trim().toLowerCase();
+  } catch {
+    return '';
+  }
+};
+
+const still = () => () => {};
+
 const shortDate = (issue: Issue) =>
   longDate(issue).replace(/^(\w{3})\w*/, '$1');
 
 /** A related cover with its date under it. */
-const Tile = ({ run, issue }: { run: Run; issue: Issue }) => (
+const Tile = ({ run, issue }: { run: RunRef; issue: Issue }) => (
   <li className="flex min-w-0 flex-col gap-1">
     <Link
       href={issuePath(run, issue)}
@@ -70,31 +90,29 @@ const Tile = ({ run, issue }: { run: Run; issue: Issue }) => (
  * opens archive.org's reader in a dialog. The full route renders it as a
  * page; the modal route wraps it as an overlay.
  */
-export const IssueDetailView = ({
-  run,
-  issue,
-  detail,
-  names,
-  onClose,
-}: Props) => {
+export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
+  const { run, issue, prev, next, around } = context;
   const paper = readable(issue);
   const [embed, setEmbed] = useState<Embed | null>(null);
   const [Dialog, setDialog] = useState<EmbedDialog | null>(null);
-  const { prev, next, around } = related(run, issue);
+  const query = useSyncExternalStore(still, searched, () => '');
+  if (!paper) preconnect('https://archive.org');
   const contents = detail?.contents ?? [];
   const closeHref = BASE + '?run=' + run.slug;
   const title = run.name + ', ' + longDate(issue);
 
+  const fetchDialog = () => {
+    if (!Dialog) void loadDialog().then((mod) => setDialog(() => mod.default));
+  };
   const read = (leaf?: number) => {
     if (paper) {
-      openReader(issue.id, leaf);
+      openReader(run, issue, leaf);
       return;
     }
     setEmbed({ leaf });
-    if (!Dialog)
-      void import('./embed-dialog').then((mod) => setDialog(() => mod.default));
+    fetchDialog();
   };
-  const warm = paper ? () => warmReader(issue) : undefined;
+  const warm = paper ? () => warmReader(issue) : fetchDialog;
 
   return (
     <article className="flex flex-col gap-12 px-(--ds-gutter) pb-16">
@@ -218,10 +236,19 @@ export const IssueDetailView = ({
                 .filter(Boolean) as string[];
               const label =
                 entry.title + (entry.part ? ' (' + entry.part + ')' : '');
+              const hit =
+                query.length > 1 &&
+                [label, ...by].some((text) =>
+                  text.toLowerCase().includes(query),
+                );
               return (
                 <li
                   key={i}
-                  className="group/row flex items-baseline gap-4 border-b border-(--ds-rule) py-2 max-md:py-3"
+                  data-bi-hit={hit || undefined}
+                  className={
+                    'group/row relative flex items-baseline gap-4 border-b border-(--ds-rule) py-2 max-md:py-3' +
+                    (hit ? ' -mx-2 bg-(--ds-surface) px-2' : '')
+                  }
                 >
                   <span className="ds-num w-8 shrink-0 text-right text-(--ds-muted)">
                     {entry.page}
@@ -242,7 +269,7 @@ export const IssueDetailView = ({
                             '”' +
                             (entry.page ? ', page ' + entry.page : '')
                           }
-                          className="text-left text-(--ds-ink) underline decoration-(--ds-rule) underline-offset-4 group-hover/row:decoration-(--ds-ink) hover:decoration-(--ds-ink)"
+                          className="text-left text-(--ds-ink) underline decoration-(--ds-rule) underline-offset-4 group-hover/row:decoration-(--ds-ink) hover:decoration-(--ds-ink) pointer-coarse:after:absolute pointer-coarse:after:inset-0 pointer-coarse:after:content-['']"
                         >
                           {label}
                         </button>
@@ -257,7 +284,7 @@ export const IssueDetailView = ({
                               href={BASE + '?q=' + encodeURIComponent(name)}
                               prefetch={false}
                               data-bi-person
-                              className="ds-link"
+                              className="ds-link bi-hit relative z-10"
                             >
                               {name}
                             </Link>

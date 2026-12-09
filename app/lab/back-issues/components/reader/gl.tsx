@@ -13,7 +13,8 @@ import {
 
 import { hex } from 'lib/lab/tokens';
 
-import { isReadable, type Issue } from '../../lib/data';
+import type { Issue } from '../../lib/data';
+import { isReadable } from '../../lib/read';
 
 import { glStore } from './gl-store';
 import { backKey, coverKey, frontKey, lowKey } from './magazine';

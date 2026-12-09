@@ -2,8 +2,8 @@
 
 import { useMemo, useSyncExternalStore } from 'react';
 
-import { findIssue, type Issue, type Run } from '../../lib/data';
-import type { IssueExtra } from '../../lib/model';
+import type { Issue } from '../../lib/data';
+import { isReadable, type RunRef } from '../../lib/read';
 
 /**
  * The paper reader is a second, explicit step from an issue (Read, or a
@@ -11,7 +11,7 @@ import type { IssueExtra } from '../../lib/model';
  * anything else openReader does nothing.
  */
 export type ReaderRequest = {
-  run: Run;
+  run: RunRef;
   issue: Issue;
   /** IA leaf to open at, 0-based. */
   leaf?: number;
@@ -39,17 +39,13 @@ export const readerStore = {
 };
 
 /** Tier A with scanned leaves: the only issues the reader opens. */
-export const readable = (issue: Issue) => {
-  const tier = (issue as Issue & Partial<IssueExtra>).t;
-  return Boolean(issue.leaves) && (tier ? tier === 'A' : issue.y <= 1930);
-};
+export const readable = isReadable;
 
-export const openReader = (issueId: string, leaf?: number) => {
-  const found = findIssue(issueId);
-  if (!found || !readable(found.issue)) return;
+export const openReader = (run: RunRef, issue: Issue, leaf?: number) => {
+  if (!readable(issue)) return;
   request = {
-    run: found.run,
-    issue: found.issue,
+    run,
+    issue,
     leaf,
     trigger:
       document.activeElement instanceof HTMLElement
@@ -62,7 +58,7 @@ export const openReader = (issueId: string, leaf?: number) => {
 export const useReaderRequest = () =>
   useSyncExternalStore(readerStore.subscribe, readerStore.get, () => null);
 
-/** `{ openReader(issueId, leaf?), readable(issue) }`. Works anywhere a ReaderHost is mounted. */
+/** `{ openReader(run, issue, leaf?), readable(issue) }`. Works anywhere a ReaderHost is mounted. */
 export const useReader = () => useMemo(() => ({ openReader, readable }), []);
 
 export default useReader;

@@ -25,8 +25,7 @@ export default async function Page({
   if (!loaded) notFound();
   return (
     <IssueModal
-      slug={slug}
-      id={id}
+      context={loaded.context}
       detail={loaded.detail}
       names={loaded.names}
     />

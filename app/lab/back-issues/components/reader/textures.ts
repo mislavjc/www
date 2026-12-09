@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
-  CanvasTexture,
   ClampToEdgeWrapping,
   DataTexture,
   RepeatWrapping,
@@ -11,8 +10,8 @@ import {
   type WebGLRenderer,
 } from 'three';
 
-import { atlasUrl } from '../../lib/atlas-files';
-import { ATLAS, findIssue, type Issue } from '../../lib/data';
+import { coverUrl } from '../../lib/cover';
+import type { Issue } from '../../lib/data';
 
 /** 1x1 placeholder in a CSS colour, so materials always have a map. */
 export const solidTexture = (hex: string) => {
@@ -222,57 +221,33 @@ export const useTextures = (keys: string[], anisotropy = 8) => {
   }, [ready]);
 };
 
-/** The 2x atlas, the size the hero and the wall already have on the page. */
-const CELL_W = ATLAS.cellW * 2;
-const CELL_H = ATLAS.cellH * 2;
-
-const drawCell = (image: HTMLImageElement, index: number) => {
-  const canvas = document.createElement('canvas');
-  canvas.width = CELL_W;
-  canvas.height = CELL_H;
-  canvas
-    .getContext('2d')!
-    .drawImage(
-      image,
-      (index % ATLAS.cols) * CELL_W,
-      Math.floor(index / ATLAS.cols) * CELL_H,
-      CELL_W,
-      CELL_H,
-      0,
-      0,
-      CELL_W,
-      CELL_H,
-    );
-  const texture = new CanvasTexture(canvas);
+const coverTexture = (image: HTMLImageElement) => {
+  const texture = new Texture(image);
   texture.colorSpace = SRGBColorSpace;
+  texture.needsUpdate = true;
   return texture;
 };
 
 /**
- * The issue's cell from its run's sprite atlas as a small texture, so a
- * click that never hovered flies a low-res cover instead of a flat colour
- * until the real one decodes. The page has already loaded the atlas, so the
- * image is usually complete on the first render.
+ * The 384w cover the issue page already shows, as a texture, so a click that
+ * never hovered flies the cover instead of a flat colour until the 600w
+ * decodes. It is in the HTTP cache, so it is usually complete at once.
  */
-export const useAtlasCover = (issue: Issue) => {
-  const [cell] = useState(() => {
-    const found = findIssue(issue.id);
-    if (!found) return null;
-    const image = new Image();
-    image.src = atlasUrl(found.run.slug, 2);
-    return { image, index: found.run.issues.indexOf(found.issue) };
+export const useCachedCover = (issue: Issue) => {
+  const [image] = useState(() => {
+    const next = new Image();
+    next.src = coverUrl(issue.id, 384);
+    return next;
   });
   const [texture, setTexture] = useState(() =>
-    cell?.image.complete && cell.image.naturalWidth
-      ? drawCell(cell.image, cell.index)
-      : null,
+    image.complete && image.naturalWidth ? coverTexture(image) : null,
   );
   useEffect(() => {
-    if (!cell || texture) return;
-    const onLoad = () => setTexture(drawCell(cell.image, cell.index));
-    cell.image.addEventListener('load', onLoad);
-    return () => cell.image.removeEventListener('load', onLoad);
-  }, [cell, texture]);
+    if (texture) return;
+    const onLoad = () => setTexture(coverTexture(image));
+    image.addEventListener('load', onLoad);
+    return () => image.removeEventListener('load', onLoad);
+  }, [image, texture]);
   useEffect(() => () => texture?.dispose(), [texture]);
   return texture;
 };
