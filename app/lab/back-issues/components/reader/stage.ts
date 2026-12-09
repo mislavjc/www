@@ -13,7 +13,12 @@ export type ReaderLayout = {
   /** Where the spine sits in the reading pose. */
   cx: number;
   cy: number;
+  /** One page at a time, fitted to the width: the camera pans between a spread's two pages. */
+  single: boolean;
 };
+
+/** Below this width the reader shows one page at a time. */
+export const SINGLE = 640;
 
 /**
  * The reader's chrome, CSS px: the label row above the spread, and the
@@ -34,7 +39,9 @@ export const readerLayout = (
 ): ReaderLayout => {
   const aspect = issue.pageAspect ?? issue.a;
   const room = H - CHROME.top - CHROME.progressGap - CHROME.progress;
-  const h = Math.round(Math.min(room, (W * 0.92) / 2 / aspect, 1000));
+  const single = W < SINGLE;
+  const across = single ? W * 0.92 : (W * 0.92) / 2;
+  const h = Math.round(Math.min(room, across / aspect, 1000));
   const w = Math.round(h * aspect);
   const sheets = sheetsOf(issue);
   const top = CHROME.top + (room - h) / 2;
@@ -45,5 +52,6 @@ export const readerLayout = (
     sheets,
     cx: W / 2,
     cy: top + h / 2,
+    single,
   };
 };

@@ -9,6 +9,8 @@ import {
   useRef,
   useState,
 } from 'react';
+import { IconArrowLeft } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconArrowLeft';
+import { IconArrowRight } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconArrowRight';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AnimatePresence } from 'motion/react';
 import {
@@ -51,9 +53,21 @@ import {
   zoomKeys,
   type Ctl,
 } from './magazine';
-import { progressLabel, spreadLeaves, spreadNames, spreadOf } from './pages';
+import {
+  faceOf,
+  leafCount,
+  leafOfPage,
+  pageName,
+  pageOffset,
+  pageProgress,
+  progressLabel,
+  sideLeaf,
+  spreadLeaves,
+  spreadNames,
+  spreadOf,
+} from './pages';
 import { bendRow, isTurning, PAPER_PHYSICS } from './paper';
-import { clearPage, saveLeaf, savedLeaf, saveSound, soundOn } from './persist';
+import { clearPage, saveLeaf, saveSound, soundOn, urlLeaf } from './persist';
 import { paperSound, setSound } from './sound';
 import { CHROME, readerLayout, type ReaderLayout } from './stage';
 import { setBusy, setNear, useFailed, useTextures } from './textures';
@@ -110,11 +124,20 @@ type Zoom = {
   vk: number;
   vx: number;
   vy: number;
+  /** One page at a time: the page in view, -1 left or 1 right; 0 shows the whole spread. */
+  side: -1 | 0 | 1;
 };
 
 const ZOOM = 2.2;
 /** Zoom spring: visualDuration 0.35s, bounce 0 (critically damped). */
 const ZOOM_ROOT = (2 * Math.PI) / (0.35 * 1.2);
+
+/**
+ * How far a zoomed page pans up or down, world px: far enough that its top
+ * and bottom edges clear the zoomed chrome's bars, which sit over the scan.
+ */
+const zoomRoom = (h: number, H: number) =>
+  Math.max(0, h / 2 - H / (2 * ZOOM)) + (CHROME.top + 24) / ZOOM + 24;
 
 const reducedMotion = () =>
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -257,7 +280,12 @@ const Rig = ({
 
     const zm = zoomRef.current;
     const zTarget = zm.on ? 1 : 0;
-    const xTarget = zm.on ? zm.x : 0;
+    const now = poseRef.current;
+    const xTarget = zm.on
+      ? zm.x
+      : zm.side
+        ? now.x + now.s * (ctl.shift + (zm.side * layout.w) / 2)
+        : 0;
     const yTarget = zm.on ? zm.y : 0;
     const zMoving =
       Math.abs(zm.k - zTarget) > 1e-3 ||
@@ -444,6 +472,12 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
   const timelineRef = useRef<Timeline>({ t: 0, dir: 0 });
   const backdrop = useRef<HTMLDivElement>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
+  const pagesButtonRef = useRef<HTMLButtonElement>(null);
+  /** Back to the Pages button once the grid has gone and the chrome is live again. */
+  const refocusPages = () =>
+    requestAnimationFrame(() =>
+      pagesButtonRef.current?.focus({ preventScroll: true }),
+    );
   const invalidateRef = useRef<() => void>(() => {});
   const tiltRef = useRef({ x: 0, y: 0, cx: 0, cy: 0 });
   const zoomRef = useRef<Zoom>({
@@ -456,6 +490,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     vk: 0,
     vx: 0,
     vy: 0,
+    side: 0,
   });
   /** Draw the magazine; false while the DOM cover stands in for it. */
   const showRef = useRef(false);
@@ -497,18 +532,34 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
   );
   const hi = useMemo(() => new Map(zoomPairs), [zoomPairs]);
   /**
-   * Opening at a leaf (a contents row) or a saved page loads
-   * that spread's pages first, next to the first spread's that the opening
-   * hinge shows, instead of after them.
+   * A deep link (a contents row, a search match, a shared ?p=) opens the
+   * cover onto its spread, loading that spread's pages first. Read alone
+   * lands on the closed cover, which the issue page has already loaded.
    */
-  const [restoreTo, setRestoreTo] = useState(() =>
-    readable
-      ? Math.min(
-          layout.sheets,
-          spreadOf(issue, request.leaf ?? savedLeaf(issue.id)),
-        )
-      : 0,
+  const [deep] = useState(() =>
+    readable ? (request.leaf ?? urlLeaf()) : undefined,
   );
+  const landClosed = deep === undefined || spreadOf(issue, deep) < 1;
+  const [restoreTo, setRestoreTo] = useState(() =>
+    deep === undefined ? 0 : Math.min(layout.sheets, spreadOf(issue, deep)),
+  );
+  /** The side a leaf sits on in its spread, for one page at a time. */
+  const sideOf = useCallback(
+    (leaf: number): -1 | 1 => (faceOf(issue, leaf) % 2 === 1 ? -1 : 1),
+    [issue],
+  );
+  const single = layout.single;
+  const [side, setSideState] = useState<-1 | 1>(1);
+  const sideRef = useRef<-1 | 1>(1);
+  const setSide = useCallback((next: -1 | 1) => {
+    sideRef.current = next;
+    setSideState(next);
+    invalidateRef.current();
+  }, []);
+  useEffect(() => {
+    zoomRef.current.side = single ? side : 0;
+    invalidateRef.current();
+  }, [single, side]);
   /** The open has landed on its spread (the requested leaf or the saved page). */
   const restored = useRef(false);
   const focus = restoreTo > 1 ? restoreTo : turned;
@@ -570,7 +621,12 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
    * at least as their 400px stand-ins, waits here and starts as they land.
    */
   const texturesRef = useRef(textures);
-  const held = useRef<{ dir: 1 | -1; spring: number } | null>(null);
+  /**
+   * Turns asked for and not yet started, signed (+ forward). A press during
+   * a turn, the open, or while the next pages stream in waits here instead
+   * of being dropped; they run one after another as soon as they can.
+   */
+  const queue = useRef({ n: 0, spring: FLIP.key, timer: 0 });
   const onScreen = (wanted: string[]) =>
     wanted.every(
       (key) =>
@@ -581,7 +637,8 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     : [];
   const glReady =
     textures.has(coverKey(issue)) &&
-    (skipFirst ||
+    (landClosed ||
+      skipFirst ||
       firstKeys.every(
         (key) => !key || textures.has(key) || textures.has(lowKey(key)),
       ));
@@ -627,7 +684,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     (on: boolean, x = 0, y = 0, instant = false) => {
       const zm = zoomRef.current;
       const mx = Math.max(0, layout.w - W / (2 * ZOOM)) + 24;
-      const my = Math.max(0, layout.h / 2 - H / (2 * ZOOM)) + 24;
+      const my = zoomRoom(layout.h, H);
       zm.on = on;
       zm.x = Math.min(mx, Math.max(-mx, x));
       zm.y = Math.min(my, Math.max(-my, y));
@@ -750,10 +807,14 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
         requestAnimationFrame(() => {
           if (!showRef.current) return;
           performance.mark('bi-reader:handover');
+          readerStore.markShown();
           if (el) el.style.visibility = 'hidden';
           timelineRef.current = { t: 0, dir: 1 };
           const ctl = ctlRef.current;
-          if (readable && ctl.N === 0 && ctl.opening < 0) {
+          if (readable && landClosed) {
+            restored.current = true;
+            setOpened(true);
+          } else if (readable && ctl.N === 0 && ctl.opening < 0) {
             ctl.opening = 0;
             ctl.openDir = 1;
             const target = restoreTo;
@@ -765,6 +826,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
                 setRestoreTo(0);
                 setTurned(target);
               } else setTurned(1);
+              if (deep !== undefined) setSide(sideOf(deep));
               setOpened(true);
             };
             paperSound(0.7);
@@ -799,33 +861,79 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     [],
   );
 
-  const turn = useCallback(
-    (dir: 1 | -1, spring: number) => {
-      const ctl = ctlRef.current;
-      if (phase !== 'read' || !readable || ctl.closing >= 0) return;
-      if (ctl.opening >= 0) return;
-      const next = ctl.N + dir;
-      if (next < 0 || next > ctl.K) return;
-      if (!onScreen(revealKeys(issue, ctl.N, dir, ctl.K))) {
-        held.current = { dir, spring };
-        return;
+  /** Turn one sheet now: 'done', 'wait' (not yet), or 'no' (nothing that way). */
+  const turnSheet = (dir: 1 | -1, spring: number) => {
+    const ctl = ctlRef.current;
+    if (!readable || ctl.closing >= 0) return 'no';
+    if (phase !== 'read' || ctl.opening >= 0) return 'wait';
+    const next = ctl.N + dir;
+    if (next < 0 || next > ctl.K) return 'no';
+    if (!onScreen(revealKeys(issue, ctl.N, dir, ctl.K))) return 'wait';
+    const k = dir > 0 ? ctl.N : next;
+    ctl.vd[k] = spring;
+    ctl.bounce[k] = 0;
+    if (ctl.reduced) {
+      ctl.theta[k] = dir > 0 ? Math.PI : 0;
+      ctl.vel[k] = ctl.bend[k] = ctl.bendVel[k] = ctl.tilt[k] = 0;
+      ctl.reveal = 0;
+    }
+    ctl.N = next;
+    setTurned(next);
+    paperSound();
+    invalidateRef.current();
+    return 'done';
+  };
+
+  /** One step: the next page. On a phone that is the spread's other side, else a turn. */
+  const step = (dir: 1 | -1, spring: number) => {
+    const ctl = ctlRef.current;
+    if (single && phase === 'read' && ctl.opening < 0) {
+      const there = sideRef.current;
+      if (dir > 0 && there < 0 && sideLeaf(issue, ctl.N, 1) !== null) {
+        setSide(1);
+        return 'done';
       }
-      held.current = null;
-      const k = dir > 0 ? ctl.N : next;
-      ctl.vd[k] = spring;
-      ctl.bounce[k] = 0;
-      if (ctl.reduced) {
-        ctl.theta[k] = dir > 0 ? Math.PI : 0;
-        ctl.vel[k] = ctl.bend[k] = ctl.bendVel[k] = ctl.tilt[k] = 0;
-        ctl.reveal = 0;
+      if (dir < 0 && there > 0 && sideLeaf(issue, ctl.N, -1) !== null) {
+        setSide(-1);
+        return 'done';
       }
-      ctl.N = next;
-      setTurned(next);
-      paperSound();
-      invalidateRef.current();
-    },
-    [phase, readable, issue],
-  );
+    }
+    const done = turnSheet(dir, spring);
+    if (done === 'done' && single) {
+      const N = ctlRef.current.N;
+      if (dir > 0) setSide(sideLeaf(issue, N, -1) !== null ? -1 : 1);
+      else setSide(sideLeaf(issue, N, 1) !== null ? 1 : -1);
+    }
+    return done;
+  };
+
+  const drain = () => {
+    const q = queue.current;
+    if (q.timer || q.n === 0) return;
+    const dir = q.n > 0 ? 1 : -1;
+    const done = step(dir, q.spring);
+    if (done === 'no') q.n = 0;
+    if (done !== 'done') return;
+    q.n -= dir;
+    if (q.n === 0) return;
+    q.timer = window.setTimeout(() => {
+      q.timer = 0;
+      drainRef.current();
+    }, 110);
+  };
+  const drainRef = useRef(drain);
+  useLayoutEffect(() => {
+    drainRef.current = drain;
+  });
+  useEffect(() => () => clearTimeout(queue.current.timer), []);
+
+  /** Ask for a turn: it runs now, or after the ones already waiting. */
+  const press = useCallback((dir: 1 | -1, spring: number) => {
+    const q = queue.current;
+    q.n = Math.max(-24, Math.min(24, q.n + dir));
+    q.spring = spring;
+    drainRef.current();
+  }, []);
 
   /**
    * Straight to the spread with a leaf: its pages show as plain paper with
@@ -839,7 +947,9 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       setGrid(false);
       if (!readable || ctl.closing >= 0 || ctl.opening >= 0) return;
       const N = Math.min(ctl.K, spreadOf(issue, leaf));
+      queue.current.n = 0;
       setRestoreTo(0);
+      setSide(N === 0 ? 1 : sideOf(leaf));
       if (N === ctl.N) return;
       const near = N > ctl.N ? N - 1 : N;
       settleAt(ctl, N);
@@ -853,28 +963,29 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       setTurned(N);
       invalidateRef.current();
     },
-    [readable, issue],
+    [readable, issue, setSide, sideOf],
   );
 
   useEffect(() => {
     texturesRef.current = textures;
-    const retry = held.current;
-    if (retry) turn(retry.dir, retry.spring);
-  }, [textures, turn]);
+    drainRef.current();
+  }, [textures, phase, opened]);
 
   /** Open at the requested leaf or where this issue was left, then keep it saved. */
   useEffect(() => {
     if (!opened || restored.current) return;
     restored.current = true;
-    const leaf = request.leaf ?? savedLeaf(issue.id);
-    if (spreadOf(issue, leaf) <= 1) return;
-    const id = requestAnimationFrame(() => jump(leaf, true));
+    if (deep === undefined || spreadOf(issue, deep) <= 1) return;
+    const id = requestAnimationFrame(() => jump(deep, true));
     return () => cancelAnimationFrame(id);
-  }, [opened, jump, issue, request.leaf]);
+  }, [opened, jump, issue, deep]);
   useEffect(() => {
-    if (restored.current && turned > 0)
-      saveLeaf(issue.id, spreadLeaves(issue, turned)[0] ?? 0);
-  }, [turned, issue]);
+    if (!restored.current) return;
+    const leaf = single
+      ? sideLeaf(issue, turned, side)
+      : spreadLeaves(issue, turned)[0];
+    saveLeaf(turned > 0 ? (leaf ?? 0) : 0);
+  }, [turned, issue, single, side]);
 
   const pendingTap = useRef<number | null>(null);
   useEffect(
@@ -890,27 +1001,49 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       if (event.key === 'Escape') {
         event.preventDefault();
         setGridInstant(true);
-        if (grid) setGrid(false);
-        else if (zoomed) setZoom(false, 0, 0, true);
+        if (grid) {
+          setGrid(false);
+          refocusPages();
+        } else if (zoomed) setZoom(false, 0, 0, true);
         else close();
         return;
       }
-      if (!readable || phase !== 'read') return;
-      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft')
+      if (!readable || grid) return;
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select')) return;
+      if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
         event.preventDefault();
+        press(event.key === 'ArrowRight' ? 1 : -1, FLIP.key);
+        return;
+      }
+      if (phase !== 'read') return;
+      if (event.key === 'Home' || event.key === 'End') {
+        event.preventDefault();
+        jump(event.key === 'Home' ? 0 : leafCount(issue) - 1);
+        return;
+      }
       if (event.key === 'g') {
         setZoom(false, 0, 0, true);
         setGridInstant(true);
-        setGrid((g) => !g);
+        setGrid(true);
       }
-      if (grid) return;
-      if (event.key === 'z' && opened) setZoom(!zoomed, 0, 0, true);
-      if (event.key === 'ArrowRight') turn(1, FLIP.key);
-      if (event.key === 'ArrowLeft') turn(-1, FLIP.key);
+      if (event.key === 'z' && opened)
+        setZoom(!zoomed, zoomRef.current.cx, 0, true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [close, turn, grid, zoomed, setZoom, readable, phase, opened]);
+  }, [
+    close,
+    press,
+    jump,
+    issue,
+    grid,
+    zoomed,
+    setZoom,
+    readable,
+    phase,
+    opened,
+  ]);
 
   const openGrid = (open: boolean) => {
     setGridInstant(false);
@@ -951,6 +1084,13 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     y: number;
     zx: number;
     zy: number;
+  } | null>(null);
+  /** One page at a time: a swipe or a tap on either half steps a page. */
+  const swipe = useRef<{
+    id: number;
+    x: number;
+    y: number;
+    time: number;
   } | null>(null);
 
   /**
@@ -1030,6 +1170,15 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       };
       return;
     }
+    if (single) {
+      swipe.current = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        time: performance.now(),
+      };
+      return;
+    }
     if (grab.current) return;
     if (pendingTap.current) {
       clearTimeout(pendingTap.current);
@@ -1098,7 +1247,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     if (pn && pn.id === event.pointerId) {
       const zm = zoomRef.current;
       const mx = Math.max(0, layout.w - W / (2 * ZOOM)) + 24;
-      const my = Math.max(0, layout.h / 2 - H / (2 * ZOOM)) + 24;
+      const my = zoomRoom(layout.h, H);
       zm.x = Math.min(mx, Math.max(-mx, pn.zx - (event.clientX - pn.x) / ZOOM));
       zm.y = Math.min(my, Math.max(-my, pn.zy + (event.clientY - pn.y) / ZOOM));
       zm.cx = zm.x;
@@ -1162,6 +1311,19 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       pan.current = null;
       return;
     }
+    const sw = swipe.current;
+    if (sw && sw.id === event.pointerId) {
+      swipe.current = null;
+      if (event.type !== 'pointerup') return;
+      const dx = event.clientX - sw.x;
+      const dy = event.clientY - sw.y;
+      const quick = performance.now() - sw.time < 300;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy))
+        press(dx < 0 ? 1 : -1, FLIP.drag);
+      else if (quick && Math.hypot(dx, dy) < 10)
+        press(event.clientX > W / 2 ? 1 : -1, FLIP.tap);
+      return;
+    }
     const g = grab.current;
     if (!g || g.id !== event.pointerId) return;
     if (ctlRef.current.drag) {
@@ -1174,7 +1336,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     if (!tap) return;
     pendingTap.current = window.setTimeout(() => {
       pendingTap.current = null;
-      turn(g.side, FLIP.tap);
+      press(g.side, FLIP.tap);
     }, 240);
   };
 
@@ -1184,19 +1346,42 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       setZoom(false);
       return;
     }
-    setZoom(true, event.clientX - W / 2, H / 2 - event.clientY);
+    setZoom(
+      true,
+      zoomRef.current.cx + event.clientX - W / 2,
+      zoomRef.current.cy + H / 2 - event.clientY,
+    );
   };
 
   const chrome = opened && phase === 'read';
+  const K = layout.sheets;
+  /** The page in view on a phone; null shows the spread. */
+  const shownLeaf = single ? sideLeaf(issue, turned, side) : null;
+  const label =
+    shownLeaf !== null
+      ? pageProgress(issue, shownLeaf)
+      : progressLabel(issue, turned);
+  const names =
+    shownLeaf !== null
+      ? [pageName(issue, shownLeaf)]
+      : spreadNames(issue, turned);
+  /** What is on screen, CSS px: the spread, or the one page on a phone. */
+  const view = single
+    ? { left: layout.cx - layout.w / 2, width: layout.w }
+    : { left: layout.cx - layout.w, width: layout.w * 2 };
   /** The spread on screen still shows plain paper. */
   const waiting =
     turned > 0 &&
-    !spreadKeys(issue, turned, layout.sheets).every(
+    !spreadKeys(issue, turned, K).every(
       (key) => textures.has(key) || textures.has(lowKey(key)),
     );
   useEffect(() => {
     if (chrome) closeButtonRef.current?.focus({ preventScroll: true });
   }, [chrome]);
+  const long = leafCount(issue) >= 60;
+  const [goTo, setGoTo] = useState('');
+  const atStart = turned === 0;
+  const atEnd = turned >= K && (!single || sideLeaf(issue, turned, 1) === null);
 
   const outside = (
     <>
@@ -1209,7 +1394,8 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           setSoundOn(!sound);
         }}
       >
-        Sound {sound ? 'on' : 'off'}
+        Page sound{' '}
+        <span className="text-(--ds-muted)">{sound ? 'on' : 'off'}</span>
       </button>
       <a
         className="ds-link ds-label bi-hit"
@@ -1221,7 +1407,22 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       </a>
     </>
   );
-  const progress = turned / layout.sheets;
+  const progress = turned / K;
+  const arrow = (dir: 1 | -1) => (
+    <button
+      type="button"
+      aria-label={dir > 0 ? 'Next page' : 'Previous page'}
+      disabled={dir > 0 ? atEnd : atStart}
+      onClick={() => press(dir, FLIP.tap)}
+      className="pointer-events-auto flex size-11 items-center justify-center text-(--ds-ink) transition-opacity duration-(--ds-duration-press) ease-out hover:opacity-70 disabled:opacity-25"
+    >
+      {dir > 0 ? (
+        <IconArrowRight aria-hidden className="size-4" />
+      ) : (
+        <IconArrowLeft aria-hidden className="size-4" />
+      )}
+    </button>
+  );
 
   const scene = (
     <Rig
@@ -1275,6 +1476,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
         className="fixed inset-0 z-[122]"
       >
         <div
+          inert={grid}
           className="absolute inset-0"
           style={{
             cursor: chrome ? (zoomed ? 'move' : 'grab') : 'default',
@@ -1288,26 +1490,27 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           onDoubleClick={onDoubleClick}
         />
 
-        <div className="sr-only">
-          {spreadNames(issue, turned).map((name) => (
+        <div className="sr-only" inert={grid}>
+          {names.map((name) => (
             <div key={name} role="img" aria-label={name} />
           ))}
           <output aria-live="polite" aria-atomic="true">
-            {progressLabel(issue, turned)}
+            {label}
           </output>
         </div>
 
         {chrome && waiting ? (
           <output
+            inert={grid}
             className="pointer-events-none absolute flex flex-col items-center justify-center gap-1 text-center"
             style={{
-              left: layout.cx - layout.w,
-              width: layout.w * 2,
+              left: view.left,
+              width: view.width,
               top: layout.cy - layout.h / 2,
               height: layout.h,
             }}
           >
-            <span className="ds-title">{progressLabel(issue, turned)}</span>
+            <span className="ds-title">{label}</span>
             <span className="ds-body text-(--ds-muted)">
               Loading the pages…
             </span>
@@ -1315,8 +1518,11 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
         ) : null}
 
         <div
-          inert={!chrome}
-          className="ds-label pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-(--ds-gutter) py-4 transition-opacity duration-(--ds-duration-fade) ease-out"
+          inert={!chrome || grid}
+          className={
+            'ds-label pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-(--ds-gutter) py-4 transition-opacity duration-(--ds-duration-fade) ease-out' +
+            (zoomed ? ' bg-(--ds-paper)' : '')
+          }
           style={{ opacity: chrome ? 1 : 0 }}
         >
           <span>
@@ -1339,13 +1545,29 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           </span>
         </div>
 
+        {single ? null : (
+          <div
+            inert={!chrome || zoomed || grid}
+            className="pointer-events-none absolute flex items-center justify-between transition-opacity duration-(--ds-duration-fade) ease-out"
+            style={{
+              opacity: chrome && !zoomed ? 1 : 0,
+              left: Math.max(4, view.left - 56),
+              right: Math.max(4, view.left - 56),
+              top: layout.cy - 22,
+            }}
+          >
+            {arrow(-1)}
+            {arrow(1)}
+          </div>
+        )}
+
         <div
-          inert={!chrome || zoomed}
+          inert={!chrome || zoomed || grid}
           className="ds-label pointer-events-none absolute transition-opacity duration-(--ds-duration-fade) ease-out"
           style={{
             opacity: chrome && !zoomed ? 1 : 0,
-            left: layout.cx - layout.w,
-            width: layout.w * 2,
+            left: view.left,
+            width: view.width,
             top: layout.cy + layout.h / 2 + CHROME.progressGap,
           }}
         >
@@ -1355,24 +1577,75 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
               style={{ transform: 'scaleX(' + progress + ')' }}
             />
           </div>
-          <div className="mt-2 flex flex-wrap justify-between gap-x-6 gap-y-2">
-            <span className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            <span className="flex flex-wrap items-center gap-x-6 gap-y-2">
+              {single ? (
+                <span
+                  className="-ml-3 flex items-center"
+                  style={{ pointerEvents: chrome && !zoomed ? 'auto' : 'none' }}
+                >
+                  {arrow(-1)}
+                  {arrow(1)}
+                </span>
+              ) : null}
               <span aria-hidden className="ds-num">
-                {progressLabel(issue, turned)}
+                {label}
+              </span>
+              <span
+                aria-hidden
+                className="text-(--ds-muted) pointer-coarse:hidden max-sm:hidden"
+              >
+                ← → turn · Home/End · G pages · Z zoom
+              </span>
+              <span
+                aria-hidden
+                className="hidden text-(--ds-muted) pointer-coarse:inline"
+              >
+                Swipe to turn
               </span>
             </span>
             <span
-              className="flex flex-wrap gap-6"
+              className="flex flex-wrap items-center gap-x-6 gap-y-2"
               style={{ pointerEvents: chrome && !zoomed ? 'auto' : 'none' }}
             >
+              {long ? (
+                <form
+                  className="flex items-center gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const page = Number(goTo);
+                    if (!goTo || !Number.isFinite(page)) return;
+                    jump(leafOfPage(issue, page));
+                    setGoTo('');
+                    (document.activeElement as HTMLElement | null)?.blur();
+                  }}
+                >
+                  <label htmlFor="bi-go-to" className="text-(--ds-muted)">
+                    Go to page
+                  </label>
+                  <input
+                    id="bi-go-to"
+                    type="number"
+                    inputMode="numeric"
+                    enterKeyHint="go"
+                    min={pageOffset(issue) === undefined ? 0 : 1}
+                    value={goTo}
+                    onChange={(event) => setGoTo(event.target.value)}
+                    className="ds-num h-8 w-16 rounded-(--ds-radius-object) border border-(--ds-rule) bg-transparent px-2 text-base [appearance:textfield] focus-visible:outline-2 focus-visible:outline-(--ds-ink) sm:text-[length:inherit] [&::-webkit-inner-spin-button]:appearance-none"
+                  />
+                </form>
+              ) : null}
               <button
                 type="button"
                 className="ds-link ds-label bi-hit"
-                onClick={() => setZoom(true)}
+                onClick={() =>
+                  setZoom(true, zoomRef.current.cx, zoomRef.current.cy)
+                }
               >
                 Zoom (z)
               </button>
               <button
+                ref={pagesButtonRef}
                 type="button"
                 className="ds-link ds-label bi-hit"
                 onClick={() => openGrid(true)}
@@ -1385,10 +1658,10 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
         </div>
 
         {zoomed ? (
-          <div className="ds-label pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4">
+          <div className="ds-label pointer-events-none absolute inset-x-0 bottom-0 flex justify-center bg-(--ds-paper) py-3">
             <button
               type="button"
-              className="ds-link ds-label pointer-events-auto relative bg-(--ds-paper) px-2 py-1 after:absolute after:-inset-y-2 after:inset-x-0 after:content-['']"
+              className="ds-link ds-label bi-hit pointer-events-auto"
               onClick={() => setZoom(false)}
             >
               Zoom out (z)
@@ -1400,10 +1673,18 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           {grid ? (
             <PageGrid
               issue={issue}
-              current={spreadLeaves(issue, turned)}
+              current={
+                shownLeaf !== null ? [shownLeaf] : spreadLeaves(issue, turned)
+              }
               instant={gridInstant}
-              onJump={jump}
-              onClose={() => openGrid(false)}
+              onJump={(leaf) => {
+                jump(leaf);
+                refocusPages();
+              }}
+              onClose={() => {
+                openGrid(false);
+                refocusPages();
+              }}
             />
           ) : null}
         </AnimatePresence>

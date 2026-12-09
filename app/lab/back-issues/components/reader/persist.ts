@@ -1,9 +1,8 @@
 /**
  * Where reader state lives: the open page is in the URL (?p=, the left page
- * of the spread, 1-based) so reloads and shared links reopen it; the last
- * page read per issue and the sound switch are preferences, in localStorage.
+ * of the spread, 1-based) so reloads and shared links reopen it; the sound
+ * switch is a preference, in localStorage. Read without a link opens at the cover.
  */
-const LAST = 'bi-last:';
 
 /** Replace one search param in place, without a navigation. */
 const setParam = (key: string, value: string | null) => {
@@ -23,19 +22,15 @@ const store = () => {
   }
 };
 
-/** The leaf to reopen at: the URL's page, else where this issue was left. */
-export const savedLeaf = (id: string) => {
+/** The leaf a shared link (?p=) opens at; without one the reader lands on the cover. */
+export const urlLeaf = () => {
   const page = Number(new URLSearchParams(window.location.search).get('p'));
-  if (page > 0) return page - 1;
-  return Number(store()?.getItem(LAST + id) ?? 0);
+  return page > 0 ? page - 1 : undefined;
 };
 
-/** Record the leaf on screen; 0 is the closed cover and clears both. */
-export const saveLeaf = (id: string, leaf: number) => {
+/** Keep the leaf on screen in the URL; 0 is the closed cover and clears it. */
+export const saveLeaf = (leaf: number) =>
   setParam('p', leaf > 0 ? String(leaf + 1) : null);
-  if (leaf > 0) store()?.setItem(LAST + id, String(leaf));
-  else store()?.removeItem(LAST + id);
-};
 
 export const soundOn = () => store()?.getItem(SOUND) === 'on';
 export const saveSound = (on: boolean) =>

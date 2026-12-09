@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
 
 import { duration, ease } from 'lib/lab/tokens';
@@ -38,16 +38,68 @@ export const PageGrid = ({
   const reduced = useReducedMotion() ?? false;
   const leaves = issue.leaves ?? 1;
   const list = useRef<HTMLDivElement>(null);
+  const section = useRef<HTMLElement>(null);
   const first = current[0] ?? 0;
+  /** The page Tab returns to: the one the arrows last reached. */
+  const last = useRef(first);
+  const at = (leaf: number) =>
+    list.current?.querySelector<HTMLElement>('[data-leaf="' + leaf + '"]');
   useEffect(() => {
-    list.current
-      ?.querySelector<HTMLElement>('[data-leaf="' + first + '"]')
-      ?.scrollIntoView({ block: 'center' });
+    const el = at(first);
+    el?.scrollIntoView({ block: 'center' });
+    el?.focus({ preventScroll: true });
   }, [first]);
   const aspect = issue.pageAspect ?? issue.a;
+
+  /** Roving focus: arrows by one page or one row, Home/End to the ends; Tab stays inside. */
+  const onKeyDown = (event: React.KeyboardEvent<HTMLElement>) => {
+    if (event.key === 'g') {
+      event.preventDefault();
+      onClose();
+      return;
+    }
+    if (event.key === 'Tab') {
+      event.preventDefault();
+      const inList = list.current?.contains(document.activeElement) ?? false;
+      if (inList)
+        section.current
+          ?.querySelector<HTMLElement>('[data-grid-close]')
+          ?.focus();
+      else at(last.current)?.focus({ preventScroll: true });
+      return;
+    }
+    const from = (event.target as HTMLElement).closest<HTMLElement>(
+      '[data-leaf]',
+    );
+    if (!from || !list.current) return;
+    const leaf = Number(from.dataset.leaf);
+    const top = from.offsetTop;
+    const cols = [...list.current.children].filter(
+      (el) => (el as HTMLElement).offsetTop === top,
+    ).length;
+    const moves: Record<string, number> = {
+      ArrowRight: leaf + 1,
+      ArrowLeft: leaf - 1,
+      ArrowDown: leaf + cols,
+      ArrowUp: leaf - cols,
+      Home: 0,
+      End: leaves - 1,
+    };
+    const to = moves[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    event.stopPropagation();
+    last.current = Math.max(0, Math.min(leaves - 1, to));
+    const el = at(last.current);
+    el?.focus({ preventScroll: true });
+    el?.scrollIntoView({ block: 'nearest' });
+  };
+
   return (
     <motion.section
+      ref={section}
       aria-label="Pages"
+      onKeyDown={onKeyDown}
       className="fixed inset-0 z-10 flex flex-col bg-(--ds-paper)"
       custom={instant}
       variants={{
@@ -76,6 +128,7 @@ export const PageGrid = ({
         <button
           type="button"
           className="ds-link ds-label bi-hit"
+          data-grid-close
           onClick={onClose}
         >
           Close (g)
@@ -93,7 +146,8 @@ export const PageGrid = ({
               key={leaf}
               type="button"
               data-leaf={leaf}
-              aria-current={on}
+              tabIndex={leaf === first ? 0 : -1}
+              aria-current={on ? 'page' : undefined}
               aria-label={
                 label === 'Cover'
                   ? 'Cover'
@@ -104,22 +158,15 @@ export const PageGrid = ({
               className="group text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ink)"
               onClick={() => onJump(leaf)}
             >
-              {/* oxlint-disable-next-line nextjs/no-img-element */}
-              <img
+              <Thumb
                 src={
                   leaf === 0
                     ? coverUrl(issue.id, 192)
                     : pageUrl(issue.id, leaf, 200)
                 }
-                alt=""
-                loading="lazy"
-                decoding="async"
-                draggable={false}
-                className="block w-full object-cover transition-opacity duration-(--ds-duration-press) ease-out group-hover:opacity-80 group-focus-visible:opacity-80"
-                style={{
-                  aspectRatio: String(leaf === 0 ? issue.a : aspect),
-                  backgroundColor: leaf === 0 ? issue.c : 'var(--ds-stock)',
-                }}
+                aspect={leaf === 0 ? issue.a : aspect}
+                tint={leaf === 0 ? issue.c : undefined}
+                label={label === 'Cover' ? label : (label ?? 'Front')}
               />
               <span
                 aria-hidden
@@ -139,5 +186,67 @@ export const PageGrid = ({
         })}
       </div>
     </motion.section>
+  );
+};
+
+/**
+ * One thumbnail. An image already in the browser's cache shows at once;
+ * one still streaming shows its page number on the paper and a slow
+ * pulse, then fades in.
+ */
+const Thumb = ({
+  src,
+  aspect,
+  tint,
+  label,
+}: {
+  src: string;
+  aspect: number;
+  tint?: string;
+  label: string;
+}) => {
+  const [state, setState] = useState<'cached' | 'loading' | 'loaded'>(
+    'loading',
+  );
+  const img = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    if (img.current?.complete && img.current.naturalWidth > 0)
+      setState('cached');
+  }, []);
+  const loading = state === 'loading';
+  return (
+    <span
+      className="relative block overflow-hidden"
+      style={{
+        aspectRatio: String(aspect),
+        backgroundColor: tint ?? 'var(--ds-stock)',
+      }}
+    >
+      {loading ? (
+        <span
+          aria-hidden
+          className="ds-label absolute inset-0 flex animate-pulse items-center justify-center text-(--ds-muted) motion-reduce:animate-none"
+        >
+          {label}
+        </span>
+      ) : null}
+      {/* oxlint-disable-next-line nextjs/no-img-element */}
+      <img
+        ref={img}
+        src={src}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        draggable={false}
+        onLoad={() => setState((now) => (now === 'cached' ? now : 'loaded'))}
+        className={
+          'relative block size-full object-cover group-hover:opacity-80 group-focus-visible:opacity-80' +
+          (state === 'cached'
+            ? ''
+            : ' transition-opacity duration-(--ds-duration-fade) ease-out')
+        }
+        style={loading ? { opacity: 0 } : undefined}
+      />
+    </span>
   );
 };

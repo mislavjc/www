@@ -72,13 +72,37 @@ export const progressLabel = (issue: Issue, N: number) => {
   return 'Pages ' + labels[0] + '–' + labels[1] + of;
 };
 
+/** A page's name for assistive tech. */
+export const pageName = (issue: Issue, leaf: number) => {
+  const label = pageLabel(issue, leaf);
+  return label === 'Cover'
+    ? 'Cover'
+    : label
+      ? 'Page ' + label
+      : 'Front matter, leaf ' + leaf;
+};
+
 /** Names for the pages on screen, for assistive tech. */
 export const spreadNames = (issue: Issue, N: number) =>
-  spreadLeaves(issue, N).map((leaf) => {
-    const label = pageLabel(issue, leaf);
-    return label === 'Cover'
-      ? 'Cover'
-      : label
-        ? 'Page ' + label
-        : 'Front matter, leaf ' + leaf;
-  });
+  spreadLeaves(issue, N).map((leaf) => pageName(issue, leaf));
+
+/** The leaf on one side of spread N (-1 left, 1 right), or null for a blank face or none. */
+export const sideLeaf = (issue: Issue, N: number, side: -1 | 1) =>
+  leafAt(issue, side < 0 ? 2 * N - 1 : 2 * N);
+
+/** "Page 23 of 98" for one page on its own, as the phone shows it. */
+export const pageProgress = (issue: Issue, leaf: number) => {
+  const total = leafCount(issue);
+  const label = pageLabel(issue, leaf);
+  if (label === 'Cover') return 'Cover · ' + total + ' pages';
+  if (label === null) return 'Front matter · ' + total + ' pages';
+  const offset = pageOffset(issue) ?? 0;
+  return 'Page ' + label + (Math.abs(offset) <= 8 ? ' of ' + total : '');
+};
+
+/** The leaf carrying a printed page number, through the offset where known. */
+export const leafOfPage = (issue: Issue, page: number) =>
+  Math.min(
+    leafCount(issue) - 1,
+    Math.max(0, Math.round(page) + (pageOffset(issue) ?? 0)),
+  );
