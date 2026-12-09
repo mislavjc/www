@@ -9,6 +9,7 @@ import {
   groupsOf,
   loadFor,
   ordered,
+  BLURS_URL,
   WALL_URL,
   wallItems,
   type Group,
@@ -49,14 +50,11 @@ export const loadWall = async () => {
       m: number;
       a: number;
       c: string;
-      th: string;
     }[],
   }));
   const facts: Fact[] = [];
-  const hashes = new Map<string, string>();
-  for (const [r, id, y, m, a, c, , , th] of data.issues) {
-    runs[r].issues.push({ id, y, m, a, c, th });
-    if (th) hashes.set(id, th);
+  for (const [r, id, y, m, a, c] of data.issues) {
+    runs[r].issues.push({ id, y, m, a, c });
     facts.push({ run: runs[r].slug, y, m });
   }
   const items = wallItems(runs);
@@ -80,6 +78,25 @@ export const loadWall = async () => {
     },
     { rootMargin: '1500px 0px' },
   );
+  /** Covers waiting on blurs.json, which loads after the wall so it never holds the wall up. */
+  let pending: HTMLElement[] | null = [];
+  const hashes = new Map<string, string>();
+  const watch = (link: HTMLElement) => {
+    if (pending) pending.push(link);
+    else blurs.observe(link);
+  };
+  void fetch(BLURS_URL, { priority: 'low' } as RequestInit)
+    .then((response) => response.json() as Promise<string[]>)
+    .then((list) => {
+      data.issues.forEach(([, id], i) => {
+        if (list[i]) hashes.set(id, list[i]);
+      });
+      for (const link of pending ?? []) blurs.observe(link);
+      pending = null;
+    })
+    .catch(() => {
+      pending = null;
+    });
   const wallEl = document.getElementById('bi-wall');
   const fadeIn = (event: Event) => {
     const img = event.target as HTMLElement;
@@ -197,7 +214,7 @@ export const loadWall = async () => {
           const li = grid.children[k] as HTMLElement;
           covers[list[k].at] = li;
           built.add(list[k].at);
-          blurs.observe(li.querySelector('a')!);
+          watch(li.querySelector('a')!);
         }
         cursor.i = end;
         if (end >= list.length) {
@@ -242,7 +259,7 @@ export const loadWall = async () => {
         covers[item.at] = grid.children[i] as HTMLElement;
         built.add(item.at);
         const link = covers[item.at].querySelector('a')!;
-        if (!link.style.backgroundImage) blurs.observe(link);
+        if (!link.style.backgroundImage) watch(link);
       });
       sections.set(0, section);
       ready.add(0);

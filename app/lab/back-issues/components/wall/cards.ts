@@ -43,11 +43,12 @@ export type WallData = {
     c: string,
     spine: string,
     share: number,
-    th: string,
   ])[];
 };
 
 export const WALL_URL = '/lab/back-issues/wall.json';
+/** Every cover's ThumbHash in wall.json's issue order, fetched after it. */
+export const BLURS_URL = '/lab/back-issues/blurs.json';
 
 /** Every issue, oldest first; ties keep the shelf's run order. */
 export const wallItems = (

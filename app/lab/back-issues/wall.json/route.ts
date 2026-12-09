@@ -26,7 +26,6 @@ export const GET = () => {
             issue.c,
             spineColor(issue),
             Math.round(shares[i] * 100) / 100,
-            issue.th ?? '',
           ] as const,
       );
     }),

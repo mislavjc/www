@@ -468,7 +468,7 @@ export const Browse = ({
         ) : null}
         <div className="flex min-h-7 flex-wrap items-center gap-2">
           <output
-            className="ds-body tabular-nums"
+            className="ds-body inline-flex min-h-7 items-center tabular-nums"
             aria-live="polite"
             aria-atomic="true"
           >

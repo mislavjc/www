@@ -378,6 +378,15 @@
   color: var(--ds-muted);
 }
 
+/* Narrow screens give the order its own line, so filter chips never push it to a new one. */
+@media (max-width: 767px) {
+  .bi-sort {
+    flex-basis: 100%;
+    order: -1;
+    margin: 0;
+  }
+}
+
 .bi-sort-b {
   min-height: 44px;
   padding: 0;
