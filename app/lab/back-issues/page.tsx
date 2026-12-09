@@ -1,11 +1,8 @@
-import { preload } from 'react-dom';
-
 import { issueCount, runs } from './lib/data';
 import { decadeOf } from './lib/filters';
 
 import { Browse, type ShelfRun } from './components/browse/browse';
 import { Footer } from './components/footer/footer';
-import { WALL_URL } from './components/wall/cards';
 import { Wall } from './components/wall/wall';
 
 /** Shelf names that fit a phone's three columns. */
@@ -48,11 +45,6 @@ const intro =
 
 /** The one browse page: the magazines, search and decade, then every cover. */
 export default function BackIssuesPage() {
-  preload(WALL_URL, {
-    as: 'fetch',
-    crossOrigin: 'anonymous',
-    fetchPriority: 'low',
-  });
   return (
     <div className="px-(--ds-gutter)">
       <a href="#bi-wall" className="bi-skip ds-body">

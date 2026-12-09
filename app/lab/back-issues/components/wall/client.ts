@@ -38,8 +38,11 @@ export type WallFilter = { runs: string[]; decade: string; text: boolean };
  * Each cover is built once; filtering flips `hidden` on covers and years.
  */
 export const loadWall = async () => {
+  const w = window as Window & { __biWall?: Promise<Response> };
+  const early = w.__biWall;
+  w.__biWall = undefined;
   const data = (await (
-    await fetch(WALL_URL, { priority: 'low' } as RequestInit)
+    await (early ?? fetch(WALL_URL, { priority: 'low' } as RequestInit))
   ).json()) as WallData;
   const runs = data.runs.map(([slug, name]) => ({
     slug,
@@ -165,11 +168,34 @@ export const loadWall = async () => {
   const release = () => {
     const prehide = document.getElementById('bi-prehide');
     if (!prehide) return;
+    if (document.getElementById('bi-hint')?.firstChild) {
+      prehide.textContent = '#bi-first{display:none}#bi-rest{min-height:100vh}';
+      return;
+    }
     if (state.queue.some((job) => groupShown(job.key)) || cursor.key !== null)
       prehide.textContent = '#bi-rest,#bi-first{min-height:100vh}';
     else prehide.remove();
   };
   const cursor = { key: null as number | null, i: 0 };
+
+  /**
+   * The head script's first-screen hint stands in for the wall until the
+   * wall has as many of the filter's covers in, then gives way in one frame,
+   * the same covers in the same places.
+   */
+  const settleHint = () => {
+    const hint = document.getElementById('bi-hint');
+    if (!hint || hint.hasAttribute('data-done')) return;
+    const want = hint.querySelectorAll('li').length;
+    if (want && state.sort === DEFAULT_SORT && !ready.has(0)) {
+      let n = 0;
+      for (const at of built) if (on(at)) n++;
+      if (n < want) return;
+    }
+    hint.setAttribute('data-done', '');
+    hint.textContent = '';
+    release();
+  };
 
   /** Build the queued groups' covers a few at a time, groups with matches first. */
   const build = () => {
@@ -217,6 +243,7 @@ export const loadWall = async () => {
           watch(li.querySelector('a')!);
         }
         cursor.i = end;
+        settleHint();
         if (end >= list.length) {
           ready.add(key);
           sections.get(key)!.hidden = !groupShown(key);
@@ -376,6 +403,7 @@ export const loadWall = async () => {
     dim();
     describeFirst();
     if (state.queue.length) build();
+    settleHint();
     release();
   };
 

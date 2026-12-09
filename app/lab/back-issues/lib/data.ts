@@ -48,9 +48,6 @@ export const findIssue = (id: string) => {
 
 export const issueCount = runs.reduce((n, run) => n + run.issues.length, 0);
 
-export const isReadable = (issue: Issue) =>
-  issue.t === 'A' && Boolean(issue.leaves);
-
 export { coverUrl, coverWidths, type CoverWidth } from './cover';
 
 export const pageUrl = (id: string, leaf: number, w = 800) =>

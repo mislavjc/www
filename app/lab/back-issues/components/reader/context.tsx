@@ -7,7 +7,7 @@ import { isReadable, type RunRef } from '../../lib/read';
 
 /**
  * The paper reader is a second, explicit step from an issue (Read, or a
- * contents row). It only opens for tier A issues with scanned leaves; for
+ * contents row). It only opens for issues with scanned leaves; for
  * anything else openReader does nothing.
  */
 export type ReaderRequest = {

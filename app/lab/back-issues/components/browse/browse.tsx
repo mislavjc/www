@@ -179,7 +179,7 @@ export const Browse = ({
   total: number;
 }) => {
   const router = useRouter();
-  const { state, set } = useBrowseState();
+  const { state, set, search } = useBrowseState();
   const narrow = useSyncExternalStore(onPhoneChange, isPhone, () => false);
   const [wall, setWall] = useState<Wall | null>(null);
   const wallRef = useRef<Wall | null>(null);
@@ -242,10 +242,17 @@ export const Browse = ({
     return { ...base, matches, perRun, perDecade, filter, version };
   }, [wall, q, runKey, state.decade, runs, version]);
 
+  /**
+   * The wall shows only a result for the URL as it is: not hydration's first
+   * render (the server's empty URL), nor a deferred query still catching up.
+   * Either would show every cover when the wall lands before the search
+   * index.
+   */
   useLayoutEffect(() => {
+    if (search !== window.location.search || q !== state.q) return;
     if (wall && result && !result.pending)
       wall.show(result.matches, result.filter, state.sort);
-  }, [wall, result, state.sort]);
+  }, [wall, result, state.sort, search, q, state.q]);
 
   /** Cover links: soft navigation into the Morph modal, prefetched on intent. */
   useEffect(() => {

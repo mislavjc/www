@@ -94,8 +94,8 @@ const Tile = ({ run, issue }: { run: RunRef; issue: Issue }) => (
 /**
  * One issue, simply: the cover, its title and one line of facts, Read, the
  * contents (each title opens Read at its page), and the issues around it in
- * its run. Tier A issues with scans open the paper reader; every other issue
- * opens archive.org's reader in a dialog. The full route renders it as a
+ * its run. Issues with scanned leaves open the paper reader; the few without
+ * open archive.org's reader in a dialog. The full route renders it as a
  * page; the modal route wraps it as an overlay.
  */
 export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {

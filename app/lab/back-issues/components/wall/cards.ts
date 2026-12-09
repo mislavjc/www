@@ -249,7 +249,9 @@ export const loadFor = (n: number, first: boolean): Load =>
 
 /**
  * The server's first screen: the default order's first covers, in the group
- * the client keeps filling, each over its blur (`blurs`, by issue id).
+ * the client keeps filling, each over its blur (`blurs`, by issue id). Only
+ * the first two load eagerly: a filtered URL hides these covers, and a
+ * hidden lazy image never downloads.
  */
 export const wallHtml = (
   list: WallItem[],
@@ -264,7 +266,7 @@ export const wallHtml = (
       .map((item, i) =>
         cardHtml(
           item,
-          loadFor(i, true),
+          i < PRIORITY ? 'priority' : 'lazy',
           i === 0,
           false,
           blurs.get(item.issue.id),
@@ -272,6 +274,27 @@ export const wallHtml = (
       )
       .join(''),
   );
+
+/** Covers in a filter's first-screen hint (first/[key]). */
+export const HINT = 8;
+export const HINT_URL = '/lab/back-issues/first/';
+
+/** A hint's first row on a phone asks for priority; the rest load as they show. */
+const HINT_PRIORITY = 3;
+
+/** A hint's cards: the first screen of a filter. */
+export const hintCards = (list: WallItem[], blurs: Map<string, string>) =>
+  list
+    .map((item, i) =>
+      cardHtml(
+        item,
+        i < HINT_PRIORITY ? 'priority' : 'lazy',
+        i === 0,
+        false,
+        blurs.get(item.issue.id),
+      ),
+    )
+    .join('');
 
 /**
  * CSS that narrows the server's first screen to a URL's filter, so a
