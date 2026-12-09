@@ -1,5 +1,5 @@
-import offsets from '../../data/reader-offsets.json';
 import type { Issue } from '../../lib/data';
+import type { PagedIssue } from '../../lib/read';
 
 /**
  * How an issue's scanned leaves sit in the paper magazine. Faces count the
@@ -10,11 +10,9 @@ import type { Issue } from '../../lib/data';
  * behind the cover and every leaf after it moves one face on.
  */
 
-const offsetOf = offsets as Record<string, number>;
-
-/** leaf - printed page, when the pipeline knows it (scripts/back-issues/leaf_offsets.py). */
+/** leaf - printed page, when the pipeline knows it (scripts/back-issues/reader_pages.py). */
 export const pageOffset = (issue: Issue): number | undefined =>
-  offsetOf[issue.id];
+  (issue as PagedIssue).o;
 
 /** 1 when a blank face follows the cover. */
 const blank = (issue: Issue) => {

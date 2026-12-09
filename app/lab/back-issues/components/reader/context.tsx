@@ -17,6 +17,8 @@ export type ReaderRequest = {
   leaf?: number;
   /** What had focus, to give it back when the reader closes. */
   trigger: HTMLElement | null;
+  /** The first pages would not stream: hand the issue to archive.org's embed. */
+  fallback?: () => void;
 };
 
 let request: ReaderRequest | null = null;
@@ -38,15 +40,21 @@ export const readerStore = {
   },
 };
 
-/** Tier A with scanned leaves: the only issues the reader opens. */
+/** Issues whose pages stream from IIIF: the only ones the reader opens. */
 export const readable = isReadable;
 
-export const openReader = (run: RunRef, issue: Issue, leaf?: number) => {
+export const openReader = (
+  run: RunRef,
+  issue: Issue,
+  leaf?: number,
+  fallback?: () => void,
+) => {
   if (!readable(issue)) return;
   request = {
     run,
     issue,
     leaf,
+    fallback,
     trigger:
       document.activeElement instanceof HTMLElement
         ? document.activeElement
@@ -58,7 +66,7 @@ export const openReader = (run: RunRef, issue: Issue, leaf?: number) => {
 export const useReaderRequest = () =>
   useSyncExternalStore(readerStore.subscribe, readerStore.get, () => null);
 
-/** `{ openReader(run, issue, leaf?), readable(issue) }`. Works anywhere a ReaderHost is mounted. */
+/** `{ openReader(run, issue, leaf?, fallback?), readable(issue) }`. Works anywhere a ReaderHost is mounted. */
 export const useReader = () => useMemo(() => ({ openReader, readable }), []);
 
 export default useReader;

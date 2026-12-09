@@ -1,11 +1,6 @@
 'use client';
 
-import {
-  type ComponentType,
-  useEffect,
-  useState,
-  useSyncExternalStore,
-} from 'react';
+import { type ComponentType, useState, useSyncExternalStore } from 'react';
 import { preconnect } from 'react-dom';
 import { IconArrowLeft } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconArrowLeft';
 import Link from 'next/link';
@@ -22,7 +17,7 @@ import {
 } from '../../lib/read';
 import { BASE, issuePath } from '../issue/paths';
 import { openReader, readable } from '../reader/context';
-import { useReaderPending, warmReader, warmReaderLater } from '../reader/host';
+import { useReaderPending, warmReader } from '../reader/host';
 
 import { coverAspect, IssueCover } from './cover';
 
@@ -35,11 +30,12 @@ type Props = {
   onClose?: () => void;
 };
 
-type Embed = { leaf?: number };
+type Embed = { leaf?: number; note?: boolean };
 type EmbedDialog = ComponentType<{
   id: string;
   leaf?: number;
   title: string;
+  note?: boolean;
   onClose: () => void;
 }>;
 
@@ -97,7 +93,8 @@ const Tile = ({ run, issue }: { run: RunRef; issue: Issue }) => (
  */
 export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
   const { run, issue, prev, next, around } = context;
-  const paper = readable(issue);
+  const [failed, setFailed] = useState(false);
+  const paper = readable(issue) && !failed;
   const [embed, setEmbed] = useState<Embed | null>(null);
   const [Dialog, setDialog] = useState<EmbedDialog | null>(null);
   const query = useSyncExternalStore(still, searched, () => '');
@@ -123,7 +120,11 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
   };
   const read = (leaf?: number) => {
     if (paper) {
-      openReader(run, issue, leaf);
+      openReader(run, issue, leaf, () => {
+        setFailed(true);
+        setEmbed({ leaf, note: true });
+        fetchDialog();
+      });
       return;
     }
     setEmbed({ leaf });
@@ -131,7 +132,6 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
   };
   const warm = paper ? () => warmReader(issue) : fetchDialog;
   const pending = useReaderPending(issue);
-  useEffect(() => (paper ? warmReaderLater(issue) : undefined), [paper, issue]);
 
   return (
     <article className="flex flex-col gap-12 px-(--ds-gutter) pb-16">
@@ -229,6 +229,7 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
               onClick={() => read()}
               aria-busy={pending || undefined}
               onPointerEnter={warm}
+              onPointerDown={warm}
               onFocus={warm}
               className="ds-body ds-press inline-flex h-11 items-center rounded-(--ds-radius-object) bg-(--ds-ink) px-6 text-(--ds-paper)"
             >
@@ -259,6 +260,7 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
                     type="button"
                     onClick={() => read(entry.leaf)}
                     onPointerEnter={warm}
+                    onPointerDown={warm}
                     onFocus={warm}
                     className="ds-body ds-link bi-hit text-left text-(--ds-ink)"
                   >
@@ -311,6 +313,7 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
                           type="button"
                           onClick={() => read(entry.leaf)}
                           onPointerEnter={warm}
+                          onPointerDown={warm}
                           onFocus={warm}
                           aria-label={
                             'Read “' +
@@ -349,6 +352,7 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
                       aria-hidden
                       onClick={() => read(entry.leaf)}
                       onPointerEnter={warm}
+                      onPointerDown={warm}
                       className="ds-body shrink-0 text-(--ds-muted) group-hover/row:text-(--ds-ink) max-md:hidden"
                     >
                       Read{entry.page ? ' p.' + entry.page : ''} →
@@ -376,6 +380,7 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
         <Dialog
           id={issue.id}
           leaf={embed.leaf}
+          note={embed.note}
           title={title}
           onClose={() => setEmbed(null)}
         />

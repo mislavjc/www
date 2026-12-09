@@ -31,6 +31,7 @@ import {
 } from '../../lib/morph';
 import { iaUrl } from '../../lib/read';
 
+import { readerStore } from './context';
 import { glStore } from './gl-store';
 import { PageGrid } from './grid';
 import {
@@ -55,7 +56,7 @@ import { bendRow, isTurning, PAPER_PHYSICS } from './paper';
 import { clearPage, saveLeaf, savedLeaf, saveSound, soundOn } from './persist';
 import { paperSound, setSound } from './sound';
 import { CHROME, readerLayout, type ReaderLayout } from './stage';
-import { setBusy, setNear, useTextures } from './textures';
+import { setBusy, setNear, useFailed, useTextures } from './textures';
 import { longDate, type ReaderProps } from './types';
 
 /** fly: the closed magazine travels from the issue page's cover; back: it returns there. */
@@ -537,6 +538,32 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     return () => setNear([]);
   }, [readable, issue, focus, turned, layout.sheets]);
   const textures = useTextures(readable ? keys : keys.slice(0, 1));
+
+  /**
+   * The first spread's pages would not stream (lending-restricted, or gone
+   * from the image server): close at once and let the issue page open
+   * archive.org's own reader instead. Once any page has shown, never.
+   */
+  const firstSpread = readable
+    ? spreadKeys(issue, Math.max(1, focus), layout.sheets)
+    : [];
+  const failed = useFailed([...firstSpread, ...firstSpread.map(lowKey)]);
+  const streamed = useRef(false);
+  useEffect(() => {
+    if (streamed.current || !firstSpread.length) return;
+    if (
+      firstSpread.some((key) => textures.has(key) || textures.has(lowKey(key)))
+    ) {
+      streamed.current = true;
+      return;
+    }
+    const gone = new Set(failed.split('|'));
+    if (!firstSpread.every((key) => gone.has(key) && gone.has(lowKey(key))))
+      return;
+    streamed.current = true;
+    request.fallback?.();
+    readerStore.close();
+  });
 
   /**
    * A turn never shows blank paper: one whose pages are not on the GPU yet,
@@ -1190,7 +1217,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
         target="_blank"
         rel="noreferrer"
       >
-        Archive.org ↗
+        Source: archive.org ↗
       </a>
     </>
   );

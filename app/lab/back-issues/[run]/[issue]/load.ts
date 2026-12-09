@@ -1,6 +1,7 @@
 import 'server-only';
 
 import { loadIssue as read } from '../../components/issue-page/load';
+import pages from '../../data/reader-pages.json';
 import { getRun } from '../../lib/data';
 import { issueContext } from '../../lib/read';
 
@@ -14,5 +15,12 @@ export const loadIssue = (slug: string, id: string) => {
   const issue = run?.issues.find((item) => item.id === id);
   if (!run || !issue) return null;
   const { detail, names } = read(id);
-  return { context: issueContext(run, issue), detail: detail ?? null, names };
+  const paged = (
+    pages as unknown as Record<string, [number, number, number | null]>
+  )[id];
+  return {
+    context: issueContext(run, issue, paged),
+    detail: detail ?? null,
+    names,
+  };
 };

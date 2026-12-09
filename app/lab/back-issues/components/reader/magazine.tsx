@@ -277,9 +277,11 @@ const Sheet = ({
     [w, h, paper],
   );
   useEffect(() => () => material.dispose(), [material]);
+  const invalidate = useThree((state) => state.invalidate);
   useLayoutEffect(() => {
     setSheetMaps(material, front, back);
-  }, [material, front, back]);
+    invalidate();
+  }, [material, front, back, invalidate]);
   useEffect(() => {
     if (!mesh.current) return;
     register(k, { k, mesh: mesh.current, material });
