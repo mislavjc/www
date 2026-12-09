@@ -1,14 +1,10 @@
 import { notFound } from 'next/navigation';
 
-import { runs } from '../../lib/data';
-
 import { IssuePage } from './issue-page';
 import { issueMetadata, loadIssue } from './load';
 
-export const generateStaticParams = () =>
-  runs.flatMap((run) =>
-    run.issues.map((issue) => ({ run: run.slug, issue: issue.id })),
-  );
+/** None at build time: each issue renders on its first request and is then cached, so a deployment doesn't carry 1,456 prerendered pages twice. */
+export const generateStaticParams = () => [];
 
 export const generateMetadata = ({
   params,

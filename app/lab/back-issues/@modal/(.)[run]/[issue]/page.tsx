@@ -2,17 +2,14 @@ import { notFound } from 'next/navigation';
 
 import { issueMetadata, loadIssue } from '../../../[run]/[issue]/load';
 import { IssueModal } from '../../../components/issue/modal';
-import { runs } from '../../../lib/data';
 
 /**
  * A soft navigation to an issue from anywhere in the lab lands here instead
  * of on the issue's full page: the issue opens over the page it was clicked
  * on, which stays mounted underneath.
  */
-export const generateStaticParams = () =>
-  runs.flatMap((run) =>
-    run.issues.map((issue) => ({ run: run.slug, issue: issue.id })),
-  );
+/** None at build time: each issue renders on its first request and is then cached, so a deployment doesn't carry 1,456 prerendered pages twice. */
+export const generateStaticParams = () => [];
 
 export const generateMetadata = ({
   params,

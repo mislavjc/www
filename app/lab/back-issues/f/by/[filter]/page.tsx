@@ -1,5 +1,4 @@
 import { BrowsePage } from '../../../components/browse/browse-page';
-import { hintKeys } from '../../../components/wall/hint';
 
 /**
  * The browse page for one run, one decade or a run in a decade, prerendered
@@ -8,8 +7,8 @@ import { hintKeys } from '../../../components/wall/hint';
  * segments deep, so the issue overlay's (.)[run]/[issue] interception never
  * claims it on a soft navigation.
  */
-export const generateStaticParams = () =>
-  hintKeys().map((filter) => ({ filter }));
+/** None at build time: each filter page renders on its first request and is then cached. */
+export const generateStaticParams = () => [];
 
 export default async function FilteredBrowsePage({
   params,
