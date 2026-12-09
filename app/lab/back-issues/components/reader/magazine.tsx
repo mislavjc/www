@@ -30,7 +30,13 @@ import {
   setSheetMaps,
 } from './paper-material';
 import { readerLayout, type ReaderLayout } from './stage';
-import { hasTexture, solidTexture, texKey, useCachedCover } from './textures';
+import {
+  hasTexture,
+  isComing,
+  solidTexture,
+  texKey,
+  useCachedCover,
+} from './textures';
 
 export const PAPER = hex.stock;
 const EDGE = hex.stockEdge;
@@ -160,11 +166,15 @@ export const nearKeys = (issue: Issue, N: number, K: number) => [
   ...revealKeys(issue, N, -1, K),
 ];
 
-/** Low-res stand-ins for the pages near spread N that are not uploaded yet. */
+/**
+ * 400px stand-ins for the pages near spread N that are neither uploaded nor
+ * already on their way: a jump or a deep link, not the pages a turn reaches
+ * after the window asked for them.
+ */
 export const lowKeys = (issue: Issue, N: number, K: number) => {
   const full = nearKeys(issue, N, K);
   return full
-    .filter((key) => !hasTexture(key))
+    .filter((key) => !hasTexture(key) && !isComing(key))
     .map(lowKey)
     .filter((key) => !full.includes(key));
 };
