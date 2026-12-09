@@ -7,11 +7,13 @@ import { duration, ease } from 'lib/lab/tokens';
 
 import { coverUrl, pageUrl, type Issue } from '../../lib/data';
 
+import { pageLabel } from './pages';
+
 const EASE = ease.enter;
 
 /**
- * Every leaf as a 200px thumbnail, loaded lazily, on 'g'. Leaves pair up as
- * they do in the reader (cover alone, then 1–2, 3–4 …); a click jumps there.
+ * Every leaf as a 200px thumbnail, loaded lazily, on 'g', labelled with its
+ * printed page where the offset is known; a click jumps to its spread.
  * Opens like a modal: fade and an 8px rise on the page duration, out about
  * 30% faster. Toggled
  * from the keyboard it appears and goes instantly; the parent's
@@ -79,13 +81,20 @@ export const PageGrid = ({
       >
         {Array.from({ length: leaves }, (_, leaf) => {
           const on = current.includes(leaf);
+          const label = pageLabel(issue, leaf);
           return (
             <button
               key={leaf}
               type="button"
               data-leaf={leaf}
               aria-current={on}
-              aria-label={'Page ' + (leaf + 1)}
+              aria-label={
+                label === 'Cover'
+                  ? 'Cover'
+                  : label
+                    ? 'Page ' + label
+                    : 'Front matter, leaf ' + leaf
+              }
               className="group text-left outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--ds-ink)"
               onClick={() => onJump(leaf)}
             >
@@ -115,7 +124,9 @@ export const PageGrid = ({
                     : 'text-(--ds-muted) group-hover:text-(--ds-ink)')
                 }
               >
-                {leaf === 0 ? 'Cover' : String(leaf + 1).padStart(3, '0')}
+                {label === 'Cover'
+                  ? label
+                  : (label?.padStart(3, '0') ?? 'Front')}
               </span>
             </button>
           );

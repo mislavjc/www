@@ -1,5 +1,7 @@
 import type { Issue } from '../../lib/data';
 
+import { faceCount } from './pages';
+
 export type ReaderLayout = {
   /** Size of one page (or the cover) in the reading pose, CSS px. */
   w: number;
@@ -23,7 +25,7 @@ export const CHROME = {
   progress: 48,
 } as const;
 
-export const sheetsOf = (issue: Issue) => Math.ceil((issue.leaves ?? 1) / 2);
+export const sheetsOf = (issue: Issue) => Math.ceil(faceCount(issue) / 2);
 
 export const readerLayout = (
   W: number,

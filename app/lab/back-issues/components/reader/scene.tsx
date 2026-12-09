@@ -37,6 +37,7 @@ import {
   backKey,
   createCtl,
   FLIP,
+  coverKey,
   frontKey,
   lowKey,
   lowKeys,
@@ -49,19 +50,13 @@ import {
   zoomKeys,
   type Ctl,
 } from './magazine';
+import { progressLabel, spreadLeaves, spreadNames, spreadOf } from './pages';
 import { bendRow, isTurning, PAPER_PHYSICS } from './paper';
 import { clearPage, saveLeaf, savedLeaf, saveSound, soundOn } from './persist';
 import { paperSound, setSound } from './sound';
 import { CHROME, readerLayout, type ReaderLayout } from './stage';
 import { setBusy, setNear, useTextures } from './textures';
-import {
-  longDate,
-  progressLabel,
-  spreadLeaves,
-  spreadOf,
-  spreadPages,
-  type ReaderProps,
-} from './types';
+import { longDate, type ReaderProps } from './types';
 
 /** fly: the closed magazine travels from the issue page's cover; back: it returns there. */
 type Phase = 'fly' | 'read' | 'back';
@@ -434,7 +429,6 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
   const readable = Boolean(issue.leaves);
   const { W, H } = useViewport();
   const layout = useMemo(() => readerLayout(W, H, issue), [W, H, issue]);
-  const leaves = issue.leaves ?? 1;
 
   const ctlRef = useRef<Ctl>(createCtl(layout.sheets));
   const [turned, setTurned] = useState(0);
@@ -508,7 +502,10 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
    */
   const [restoreTo, setRestoreTo] = useState(() =>
     readable
-      ? Math.min(layout.sheets, spreadOf(request.leaf ?? savedLeaf(issue.id)))
+      ? Math.min(
+          layout.sheets,
+          spreadOf(issue, request.leaf ?? savedLeaf(issue.id)),
+        )
       : 0,
   );
   const focus = restoreTo > 1 ? restoreTo : turned;
@@ -553,7 +550,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     ? [backKey(issue, 0), layout.sheets > 1 ? frontKey(issue, 1) : null]
     : [];
   const glReady =
-    textures.has(frontKey(issue, 0)) &&
+    textures.has(coverKey(issue)) &&
     firstKeys.every(
       (key) => !key || textures.has(key) || textures.has(lowKey(key)),
     );
@@ -789,7 +786,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       setGridInstant(false);
       setGrid(false);
       if (!readable || ctl.closing >= 0 || ctl.opening >= 0) return;
-      const N = Math.min(ctl.K, spreadOf(leaf));
+      const N = Math.min(ctl.K, spreadOf(issue, leaf));
       if (N === ctl.N) return;
       const near = N > ctl.N ? N - 1 : N;
       const faces = [frontKey(issue, near), backKey(issue, near)];
@@ -827,13 +824,14 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     if (!opened || restored.current) return;
     restored.current = true;
     const leaf = request.leaf ?? savedLeaf(issue.id);
-    if (spreadOf(leaf) <= 1) return;
+    if (spreadOf(issue, leaf) <= 1) return;
     const id = requestAnimationFrame(() => jump(leaf));
     return () => cancelAnimationFrame(id);
-  }, [opened, jump, issue.id, request.leaf]);
+  }, [opened, jump, issue, request.leaf]);
   useEffect(() => {
-    if (restored.current && turned > 0) saveLeaf(issue.id, 2 * turned - 1);
-  }, [turned, issue.id]);
+    if (restored.current && turned > 0)
+      saveLeaf(issue.id, spreadLeaves(issue, turned)[0] ?? 0);
+  }, [turned, issue]);
 
   const pendingTap = useRef<number | null>(null);
   useEffect(
@@ -1242,11 +1240,11 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
         />
 
         <div className="sr-only">
-          {spreadPages(turned, leaves).map((page) => (
-            <div key={page} role="img" aria-label={'Page ' + page} />
+          {spreadNames(issue, turned).map((name) => (
+            <div key={name} role="img" aria-label={name} />
           ))}
           <output aria-live="polite" aria-atomic="true">
-            {progressLabel(turned, leaves)}
+            {progressLabel(issue, turned)}
           </output>
         </div>
 
@@ -1255,7 +1253,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
             className="ds-label pointer-events-none absolute inset-x-0 block text-center text-(--ds-muted)"
             style={{ top: layout.cy - layout.h / 2 - CHROME.progressGap - 16 }}
           >
-            Loading {progressLabel(restoreTo, leaves).toLowerCase()}…
+            Loading {progressLabel(issue, restoreTo).toLowerCase()}…
           </output>
         ) : null}
 
@@ -1303,7 +1301,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           <div className="mt-2 flex flex-wrap justify-between gap-x-6 gap-y-2">
             <span className="flex flex-wrap items-baseline gap-x-6 gap-y-2">
               <span aria-hidden className="ds-num">
-                {progressLabel(turned, leaves)}
+                {progressLabel(issue, turned)}
               </span>
             </span>
             <span
@@ -1345,7 +1343,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           {grid ? (
             <PageGrid
               issue={issue}
-              current={spreadLeaves(turned, leaves)}
+              current={spreadLeaves(issue, turned)}
               instant={gridInstant}
               onJump={jump}
               onClose={() => openGrid(false)}

@@ -16,7 +16,7 @@ import { hex } from 'lib/lab/tokens';
 import { isReadable, type Issue } from '../../lib/data';
 
 import { glStore } from './gl-store';
-import { backKey, frontKey, lowKey } from './magazine';
+import { backKey, coverKey, frontKey, lowKey } from './magazine';
 import { sheetsOf } from './stage';
 import {
   hasTexture,
@@ -30,7 +30,7 @@ import {
  * the spread shows as soon as possible, then the full-size ones.
  */
 export const preload = (issue: Issue) => {
-  requestTexture(frontKey(issue, 0));
+  requestTexture(coverKey(issue));
   if (!isReadable(issue)) return;
   const back = backKey(issue, 0);
   const pages = [back, sheetsOf(issue) > 1 ? frontKey(issue, 1) : null];

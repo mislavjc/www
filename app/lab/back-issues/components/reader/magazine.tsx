@@ -20,6 +20,7 @@ import { hex } from 'lib/lab/tokens';
 import { coverUrl, pageUrl, type Issue } from '../../lib/data';
 import { READER, slowRate } from '../../lib/morph';
 
+import { leafAt } from './pages';
 import { isTurning, stepSheet, type Drag, type Sim } from './paper';
 import {
   createEdgeMaterial,
@@ -166,15 +167,22 @@ export const lowKeys = (issue: Issue, N: number, K: number) => {
     .filter((key) => !full.includes(key));
 };
 
-export const frontKey = (issue: Issue, sheet: number) =>
-  sheet === 0
-    ? texKey(coverUrl(issue.id, 600))
-    : texKey(pageUrl(issue.id, sheet * 2, pageWidth(issue)));
+export const coverKey = (issue: Issue) => texKey(coverUrl(issue.id, 600));
+
+/** Sheet k's front: its leaf's page, the cover on sheet 0, or null for the blank face. */
+export const frontKey = (issue: Issue, sheet: number) => {
+  if (sheet === 0) return coverKey(issue);
+  const leaf = leafAt(issue, sheet * 2);
+  return leaf === null
+    ? null
+    : texKey(pageUrl(issue.id, leaf, pageWidth(issue)));
+};
 
 export const backKey = (issue: Issue, sheet: number) => {
-  const page = sheet * 2 + 1;
-  if (!issue.leaves || page >= issue.leaves) return null;
-  return texKey(pageUrl(issue.id, page, pageWidth(issue)), true);
+  const leaf = issue.leaves ? leafAt(issue, sheet * 2 + 1) : null;
+  return leaf === null
+    ? null
+    : texKey(pageUrl(issue.id, leaf, pageWidth(issue)), true);
 };
 
 /** Zoomed page width: 1400px wide, capped so the height stays within 2048px. */
@@ -187,20 +195,24 @@ export const zoomWidth = (issue: Issue) =>
  */
 export const zoomKeys = (issue: Issue, N: number, K: number) => {
   const pairs: [string, string][] = [];
-  const leaves = issue.leaves ?? 0;
   const w = zoomWidth(issue);
   const back = N > 0 ? backKey(issue, N - 1) : null;
-  if (back) pairs.push([back, texKey(pageUrl(issue.id, 2 * N - 1, w), true)]);
-  if (N > 0 && N < K && 2 * N < leaves)
-    pairs.push([frontKey(issue, N), texKey(pageUrl(issue.id, 2 * N, w))]);
+  const left = leafAt(issue, 2 * N - 1);
+  if (back && left !== null)
+    pairs.push([back, texKey(pageUrl(issue.id, left, w), true)]);
+  const front = N > 0 && N < K ? frontKey(issue, N) : null;
+  const right = leafAt(issue, 2 * N);
+  if (front && right !== null)
+    pairs.push([front, texKey(pageUrl(issue.id, right, w))]);
   return pairs;
 };
 
 /** Keys of every texture the window around turned count N needs. */
 export const windowKeys = (issue: Issue, N: number, K: number) => {
-  const keys = [frontKey(issue, 0)];
+  const keys = [coverKey(issue)];
   for (let k = Math.max(0, N - 2); k <= Math.min(K - 1, N + 2); k++) {
-    if (k > 0) keys.push(frontKey(issue, k));
+    const front = k > 0 ? frontKey(issue, k) : null;
+    if (front) keys.push(front);
     const back = backKey(issue, k);
     if (back) keys.push(back);
   }
@@ -397,7 +409,7 @@ export const Magazine = ({
   }, [textures, invalidate]);
 
   const placeholder = useAtlasCover(issue);
-  const cover = textures.get(frontKey(issue, 0)) ?? placeholder ?? undefined;
+  const cover = textures.get(coverKey(issue)) ?? placeholder ?? undefined;
   const spine = useMemo(() => {
     const slice = cover ? spineSlice(cover) : null;
     const material = new MeshBasicMaterial(
@@ -648,7 +660,7 @@ export const Magazine = ({
           register={register}
           geometry={geometry}
           paper={assets.paperColour}
-          front={tex(frontKey(issue, 0), placeholder ?? assets.coverColour)}
+          front={tex(coverKey(issue), placeholder ?? assets.coverColour)}
           back={tex(backKey(issue, closeFrom - 1), assets.paper)}
         />
       ) : null}
