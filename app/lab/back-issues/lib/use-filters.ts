@@ -7,6 +7,9 @@ import { parse, serialize, type BrowseState } from './filters';
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((listener) => listener());
 
+/** Re-read the URL after a router navigation changed it. */
+export const notifySearch = () => notify();
+
 const subscribe = (listener: () => void) => {
   listeners.add(listener);
   window.addEventListener('popstate', listener);

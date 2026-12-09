@@ -1,27 +1,24 @@
 'use client';
 
 import {
+  Suspense,
   useDeferredValue,
   useEffect,
   useLayoutEffect,
   useMemo,
   useReducer,
   useRef,
-  useSyncExternalStore,
+  useState,
 } from 'react';
 import IconCrossSmall from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconCrossSmall';
 import IconMagnifyingGlass from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconMagnifyingGlass';
-import { useRouter } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 
 import { decadeOf, type BrowseState } from '../../lib/filters';
-import {
-  loadIndex,
-  matchAll,
-  onIndex,
-  parseQuery,
-  type Fact,
-} from '../../lib/search';
-import { useBrowseState } from '../../lib/use-filters';
+import { hoverIntent } from '../../lib/hover-intent';
+import { loadIndex, matchAll, onIndex, parseQuery } from '../../lib/search';
+import { notifySearch, useBrowseState } from '../../lib/use-filters';
+import type { Wall } from '../wall/client';
 
 import './browse.css';
 
@@ -33,66 +30,22 @@ export type ShelfRun = {
   count: number;
 };
 
-type Dom = {
-  facts: Fact[];
-  covers: HTMLElement[];
-  spines: Element[];
-  years: HTMLElement[];
-};
-
 const fmt = (n: number) => n.toLocaleString('en-US');
 
-/** Read what the server-rendered wall carries, once per wall element. */
-const readDom = (): Dom => {
-  const covers = [
-    ...document.querySelectorAll<HTMLElement>('#bi-wall [data-i]'),
-  ];
-  const byIndex: HTMLElement[] = [];
-  const facts: Fact[] = [];
-  for (const el of covers) {
-    const i = Number(el.dataset.i);
-    byIndex[i] = el;
-    facts[i] = {
-      run: el.dataset.run!,
-      y: Number(el.dataset.y),
-      m: Number(el.dataset.m),
-    };
-  }
-  const spines: Element[] = [];
-  for (const el of document.querySelectorAll('[data-s]'))
-    spines[Number(el.getAttribute('data-s'))] = el;
-  return {
-    facts,
-    covers: byIndex,
-    spines,
-    years: [...document.querySelectorAll<HTMLElement>('#bi-wall [data-year]')],
-  };
-};
+/**
+ * The wall's data and renderer: asked for as soon as this module runs in
+ * the browser, so they load beside hydration rather than after it.
+ */
+let wallReady: Promise<Wall> | undefined;
+const loadWall = () =>
+  (wallReady ??= import('../wall/client').then((mod) => mod.loadWall()));
+if (typeof window !== 'undefined') void loadWall();
 
-let cached: { wall: Element; dom: Dom } | undefined;
-const domSnapshot = () => {
-  const wall = document.getElementById('bi-wall');
-  if (!wall) return null;
-  if (cached?.wall !== wall) cached = { wall, dom: readDom() };
-  return cached.dom;
-};
-const noSubscribe = () => () => {};
-
-/** Hide what doesn't match: covers, their empty years, and dim their spines. */
-const show = (dom: Dom, matches: Set<number>) => {
-  dom.covers.forEach((el, i) => {
-    const off = !matches.has(i);
-    if (el.hidden !== off) el.hidden = off;
-  });
-  dom.spines.forEach((el, i) => {
-    const off = !matches.has(i);
-    if (el.hasAttribute('data-off') !== off)
-      el.toggleAttribute('data-off', off);
-  });
-  for (const section of dom.years) {
-    const any = section.querySelector('[data-i]:not([hidden])');
-    if (section.hidden !== !any) section.hidden = !any;
-  }
+/** Router navigations to ?q= or ?run= (links in the issue overlay) re-read the URL. */
+const SearchSync = () => {
+  const params = useSearchParams().toString();
+  useEffect(notifySearch, [params]);
+  return null;
 };
 
 const toggle = (list: string[], value: string) =>
@@ -110,18 +63,16 @@ const isTyping = (target: EventTarget | null) =>
  */
 export const Browse = ({
   runs,
-  strips,
   decades,
   total,
 }: {
   runs: ShelfRun[];
-  strips: Record<string, React.ReactNode>;
   decades: { decade: string; count: number }[];
   total: number;
 }) => {
   const router = useRouter();
   const { state, set } = useBrowseState();
-  const dom = useSyncExternalStore(noSubscribe, domSnapshot, () => null);
+  const [wall, setWall] = useState<Wall | null>(null);
   const [version, indexLanded] = useReducer((n: number) => n + 1, 0);
   const input = useRef<HTMLInputElement>(null);
   const q = useDeferredValue(state.q);
@@ -130,18 +81,30 @@ export const Browse = ({
   useEffect(() => onIndex(indexLanded), []);
 
   useEffect(() => {
+    let live = true;
+    void loadWall().then((next) => {
+      if (!live) return;
+      setWall(next);
+      requestAnimationFrame(() => setTimeout(next.drawStrips, 0));
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (state.q.trim()) void loadIndex();
   }, [state.q]);
 
   const result = useMemo(() => {
-    if (!dom) return null;
+    if (!wall) return null;
     const query = parseQuery(q, runs);
-    const base = matchAll(dom.facts, query, { runs: [], decade: '' });
+    const base = matchAll(wall.facts, query, { runs: [], decade: '' });
     const perRun: Record<string, number> = {};
     const perDecade: Record<string, number> = {};
     const matches = new Set<number>();
     for (const i of base.matches) {
-      const f = dom.facts[i];
+      const f = wall.facts[i];
       const decade = decadeOf(f.y);
       const inRuns = !runKey || runKey.split(',').includes(f.run);
       const inDecade = !state.decade || state.decade === decade;
@@ -150,28 +113,29 @@ export const Browse = ({
       if (inRuns && inDecade) matches.add(i);
     }
     return { ...base, matches, perRun, perDecade, version };
-  }, [dom, q, runKey, state.decade, runs, version]);
+  }, [wall, q, runKey, state.decade, runs, version]);
 
   useLayoutEffect(() => {
-    if (dom && result && !result.pending) show(dom, result.matches);
-  }, [dom, result]);
+    if (wall && result && !result.pending) wall.show(result.matches);
+  }, [wall, result]);
 
   /** Cover links: soft navigation into the Morph modal, prefetched on intent. */
   useEffect(() => {
-    const wall = document.getElementById('bi-wall');
-    if (!wall) return;
+    const el = document.getElementById('bi-wall');
+    if (!el) return;
     const seen = new Set<string>();
     const linkOf = (target: EventTarget | null) =>
       target instanceof Element
         ? target.closest<HTMLAnchorElement>('a[data-bi-thumb]')
         : null;
-    const onIntent = (event: Event) => {
-      const a = linkOf(event.target);
+    const prefetch = (a: Element | null) => {
       const href = a?.getAttribute('href');
       if (!href || seen.has(href)) return;
       seen.add(href);
       router.prefetch(href);
     };
+    const onIntent = (event: Event) => prefetch(linkOf(event.target));
+    const stopHover = hoverIntent(el, linkOf, prefetch);
     const onClick = (event: MouseEvent) => {
       const a = linkOf(event.target);
       if (
@@ -187,13 +151,14 @@ export const Browse = ({
       event.preventDefault();
       router.push(a.getAttribute('href')!, { scroll: false });
     };
-    wall.addEventListener('pointerover', onIntent);
-    wall.addEventListener('focusin', onIntent);
-    wall.addEventListener('click', onClick);
+    el.addEventListener('pointerdown', onIntent);
+    el.addEventListener('focusin', onIntent);
+    el.addEventListener('click', onClick);
     return () => {
-      wall.removeEventListener('pointerover', onIntent);
-      wall.removeEventListener('focusin', onIntent);
-      wall.removeEventListener('click', onClick);
+      stopHover();
+      el.removeEventListener('pointerdown', onIntent);
+      el.removeEventListener('focusin', onIntent);
+      el.removeEventListener('click', onClick);
     };
   }, [router]);
 
@@ -226,6 +191,9 @@ export const Browse = ({
 
   return (
     <div className="flex flex-col gap-6">
+      <Suspense fallback={null}>
+        <SearchSync />
+      </Suspense>
       <fieldset className="bi-shelf">
         <legend className="bi-sr">Magazines</legend>
         {runs.map((run) => {
@@ -250,10 +218,16 @@ export const Browse = ({
               style={{ flexGrow: run.count }}
               onClick={() => update({ runs: toggle(state.runs, run.slug) })}
             >
-              {strips[run.slug]}
+              <svg
+                className="bi-strip"
+                data-strip={run.slug}
+                viewBox={'0 0 ' + run.count + ' 1'}
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              />
               <span className="ds-body bi-run-name">{run.name}</span>
-              <span className="ds-num text-(--ds-muted)">
-                {run.from}–{run.to} · {fmt(n)}
+              <span className="ds-num bi-run-meta text-(--ds-muted)">
+                {run.from + '–' + run.to + ' · ' + fmt(n)}
               </span>
             </button>
           );
@@ -277,31 +251,30 @@ export const Browse = ({
             }}
           />
         </label>
-        <select
-          className="ds-body bi-decade"
-          aria-label="Decade"
+        <DecadeSelect
           value={state.decade}
-          onChange={(event) => update({ decade: event.target.value })}
-        >
-          <option value="">All decades</option>
-          {decades.map(({ decade, count: all }) => (
-            <option key={decade} value={decade}>
-              {decade} ({fmt(result ? (result.perDecade[decade] ?? 0) : all)})
-            </option>
-          ))}
-        </select>
+          options={decades.map(({ decade, count: all }) => ({
+            decade,
+            count: result ? (result.perDecade[decade] ?? 0) : all,
+          }))}
+          onCommit={(decade) => update({ decade })}
+        />
       </div>
 
-      <div className="flex flex-col gap-2">
+      <div data-bi-results tabIndex={-1} className="flex flex-col gap-2">
         {result?.person ? (
-          <h2 className="ds-title">Issues with {result.person}</h2>
+          <h2 className="ds-title">{'Issues with ' + result.person}</h2>
         ) : null}
-        <div className="flex flex-wrap items-center gap-2" aria-live="polite">
-          <p className="ds-body tabular-nums">
+        <div className="flex flex-wrap items-center gap-2">
+          <output
+            className="ds-body tabular-nums"
+            aria-live="polite"
+            aria-atomic="true"
+          >
             {shown === null
               ? 'Searching…'
               : fmt(shown) + (shown === 1 ? ' issue' : ' issues')}
-          </p>
+          </output>
           {state.runs.map((slug) => (
             <Chip
               key={slug}
@@ -323,7 +296,67 @@ export const Browse = ({
           ) : null}
         </div>
       </div>
+      <a href="#bi-footer" className="bi-skip ds-body">
+        Skip to footer
+      </a>
     </div>
+  );
+};
+
+/** Wait this long after a keyboard change before applying it, so arrowing through decades doesn't filter on each step. */
+const SETTLE = 500;
+
+/**
+ * The decade select. A pick from the open menu applies at once; arrow or
+ * letter keys on the closed select (which fire change in Chrome) apply on
+ * Enter, on blur, or once the keys have settled.
+ */
+const DecadeSelect = ({
+  value,
+  options,
+  onCommit,
+}: {
+  value: string;
+  options: { decade: string; count: number }[];
+  onCommit: (decade: string) => void;
+}) => {
+  const [draft, setDraft] = useState<string | null>(null);
+  const keyed = useRef(false);
+  const timer = useRef(0);
+  const commit = (next: string | null) => {
+    window.clearTimeout(timer.current);
+    setDraft(null);
+    if (next !== null && next !== value) onCommit(next);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  return (
+    <select
+      className="ds-body bi-decade"
+      aria-label="Decade"
+      value={draft ?? value}
+      onPointerDown={() => {
+        keyed.current = false;
+      }}
+      onKeyDown={(event) => {
+        keyed.current = event.key !== 'Enter';
+        if (event.key === 'Enter') commit(draft);
+      }}
+      onBlur={() => commit(draft)}
+      onChange={(event) => {
+        const next = event.target.value;
+        if (!keyed.current) return commit(next);
+        setDraft(next);
+        window.clearTimeout(timer.current);
+        timer.current = window.setTimeout(() => commit(next), SETTLE);
+      }}
+    >
+      <option value="">All decades</option>
+      {options.map(({ decade, count }) => (
+        <option key={decade} value={decade}>
+          {decade + ' (' + fmt(count) + ')'}
+        </option>
+      ))}
+    </select>
   );
 };
 

@@ -55,10 +55,6 @@
   border-bottom: var(--ds-rule-ink);
 }
 
-.bi-strip rect {
-  transition: opacity var(--ds-duration-fade) ease-out;
-}
-
 .bi-strip rect[data-off] {
   opacity: 0.2;
 }
@@ -75,12 +71,45 @@
   .bi-shelf {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: var(--ds-space-4) var(--ds-space-3);
+    gap: var(--ds-space-3);
+  }
+
+  .bi-run {
+    min-height: 44px;
+    padding: 0;
   }
 
   .bi-strip {
-    height: 48px;
+    height: 20px;
   }
+}
+
+/* Phones: names only, so search and the first covers fit the first screen. */
+@media (max-width: 639px) {
+  .bi-run-meta {
+    display: none;
+  }
+}
+
+.bi-skip {
+  position: absolute;
+  z-index: 60;
+  top: var(--ds-space-2);
+  left: var(--ds-space-2);
+  padding: var(--ds-space-2) var(--ds-space-3);
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  transform: translateY(-200%);
+}
+
+.bi-skip:focus-visible {
+  transform: none;
+}
+
+#bi-wall:focus,
+#bi-footer:focus,
+[data-bi-results]:focus {
+  outline: none;
 }
 
 .bi-search-row {
@@ -163,6 +192,12 @@
   inset: -6px -4px;
 }
 
+@media (pointer: coarse) {
+  .bi-chip-x::after {
+    inset: -8px;
+  }
+}
+
 @media (hover: hover) and (pointer: fine) {
   .bi-chip-x:hover {
     color: var(--ds-ink);
@@ -171,28 +206,50 @@
 
 /* The wall ------------------------------------------------------------ */
 
-.bi-year {
-  content-visibility: auto;
-  contain-intrinsic-size: auto 640px;
-}
-
-.bi-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--ds-space-6) var(--ds-space-3);
+#bi-wall {
+  container-type: inline-size;
+  --cols: 3;
+  --gap-x: var(--ds-space-3);
+  --gap-y: var(--ds-space-6);
 }
 
 @media (min-width: 640px) {
-  .bi-grid {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+  #bi-wall {
+    --cols: 5;
   }
 }
 
 @media (min-width: 1024px) {
-  .bi-grid {
-    grid-template-columns: repeat(8, minmax(0, 1fr));
-    gap: var(--ds-space-8) var(--ds-space-4);
+  #bi-wall {
+    --cols: 8;
+    --gap-x: var(--ds-space-4);
+    --gap-y: var(--ds-space-8);
   }
+}
+
+/*
+ * Offscreen years skip layout; each reserves its real height from its cover
+ * count (--n, set per section): heading, then rows of a 3:4 well, its gap
+ * and two caption lines.
+ */
+.bi-year {
+  --rows: round(up, var(--n, 8) / var(--cols), 1);
+  --card: calc(
+    (100cqi - (var(--cols) - 1) * var(--gap-x)) / var(--cols) * 4 / 3 +
+      var(--ds-space-2) + 2 * var(--ds-body-size) * var(--ds-body-leading)
+  );
+  content-visibility: auto;
+  contain-intrinsic-size: auto
+    calc(
+      var(--ds-title-size) * var(--ds-title-leading) + var(--ds-space-3) +
+        var(--rows) * var(--card) + (var(--rows) - 1) * var(--gap-y)
+    );
+}
+
+.bi-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--gap-y) var(--gap-x);
 }
 
 .bi-cover {

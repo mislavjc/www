@@ -5,8 +5,6 @@ import { labFonts } from 'lib/lab/fonts';
 import 'lib/lab/tokens.css';
 
 import { IdleHosts } from './components/idle-hosts';
-import { ScrollMemory } from './components/scroll-memory';
-import { SiteInert } from './components/site-inert';
 
 import './back-issues.css';
 
@@ -26,12 +24,10 @@ export default function BackIssuesLayout({
 }) {
   preconnect('https://iiif.archive.org', { crossOrigin: 'anonymous' });
   return (
-    <div className={'bi-root ds-root ds-shell ' + labFonts}>
+    <div className={'bi-root ds-root ' + labFonts}>
       {children}
       {modal}
       <IdleHosts />
-      <ScrollMemory />
-      <SiteInert />
     </div>
   );
 }

@@ -49,11 +49,7 @@ export const issueCount = runs.reduce((n, run) => n + run.issues.length, 0);
 export const isReadable = (issue: Issue) =>
   issue.t === 'A' && Boolean(issue.leaves);
 
-export const coverWidths = [96, 192, 384, 600] as const;
-export type CoverWidth = (typeof coverWidths)[number];
-
-export const coverUrl = (id: string, w: CoverWidth = 384) =>
-  '/api/back-issues/cover/' + encodeURIComponent(id) + '?w=' + w;
+export { coverUrl, coverWidths, type CoverWidth } from './cover';
 
 export const pageUrl = (id: string, leaf: number, w = 800) =>
   'https://iiif.archive.org/iiif/' +

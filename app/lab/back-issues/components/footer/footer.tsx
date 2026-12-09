@@ -4,7 +4,11 @@ import { ISFDB_CREDIT } from '../../lib/data';
 
 /** Where the scans and the credits come from, and the way back out. */
 export const Footer = () => (
-  <footer className="mt-16 flex flex-col gap-4 border-t border-(--ds-rule) pt-4 pb-8 md:flex-row md:items-baseline md:justify-between">
+  <footer
+    id="bi-footer"
+    tabIndex={-1}
+    className="mt-16 flex flex-col gap-4 border-t border-(--ds-rule) pt-4 pb-8 md:flex-row md:items-baseline md:justify-between"
+  >
     <p className="ds-body max-w-(--ds-measure) text-(--ds-muted)">
       Scans from the Internet Archive.{' '}
       <a

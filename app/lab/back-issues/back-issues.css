@@ -14,6 +14,9 @@
   --bi-radius: var(--ds-radius-card);
   --bi-enter: var(--ds-ease-enter);
   --bi-move: var(--ds-ease-move);
+}
+
+html:has(.bi-root) {
   scrollbar-gutter: stable;
 }
 

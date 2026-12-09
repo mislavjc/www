@@ -1,4 +1,5 @@
 import { coverUrl } from '../../lib/data';
+import { hoverIntent } from '../../lib/hover-intent';
 import {
   CURVE,
   easing,
@@ -159,8 +160,7 @@ const restorePage = (page: HTMLElement[]) => {
     layer.style.removeProperty('visibility');
     layer.inert = false;
   }
-  const root = document.querySelector<HTMLElement>('.bi-root');
-  root?.style.removeProperty('overflow');
+  document.documentElement.style.removeProperty('overflow');
 };
 
 /** Ends the session at once, with nothing animated: an unexpected unmount. */
@@ -214,8 +214,7 @@ export const openMorph = (id: string, overlay: HTMLElement) => {
   };
   session = current;
 
-  const root = document.querySelector<HTMLElement>('.bi-root');
-  root?.style.setProperty('overflow', 'hidden');
+  document.documentElement.style.setProperty('overflow', 'hidden');
   for (const layer of page) layer.inert = true;
 
   const cut = reduced() || !cover || !source;
@@ -331,8 +330,7 @@ export const closeMorph = () => {
   freeze(current.anims);
   const cut = reduced() || !cover;
 
-  const root = document.querySelector<HTMLElement>('.bi-root');
-  root?.style.removeProperty('overflow');
+  document.documentElement.style.removeProperty('overflow');
 
   const anims: Animation[] = [];
   for (const layer of page) {
@@ -477,10 +475,15 @@ const thumbOf = (target: EventTarget | null) => {
   return id ? { id, source: { element: el, spine } } : null;
 };
 
-const onOver = (event: PointerEvent) => {
-  const hit = thumbOf(event.target);
+const thumbElement = (target: EventTarget | null) =>
+  thumbOf(target)?.source.element ?? null;
+
+const onIntent = (el: Element) => {
+  const hit = thumbOf(el);
   if (hit) warm(hit.id);
 };
+
+const onFocus = (event: FocusEvent) => onIntent(event.target as Element);
 
 const onPress = (event: Event) => {
   const hit = thumbOf(event.target);
@@ -506,12 +509,14 @@ export const pressSource = (
 /** Installs the global listeners once. Capture, so Back is held before the router sees it. */
 export const installMorph = () => {
   window.addEventListener('popstate', onPop, true);
-  document.addEventListener('pointerover', onOver, true);
+  const stopIntent = hoverIntent(document, thumbElement, onIntent);
+  document.addEventListener('focusin', onFocus, true);
   document.addEventListener('pointerdown', onPress, true);
   document.addEventListener('click', onPress, true);
   return () => {
     window.removeEventListener('popstate', onPop, true);
-    document.removeEventListener('pointerover', onOver, true);
+    stopIntent();
+    document.removeEventListener('focusin', onFocus, true);
     document.removeEventListener('pointerdown', onPress, true);
     document.removeEventListener('click', onPress, true);
   };

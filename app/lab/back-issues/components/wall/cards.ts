@@ -1,0 +1,160 @@
+import { coverUrl } from '../../lib/cover';
+
+/** Width over height of the well a cover sits in. */
+const WELL = 3 / 4;
+/** Aspects outside this are bad metadata (a missing cover); they get the plain well. */
+const SANE = [0.5, 1.6] as const;
+/** Cover width per grid: 3 columns on phones, 5 from 640px, 8 from 1024px. */
+const SIZES = '(min-width: 1024px) 12vw, (min-width: 640px) 19vw, 31vw';
+const MONTHS = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
+
+type CardRun = { slug: string; name: string };
+type CardIssue = { id: string; y: number; m: number; a: number; c: string };
+
+/** One wall position: `at` is the issue's index in runs.json order, the search index's key. */
+export type WallItem = { run: CardRun; issue: CardIssue; at: number };
+
+/**
+ * /lab/back-issues/wall.json: run [slug, name] pairs, and per issue in
+ * runs.json order [run, id, year, month, aspect, colour, spine colour,
+ * spine share].
+ */
+export type WallData = {
+  runs: (readonly [slug: string, name: string])[];
+  issues: (readonly [
+    run: number,
+    id: string,
+    y: number,
+    m: number,
+    a: number,
+    c: string,
+    spine: string,
+    share: number,
+  ])[];
+};
+
+export const WALL_URL = '/lab/back-issues/wall.json';
+
+/** Every issue, oldest first; ties keep the shelf's run order. */
+export const wallItems = (
+  runs: (CardRun & { issues: CardIssue[] })[],
+): WallItem[] => {
+  let at = 0;
+  return runs
+    .flatMap((run) => run.issues.map((issue) => ({ run, issue, at: at++ })))
+    .sort(
+      (a, b) => a.issue.y - b.issue.y || a.issue.m - b.issue.m || a.at - b.at,
+    );
+};
+
+const escape = (text: string) =>
+  text.replace(
+    /[&<>"]/g,
+    (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!,
+  );
+
+export type Load = 'priority' | 'eager' | 'lazy';
+
+/**
+ * One cover as HTML, shared by the server's first screen and the client's
+ * rest. The link carries data-bi-thumb so the Morph flies from it; the
+ * captions are for the eye, the image's alt names the link.
+ */
+export const cardHtml = ({ run, issue }: WallItem, load: Load) => {
+  const a = issue.a >= SANE[0] && issue.a <= SANE[1] ? issue.a : WELL;
+  const date = (MONTHS[issue.m - 1] ?? '') + ' ' + issue.y;
+  const name = escape(run.name);
+  return (
+    '<li class="bi-cover"><div class="bi-well"><a class="bi-thumb" href="/lab/back-issues/' +
+    run.slug +
+    '/' +
+    encodeURIComponent(issue.id) +
+    '" data-bi-thumb="' +
+    escape(issue.id) +
+    '" style="aspect-ratio:' +
+    a +
+    (a < WELL ? ';height:100%' : ';width:100%') +
+    '"><img class="ds-img" src="' +
+    coverUrl(issue.id, 192) +
+    '" srcset="' +
+    coverUrl(issue.id, 192) +
+    ' 192w, ' +
+    coverUrl(issue.id, 384) +
+    ' 384w" sizes="' +
+    SIZES +
+    '" alt="' +
+    name +
+    ', ' +
+    date +
+    '" loading="' +
+    (load === 'lazy' ? 'lazy' : 'eager') +
+    '"' +
+    (load === 'priority' ? ' fetchpriority="high"' : '') +
+    ' decoding="async" draggable="false" style="background-color:' +
+    issue.c +
+    '"></a></div><p class="ds-body tabular-nums" aria-hidden="true">' +
+    date +
+    '</p><p class="ds-body truncate text-(--ds-muted)" aria-hidden="true">' +
+    name +
+    '</p></li>'
+  );
+};
+
+/** A year's section around its cards' HTML. */
+export const yearHtml = (year: number, count: number, cards: string) =>
+  '<section class="bi-year flex flex-col gap-3" style="--n:' +
+  count +
+  '" aria-labelledby="bi-y' +
+  year +
+  '"><h2 id="bi-y' +
+  year +
+  '" class="ds-title tabular-nums">' +
+  year +
+  '</h2><ul class="bi-grid">' +
+  cards +
+  '</ul></section>';
+
+/** Items grouped by year, in order. */
+export const byYear = (items: WallItem[]) => {
+  const years: [number, WallItem[]][] = [];
+  for (const item of items) {
+    const last = years.at(-1);
+    if (last?.[0] === item.issue.y) last[1].push(item);
+    else years.push([item.issue.y, [item]]);
+  }
+  return years;
+};
+
+/** Covers the server renders: whole years until this many, enough to fill a desktop screen. */
+const FIRST = 40;
+/** The first screen's covers load eagerly; the first two ask for priority. */
+const EAGER = 8;
+const PRIORITY = 2;
+
+/** How many of the oldest-first items the server renders: whole years, at least FIRST. */
+export const firstCount = (items: WallItem[]) => {
+  let n = 0;
+  for (const [, list] of byYear(items)) {
+    if (n >= FIRST) break;
+    n += list.length;
+  }
+  return n;
+};
+
+/** How the cover at this wall position loads; only the server's first two ask for priority. */
+export const loadFor = (n: number, first: boolean): Load =>
+  first && n < PRIORITY ? 'priority' : n < EAGER ? 'eager' : 'lazy';
+
+/** The server's first screen: these items under their year headings. */
+export const wallHtml = (items: WallItem[]) => {
+  let n = 0;
+  return byYear(items)
+    .map(([year, list]) =>
+      yearHtml(
+        year,
+        list.length,
+        list.map((item) => cardHtml(item, loadFor(n++, true))).join(''),
+      ),
+    )
+    .join('');
+};
