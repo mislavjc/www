@@ -233,7 +233,10 @@ export const PageGrid = ({
         hidden: (skip: boolean) => ({
           opacity: 0,
           y: reduced ? 0 : 8,
-          transition: { duration: skip ? 0 : duration.fade, ease: EASE },
+          transition: {
+            duration: skip ? 0 : reduced ? 0.12 : duration.fade,
+            ease: EASE,
+          },
         }),
         shown: {
           opacity: 1,

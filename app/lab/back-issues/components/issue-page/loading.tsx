@@ -3,32 +3,31 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * A quiet indeterminate line: a short ink segment sweeping a hairline while
- * the reader gets its first pages. Transform only; a slow opacity pulse
- * under reduced motion.
+ * A quiet indeterminate line: a short ink segment sweeping a hairline at a
+ * constant speed while the reader gets its first pages. Transform only;
+ * under reduced motion the segment holds still.
  */
-export const LoadingLine = ({ className = '' }: { className?: string }) => {
+export const LoadingLine = ({
+  active,
+  className = '',
+}: {
+  /** Sweeping; once false it keeps going through its parent's fade, then stops. */
+  active: boolean;
+  className?: string;
+}) => {
   const bar = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     const el = bar.current;
-    if (!el) return;
-    const reduced = window.matchMedia(
-      '(prefers-reduced-motion: reduce)',
-    ).matches;
-    const anim = reduced
-      ? el.animate([{ opacity: 0.3 }, { opacity: 1 }, { opacity: 0.3 }], {
-          duration: 1600,
-          iterations: Infinity,
-        })
-      : el.animate(
-          [
-            { transform: 'translateX(-100%)' },
-            { transform: 'translateX(300%)' },
-          ],
-          { duration: 1200, iterations: Infinity, easing: 'ease-in-out' },
-        );
-    return () => anim.cancel();
-  }, []);
+    if (!el || !active) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const anim = el.animate(
+      [{ transform: 'translateX(-100%)' }, { transform: 'translateX(300%)' }],
+      { duration: 1000, iterations: Infinity, easing: 'linear' },
+    );
+    return () => {
+      window.setTimeout(() => anim.cancel(), 400);
+    };
+  }, [active]);
   return (
     <span
       aria-hidden

@@ -63,6 +63,8 @@ export type Ctl = Sim & {
   /** Reduced-motion crossfade of freshly revealed pages, 0..1. */
   reveal: number;
   onClosed?: () => void;
+  /** Half way through the close: the flight home starts, overlapping the hinge. */
+  onHalfClosed?: () => void;
   onOpened?: () => void;
   onShut?: () => void;
 };
@@ -107,10 +109,14 @@ export const settleAt = (ctl: Ctl, N: number) => {
  * Turn springs (visualDuration): keys shortest, a fall-back from a drag
  * fast, taps a touch longer. Released drags add PAPER_PHYSICS.bounce.
  */
-export const FLIP = { key: 0.32, drag: 0.42, back: 0.3, tap: 0.5 };
+export const FLIP = { key: 0.32, drag: 0.42, back: 0.3, tap: 0.38 };
 const OPEN = READER.hinge;
-const SHUT = 0.45;
+/** The hinge shutting from a spread; the flight home overlaps its second half. */
+const SHUT = 0.28;
 const REVEAL = 0.18;
+
+/** The hinge opening answers at once: out-cubic, never a slow start. */
+const outCubic = (t: number) => 1 - Math.pow(1 - t, 3);
 
 const inOut = (t: number) =>
   t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -488,18 +494,23 @@ export const Magazine = ({
 
     let shiftOverride: number | null = null;
     if (ctl.opening >= 0) {
-      const x = Math.min(
-        1,
-        Math.max(
-          0,
-          ctl.opening +
-            (ctl.openDir > 0
-              ? (Math.min(delta, 0.1) * slowRate()) / OPEN
-              : -(Math.min(delta, 0.1) * slowRate()) / (OPEN * 0.7)),
-        ),
-      );
+      const x = ctl.reduced
+        ? ctl.openDir > 0
+          ? 1
+          : 0
+        : Math.min(
+            1,
+            Math.max(
+              0,
+              ctl.opening +
+                (ctl.openDir > 0
+                  ? (Math.min(delta, 0.1) * slowRate()) / OPEN
+                  : -(Math.min(delta, 0.1) * slowRate()) / (OPEN * 0.7)),
+            ),
+          );
+      if (ctl.reduced) ctl.reveal = 0;
       ctl.opening = x;
-      ctl.theta[0] = Math.PI * inOut(x);
+      ctl.theta[0] = Math.PI * outCubic(x);
       ctl.bend[0] = 0.5 * Math.sin(Math.PI * x) * ctl.openDir;
       f = ctl.theta[0] / Math.PI;
       const slide = 1 - Math.pow(1 - Math.min(1, x / 0.625), 3);
@@ -521,8 +532,14 @@ export const Magazine = ({
         done?.();
       }
     } else if (ctl.closing >= 0) {
-      ctl.closing = Math.min(1, ctl.closing + dt / SHUT);
+      ctl.closing = ctl.reduced ? 1 : Math.min(1, ctl.closing + dt / SHUT);
+      if (ctl.reduced) ctl.reveal = 0;
       const p = ctl.closing;
+      if (p >= 0.5 && ctl.onHalfClosed) {
+        const half = ctl.onHalfClosed;
+        ctl.onHalfClosed = undefined;
+        half();
+      }
       const e = inOut(p);
       ctl.theta[0] = Math.PI * (1 - e);
       ctl.bend[0] = -0.45 * Math.sin(Math.PI * p);

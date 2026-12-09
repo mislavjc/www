@@ -132,6 +132,8 @@ type Zoom = {
   vy: number;
   /** One page at a time: the page in view, -1 left or 1 right; 0 shows the whole spread. */
   side: -1 | 0 | 1;
+  /** A finger is panning between a spread's two pages: the camera sits here. */
+  hold: number | null;
 };
 
 const ZOOM = 2.2;
@@ -300,7 +302,7 @@ const Rig = ({
       Math.abs(zm.cx - xTarget) > 0.1 ||
       Math.abs(zm.cy - yTarget) > 0.1 ||
       Math.abs(zm.vk) > 1e-3;
-    if (zMoving) {
+    if (zMoving && !ctl.reduced) {
       const steps = Math.ceil(dt * 240);
       const step = dt / steps;
       const stiff = ZOOM_ROOT * ZOOM_ROOT;
@@ -318,6 +320,10 @@ const Rig = ({
       zm.cx = xTarget;
       zm.cy = yTarget;
       zm.vk = zm.vx = zm.vy = 0;
+    }
+    if (zm.hold !== null && !zm.on) {
+      zm.cx = zm.hold;
+      zm.vx = 0;
     }
     camera.position.set(zm.cx, zm.cy, baseZ / (1 + (ZOOM - 1) * zm.k));
 
@@ -498,6 +504,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     vx: 0,
     vy: 0,
     side: 0,
+    hold: null,
   });
   /** Draw the magazine; false while the DOM cover stands in for it. */
   const showRef = useRef(false);
@@ -769,12 +776,12 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       ctl.drag = null;
       ctl.closeFrom = ctl.N;
       ctl.closing = 0;
+      ctl.onHalfClosed = flyBack;
       ctl.onClosed = () => {
         ctl.closing = -1;
         settleAt(ctl, 0);
         setTurned(0);
         setCloseFrom(-1);
-        flyBack();
       };
       setCloseFrom(ctl.N);
       paperSound(0.8);
@@ -1106,13 +1113,42 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     zx: number;
     zy: number;
   } | null>(null);
-  /** One page at a time: a swipe or a tap on either half steps a page. */
+  /**
+   * One page at a time: a swipe follows the finger. Towards the spread's
+   * other page it pans the camera; past the page's edge it takes the leaf,
+   * as a drag on the desktop spread does. Either way the release velocity
+   * carries into the spring. A tap on either half steps a page.
+   */
   const swipe = useRef<{
     id: number;
     x: number;
     y: number;
     time: number;
+    mode: 'wait' | 'pan' | 'turn' | 'none';
+    dir: 1 | -1;
+    base: number;
   } | null>(null);
+
+  /** The finger's speed over its last tenth of a second, px per millisecond, + to the right; 0 if it rested. */
+  const fingerSpeed = () => {
+    const sm = samples.current;
+    const last = (sm.n + 7) % 8;
+    if (sm.n === 0 || performance.now() - sm.t[last] >= 90) return 0;
+    let from = last;
+    for (let i = 1; i < Math.min(sm.n, 8); i++) {
+      const j = (last - i + 8) % 8;
+      from = j;
+      if (sm.t[last] - sm.t[j] >= 100) break;
+    }
+    const span = sm.t[last] - sm.t[from];
+    return span > 0 ? (sm.x[last] - sm.x[from]) / span : 0;
+  };
+  const sample = (x: number) => {
+    const sm = samples.current;
+    sm.x[sm.n % 8] = x;
+    sm.t[sm.n % 8] = performance.now();
+    sm.n++;
+  };
 
   /**
    * Let go of a dragged leaf. A commit decides on distance or release
@@ -1130,20 +1166,14 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     ctl.drag = null;
     const k = drag.sheet;
     const sm = samples.current;
-    const now = performance.now();
-    const last = (sm.n + 7) % 8;
-    const still = sm.n === 0 || now - sm.t[last] >= 90;
-    let from = last;
-    for (let i = 1; i < Math.min(sm.n, 8); i++) {
-      const j = (last - i + 8) % 8;
-      from = j;
-      if (sm.t[last] - sm.t[j] >= 100) break;
-    }
-    const span = sm.t[last] - sm.t[from];
-    const speed =
-      still || span <= 0 ? 0 : ((sm.x[from] - sm.x[last]) * g.dir) / span;
-    const progress =
-      g.dir > 0 ? ctl.theta[k] / Math.PI : 1 - ctl.theta[k] / Math.PI;
+    const still = sm.n === 0 || performance.now() - sm.t[(sm.n + 7) % 8] >= 90;
+    const speed = -fingerSpeed() * g.dir;
+    /** On a phone the spine is at the screen's edge: half a page of travel is half way. */
+    const progress = single
+      ? g.travel / layout.w
+      : g.dir > 0
+        ? ctl.theta[k] / Math.PI
+        : 1 - ctl.theta[k] / Math.PI;
     const go =
       commit &&
       speed > -0.1 &&
@@ -1192,11 +1222,16 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       return;
     }
     if (single) {
+      event.currentTarget.setPointerCapture(event.pointerId);
+      samples.current.n = 0;
       swipe.current = {
         id: event.pointerId,
         x: event.clientX,
         y: event.clientY,
         time: performance.now(),
+        mode: 'wait',
+        dir: 1,
+        base: 0,
       };
       return;
     }
@@ -1277,6 +1312,67 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       invalidateRef.current();
       return;
     }
+    const sw = swipe.current;
+    if (sw && sw.id === event.pointerId && sw.mode !== 'turn') {
+      const dx = event.clientX - sw.x;
+      const dy = event.clientY - sw.y;
+      const zm = zoomRef.current;
+      if (sw.mode === 'wait') {
+        if (Math.hypot(dx, dy) < 10) return;
+        if (Math.abs(dx) <= Math.abs(dy)) {
+          sw.mode = 'none';
+          return;
+        }
+        const dir: 1 | -1 = dx < 0 ? 1 : -1;
+        const there = sideRef.current;
+        const N = ctl.N;
+        sw.dir = dir;
+        if (
+          (dir > 0 && there < 0 && sideLeaf(issue, N, 1) !== null) ||
+          (dir < 0 && there > 0 && N > 0 && sideLeaf(issue, N, -1) !== null)
+        ) {
+          sw.mode = 'pan';
+          sw.base = zm.cx;
+        } else if (
+          ((dir > 0 && there > 0 && N < ctl.K) ||
+            (dir < 0 && there < 0 && N > 0)) &&
+          onScreen(revealKeys(issue, N, dir, ctl.K))
+        ) {
+          sw.mode = 'turn';
+          const { w, h } = layout;
+          const px = sw.x - W / 2 + zm.cx - ctl.shift;
+          grab.current = {
+            id: sw.id,
+            x: sw.x,
+            y: sw.y,
+            time: sw.time,
+            touch: true,
+            side: dir,
+            dir,
+            sheet: dir > 0 ? N : N - 1,
+            u: Math.min(w, Math.max(w * 0.35, Math.abs(px))),
+            row: Math.max(-h / 2, Math.min(h / 2, layout.cy - sw.y)),
+            ax: 0,
+            ay: 0,
+            x0: 0,
+            p0: 0,
+            far: 0,
+            travel: 0,
+          };
+        } else {
+          sw.mode = 'none';
+          return;
+        }
+      }
+      if (sw.mode === 'pan') {
+        const w = layout.w;
+        zm.hold = Math.min(sw.base + w, Math.max(sw.base - w, sw.base - dx));
+        sample(event.clientX);
+        invalidateRef.current();
+        return;
+      }
+      if (sw.mode !== 'turn') return;
+    }
     const g = grab.current;
     if (!g || g.id !== event.pointerId) return;
     const { w, h } = layout;
@@ -1320,10 +1416,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           C.tiltDrag * rise,
       ),
     );
-    const sm = samples.current;
-    sm.x[sm.n % 8] = event.clientX;
-    sm.t[sm.n % 8] = performance.now();
-    sm.n++;
+    sample(event.clientX);
     invalidateRef.current();
   };
 
@@ -1335,9 +1428,35 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     const sw = swipe.current;
     if (sw && sw.id === event.pointerId) {
       swipe.current = null;
-      if (event.type !== 'pointerup') return;
+      const up = event.type === 'pointerup';
       const dx = event.clientX - sw.x;
       const dy = event.clientY - sw.y;
+      if (sw.mode === 'pan') {
+        const zm = zoomRef.current;
+        const speed = fingerSpeed();
+        const go =
+          up &&
+          -speed * sw.dir > -0.1 &&
+          (-speed * sw.dir > 0.5 || -dx * sw.dir > layout.w * 0.35);
+        zm.cx = zm.hold ?? zm.cx;
+        zm.hold = null;
+        zm.vx = ctlRef.current.reduced ? 0 : -speed * 1000;
+        if (go) setSide(sw.dir > 0 ? 1 : -1);
+        invalidateRef.current();
+        return;
+      }
+      if (sw.mode === 'turn') {
+        const ctl = ctlRef.current;
+        const before = ctl.N;
+        endDrag(up);
+        if (ctl.N !== before) {
+          const N = ctl.N;
+          if (sw.dir > 0) setSide(sideLeaf(issue, N, -1) !== null ? -1 : 1);
+          else setSide(sideLeaf(issue, N, 1) !== null ? 1 : -1);
+        }
+        return;
+      }
+      if (!up) return;
       const quick = performance.now() - sw.time < 300;
       if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy))
         press(dx < 0 ? 1 : -1, FLIP.drag);
@@ -1448,7 +1567,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       aria-label={dir > 0 ? 'Next page' : 'Previous page'}
       disabled={dir > 0 ? atEnd : atStart}
       onClick={() => press(dir, FLIP.tap)}
-      className="pointer-events-auto flex size-11 items-center justify-center text-(--ds-ink) transition-opacity duration-(--ds-duration-press) ease-out hover:opacity-70 disabled:opacity-25"
+      className="pointer-events-auto flex size-11 items-center justify-center text-(--ds-ink) transition-[opacity,scale] duration-(--ds-duration-press) ease-out hover:opacity-70 active:scale-[0.97] disabled:opacity-25 disabled:active:scale-100 motion-reduce:transition-[opacity] motion-reduce:active:scale-100"
     >
       {dir > 0 ? (
         <IconArrowRight aria-hidden className="size-4" />
@@ -1616,7 +1735,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
         >
           <div className="h-px w-full bg-(--ds-rule)">
             <div
-              className="h-px origin-left bg-(--ds-ink) transition-transform duration-(--ds-duration-move) ease-(--ds-ease-move)"
+              className="h-px origin-left bg-(--ds-ink) transition-transform duration-(--ds-duration-move) ease-(--ds-ease-move) motion-reduce:transition-none"
               style={{ transform: 'scaleX(' + progress + ')' }}
             />
           </div>

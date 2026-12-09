@@ -158,6 +158,47 @@ const hide = (source: Source | null, hidden: boolean) => {
   if (source) source.element.style.visibility = hidden ? 'hidden' : '';
 };
 
+/** Where the pointer last was, so a close can land on a thumb it hovers. */
+const pointer = { x: -1, y: -1 };
+const trackPointer = (event: PointerEvent) => {
+  pointer.x = event.clientX;
+  pointer.y = event.clientY;
+};
+
+/**
+ * A close that ends under the pointer lands on the thumb as its hover shows
+ * it, lifted 2px: the thumb holds that while the cover flies home and until
+ * the pointer next moves, by when its real hover has returned, so nothing
+ * hops. If the pointer has left, the thumb then settles like any hover out.
+ */
+const landing = (source: Source | null, on: boolean) => {
+  const el = source?.element;
+  if (!el?.hasAttribute('data-bi-thumb')) return;
+  if (!on) {
+    if (!el.style.translate) return;
+    el.style.removeProperty('transition');
+    const off = () => el.style.removeProperty('translate');
+    window.addEventListener('pointermove', off, { once: true, passive: true });
+    return;
+  }
+  if (
+    !window.matchMedia(
+      '(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)',
+    ).matches
+  )
+    return;
+  const r = el.getBoundingClientRect();
+  if (
+    pointer.x < r.left ||
+    pointer.x > r.right ||
+    pointer.y < r.top ||
+    pointer.y > r.bottom
+  )
+    return;
+  el.style.transition = 'none';
+  el.style.translate = '0 -2px';
+};
+
 /**
  * The page under an open issue, once it has faded out: skipped by rendering
  * at its own size (so the scroll position holds), inert, and not scrollable.
@@ -200,7 +241,21 @@ const abort = () => {
   freeze(current.anims);
   current.ghost?.remove();
   hide(current.source, false);
+  landing(current.source, false);
   restorePage(current.page);
+};
+
+/**
+ * An open pressed while a close still plays: stop the close where it is
+ * (the page keeps the opacity it had reached) so the new open's fade
+ * carries on from there instead of snapping the page back first.
+ */
+const settle = (current: Session) => {
+  session = null;
+  freeze(current.anims);
+  current.ghost?.remove();
+  hide(current.source, false);
+  landing(current.source, false);
 };
 
 /**
@@ -214,7 +269,7 @@ export const openMorph = (id: string, overlay: HTMLElement) => {
     switchTo(existing, id, overlay);
     return release(existing);
   }
-  if (existing) abort();
+  if (existing) settle(existing);
 
   const cover = coverOf(overlay);
   const heading = overlay.querySelector<HTMLElement>('[data-bi-heading]');
@@ -254,7 +309,7 @@ export const openMorph = (id: string, overlay: HTMLElement) => {
 
   const fades = page.map((layer) =>
     track(
-      layer.animate([{ opacity: 1 }, { opacity: 0 }], {
+      layer.animate([{ opacity: layer.style.opacity || 1 }, { opacity: 0 }], {
         duration: cut ? MORPH.cut : MORPH.pageOut,
         easing: PAGE,
         fill: 'forwards',
@@ -327,7 +382,7 @@ export const openMorph = (id: string, overlay: HTMLElement) => {
         ],
         {
           duration: MORPH.text,
-          delay: start + Math.min(i, 5) * MORPH.stagger,
+          delay: start + Math.min(i, 3) * MORPH.stagger,
           easing: PAGE,
           fill: 'backwards',
         },
@@ -437,6 +492,7 @@ export const closeMorph = () => {
   const source = current.source?.element.isConnected
     ? current.source
     : findSource(current.id, overlay);
+  if (!cut) landing(source, true);
   const to = cover ? layoutBox(cover) : null;
   const target =
     to && source?.element.isConnected
@@ -486,6 +542,7 @@ const finish = (current: Session, source: Source | null) => {
   session = null;
   hide(current.source, false);
   hide(source, false);
+  landing(source, false);
   for (const layer of current.page) layer.style.removeProperty('opacity');
   const focusable =
     source?.element.closest<HTMLElement>('a, button, [tabindex]') ??
@@ -588,12 +645,14 @@ export const pressSource = (
 /** Installs the global listeners once. */
 export const installMorph = () => {
   window.addEventListener('popstate', onPop, true);
+  window.addEventListener('pointermove', trackPointer, { passive: true });
   const stopIntent = hoverIntent(document, thumbElement, onIntent);
   document.addEventListener('focusin', onFocus, true);
   document.addEventListener('pointerdown', onPress, true);
   document.addEventListener('click', onPress, true);
   return () => {
     window.removeEventListener('popstate', onPop, true);
+    window.removeEventListener('pointermove', trackPointer);
     stopIntent();
     document.removeEventListener('focusin', onFocus, true);
     document.removeEventListener('pointerdown', onPress, true);
