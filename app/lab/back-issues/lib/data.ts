@@ -11,6 +11,8 @@ export type Issue = IssueExtra & {
   s: string;
   p: string;
   a: number;
+  /** ThumbHash of the cover, base64; placeholder() in lib/cover turns it into a blur. */
+  th?: string;
   leaves?: number;
   pageAspect?: number;
 };

@@ -1,15 +1,19 @@
-import { decadeOf } from '../../lib/filters';
+import { placeholder } from '../../lib/cover';
+import { decadeOf, DEFAULT_SORT, type Sort } from '../../lib/filters';
 import type { Fact } from '../../lib/search';
 
 import {
   cardHtml,
-  firstCount,
+  FIRST,
+  groupHtml,
+  groupsOf,
   loadFor,
+  ordered,
+  BLURS_URL,
   WALL_URL,
   wallItems,
-  yearHtml,
+  type Group,
   type WallData,
-  type WallItem,
 } from './cards';
 
 /** Longest a build task runs, in milliseconds, before it yields: well under a long task on a slow phone. */
@@ -40,7 +44,13 @@ export const loadWall = async () => {
   const runs = data.runs.map(([slug, name]) => ({
     slug,
     name,
-    issues: [] as { id: string; y: number; m: number; a: number; c: string }[],
+    issues: [] as {
+      id: string;
+      y: number;
+      m: number;
+      a: number;
+      c: string;
+    }[],
   }));
   const facts: Fact[] = [];
   for (const [r, id, y, m, a, c] of data.issues) {
@@ -48,31 +58,74 @@ export const loadWall = async () => {
     facts.push({ run: runs[r].slug, y, m });
   }
   const items = wallItems(runs);
-  const first = firstCount(items);
-  const years = new Map<number, WallItem[]>();
-  for (const item of items) {
-    const list = years.get(item.issue.y) ?? [];
-    list.push(item);
-    years.set(item.issue.y, list);
-  }
 
-  /** Built covers and year sections, by wall position and year. */
-  const covers: HTMLElement[] = [];
+  /**
+   * Client-built covers get their blur as they near the viewport (the same
+   * reach as lazy loading), so only covers about to load decode a ThumbHash;
+   * each image then fades in over it.
+   */
+  const blurs = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const link = entry.target as HTMLElement;
+        blurs.unobserve(link);
+        const th = hashes.get(link.dataset.biThumb ?? '');
+        const img = link.querySelector('img');
+        if (th && !img?.hasAttribute('data-in') && !img?.complete)
+          link.style.backgroundImage = 'url(' + placeholder(th) + ')';
+      }
+    },
+    { rootMargin: '1500px 0px' },
+  );
+  /** Covers waiting on blurs.json, which loads after the wall so it never holds the wall up. */
+  let pending: HTMLElement[] | null = [];
+  const hashes = new Map<string, string>();
+  const watch = (link: HTMLElement) => {
+    if (pending) pending.push(link);
+    else blurs.observe(link);
+  };
+  void fetch(BLURS_URL, { priority: 'low' } as RequestInit)
+    .then((response) => response.json() as Promise<string[]>)
+    .then((list) => {
+      data.issues.forEach(([, id], i) => {
+        if (list[i]) hashes.set(id, list[i]);
+      });
+      for (const link of pending ?? []) blurs.observe(link);
+      pending = null;
+    })
+    .catch(() => {
+      pending = null;
+    });
+  const wallEl = document.getElementById('bi-wall');
+  const fadeIn = (event: Event) => {
+    const img = event.target as HTMLElement;
+    if (img.hasAttribute?.('data-fade')) img.setAttribute('data-in', '');
+  };
+  wallEl?.addEventListener('load', fadeIn, true);
+  wallEl?.addEventListener('error', fadeIn, true);
+
+  /** The current sort's groups and their sections, by key (a year, or 0 for the mixed wall). */
+  let groups = new Map<number, Group>();
   const sections = new Map<number, HTMLElement>();
+  /** Built covers by wall position. */
+  const covers: HTMLElement[] = [];
   const built = new Set<number>();
-  /** Years whose covers are all in; a year shows only once complete, so the wall grows at its end. */
+  /** Groups whose covers are all in; a year shows only once complete, so the wall grows at its end. */
   const ready = new Set<number>();
   const state = {
+    sort: '' as Sort | '',
     matches: null as Set<number> | null,
     filter: { runs: [], decade: '', text: false } as WallFilter,
-    queue: [] as number[],
+    queue: [] as { key: number; from: number }[],
     running: false,
+    layout: 0,
   };
   const on = (at: number) => !state.matches || state.matches.has(at);
 
-  /** Keep one tab stop per year: the current cover if it's shown, else the first shown. */
-  const settleTab = (year: number) => {
-    const grid = sections.get(year)?.querySelector('ul');
+  /** Keep one tab stop per group: the current cover if it's shown, else the first shown. */
+  const settleTab = (key: number) => {
+    const grid = sections.get(key)?.querySelector('ul');
     if (!grid) return;
     const links = grid.querySelectorAll<HTMLAnchorElement>('a[data-bi-thumb]');
     let current: HTMLAnchorElement | null = null;
@@ -90,7 +143,7 @@ export const loadWall = async () => {
 
   /**
    * The arrow-key hint, on the wall's first tab stop only, so it is read
-   * once on the way in rather than at every year.
+   * once on the way in rather than at every group.
    */
   const describeFirst = () => {
     const stop = [...sections.values()]
@@ -101,43 +154,49 @@ export const loadWall = async () => {
     stop?.setAttribute('aria-describedby', 'bi-wall-help');
   };
 
-  const yearShown = (year: number) =>
-    years.get(year)!.some((item) => on(item.at));
+  const groupShown = (key: number) =>
+    groups.get(key)!.items.some((item) => on(item.at));
 
   /**
-   * The head script's style holds the wall's height while the shown years
-   * build; let it go once every shown year is in. Its filter rules give way
+   * The head script's style holds the wall's height while the shown groups
+   * build; let it go once every shown group is in. Its filter rules give way
    * to `hidden` as soon as the client takes over.
    */
   const release = () => {
     const prehide = document.getElementById('bi-prehide');
     if (!prehide) return;
-    if (state.queue.some((y) => yearShown(y)) || (state.running && cursor.year))
-      prehide.textContent = '#bi-rest{min-height:100vh}';
+    if (state.queue.some((job) => groupShown(job.key)) || cursor.key !== null)
+      prehide.textContent = '#bi-rest,#bi-first{min-height:100vh}';
     else prehide.remove();
   };
-  const cursor = { year: 0, i: 0 };
+  const cursor = { key: null as number | null, i: 0 };
 
-  /** Build the queued years' covers a few at a time, years with matches first. */
+  /** Build the queued groups' covers a few at a time, groups with matches first. */
   const build = () => {
     if (state.running) return;
     state.running = true;
+    const layout = state.layout;
     const step = () => {
+      if (layout !== state.layout) {
+        state.running = false;
+        return;
+      }
       const t0 = performance.now();
       while (performance.now() - t0 < BUDGET) {
-        if (!cursor.year) {
-          const at = state.queue.findIndex((y) => yearShown(y));
-          const year = state.queue.splice(Math.max(at, 0), 1)[0];
-          if (year === undefined) {
+        if (cursor.key === null) {
+          const at = state.queue.findIndex((job) => groupShown(job.key));
+          const job = state.queue.splice(Math.max(at, 0), 1)[0];
+          if (!job) {
             state.running = false;
             release();
             return;
           }
-          cursor.year = year;
-          cursor.i = 0;
+          cursor.key = job.key;
+          cursor.i = job.from;
         }
-        const list = years.get(cursor.year)!;
-        const grid = sections.get(cursor.year)!.querySelector('ul')!;
+        const key = cursor.key;
+        const list = groups.get(key)!.items;
+        const grid = sections.get(key)!.querySelector('ul')!;
         const start = cursor.i;
         const end = Math.min(start + BATCH, list.length);
         let html = '';
@@ -147,18 +206,23 @@ export const loadWall = async () => {
             loadFor(Infinity, false),
             false,
             !on(list[k].at),
+            '',
+            true,
           );
         grid.insertAdjacentHTML('beforeend', html);
         for (let k = start; k < end; k++) {
-          covers[list[k].at] = grid.children[k] as HTMLElement;
+          const li = grid.children[k] as HTMLElement;
+          covers[list[k].at] = li;
           built.add(list[k].at);
+          watch(li.querySelector('a')!);
         }
         cursor.i = end;
         if (end >= list.length) {
-          ready.add(cursor.year);
-          sections.get(cursor.year)!.hidden = !yearShown(cursor.year);
-          settleTab(cursor.year);
-          cursor.year = 0;
+          ready.add(key);
+          sections.get(key)!.hidden = !groupShown(key);
+          settleTab(key);
+          describeFirst();
+          cursor.key = null;
           release();
         }
       }
@@ -167,27 +231,48 @@ export const loadWall = async () => {
     step();
   };
 
-  /** Take over the server's first screen and lay out empty years for the rest. */
-  const mount = () => {
-    const firstLis = document.querySelectorAll<HTMLElement>('#bi-first li');
-    items.slice(0, first).forEach((item, i) => {
-      covers[item.at] = firstLis[i];
-      built.add(item.at);
-    });
-    for (const section of document.querySelectorAll<HTMLElement>(
-      '#bi-first section',
-    )) {
-      sections.set(Number(section.dataset.y), section);
-      ready.add(Number(section.dataset.y));
-    }
+  /**
+   * Lay the wall out in a sort's order. The default sort keeps the server's
+   * first screen and fills its group; other sorts hide it and build every
+   * group from empty shells.
+   */
+  const layout = (sort: Sort) => {
+    if (sort === state.sort) return;
+    state.sort = sort;
+    state.layout++;
+    state.running = false;
+    cursor.key = null;
+    sections.clear();
+    ready.clear();
+    built.clear();
+    const list = ordered(items, sort);
+    groups = new Map(groupsOf(list, sort).map((g) => [g.key, g]));
+    const firstEl = document.getElementById('bi-first')!;
     const rest = document.getElementById('bi-rest')!;
-    const later = [...years.keys()].filter((y) => !sections.has(y));
-    rest.innerHTML = later
-      .map((y) => yearHtml(y, years.get(y)!.length, '', true))
-      .join('');
-    for (const section of rest.querySelectorAll<HTMLElement>('section'))
-      sections.set(Number(section.dataset.y), section);
-    state.queue = later;
+    rest.textContent = '';
+    if (sort === DEFAULT_SORT) {
+      firstEl.style.display = '';
+      const section = firstEl.querySelector<HTMLElement>('section')!;
+      const grid = section.querySelector('ul')!;
+      while (grid.children.length > FIRST) grid.lastElementChild!.remove();
+      list.slice(0, FIRST).forEach((item, i) => {
+        covers[item.at] = grid.children[i] as HTMLElement;
+        built.add(item.at);
+        const link = covers[item.at].querySelector('a')!;
+        if (!link.style.backgroundImage) watch(link);
+      });
+      sections.set(0, section);
+      ready.add(0);
+      state.queue = [{ key: 0, from: FIRST }];
+    } else {
+      firstEl.style.display = 'none';
+      rest.innerHTML = [...groups.values()]
+        .map((g) => groupHtml(g.key, g.items.length, '', true))
+        .join('');
+      for (const section of rest.querySelectorAll<HTMLElement>('section'))
+        sections.set(Number(section.dataset.g), section);
+      state.queue = [...groups.keys()].map((key) => ({ key, from: 0 }));
+    }
   };
 
   const spines: Element[] = [];
@@ -274,7 +359,8 @@ export const loadWall = async () => {
   };
 
   /** Show the matching covers and their years; dim the rest of the spines. */
-  const show = (matches: Set<number>, filter: WallFilter) => {
+  const show = (matches: Set<number>, filter: WallFilter, sort: Sort) => {
+    layout(sort);
     state.matches = matches.size === items.length ? null : matches;
     state.filter = filter;
     for (const at of built) {
@@ -282,10 +368,10 @@ export const loadWall = async () => {
       const off = !on(at);
       if (el.hidden !== off) el.hidden = off;
     }
-    for (const [year, section] of sections) {
-      const off = !ready.has(year) || !yearShown(year);
+    for (const [key, section] of sections) {
+      const off = !ready.has(key) || !groupShown(key);
       if (section.hidden !== off) section.hidden = off;
-      if (!off) settleTab(year);
+      if (!off) settleTab(key);
     }
     dim();
     describeFirst();
@@ -293,7 +379,7 @@ export const loadWall = async () => {
     release();
   };
 
-  return { facts, mount, drawStrips, show, describeFirst };
+  return { facts, drawStrips, show, describeFirst };
 };
 
 export type Wall = Awaited<ReturnType<typeof loadWall>>;
