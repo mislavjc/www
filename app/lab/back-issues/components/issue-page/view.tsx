@@ -5,7 +5,7 @@ import { preconnect } from 'react-dom';
 import { IconArrowLeft } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconArrowLeft';
 import Link from 'next/link';
 
-import { coverUrl } from '../../lib/cover';
+import { coverUrl, placeholder } from '../../lib/cover';
 import type { Issue } from '../../lib/data';
 import type { IssueDetail } from '../../lib/model';
 import {
@@ -20,6 +20,7 @@ import { openReader, readable } from '../reader/context';
 import { useReaderPending, warmReader } from '../reader/host';
 
 import { coverAspect, IssueCover } from './cover';
+import { FadeImg } from './fade-img';
 
 type Props = {
   context: IssueContext;
@@ -66,10 +67,16 @@ const Tile = ({ run, issue }: { run: RunRef; issue: Issue }) => (
       data-bi-thumb={issue.id}
       aria-label={run.name + ', ' + issue.label}
       className="ds-img ds-press block overflow-hidden rounded-(--ds-radius-object)"
-      style={{ aspectRatio: String(issue.a), backgroundColor: issue.c }}
+      style={{
+        aspectRatio: String(issue.a),
+        backgroundColor: issue.c,
+        backgroundImage: issue.th
+          ? 'url(' + placeholder(issue.th) + ')'
+          : undefined,
+        backgroundSize: 'cover',
+      }}
     >
-      {/* oxlint-disable-next-line nextjs/no-img-element */}
-      <img
+      <FadeImg
         src={coverUrl(issue.id, 192)}
         alt=""
         loading="lazy"

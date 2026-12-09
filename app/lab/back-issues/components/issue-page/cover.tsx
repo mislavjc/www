@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-import { coverUrl } from '../../lib/cover';
+import { coverUrl, placeholder } from '../../lib/cover';
 import type { Issue } from '../../lib/data';
 
 /**
@@ -40,7 +40,10 @@ export const IssueCover = ({ issue, alt }: { issue: Issue; alt: string }) => {
         backgroundColor: issue.c,
         backgroundImage: odd
           ? undefined
-          : 'url(' + coverUrl(issue.id, 192) + ')',
+          : [
+              'url(' + coverUrl(issue.id, 192) + ')',
+              ...(issue.th ? ['url(' + placeholder(issue.th) + ')'] : []),
+            ].join(', '),
         backgroundSize: 'cover',
       }}
     >
