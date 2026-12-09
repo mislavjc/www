@@ -41,6 +41,75 @@ const loadWall = () =>
   (wallReady ??= import('../wall/client').then((mod) => mod.loadWall()));
 if (typeof window !== 'undefined') void loadWall();
 
+/**
+ * Back or Forward onto the page: a soft one (popstate while this module is
+ * loaded) or a hard one (a back_forward document load, first mount only).
+ */
+const back = { pop: false, hard: true };
+if (typeof window !== 'undefined')
+  window.addEventListener('popstate', () => {
+    back.pop = true;
+  });
+const scrollKey = () => 'bi-scroll:' + location.pathname + location.search;
+
+/**
+ * The wall grows after load, so the browser's own restore lands short. Keep
+ * the offset per URL and put it back on Back, frame by frame as the wall
+ * grows, until it fits or the reader scrolls.
+ */
+const useScrollRestore = (ready: boolean) => {
+  useEffect(() => {
+    const state = { timer: 0, key: '', y: 0 };
+    const flush = () => {
+      window.clearTimeout(state.timer);
+      if (state.key) sessionStorage.setItem(state.key, String(state.y));
+      state.key = '';
+    };
+    const onScroll = () => {
+      state.key = scrollKey();
+      state.y = scrollY;
+      window.clearTimeout(state.timer);
+      state.timer = window.setTimeout(flush, 150);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('pagehide', flush);
+    return () => {
+      flush();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, []);
+  useEffect(() => {
+    if (!ready) return;
+    const nav = performance.getEntriesByType('navigation')[0] as
+      | PerformanceNavigationTiming
+      | undefined;
+    const wasBack = back.pop || (back.hard && nav?.type === 'back_forward');
+    back.pop = false;
+    back.hard = false;
+    const target = Number(sessionStorage.getItem(scrollKey()) ?? 0);
+    if (!wasBack || !target) return;
+    const state = { frame: 0, until: performance.now() + 3000 };
+    const stop = () => {
+      cancelAnimationFrame(state.frame);
+      window.removeEventListener('wheel', stop);
+      window.removeEventListener('touchstart', stop);
+      window.removeEventListener('keydown', stop);
+    };
+    const place = () => {
+      window.scrollTo(0, target);
+      if (Math.abs(scrollY - target) < 2 || performance.now() > state.until)
+        return stop();
+      state.frame = requestAnimationFrame(place);
+    };
+    window.addEventListener('wheel', stop, { passive: true });
+    window.addEventListener('touchstart', stop, { passive: true });
+    window.addEventListener('keydown', stop);
+    place();
+    return stop;
+  }, [ready]);
+};
+
 /** Router navigations to ?q= or ?run= (links in the issue overlay) re-read the URL. */
 const SearchSync = () => {
   const params = useSearchParams().toString();
@@ -79,6 +148,7 @@ export const Browse = ({
   const runKey = state.runs.join(',');
 
   useEffect(() => onIndex(indexLanded), []);
+  useScrollRestore(wall !== null);
 
   useEffect(() => {
     let live = true;
