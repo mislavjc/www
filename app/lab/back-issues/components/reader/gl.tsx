@@ -17,27 +17,19 @@ import type { Issue } from '../../lib/data';
 import { isReadable } from '../../lib/read';
 
 import { glStore } from './gl-store';
-import { backKey, coverKey, frontKey, lowKey } from './magazine';
+import { backKey, coverKey, frontKey } from './magazine';
 import { sheetsOf } from './stage';
-import {
-  hasTexture,
-  requestTexture,
-  setRenderer,
-  solidTexture,
-} from './textures';
+import { holdAhead, setRenderer, solidTexture } from './textures';
 
-/**
- * Cover plus the first spread the hinge reveals, the 400px pages first so
- * the spread shows as soon as possible, then the full-size ones.
- */
+/** Cover plus the first spread, held until the reader opens or the next warm-up. */
 export const preload = (issue: Issue) => {
-  requestTexture(coverKey(issue));
-  if (!isReadable(issue)) return;
-  const back = backKey(issue, 0);
-  const pages = [back, sheetsOf(issue) > 1 ? frontKey(issue, 1) : null];
-  for (const key of pages)
-    if (key && !hasTexture(key)) requestTexture(lowKey(key));
-  for (const key of pages) if (key) requestTexture(key);
+  const pages = isReadable(issue)
+    ? [backKey(issue, 0), sheetsOf(issue) > 1 ? frontKey(issue, 1) : null]
+    : [];
+  holdAhead([
+    coverKey(issue),
+    ...pages.filter((key): key is string => key !== null),
+  ]);
 };
 
 /**

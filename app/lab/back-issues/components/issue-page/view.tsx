@@ -99,7 +99,13 @@ const Tile = ({ run, issue }: { run: RunRef; issue: Issue }) => (
  * open archive.org's reader in a dialog. The full route renders it as a
  * page; the modal route wraps it as an overlay.
  */
-export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
+export const IssueDetailView = ({
+  context,
+  detail,
+  names,
+  mode,
+  onClose,
+}: Props) => {
   const { run, issue, prev, next, around } = context;
   const [failed, setFailed] = useState(false);
   const paper = readable(issue) && !failed;
@@ -221,7 +227,11 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
               transform: pending ? 'translateY(-6px) scale(1.015)' : undefined,
             }}
           >
-            <IssueCover issue={issue} alt={title + ', cover'} />
+            <IssueCover
+              issue={issue}
+              alt={title + ', cover'}
+              fromWall={mode === 'overlay'}
+            />
           </div>
           <div
             className="absolute inset-x-0 -bottom-4 transition-opacity duration-(--ds-duration-fade) ease-out"

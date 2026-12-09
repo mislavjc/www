@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import {
   ClampToEdgeWrapping,
   DataTexture,
+  LinearFilter,
   RepeatWrapping,
   SRGBColorSpace,
   Texture,
@@ -34,6 +35,11 @@ type Entry = {
   /** On the GPU: materials only ever see uploaded textures. */
   ready: boolean;
   failed: boolean;
+  /** When it was asked for, ms. */
+  at: number;
+  /** GPU bytes once decoded. */
+  bytes: number;
+  abort: AbortController;
 };
 
 /**
@@ -46,7 +52,16 @@ const cache = new Map<string, Entry>();
 const queue: Entry[] = [];
 const holders = new Map<symbol, Set<string>>();
 const listeners = new Set<() => void>();
-const LIMIT = 40;
+/**
+ * GPU budget in bytes. Pages carry no mipmaps (they draw near 1:1) and drop
+ * their decoded bitmap once uploaded, so this is close to the real cost.
+ */
+const budget = () =>
+  window.matchMedia('(pointer: coarse)').matches ? 96e6 : 192e6;
+const isCover = (key: string) => key.includes('/back-issues/cover/');
+/** Zoom pages (1000px and up) go first once nothing holds them. */
+const isWide = (key: string) => /\/full\/(\d{4,}),/.test(key);
+const lowOf = (key: string) => key.replace(/\/full\/\d+,\//, '/full/400,/');
 let renderer: WebGLRenderer | null = null;
 let busy: () => boolean = () => false;
 let scheduled = false;
@@ -58,8 +73,7 @@ export const setNear = (keys: string[]) => {
   if (queue.some(urgent)) pump();
 };
 
-const urgent = (entry: Entry) =>
-  entry.key.includes('/back-issues/cover/') || near.has(entry.key);
+const urgent = (entry: Entry) => isCover(entry.key) || near.has(entry.key);
 
 const emit = () => listeners.forEach((listener) => listener());
 
@@ -68,15 +82,35 @@ const held = (key: string) => {
   return false;
 };
 
+const drop = (entry: Entry) => {
+  cache.delete(entry.key);
+  entry.abort.abort();
+  const at = queue.indexOf(entry);
+  if (at >= 0) queue.splice(at, 1);
+  entry.texture?.dispose();
+  const image = entry.texture?.image as ImageBitmap | undefined;
+  image?.close?.();
+};
+
 const evict = () => {
-  if (cache.size <= LIMIT) return;
-  for (const entry of cache.values()) {
-    if (cache.size <= LIMIT) break;
-    if (held(entry.key) || (!entry.ready && !entry.failed)) continue;
-    cache.delete(entry.key);
-    entry.texture?.dispose();
-    (entry.texture?.image as ImageBitmap | undefined)?.close?.();
-  }
+  let total = 0;
+  for (const entry of cache.values()) total += entry.bytes;
+  const limit = budget();
+  if (total <= limit) return;
+  for (const wide of [true, false])
+    for (const entry of cache.values()) {
+      if (total <= limit) return;
+      if (held(entry.key) || isWide(entry.key) !== wide || !entry.bytes)
+        continue;
+      total -= entry.bytes;
+      drop(entry);
+    }
+};
+
+/** Requests nothing holds any more: stop them, so the pages wanted now go first. */
+const abortStale = () => {
+  for (const entry of cache.values())
+    if (!entry.texture && !entry.failed && !held(entry.key)) drop(entry);
 };
 
 const step = () => {
@@ -86,9 +120,19 @@ const step = () => {
   if (renderer && (index >= 0 || !busy())) {
     const [entry] = queue.splice(Math.max(0, index), 1);
     if (cache.get(entry.key) === entry && entry.texture) {
-      renderer.initTexture(entry.texture);
-      entry.ready = true;
-      emit();
+      if (!held(entry.key)) drop(entry);
+      else {
+        renderer.initTexture(entry.texture);
+        entry.ready = true;
+        if (!isCover(entry.key)) {
+          const image = entry.texture.image as ImageBitmap;
+          entry.texture.image = { width: image.width, height: image.height };
+          image.close();
+          const low = cache.get(lowOf(entry.key));
+          if (low && low !== entry && !low.ready) drop(low);
+        }
+        emit();
+      }
     }
   }
   pump();
@@ -109,6 +153,19 @@ const pump = () => {
 /** Whether key is uploaded, so its 400px stand-in can be skipped. */
 export const hasTexture = (key: string) => cache.get(key)?.ready === true;
 
+/**
+ * Whether the full page is decoded, or was asked for long enough ago that
+ * a 400px stand-in would only race it: either way, skip the stand-in.
+ */
+export const isComing = (key: string) => {
+  const entry = cache.get(key);
+  return Boolean(
+    entry &&
+    !entry.failed &&
+    (entry.texture || performance.now() - entry.at > 300),
+  );
+};
+
 /** The persistent canvas hands over its renderer once it exists. */
 export const setRenderer = (next: WebGLRenderer | null) => {
   renderer = next;
@@ -120,8 +177,12 @@ export const setBusy = (check: () => boolean) => {
   busy = check;
 };
 
-const decode = async (url: string) => {
-  const response = await fetch(url, { mode: 'cors', credentials: 'omit' });
+const decode = async (url: string, signal: AbortSignal) => {
+  const response = await fetch(url, {
+    mode: 'cors',
+    credentials: 'omit',
+    signal,
+  });
   if (!response.ok) throw new Error(String(response.status));
   return createImageBitmap(await response.blob(), {
     imageOrientation: 'flipY',
@@ -139,10 +200,21 @@ export const requestTexture = (key: string, anisotropy = 8) => {
       cached.failed = false;
     } else return cached;
   }
-  const entry: Entry = cached ?? { key, ready: false, failed: false };
+  const entry: Entry = cached ?? {
+    key,
+    ready: false,
+    failed: false,
+    at: performance.now(),
+    bytes: 0,
+    abort: new AbortController(),
+  };
+  if (cached) {
+    entry.at = performance.now();
+    entry.abort = new AbortController();
+  }
   cache.set(key, entry);
   const mirror = key.startsWith('~');
-  decode(mirror ? key.slice(1) : key).then(
+  decode(mirror ? key.slice(1) : key, entry.abort.signal).then(
     (bitmap) => {
       if (cache.get(key) !== entry) {
         bitmap.close();
@@ -151,7 +223,13 @@ export const requestTexture = (key: string, anisotropy = 8) => {
       const texture = new Texture(bitmap);
       texture.flipY = false;
       texture.colorSpace = SRGBColorSpace;
-      texture.anisotropy = anisotropy;
+      const mips = isCover(key);
+      if (mips) texture.anisotropy = anisotropy;
+      else {
+        texture.generateMipmaps = false;
+        texture.minFilter = LinearFilter;
+      }
+      entry.bytes = bitmap.width * bitmap.height * 4 * (mips ? 1.34 : 1);
       if (mirror) {
         texture.wrapS = RepeatWrapping;
         texture.repeat.x = -1;
@@ -165,12 +243,27 @@ export const requestTexture = (key: string, anisotropy = 8) => {
       pump();
     },
     () => {
+      if (cache.get(key) !== entry) return;
       entry.failed = true;
       emit();
     },
   );
   evict();
   return entry;
+};
+
+const PRELOAD = Symbol('preload');
+/** Hold keys outside any reader (the warm-up on Read intent), replacing the last set. */
+export const holdAhead = (keys: string[]) => {
+  holders.set(PRELOAD, new Set(keys));
+  for (const key of keys) requestTexture(key);
+};
+
+/** The reader closed: keep only these (a reopen's cover and first spread) and free the rest. */
+export const trimTo = (keys: string[]) => {
+  const keep = new Set(keys);
+  holders.set(PRELOAD, keep);
+  for (const entry of cache.values()) if (!keep.has(entry.key)) drop(entry);
 };
 
 const subscribe = (listener: () => void) => {
@@ -207,6 +300,7 @@ export const useTextures = (keys: string[], anisotropy = 8) => {
   useEffect(() => {
     const wanted = joined ? joined.split('|') : [];
     holders.set(id, new Set(wanted));
+    abortStale();
     for (const key of wanted) requestTexture(key, anisotropy);
     evict();
   }, [joined, id, anisotropy]);

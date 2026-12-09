@@ -70,7 +70,7 @@ import { bendRow, isTurning, PAPER_PHYSICS } from './paper';
 import { clearPage, saveLeaf, saveSound, soundOn, urlLeaf } from './persist';
 import { paperSound, setSound } from './sound';
 import { CHROME, readerLayout, type ReaderLayout } from './stage';
-import { setBusy, setNear, useFailed, useTextures } from './textures';
+import { setBusy, setNear, trimTo, useFailed, useTextures } from './textures';
 import { longDate, type ReaderProps } from './types';
 
 /** fly: the closed magazine travels from the issue page's cover; back: it returns there. */
@@ -96,16 +96,21 @@ type Pose = {
 type Ends = { a: Pose; b: Pose; dur: number };
 
 const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
-const mix = (a: Pose, b: Pose, t: number): Pose => ({
-  x: lerp(a.x, b.x, t),
-  y: lerp(a.y, b.y, t),
-  z: lerp(a.z, b.z, t),
-  rx: lerp(a.rx, b.rx, t),
-  ry: lerp(a.ry, b.ry, t),
-  rz: lerp(a.rz, b.rz, t),
-  s: lerp(a.s, b.s, t),
-  dz: lerp(a.dz, b.dz, t),
-});
+const noop = () => {};
+/** Presses kept waiting at most: a held key stops turning soon after it is let go. */
+const QUEUE = 6;
+/** Write the pose between a and b into out, so the frame loop allocates nothing. */
+const mixInto = (out: Pose, a: Pose, b: Pose, t: number) => {
+  out.x = lerp(a.x, b.x, t);
+  out.y = lerp(a.y, b.y, t);
+  out.z = lerp(a.z, b.z, t);
+  out.rx = lerp(a.rx, b.rx, t);
+  out.ry = lerp(a.ry, b.ry, t);
+  out.rz = lerp(a.rz, b.rz, t);
+  out.s = lerp(a.s, b.s, t);
+  out.dz = lerp(a.dz, b.dz, t);
+  return out;
+};
 
 /** The Morph's out-quint, so the reader's travel reads as the same object. */
 const travel = bezier(CURVE.cover);
@@ -322,8 +327,7 @@ const Rig = ({
         onArrive(dir);
       }
     }
-    const pose = mix(ends.a, ends.b, travel(tl.t));
-    poseRef.current = pose;
+    const pose = mixInto(poseRef.current, ends.a, ends.b, travel(tl.t));
     const { h, w, thick } = layout;
 
     const tv = tiltRef.current;
@@ -519,7 +523,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     poseAt(domCover()?.getBoundingClientRect(), W, H, layout, to),
   );
   const endsRef = useRef<Ends>({ a: start, b: start, dur: READER.travel });
-  const poseRef = useRef<Pose>(start);
+  const poseRef = useRef<Pose>({ ...start });
   useEffect(() => {
     if (phase === 'back' || !showRef.current) return;
     endsRef.current = { ...endsRef.current, b: to };
@@ -622,11 +626,15 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
    */
   const texturesRef = useRef(textures);
   /**
-   * Turns asked for and not yet started, signed (+ forward). A press during
-   * a turn, the open, or while the next pages stream in waits here instead
-   * of being dropped; they run one after another as soon as they can.
+   * Turns asked for and not yet started. A press during a turn, the open,
+   * or while the next pages stream in waits here instead of being dropped,
+   * and they run one after another as soon as they can, up to QUEUE of them.
    */
-  const queue = useRef({ n: 0, spring: FLIP.key, timer: 0 });
+  const queue = useRef({
+    presses: [] as (1 | -1)[],
+    spring: FLIP.key,
+    timer: 0,
+  });
   const onScreen = (wanted: string[]) =>
     wanted.every(
       (key) =>
@@ -725,7 +733,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
   const flyBack = useCallback(() => {
     const el = coverRef.current ?? domCover();
     endsRef.current = {
-      a: poseRef.current,
+      a: { ...poseRef.current },
       b: poseAt(el?.getBoundingClientRect(), W, H, layout, to),
       dur: reducedMotion() ? 0.001 : (READER.travel * MORPH.close) / MORPH.open,
     };
@@ -857,8 +865,13 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       const el = coverRef.current;
       if (el) el.style.visibility = '';
       clearPage();
+      trimTo(
+        [coverKey(issue), backKey(issue, 0), frontKey(issue, 1)].filter(
+          (key): key is string => key !== null,
+        ),
+      );
     },
-    [],
+    [issue],
   );
 
   /** Turn one sheet now: 'done', 'wait' (not yet), or 'no' (nothing that way). */
@@ -909,13 +922,12 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
 
   const drain = () => {
     const q = queue.current;
-    if (q.timer || q.n === 0) return;
-    const dir = q.n > 0 ? 1 : -1;
-    const done = step(dir, q.spring);
-    if (done === 'no') q.n = 0;
+    if (q.timer || !q.presses.length) return;
+    const done = step(q.presses[0], q.spring);
+    if (done === 'no') q.presses = [];
     if (done !== 'done') return;
-    q.n -= dir;
-    if (q.n === 0) return;
+    q.presses.shift();
+    if (!q.presses.length) return;
     q.timer = window.setTimeout(() => {
       q.timer = 0;
       drainRef.current();
@@ -930,7 +942,9 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
   /** Ask for a turn: it runs now, or after the ones already waiting. */
   const press = useCallback((dir: 1 | -1, spring: number) => {
     const q = queue.current;
-    q.n = Math.max(-24, Math.min(24, q.n + dir));
+    const last = q.presses[q.presses.length - 1];
+    if (last && last !== dir) q.presses.pop();
+    else if (q.presses.length < QUEUE) q.presses.push(dir);
     q.spring = spring;
     drainRef.current();
   }, []);
@@ -947,7 +961,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       setGrid(false);
       if (!readable || ctl.closing >= 0 || ctl.opening >= 0) return;
       const N = Math.min(ctl.K, spreadOf(issue, leaf));
-      queue.current.n = 0;
+      queue.current.presses = [];
       setRestoreTo(0);
       setSide(N === 0 ? 1 : sideOf(leaf));
       if (N === ctl.N) return;
@@ -1009,8 +1023,12 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
         return;
       }
       if (!readable || grid) return;
-      const target = event.target as HTMLElement | null;
-      if (target?.closest('input, textarea, select')) return;
+      const target = event.target;
+      if (
+        target instanceof Element &&
+        target.closest('input, textarea, select')
+      )
+        return;
       if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
         event.preventDefault();
         press(event.key === 'ArrowRight' ? 1 : -1, FLIP.key);
@@ -1424,34 +1442,42 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     </button>
   );
 
-  const scene = (
-    <Rig
-      layout={layout}
-      endsRef={endsRef}
-      poseRef={poseRef}
-      timelineRef={timelineRef}
-      ctlRef={ctlRef}
-      turned={turned}
-      closeFrom={closeFrom}
-      textures={shown}
-      tiltRef={tiltRef}
-      zoomRef={zoomRef}
-      hi={hi}
-      onArrive={onArrive}
-      onFirstFrame={() => {}}
-      invalidateRef={invalidateRef}
-      showRef={showRef}
-      warmRef={warmRef}
-      compiled={compiledRef}
-      onCompiled={() => {
-        invalidateRef.current();
-        handRef.current(false);
-      }}
-      shownRef={shownRef}
-      issue={issue}
-    >
-      {null}
-    </Rig>
+  const onCompiled = useCallback(() => {
+    invalidateRef.current();
+    handRef.current(false);
+  }, []);
+  /**
+   * The GL tree, rebuilt only when what it draws changes: chrome state (the
+   * Go to page field, zoom, the grid) never re-renders the canvas.
+   */
+  const scene = useMemo(
+    () => (
+      <Rig
+        layout={layout}
+        endsRef={endsRef}
+        poseRef={poseRef}
+        timelineRef={timelineRef}
+        ctlRef={ctlRef}
+        turned={turned}
+        closeFrom={closeFrom}
+        textures={shown}
+        tiltRef={tiltRef}
+        zoomRef={zoomRef}
+        hi={hi}
+        onArrive={onArrive}
+        onFirstFrame={noop}
+        invalidateRef={invalidateRef}
+        showRef={showRef}
+        warmRef={warmRef}
+        compiled={compiledRef}
+        onCompiled={onCompiled}
+        shownRef={shownRef}
+        issue={issue}
+      >
+        {null}
+      </Rig>
+    ),
+    [layout, turned, closeFrom, shown, hi, onArrive, onCompiled, issue],
   );
 
   useLayoutEffect(() => {
