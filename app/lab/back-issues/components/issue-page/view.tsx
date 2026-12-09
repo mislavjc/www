@@ -160,7 +160,11 @@ export const IssueDetailView = ({
 
   return (
     <article className="flex flex-col gap-12 px-(--ds-gutter) pb-16">
-      <nav aria-label="Issue" className="flex items-center gap-6 pt-6">
+      <nav
+        aria-label="Issue"
+        data-bi-stagger
+        className="flex items-center gap-6 pt-6"
+      >
         <Link
           href={closeHref}
           prefetch={false}
@@ -233,10 +237,10 @@ export const IssueDetailView = ({
           style={{ '--bi-a': coverAspect(issue) } as React.CSSProperties}
         >
           <div
-            className="transition-transform duration-(--ds-duration-move) ease-(--ds-ease-move) motion-reduce:transition-none"
-            style={{
-              transform: pending ? 'translateY(-6px) scale(1.015)' : undefined,
-            }}
+            className={
+              'transition-[translate] duration-(--ds-duration-fade) ease-out motion-reduce:transition-none' +
+              (pending ? ' delay-150 motion-safe:-translate-y-1' : '')
+            }
           >
             <IssueCover
               issue={issue}
@@ -245,10 +249,13 @@ export const IssueDetailView = ({
             />
           </div>
           <div
-            className="absolute inset-x-0 -bottom-4 transition-opacity duration-(--ds-duration-fade) ease-out"
+            className={
+              'absolute inset-x-0 -bottom-4 transition-opacity duration-(--ds-duration-fade) ease-out' +
+              (pending ? ' delay-150' : '')
+            }
             style={{ opacity: pending ? 1 : 0 }}
           >
-            {pending ? <LoadingLine /> : null}
+            <LoadingLine active={pending} />
           </div>
         </div>
 
@@ -281,7 +288,10 @@ export const IssueDetailView = ({
               }}
             >
               <span
-                className="transition-opacity duration-(--ds-duration-press) ease-out"
+                className={
+                  'transition-opacity duration-(--ds-duration-press) ease-out' +
+                  (pending ? ' delay-150' : '')
+                }
                 style={{ opacity: pending ? 0.6 : 1 }}
               >
                 Read

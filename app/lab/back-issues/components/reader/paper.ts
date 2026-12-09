@@ -36,10 +36,10 @@ export const PAPER_PHYSICS = {
   /** Bend spring in free flight: loose and underdamped, so it flutters. */
   freeHz: 2.6,
   freeZeta: 0.28,
-  /** A released drag lands with a slight overshoot; taps and keys get none. */
-  bounce: 0.18,
+  /** No overshoot on any turn (DESIGN.md: bounce 0); the stack only gives a little back. */
+  bounce: 0,
   /** Speed kept when the leaf overshoots into the stack and bounces off it. */
-  restitution: 0.3,
+  restitution: 0.15,
   /** Bend velocity per rad/s of impact: the air cushion lifting the edge. */
   landFlutter: 0.5,
   /** Diagonal of the fold from a corner grab, and from dragging up or down. */

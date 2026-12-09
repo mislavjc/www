@@ -7,19 +7,16 @@
  * Milliseconds, because WAAPI takes milliseconds.
  */
 export const MORPH = {
-  /** Thumb press: scale .98 on :active, ease-out. */
-  press: 150,
-  pressScale: 0.98,
   /** The cover's FLIP from the thumb to the issue page. */
   open: 360,
   /** The index fading out under the cover. */
   pageOut: 220,
   /** Each text block: translateY + opacity. */
   text: 220,
-  /** Text starts at this share of the cover's travel (about 145 milliseconds). */
-  textAt: 0.4,
-  /** Between text blocks. */
-  stagger: 40,
+  /** Text starts at this share of the cover's travel (about 108 milliseconds). */
+  textAt: 0.3,
+  /** Between text blocks (capped at three steps, so the last ends near 0.4 seconds). */
+  stagger: 25,
   /** How far each text block rises. */
   rise: 6,
   /** Close: text out, index back, cover home. */
