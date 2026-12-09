@@ -1,14 +1,17 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
+import { coverUrl } from '../../lib/data';
 import { embedUrl } from '../../lib/read';
 
 /**
  * archive.org's own reader for every issue the paper reader doesn't open,
  * full screen in a modal dialog. Mounted only when Read is pressed, so the
- * iframe costs nothing until then. Esc and Close both close it, and focus
- * goes back to whatever opened it.
+ * iframe costs nothing until then; the cover and a line stand in until it
+ * loads. Esc and Close both close it, and focus goes back to whatever opened
+ * it. Esc can't reach the page while focus is inside the iframe, so Close
+ * names it.
  */
 export default function EmbedDialog({
   id,
@@ -22,6 +25,7 @@ export default function EmbedDialog({
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     const node = dialog.current!;
@@ -59,16 +63,32 @@ export default function EmbedDialog({
           onClick={onClose}
           className="ds-body ds-link flex h-10 items-center max-md:h-11 max-md:min-w-11 max-md:justify-end"
         >
-          Close
+          Close (Esc)
         </button>
       </div>
-      <iframe
-        src={embedUrl(id, leaf)}
-        title={title + ', archive.org reader'}
-        allow="fullscreen"
-        allowFullScreen
-        className="min-h-0 w-full flex-1 border-0"
-      />
+      <div className="relative min-h-0 flex-1">
+        <iframe
+          src={embedUrl(id, leaf)}
+          title={title + ', archive.org reader'}
+          allow="fullscreen"
+          allowFullScreen
+          onLoad={() => setLoaded(true)}
+          className="size-full border-0"
+        />
+        {loaded ? null : (
+          <output className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-(--ds-paper) px-(--ds-gutter)">
+            {/* oxlint-disable-next-line nextjs/no-img-element */}
+            <img
+              src={coverUrl(id, 384)}
+              alt=""
+              className="ds-img max-h-[60%] w-auto max-w-[240px] rounded-(--ds-radius-object) opacity-60"
+            />
+            <p className="ds-body text-(--ds-muted)">
+              Loading pages from the Internet Archive…
+            </p>
+          </output>
+        )}
+      </div>
     </dialog>
   );
 }

@@ -111,13 +111,14 @@ const Reading = ({
   Scene: NonNullable<(typeof reader3d)['scene']>;
 }) => {
   useEffect(() => {
-    const under =
-      document.querySelector<HTMLElement>('[data-bi-overlay]') ??
-      document.querySelector<HTMLElement>('[data-bi-issue-page]');
-    if (under) under.inert = true;
+    const layer = document.querySelector('[data-bi-layer]');
+    const under = [
+      ...document.querySelectorAll<HTMLElement>('.bi-root > *'),
+    ].filter((el) => el !== layer && !el.inert);
+    for (const el of under) el.inert = true;
     morphHooks.beforeClose = () => readerStore.close();
     return () => {
-      if (under) under.inert = false;
+      for (const el of under) el.inert = false;
       morphHooks.beforeClose = null;
       const trigger = request.trigger;
       if (trigger?.isConnected) trigger.focus({ preventScroll: true });

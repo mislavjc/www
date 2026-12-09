@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { coverUrl, isReadable, pageUrl, type Issue } from '../../lib/data';
 
 import { loadReader3d } from './chunks';
+import { spreadLeaves } from './pages';
 
 /**
  * The 3D reader's scene hands its tree here and the reader's canvas (gl.tsx)
@@ -61,8 +62,8 @@ export const preloadIssue = (issue: Issue, delay = 180) => {
     prefetch(coverUrl(issue.id, 600));
     if (!isReadable(issue)) return;
     if (delay > 0) void loadReader3d();
-    for (const leaf of [1, 2])
-      if (leaf < (issue.leaves ?? 0)) prefetch(pageUrl(issue.id, leaf, 400));
+    for (const leaf of spreadLeaves(issue, 1))
+      prefetch(pageUrl(issue.id, leaf, 400));
   };
   if (delay <= 0) {
     run();
