@@ -198,6 +198,14 @@
     overflow-x: auto;
     scrollbar-width: none;
   }
+
+  .bi-decades[data-more] {
+    mask-image: linear-gradient(
+      to right,
+      black calc(100% - var(--ds-space-12)),
+      transparent
+    );
+  }
 }
 
 .bi-chip {

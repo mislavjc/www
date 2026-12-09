@@ -121,6 +121,32 @@ const onPhoneChange = (fn: () => void) => {
 };
 const isPhone = () => window.matchMedia(PHONE).matches;
 
+/**
+ * The decade row scrolls sideways on phones: fade its right edge while more
+ * lies past it, and bring the decade active on load into view.
+ */
+const watchDecadeRow = (el: HTMLElement) => {
+  const update = () =>
+    el.toggleAttribute(
+      'data-more',
+      el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
+    );
+  const frame = requestAnimationFrame(() => {
+    const active = el.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (active && active.offsetLeft + active.offsetWidth > el.clientWidth)
+      el.scrollLeft = active.offsetLeft - el.clientWidth / 2;
+    update();
+  });
+  el.addEventListener('scroll', update, { passive: true });
+  const observer = new ResizeObserver(update);
+  observer.observe(el);
+  return () => {
+    cancelAnimationFrame(frame);
+    el.removeEventListener('scroll', update);
+    observer.disconnect();
+  };
+};
+
 /** Router navigations to ?q= or ?run= (links in the issue overlay) re-read the URL. */
 const SearchSync = () => {
   const params = useSearchParams().toString();
@@ -160,6 +186,11 @@ export const Browse = ({
   }, [wall]);
   const [version, indexLanded] = useReducer((n: number) => n + 1, 0);
   const input = useRef<HTMLInputElement>(null);
+  const decadeRow = useRef<HTMLFieldSetElement>(null);
+  useEffect(() => {
+    const el = decadeRow.current;
+    return el ? watchDecadeRow(el) : undefined;
+  }, []);
   const q = useDeferredValue(state.q);
   const runKey = state.runs.join(',');
 
@@ -403,7 +434,7 @@ export const Browse = ({
         </label>
       </div>
 
-      <fieldset className="bi-decades">
+      <fieldset ref={decadeRow} className="bi-decades">
         <legend className="bi-sr">Decade</legend>
         {decades.map(({ decade, count: all }) => {
           const pressed = state.decade === decade;
