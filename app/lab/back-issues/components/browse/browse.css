@@ -138,6 +138,7 @@
 .bi-search {
   display: flex;
   flex: 1 1 160px;
+  min-width: 0;
   align-items: center;
   gap: var(--ds-space-2);
   min-height: 44px;
