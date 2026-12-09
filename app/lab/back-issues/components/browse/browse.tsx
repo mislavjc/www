@@ -14,7 +14,7 @@ import IconCrossSmall from '@central-icons-react/square-outlined-radius-0-stroke
 import IconMagnifyingGlass from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconMagnifyingGlass';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-import { decadeOf, type BrowseState } from '../../lib/filters';
+import { decadeOf, serialize, type BrowseState } from '../../lib/filters';
 import { hoverIntent } from '../../lib/hover-intent';
 import { loadIndex, matchAll, onIndex, parseQuery } from '../../lib/search';
 import { notifySearch, useBrowseState } from '../../lib/use-filters';
@@ -182,11 +182,17 @@ export const Browse = ({
       if (inRuns) perDecade[decade] = (perDecade[decade] ?? 0) + 1;
       if (inRuns && inDecade) matches.add(i);
     }
-    return { ...base, matches, perRun, perDecade, version };
+    const search = serialize({
+      q,
+      runs: runKey ? runKey.split(',') : [],
+      decade: state.decade,
+    });
+    return { ...base, matches, perRun, perDecade, search, version };
   }, [wall, q, runKey, state.decade, runs, version]);
 
   useLayoutEffect(() => {
-    if (wall && result && !result.pending) wall.show(result.matches);
+    if (wall && result && !result.pending)
+      wall.show(result.matches, result.search);
   }, [wall, result]);
 
   /** Cover links: soft navigation into the Morph modal, prefetched on intent. */
@@ -335,7 +341,7 @@ export const Browse = ({
         {result?.person ? (
           <h2 className="ds-title">{'Issues with ' + result.person}</h2>
         ) : null}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-h-7 flex-wrap items-center gap-2">
           <output
             className="ds-body tabular-nums"
             aria-live="polite"

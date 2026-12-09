@@ -102,7 +102,9 @@ export const cardHtml = ({ run, issue }: WallItem, load: Load) => {
 
 /** A year's section around its cards' HTML. */
 export const yearHtml = (year: number, count: number, cards: string) =>
-  '<section class="bi-year flex flex-col gap-3" style="--n:' +
+  '<section class="bi-year flex flex-col gap-3" data-y="' +
+  year +
+  '" style="--n:' +
   count +
   '" aria-labelledby="bi-y' +
   year +
@@ -157,4 +159,41 @@ export const wallHtml = (items: WallItem[]) => {
       ),
     )
     .join('');
+};
+
+/**
+ * CSS that narrows the server's first screen to a URL's filter, so a
+ * filtered page shows its oldest matches straight from the HTML: covers of
+ * other runs and years of other decades hide. Text search can't be matched
+ * in CSS, so it hides the whole first screen. Self-contained, because the
+ * page also inlines it as a head script that runs before the covers parse.
+ */
+export const firstCss = (search: string) => {
+  const params = new URLSearchParams(search);
+  const q = (params.get('q') ?? '').trim();
+  const runs = (params.get('run') ?? '')
+    .split(',')
+    .filter((slug) => /^[a-z0-9-]+$/.test(slug));
+  const decade = /^\d{3}0s$/.test(params.get('decade') ?? '')
+    ? params.get('decade')!
+    : '';
+  if (q) return '#bi-first{display:none}';
+  let css = '';
+  if (runs.length) {
+    const links = runs
+      .map((slug) => 'a[href^="/lab/back-issues/' + slug + '/"]')
+      .join(',');
+    css +=
+      '#bi-first li:not(:has(' +
+      links +
+      ')),#bi-first section:not(:has(' +
+      links +
+      ')){display:none}';
+  }
+  if (decade)
+    css +=
+      '#bi-first section:not([data-y^="' +
+      decade.slice(0, 3) +
+      '"]){display:none}';
+  return css;
 };

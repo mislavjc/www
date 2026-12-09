@@ -1,16 +1,18 @@
 import { runs } from '../../lib/data';
 
-import { firstCount, wallHtml, wallItems } from './cards';
+import { firstCount, firstCss, wallHtml, wallItems } from './cards';
 
 const items = wallItems(runs);
 const first = wallHtml(items.slice(0, firstCount(items)));
 
 /**
- * Hides the server's unfiltered first screen before it paints when the URL
- * carries a filter; the client renders the matches in its place.
+ * Narrows the server's first screen to the URL's filter before it paints
+ * (firstCss), and holds the wall's height until the client renders the rest.
  */
 const PREHIDE =
-  "if(/[?&](q|run|decade)=./.test(location.search))document.head.insertAdjacentHTML('beforeend','<style id=bi-prehide>#bi-first{display:none}#bi-rest{min-height:100vh}</style>')";
+  '(function(){if(!location.search)return;var c=(' +
+  firstCss.toString() +
+  ")(location.search);if(c)document.head.insertAdjacentHTML('beforeend','<style id=bi-prehide>'+c+'#bi-rest{min-height:100vh}</style>')})()";
 
 /**
  * The wall: the oldest years as server HTML, enough for the first screen,

@@ -3,6 +3,7 @@ import type { Fact } from '../../lib/search';
 import {
   cardHtml,
   firstCount,
+  firstCss,
   loadFor,
   WALL_URL,
   wallItems,
@@ -41,6 +42,15 @@ export const loadWall = async () => {
     facts.push({ run: runs[r].slug, y, m });
   }
   const items = wallItems(runs);
+  const firstStyle = () => {
+    let el = document.getElementById('bi-first-filter');
+    if (!el) {
+      el = document.createElement('style');
+      el.id = 'bi-first-filter';
+      document.head.append(el);
+    }
+    return el;
+  };
   const first = firstCount(items);
   const spines: Element[] = [];
   const job = { id: 0, key: '' };
@@ -98,28 +108,33 @@ export const loadWall = async () => {
    * render. Cards go in a few at a time in short tasks, the first right
    * away so a filter shows at once.
    */
-  const show = (matches: Set<number>) => {
+  const show = (matches: Set<number>, search: string) => {
     const all = matches.size === items.length;
+    const css = all ? '' : firstCss(search);
+    const keepFirst = all || !css.startsWith('#bi-first{');
     matched = matches;
     dim();
-    const key = all ? 'all' : [...matches].join(',');
+    const key = all ? 'all' : css + [...matches].join(',');
     if (key === job.key) return;
     job.key = key;
     const id = ++job.id;
-    const firstEl = document.getElementById('bi-first');
     const rest = document.getElementById('bi-rest');
-    if (!firstEl || !rest) return;
-    firstEl.style.display = all ? '' : 'none';
+    if (!rest) return;
+    firstStyle().textContent = css;
+    document.getElementById('bi-prehide')?.remove();
     rest.textContent = '';
-    const list = all
-      ? items.slice(first)
-      : items.filter((i) => matches.has(i.at));
+    const shown = keepFirst
+      ? items.slice(0, first).filter((i) => matches.has(i.at)).length
+      : 0;
+    const list = (keepFirst ? items.slice(first) : items).filter((i) =>
+      matches.has(i.at),
+    );
     const counts = new Map<number, number>();
     for (const { issue } of list)
       counts.set(issue.y, (counts.get(issue.y) ?? 0) + 1);
     const state = {
       at: 0,
-      n: all ? first : 0,
+      n: shown,
       year: 0,
       grid: null as Element | null,
     };
@@ -139,7 +154,6 @@ export const loadWall = async () => {
           html += cardHtml(list[state.at++], loadFor(state.n++, false));
         state.grid!.insertAdjacentHTML('beforeend', html);
       }
-      document.getElementById('bi-prehide')?.remove();
       if (state.at < list.length) requestAnimationFrame(() => nextTask(step));
     };
     step();
