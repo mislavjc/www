@@ -42,8 +42,15 @@ const fmt = (n: number) => n.toLocaleString('en-US');
  * the browser, so they load beside hydration rather than after it.
  */
 let wallReady: Promise<Wall> | undefined;
-const loadWall = () =>
-  (wallReady ??= import('../wall/client').then((mod) => mod.loadWall()));
+/** The wall's client, once per wall element: a soft navigation that swaps the page's tree gets a new one. */
+const loadWall = (): Promise<Wall> => {
+  wallReady ??= import('../wall/client').then((mod) => mod.loadWall());
+  return wallReady.then((wall) => {
+    if (wall.alive()) return wall;
+    wallReady = undefined;
+    return loadWall();
+  });
+};
 if (typeof window !== 'undefined') void loadWall();
 
 /**
@@ -171,13 +178,16 @@ export const Browse = ({
   runs,
   decades,
   total,
+  served,
 }: {
   runs: ShelfRun[];
   decades: { decade: string; count: number }[];
   total: number;
+  /** The filter this page was served for, and its count, before the wall loads. */
+  served?: { search: string; count: number };
 }) => {
   const router = useRouter();
-  const { state, set, search } = useBrowseState();
+  const { state, set, search } = useBrowseState(served?.search);
   const narrow = useSyncExternalStore(onPhoneChange, isPhone, () => false);
   const [wall, setWall] = useState<Wall | null>(null);
   const wallRef = useRef<Wall | null>(null);
@@ -366,7 +376,13 @@ export const Browse = ({
 
   const count = result && !result.pending ? result.matches.size : null;
   const filtered = state.q.trim() || state.runs.length || state.decade;
-  const shown = count ?? (filtered ? null : total);
+  const shown =
+    count ??
+    (served && search === served.search
+      ? served.count
+      : filtered
+        ? null
+        : total);
   const runName = (slug: string) =>
     runs.find((r) => r.slug === slug)?.name ?? slug;
 

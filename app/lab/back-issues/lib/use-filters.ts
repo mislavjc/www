@@ -24,9 +24,10 @@ const read = () => window.location.search;
 /**
  * Browse state straight from the URL. Toggles push a history entry; typing
  * replaces the current one, so Back steps over filters, not keystrokes.
+ * `serverSearch` is the URL the server rendered for (empty on the plain page).
  */
-export const useBrowseState = () => {
-  const search = useSyncExternalStore(subscribe, read, () => '');
+export const useBrowseState = (serverSearch = '') => {
+  const search = useSyncExternalStore(subscribe, read, () => serverSearch);
   const state = parse(search);
   const set = useCallback((next: BrowseState, push = true) => {
     const url = window.location.pathname + serialize(next);

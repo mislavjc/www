@@ -9,7 +9,6 @@ import {
   groupsOf,
   loadFor,
   ordered,
-  BLURS_URL,
   WALL_URL,
   wallItems,
   type Group,
@@ -81,14 +80,14 @@ export const loadWall = async () => {
     },
     { rootMargin: '1500px 0px' },
   );
-  /** Covers waiting on blurs.json, which loads after the wall so it never holds the wall up. */
+  /** Covers waiting on the blur list, which loads after the wall so it never holds the wall up. */
   let pending: HTMLElement[] | null = [];
   const hashes = new Map<string, string>();
   const watch = (link: HTMLElement) => {
     if (pending) pending.push(link);
     else blurs.observe(link);
   };
-  void fetch(BLURS_URL, { priority: 'low' } as RequestInit)
+  void fetch(data.blurs, { priority: 'low' } as RequestInit)
     .then((response) => response.json() as Promise<string[]>)
     .then((list) => {
       data.issues.forEach(([, id], i) => {
@@ -407,7 +406,10 @@ export const loadWall = async () => {
     release();
   };
 
-  return { facts, drawStrips, show, describeFirst };
+  /** Whether this client's wall is still the page's. */
+  const alive = () => !wallEl || wallEl.isConnected;
+
+  return { facts, drawStrips, show, describeFirst, alive };
 };
 
 export type Wall = Awaited<ReturnType<typeof loadWall>>;

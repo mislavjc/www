@@ -33,6 +33,8 @@ export type WallItem = { run: CardRun; issue: CardIssue; at: number };
  * spine share, ThumbHash].
  */
 export type WallData = {
+  /** Every cover's ThumbHash, in `issues` order, at a content-hashed URL. */
+  blurs: string;
   runs: (readonly [slug: string, name: string])[];
   issues: (readonly [
     run: number,
@@ -47,8 +49,6 @@ export type WallData = {
 };
 
 export const WALL_URL = '/lab/back-issues/wall.json';
-/** Every cover's ThumbHash in wall.json's issue order, fetched after it. */
-export const BLURS_URL = '/lab/back-issues/blurs.json';
 
 /** Every issue, oldest first; ties keep the shelf's run order. */
 export const wallItems = (
@@ -257,6 +257,7 @@ export const wallHtml = (
   list: WallItem[],
   total: number,
   blurs: Map<string, string>,
+  eager = true,
 ) =>
   groupHtml(
     0,
@@ -266,7 +267,7 @@ export const wallHtml = (
       .map((item, i) =>
         cardHtml(
           item,
-          i < PRIORITY ? 'priority' : 'lazy',
+          eager && i < PRIORITY ? 'priority' : 'lazy',
           i === 0,
           false,
           blurs.get(item.issue.id),

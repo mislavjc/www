@@ -1,3 +1,4 @@
+import { blurUrl } from '../lib/blur-list';
 import { runs } from '../lib/data';
 
 import { spineColor, spineShares } from '../components/shelf/spines';
@@ -12,6 +13,7 @@ export const dynamic = 'force-static';
  */
 export const GET = () => {
   const data: WallData = {
+    blurs: blurUrl,
     runs: runs.map((run) => [run.slug, run.name]),
     issues: runs.flatMap((run, r) => {
       const shares = spineShares(run.issues);
