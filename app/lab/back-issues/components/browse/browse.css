@@ -67,7 +67,7 @@
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .bi-run:hover .bi-run-name {
+  .bi-run:not([aria-disabled='true']):hover .bi-run-name {
     text-decoration-line: underline;
     text-decoration-thickness: 1px;
     text-underline-offset: 4px;
@@ -169,15 +169,35 @@
   opacity: 1;
 }
 
+/* Decades share the shelf's language: a name over its count, underlined when on. */
+.bi-decades {
+  display: flex;
+  gap: var(--ds-space-6);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
 .bi-decade {
   flex: none;
   min-height: 44px;
-  padding-inline: var(--ds-space-2);
-  border: 0;
-  border-bottom: var(--ds-rule-line);
-  border-radius: 0;
-  background: none;
-  color: var(--ds-ink);
+  justify-content: center;
+}
+
+.bi-run[aria-disabled='true'] {
+  cursor: default;
+  opacity: 0.4;
+}
+
+@media (max-width: 639px) {
+  .bi-decades {
+    gap: var(--ds-space-4);
+    margin-inline: calc(-1 * var(--ds-gutter));
+    padding-inline: var(--ds-gutter);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
 }
 
 .bi-chip {

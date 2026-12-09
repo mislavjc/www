@@ -22,6 +22,9 @@ const PREHIDE =
 export const Wall = () => (
   <div id="bi-wall" tabIndex={-1} className="flex flex-col gap-8">
     <script dangerouslySetInnerHTML={{ __html: PREHIDE }} />
+    <p id="bi-wall-help" className="bi-sr">
+      Use arrow keys to move between covers, Tab to go to the next year.
+    </p>
     <div
       id="bi-first"
       className="flex flex-col gap-8"

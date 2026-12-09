@@ -88,6 +88,19 @@ export const loadWall = async () => {
     if (!current && firstShown) firstShown.tabIndex = 0;
   };
 
+  /**
+   * The arrow-key hint, on the wall's first tab stop only, so it is read
+   * once on the way in rather than at every year.
+   */
+  const describeFirst = () => {
+    const stop = [...sections.values()]
+      .find((section) => !section.hidden)
+      ?.querySelector('a[tabindex="0"]');
+    for (const el of document.querySelectorAll('#bi-wall [aria-describedby]'))
+      if (el !== stop) el.removeAttribute('aria-describedby');
+    stop?.setAttribute('aria-describedby', 'bi-wall-help');
+  };
+
   const yearShown = (year: number) =>
     years.get(year)!.some((item) => on(item.at));
 
@@ -275,11 +288,12 @@ export const loadWall = async () => {
       if (!off) settleTab(year);
     }
     dim();
+    describeFirst();
     if (state.queue.length) build();
     release();
   };
 
-  return { facts, mount, drawStrips, show };
+  return { facts, mount, drawStrips, show, describeFirst };
 };
 
 export type Wall = Awaited<ReturnType<typeof loadWall>>;
