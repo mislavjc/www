@@ -21,7 +21,6 @@ import {
 
 import { hex } from 'lib/lab/tokens';
 
-import { iaUrl } from '../../lib/data';
 import {
   bezier,
   CURVE,
@@ -30,6 +29,7 @@ import {
   READER,
   slowRate,
 } from '../../lib/morph';
+import { iaUrl } from '../../lib/read';
 
 import { glStore } from './gl-store';
 import { PageGrid } from './grid';

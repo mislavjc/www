@@ -2,16 +2,17 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import { coverUrl } from '../../lib/data';
+import { coverUrl } from '../../lib/cover';
 import { embedUrl } from '../../lib/read';
 
 /**
  * archive.org's own reader for every issue the paper reader doesn't open,
  * full screen in a modal dialog. Mounted only when Read is pressed, so the
  * iframe costs nothing until then; the cover and a line stand in until it
- * loads. Esc and Close both close it, and focus goes back to whatever opened
- * it. Esc can't reach the page while focus is inside the iframe, so Close
- * names it.
+ * loads. Esc (outside the frame), Close and Back to issue all close it, and
+ * focus goes back to whatever opened it. Esc inside the frame belongs to
+ * archive.org, so a second close sits right after the frame: Tab out of
+ * archive.org's controls lands on it.
  */
 export default function EmbedDialog({
   id,
@@ -63,7 +64,7 @@ export default function EmbedDialog({
           onClick={onClose}
           className="ds-body ds-link flex h-10 items-center max-md:h-11 max-md:min-w-11 max-md:justify-end"
         >
-          Close (Esc)
+          Close
         </button>
       </div>
       <div className="relative min-h-0 flex-1">
@@ -88,6 +89,15 @@ export default function EmbedDialog({
             </p>
           </output>
         )}
+      </div>
+      <div className="flex justify-end px-(--ds-gutter) py-2">
+        <button
+          type="button"
+          onClick={onClose}
+          className="ds-body ds-link flex h-10 items-center max-md:h-11"
+        >
+          Back to issue
+        </button>
       </div>
     </dialog>
   );

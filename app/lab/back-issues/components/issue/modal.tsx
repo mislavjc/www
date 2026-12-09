@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation';
 
 import { SITE_NAME } from 'lib/site';
 
-import { getRun } from '../../lib/data';
 import type { IssueDetail } from '../../lib/model';
+import type { IssueContext } from '../../lib/read';
 import { IssueDetailView } from '../issue-page/view';
 import { readerStore } from '../reader/context';
 
@@ -29,18 +29,16 @@ const focusResults = (tries = 120) => {
  * leaves the issue.
  */
 export const IssueModal = ({
-  slug,
-  id,
+  context,
   detail,
   names,
 }: {
-  slug: string;
-  id: string;
+  context: IssueContext;
   detail: IssueDetail | null;
   names: Record<number, string>;
 }) => {
-  const run = getRun(slug)!;
-  const issue = run.issues.find((item) => item.id === id)!;
+  const { run, issue, prev, next } = context;
+  const id = issue.id;
   const router = useRouter();
   const overlay = useRef<HTMLDivElement>(null);
 
@@ -54,9 +52,9 @@ export const IssueModal = ({
     };
   }, [run.name, issue.label]);
 
-  useIssueKeys(run, issue, {
+  useIssueKeys(prev, next, {
     close: requestClose,
-    go: (next) => router.replace(issuePath(run, next), { scroll: false }),
+    go: (to) => router.replace(issuePath(run, to), { scroll: false }),
   });
 
   /**
@@ -99,8 +97,7 @@ export const IssueModal = ({
       onClickCapture={onClickCapture}
     >
       <IssueDetailView
-        run={run}
-        issue={issue}
+        context={context}
         detail={detail}
         names={names}
         mode="overlay"

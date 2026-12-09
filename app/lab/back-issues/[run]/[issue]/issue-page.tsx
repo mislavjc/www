@@ -4,40 +4,36 @@ import { useRouter } from 'next/navigation';
 
 import { IssueDetailView } from '../../components/issue-page/view';
 import { useIssueKeys } from '../../components/issue/keys';
-import { issuePath } from '../../components/issue/paths';
-import { getRun } from '../../lib/data';
+import { BASE, issuePath } from '../../components/issue/paths';
 import type { IssueDetail } from '../../lib/model';
+import type { IssueContext } from '../../lib/read';
 
 /**
  * An issue opened from its URL: the same issue view, standing alone, with
- * nothing to morph from. Close goes to the run; ←/→ replace the URL.
+ * nothing to morph from. Close goes to the run's wall; ←/→ replace the URL.
  */
 export const IssuePage = ({
-  slug,
-  id,
+  context,
   detail,
   names,
 }: {
-  slug: string;
-  id: string;
+  context: IssueContext;
   detail: IssueDetail | null;
   names: Record<number, string>;
 }) => {
-  const run = getRun(slug)!;
-  const issue = run.issues.find((item) => item.id === id)!;
+  const { run, prev, next } = context;
   const router = useRouter();
-  const close = () => router.push('/lab/back-issues/' + run.slug);
+  const close = () => router.push(BASE + '?run=' + run.slug);
 
-  useIssueKeys(run, issue, {
+  useIssueKeys(prev, next, {
     close,
-    go: (next) => router.replace(issuePath(run, next), { scroll: false }),
+    go: (to) => router.replace(issuePath(run, to), { scroll: false }),
   });
 
   return (
     <div data-bi-issue-page>
       <IssueDetailView
-        run={run}
-        issue={issue}
+        context={context}
         detail={detail}
         names={names}
         mode="page"

@@ -5,7 +5,9 @@ import { motion, useReducedMotion } from 'motion/react';
 
 import { duration, ease } from 'lib/lab/tokens';
 
-import { coverUrl, pageUrl, type Issue } from '../../lib/data';
+import { coverUrl } from '../../lib/cover';
+import type { Issue } from '../../lib/data';
+import { pageUrl } from '../../lib/read';
 
 import { pageLabel } from './pages';
 

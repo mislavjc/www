@@ -1,4 +1,4 @@
-import { coverUrl } from '../../lib/data';
+import { coverUrl } from '../../lib/cover';
 import { hoverIntent } from '../../lib/hover-intent';
 import {
   CURVE,
