@@ -84,10 +84,6 @@ export const IssueDetailView = ({
   const contents = detail?.contents ?? [];
   const closeHref = BASE + '?run=' + run.slug;
   const title = run.name + ', ' + longDate(issue);
-  const leaves = detail?.leaves ?? issue.leaves;
-  const meta = [detail?.vol, leaves ? leaves + ' pages' : undefined].filter(
-    Boolean,
-  );
 
   const read = (leaf?: number) => {
     if (paper) {
@@ -105,6 +101,7 @@ export const IssueDetailView = ({
       <nav aria-label="Issue" className="flex items-center gap-6 pt-6">
         <Link
           href={closeHref}
+          prefetch={false}
           className="-my-3 flex items-center gap-2 py-3 pointer-coarse:-my-3.5 pointer-coarse:py-3.5"
         >
           <IconArrowLeft aria-hidden className="size-3.5" />
@@ -119,12 +116,12 @@ export const IssueDetailView = ({
             prefetch={false}
             aria-keyshortcuts="ArrowLeft"
             aria-label={'Previous issue, ' + prev.label}
-            className="flex h-10 items-center gap-2 max-md:h-11 max-md:min-w-11"
+            className="flex h-10 items-center gap-2 max-md:hidden"
           >
             <span aria-hidden className="ds-body text-(--ds-muted)">
               ←
             </span>
-            <span className="ds-body ds-link text-(--ds-ink) tabular-nums max-md:hidden">
+            <span className="ds-body ds-link text-(--ds-ink) tabular-nums">
               {shortDate(prev)}
             </span>
           </Link>
@@ -137,9 +134,9 @@ export const IssueDetailView = ({
             prefetch={false}
             aria-keyshortcuts="ArrowRight"
             aria-label={'Next issue, ' + next.label}
-            className="flex h-10 items-center justify-end gap-2 max-md:h-11 max-md:min-w-11"
+            className="flex h-10 items-center justify-end gap-2 max-md:hidden"
           >
-            <span className="ds-body ds-link text-(--ds-ink) tabular-nums max-md:hidden">
+            <span className="ds-body ds-link text-(--ds-ink) tabular-nums">
               {shortDate(next)}
             </span>
             <span aria-hidden className="ds-body text-(--ds-muted)">
@@ -159,6 +156,7 @@ export const IssueDetailView = ({
         ) : (
           <Link
             href={closeHref}
+            prefetch={false}
             aria-keyshortcuts="Escape"
             className="ds-body ds-link flex h-10 items-center justify-end max-md:h-11 max-md:min-w-11"
           >
@@ -178,9 +176,9 @@ export const IssueDetailView = ({
             <h1 tabIndex={-1} data-bi-heading className="ds-title outline-none">
               {longDate(issue)}
             </h1>
-            {meta.length > 0 && (
+            {detail?.vol && (
               <p className="ds-body text-(--ds-muted) tabular-nums">
-                {meta.join(' · ')}
+                {detail.vol}
               </p>
             )}
           </div>
@@ -223,7 +221,7 @@ export const IssueDetailView = ({
               return (
                 <li
                   key={i}
-                  className="flex items-baseline gap-4 border-b border-(--ds-rule) py-2 max-md:py-3"
+                  className="group/row flex items-baseline gap-4 border-b border-(--ds-rule) py-2 max-md:py-3"
                 >
                   <span className="ds-num w-8 shrink-0 text-right text-(--ds-muted)">
                     {entry.page}
@@ -238,7 +236,13 @@ export const IssueDetailView = ({
                           onClick={() => read(entry.leaf)}
                           onPointerEnter={warm}
                           onFocus={warm}
-                          className="ds-link text-left text-(--ds-ink) underline decoration-(--ds-rule) underline-offset-4"
+                          aria-label={
+                            'Read “' +
+                            label +
+                            '”' +
+                            (entry.page ? ', page ' + entry.page : '')
+                          }
+                          className="text-left text-(--ds-ink) underline decoration-(--ds-rule) underline-offset-4 group-hover/row:decoration-(--ds-ink) hover:decoration-(--ds-ink)"
                         >
                           {label}
                         </button>
@@ -252,6 +256,7 @@ export const IssueDetailView = ({
                             <Link
                               href={BASE + '?q=' + encodeURIComponent(name)}
                               prefetch={false}
+                              data-bi-person
                               className="ds-link"
                             >
                               {name}
@@ -261,6 +266,18 @@ export const IssueDetailView = ({
                       </span>
                     )}
                   </div>
+                  {entry.leaf !== undefined && (
+                    <button
+                      type="button"
+                      tabIndex={-1}
+                      aria-hidden
+                      onClick={() => read(entry.leaf)}
+                      onPointerEnter={warm}
+                      className="ds-body shrink-0 text-(--ds-muted) group-hover/row:text-(--ds-ink) max-md:hidden"
+                    >
+                      Read{entry.page ? ' p.' + entry.page : ''} →
+                    </button>
+                  )}
                 </li>
               );
             })}

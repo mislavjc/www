@@ -1250,6 +1250,15 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           </output>
         </div>
 
+        {chrome && restoreTo > 1 && restoreTo !== turned ? (
+          <output
+            className="ds-label pointer-events-none absolute inset-x-0 block text-center text-(--ds-muted)"
+            style={{ top: layout.cy - layout.h / 2 - CHROME.progressGap - 16 }}
+          >
+            Loading {progressLabel(restoreTo, leaves).toLowerCase()}…
+          </output>
+        ) : null}
+
         <div
           inert={!chrome}
           className="ds-label pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-(--ds-gutter) py-4 transition-opacity duration-(--ds-duration-fade) ease-out"

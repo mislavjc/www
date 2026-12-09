@@ -11,8 +11,15 @@ import { IssueDetailView } from '../issue-page/view';
 import { readerStore } from '../reader/context';
 
 import { useIssueKeys } from './keys';
-import { openMorph, requestClose } from './morph';
-import { issuePath } from './paths';
+import { closeMorph, openMorph, requestClose } from './morph';
+import { BASE, issuePath, parseIssuePath } from './paths';
+
+/** After a writer's name: focus the browse page's results heading once it shows. */
+const focusResults = (tries = 120) => {
+  const heading = document.querySelector<HTMLElement>('[data-bi-results]');
+  if (heading) heading.focus({ preventScroll: true });
+  else if (tries > 0) requestAnimationFrame(() => focusResults(tries - 1));
+};
 
 /**
  * The intercepted issue route: the issue page over the page it was opened
@@ -52,18 +59,33 @@ export const IssueModal = ({
     go: (next) => router.replace(issuePath(run, next), { scroll: false }),
   });
 
-  /** A thumb inside the overlay (the strip) switches in place, replacing the URL. */
+  /**
+   * A thumb inside the overlay (the strip) switches in place, replacing the
+   * URL. Any other link within the lab (the run, a writer) plays the close
+   * first, then replaces the issue's URL with its own.
+   */
   const onClickCapture = (event: React.MouseEvent) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
       return;
     if (event.button !== 0 || readerStore.get()) return;
-    const link = (event.target as Element).closest<HTMLAnchorElement>(
-      'a[data-bi-thumb]',
-    );
-    if (!link) return;
+    const link = (event.target as Element).closest<HTMLAnchorElement>('a');
+    if (!link || link.target || link.origin !== window.location.origin) return;
+    const href = link.pathname + link.search;
+    if (link.hasAttribute('data-bi-thumb')) {
+      event.preventDefault();
+      event.stopPropagation();
+      router.replace(href, { scroll: false });
+      return;
+    }
+    if (!link.pathname.startsWith(BASE) || parseIssuePath(link.pathname))
+      return;
     event.preventDefault();
     event.stopPropagation();
-    router.replace(link.pathname + link.search, { scroll: false });
+    const person = link.hasAttribute('data-bi-person');
+    void closeMorph().then(() => {
+      router.replace(href, { scroll: false });
+      if (person) focusResults();
+    });
   };
 
   return (

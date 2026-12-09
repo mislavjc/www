@@ -38,6 +38,9 @@ python3 scripts/back-issues/ia_fetch.py meta pn st man djvu
 
 # 4. Build everything (add --no-net to reuse cached Wikidata/enwiki)
 python3 scripts/back-issues/build.py
+
+# 5. Offsets for contents rows still without a leaf (fetches djvu.xml as needed)
+python3 scripts/back-issues/leaf_offsets.py
 ```
 
 ## What each step does
