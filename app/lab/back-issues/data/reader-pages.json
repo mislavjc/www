@@ -1,0 +1,7252 @@
+{
+"1952-03_IF": [
+162,
+0.67,
+0
+],
+"1952-05_IF": [
+162,
+0.689,
+0
+],
+"1952-07_IF": [
+153,
+0.689,
+null
+],
+"1952-09_IF": [
+162,
+0.682,
+0
+],
+"1952-11_IF": [
+124,
+0.682,
+1
+],
+"1953-01_IF": [
+124,
+0.682,
+1
+],
+"1953-03_IF": [
+124,
+0.682,
+1
+],
+"1953-05_IF": [
+124,
+0.652,
+1
+],
+"1953-07_IF": [
+126,
+0.648,
+3
+],
+"1953-09_IF": [
+125,
+0.656,
+2
+],
+"1953-11_IF": [
+124,
+0.656,
+1
+],
+"1954-01_IF": [
+125,
+0.667,
+1
+],
+"1954-03_IF": [
+124,
+0.661,
+1
+],
+"1954-04_IF": [
+124,
+0.666,
+1
+],
+"1954-05_IF": [
+124,
+0.673,
+1
+],
+"1954-06_IF": [
+115,
+0.667,
+-9
+],
+"1954-07_IF": [
+124,
+0.727,
+1
+],
+"1954-08_IF_modified": [
+110,
+0.668,
+1
+],
+"1954-09_IF": [
+124,
+0.675,
+1
+],
+"1954-10_IF": [
+124,
+0.685,
+1
+],
+"1954-11_IF": [
+124,
+0.66,
+1
+],
+"1954-12_IF_modified": [
+115,
+0.645,
+-5
+],
+"1955-01_IF": [
+124,
+0.649,
+1
+],
+"1955-02_IF": [
+124,
+0.649,
+1
+],
+"1955-03_IF": [
+124,
+0.647,
+1
+],
+"1955-04_IF": [
+124,
+0.646,
+1
+],
+"1955-05_IF_modified": [
+92,
+0.675,
+-31
+],
+"1955-06_IF": [
+124,
+0.682,
+1
+],
+"1955-08_IF": [
+124,
+0.681,
+1
+],
+"1955-10_IF": [
+124,
+0.678,
+1
+],
+"1955-12_IF": [
+124,
+0.676,
+1
+],
+"1956-02_IF_modified": [
+106,
+0.679,
+1
+],
+"1956-04_IF_modified": [
+115,
+0.663,
+-9
+],
+"1956-06_IF_modified": [
+79,
+0.675,
+-28
+],
+"1956-08_IF": [
+122,
+0.674,
+-1
+],
+"1956-10_IF_modified": [
+108,
+0.68,
+-15
+],
+"1956-12_IF": [
+124,
+0.679,
+1
+],
+"1957-02_IF": [
+124,
+0.677,
+1
+],
+"1957-04_IF": [
+124,
+0.676,
+1
+],
+"1957-06_IF": [
+122,
+0.672,
+-1
+],
+"1957-08_IF_modified": [
+101,
+0.675,
+1
+],
+"1957-10_IF": [
+124,
+0.671,
+1
+],
+"1957-12_IF": [
+124,
+0.671,
+1
+],
+"1958-02_IF": [
+124,
+0.673,
+1
+],
+"1958-04_IF": [
+124,
+0.673,
+1
+],
+"1958-06_IF": [
+124,
+0.672,
+1
+],
+"1958-08_IF_modified": [
+117,
+0.676,
+-6
+],
+"1958-10_IF": [
+124,
+0.673,
+1
+],
+"1958-12_IF": [
+124,
+0.675,
+1
+],
+"1959-02_IF": [
+124,
+0.674,
+1
+],
+"1959-07_IF": [
+132,
+0.655,
+-1
+],
+"1959-09_IF": [
+132,
+0.645,
+-1
+],
+"1959-11_IF": [
+132,
+0.645,
+-1
+],
+"1960-01_IF": [
+132,
+0.647,
+-1
+],
+"1960-03_IF": [
+132,
+0.645,
+-1
+],
+"1960-05_IF": [
+132,
+0.646,
+-1
+],
+"1960-07_IF": [
+132,
+0.654,
+-1
+],
+"1960-09_IF": [
+132,
+0.643,
+-1
+],
+"1960-11_IF": [
+132,
+0.644,
+-1
+],
+"1961-01_IF": [
+132,
+0.645,
+-1
+],
+"1961-03_IF": [
+132,
+0.647,
+-1
+],
+"1961-05_IF": [
+132,
+0.642,
+-1
+],
+"1961-07_IF": [
+132,
+0.639,
+-1
+],
+"1961-09_IF": [
+132,
+0.647,
+-1
+],
+"1961-11_IF": [
+132,
+0.643,
+-1
+],
+"1962-01_IF": [
+132,
+0.635,
+-1
+],
+"1962-03_IF_modified": [
+104,
+0.634,
+-29
+],
+"1962-05_IF": [
+132,
+0.636,
+-1
+],
+"1962-07_IF": [
+132,
+0.639,
+-1
+],
+"1962-09_IF": [
+132,
+0.639,
+-1
+],
+"1962-11_IF_modified": [
+113,
+0.633,
+-1
+],
+"1963-01_IF": [
+132,
+0.703,
+-1
+],
+"1963-03_IF": [
+132,
+0.706,
+-1
+],
+"1963-05_IF_modified": [
+119,
+0.685,
+-1
+],
+"1963-07_IF": [
+132,
+0.689,
+-1
+],
+"1963-09_IF": [
+132,
+0.696,
+-1
+],
+"1963-11_IF": [
+132,
+0.688,
+-1
+],
+"1964-03_IF_modified": [
+80,
+0.693,
+-1
+],
+"1964-05_IF": [
+132,
+0.686,
+-1
+],
+"1964-07_IF": [
+132,
+0.692,
+-1
+],
+"1964-08_IF": [
+132,
+0.69,
+-1
+],
+"1964-10_IF": [
+132,
+0.69,
+-1
+],
+"1964-11_IF": [
+132,
+0.699,
+-1
+],
+"1964-12_IF": [
+135,
+0.69,
+2
+],
+"1965-01_IF": [
+132,
+0.694,
+-1
+],
+"1965-02_IF": [
+132,
+0.691,
+-1
+],
+"1965-03_IF": [
+132,
+0.69,
+-1
+],
+"1965-04_IF": [
+132,
+0.691,
+-1
+],
+"1965-05_IF": [
+132,
+0.691,
+-1
+],
+"1965-06_IF": [
+132,
+0.691,
+-1
+],
+"1965-07_IF": [
+126,
+0.691,
+-7
+],
+"1965-08_IF": [
+132,
+0.692,
+-1
+],
+"1965-09_IF": [
+164,
+0.694,
+-1
+],
+"1965-10_IF": [
+164,
+0.694,
+-1
+],
+"1965-11_IF": [
+164,
+0.695,
+-1
+],
+"1965-12_IF": [
+166,
+0.694,
+1
+],
+"1966-01_IF_modified": [
+136,
+0.679,
+-29
+],
+"1966-02_IF": [
+164,
+0.681,
+-1
+],
+"1966-03_IF": [
+164,
+0.691,
+-1
+],
+"1966-04_IF": [
+164,
+0.69,
+-1
+],
+"1966-05_IF": [
+162,
+0.691,
+-3
+],
+"1966-06_IF": [
+163,
+0.692,
+-1
+],
+"1966-07_IF": [
+164,
+0.695,
+-1
+],
+"1966-08_IF": [
+164,
+0.693,
+-1
+],
+"1966-09_IF": [
+164,
+0.694,
+-1
+],
+"1966-10_IF": [
+164,
+0.695,
+-1
+],
+"1966-11_IF": [
+164,
+0.693,
+-1
+],
+"1966-12_IF": [
+164,
+0.691,
+-1
+],
+"1967-01_IF": [
+166,
+0.693,
+1
+],
+"1967-02_IF": [
+164,
+0.693,
+-1
+],
+"1967-04_IF": [
+164,
+0.692,
+-1
+],
+"1967-05_IF": [
+164,
+0.694,
+-1
+],
+"1967-06_IF": [
+164,
+0.692,
+-1
+],
+"1967-07_IF": [
+164,
+0.693,
+-1
+],
+"1967-08_IF": [
+164,
+0.693,
+-1
+],
+"1967-09_IF": [
+164,
+0.693,
+-1
+],
+"1967-10_IF": [
+164,
+0.692,
+-1
+],
+"1967-11_IF": [
+166,
+0.695,
+1
+],
+"1967-12_IF": [
+166,
+0.693,
+1
+],
+"1968-01_IF": [
+166,
+0.692,
+1
+],
+"1968-02_IF": [
+164,
+0.693,
+-1
+],
+"1968-03_IF_modified": [
+143,
+0.693,
+-22
+],
+"1968-04_IF": [
+164,
+0.694,
+-1
+],
+"1968-05_IF_modified": [
+161,
+0.695,
+-4
+],
+"1968-06_IF": [
+164,
+0.697,
+-1
+],
+"1968-07_IF_modified": [
+142,
+0.694,
+-23
+],
+"1968-08_IF": [
+164,
+0.695,
+-1
+],
+"1968-09_IF": [
+166,
+0.691,
+-1
+],
+"1968-10_IF": [
+159,
+0.691,
+-1
+],
+"1968-11_IF": [
+159,
+0.689,
+-6
+],
+"1968-12_IF_modified": [
+156,
+0.694,
+null
+],
+"1969-01_IF": [
+159,
+0.692,
+-6
+],
+"1969-02_IF": [
+164,
+0.693,
+-1
+],
+"1969-03_IF_modified": [
+145,
+0.695,
+-15
+],
+"1969-04_IF": [
+160,
+0.694,
+-1
+],
+"1969-05_IF": [
+164,
+0.696,
+-1
+],
+"1969-07_IF": [
+164,
+0.695,
+-1
+],
+"1969-09_IF": [
+157,
+0.683,
+1
+],
+"1969-10_IF": [
+157,
+0.679,
+1
+],
+"1969-11_IF": [
+158,
+0.672,
+1
+],
+"1969-12_IF": [
+157,
+0.671,
+1
+],
+"1970-01_IF": [
+163,
+0.678,
+1
+],
+"1970-02_IF": [
+159,
+0.662,
+0
+],
+"1970-03_IF_modified": [
+143,
+0.659,
+-20
+],
+"1970-04_IF": [
+159,
+0.658,
+0
+],
+"1970-05-06_IF": [
+158,
+0.677,
+-3
+],
+"1970-07-08_IF": [
+158,
+0.676,
+1
+],
+"1970-09-10_IF": [
+190,
+0.67,
+-5
+],
+"1970-11-12_IF": [
+192,
+0.67,
+1
+],
+"1971-01_IF": [
+189,
+0.667,
+1
+],
+"1971-03_IF": [
+196,
+0.666,
+1
+],
+"1971-06_IF": [
+173,
+0.668,
+0
+],
+"1971-08_IF": [
+176,
+0.67,
+1
+],
+"1971-10_IF": [
+180,
+0.671,
+1
+],
+"1971-12_IF": [
+177,
+0.668,
+3
+],
+"1972-02_IF": [
+173,
+0.666,
+1
+],
+"1972-04_IF": [
+175,
+0.67,
+1
+],
+"1972-06_IF": [
+173,
+0.665,
+1
+],
+"1972-08_IF": [
+184,
+0.67,
+3
+],
+"1972-10_IF": [
+176,
+0.672,
+null
+],
+"1972-12_IF": [
+169,
+0.668,
+null
+],
+"1973-02_IF": [
+176,
+0.664,
+null
+],
+"1973-04_IF": [
+176,
+0.667,
+1
+],
+"1973-06_IF": [
+176,
+0.663,
+null
+],
+"1973-08_IF": [
+177,
+0.663,
+null
+],
+"1973-10_IF": [
+176,
+0.672,
+null
+],
+"1973-12_IF": [
+178,
+0.738,
+null
+],
+"1974-02_IF": [
+173,
+0.669,
+1
+],
+"1974-04_IF": [
+172,
+0.672,
+-7
+],
+"1974-06_IF": [
+175,
+0.675,
+null
+],
+"1974-08_IF": [
+175,
+0.667,
+1
+],
+"1974-09-10_IF_modified": [
+105,
+0.668,
+null
+],
+"1974-12_IF_modified": [
+81,
+0.673,
+null
+],
+"198902ByteMagazineVol1402PersonalWorkstationMacSE": [
+382,
+0.712,
+null
+],
+"198911ByteMagazine": [
+500,
+0.709,
+null
+],
+"1997_20230704": [
+126,
+0.74,
+null
+],
+"AmazingStoriesV02N04192707": [
+106,
+0.723,
+-311
+],
+"AmazingStoriesV02N07192710": [
+104,
+0.704,
+-619
+],
+"AmazingStoriesV04N03192906": [
+102,
+0.716,
+-191
+],
+"AmazingStoriesV06N05193108": [
+100,
+0.689,
+-383
+],
+"AmazingStoriesV06N06193109": [
+100,
+0.695,
+-479
+],
+"AmazingStoriesV07N11193302": [
+100,
+0.713,
+-959
+],
+"AmazingStoriesV24N11195011": [
+164,
+0.642,
+-1
+],
+"AmazingStoriesV26N02195202": [
+164,
+0.66,
+-1
+],
+"AmazingStoriesVolume01Number10": [
+107,
+0.682,
+-872
+],
+"AmazingStoriesVolume02Number03": [
+108,
+0.674,
+-207
+],
+"AmazingStoriesVolume02Number08": [
+102,
+0.667,
+-719
+],
+"AmazingStoriesVolume02Number09": [
+104,
+0.672,
+-819
+],
+"AmazingStoriesVolume02Number11": [
+103,
+0.666,
+null
+],
+"AmazingStoriesVolume03Number02": [
+99,
+0.688,
+-96
+],
+"AmazingStoriesVolume04Number04": [
+100,
+0.713,
+-287
+],
+"AmazingStoriesVolume04Number05": [
+100,
+0.691,
+-383
+],
+"AmazingStoriesVolume05Number02": [
+99,
+0.7,
+-96
+],
+"AmazingStoriesVolume05Number03": [
+98,
+0.694,
+-193
+],
+"AmazingStoriesVolume05Number04": [
+99,
+0.691,
+-288
+],
+"AmazingStoriesVolume05Number05": [
+99,
+0.689,
+-384
+],
+"AmazingStoriesVolume06Number01": [
+100,
+0.706,
+1
+],
+"AmazingStoriesVolume07Number07": [
+100,
+0.69,
+-575
+],
+"AmazingStoriesVolume08Number12": [
+148,
+0.658,
+1
+],
+"AmazingStoriesVolume09Number01": [
+148,
+0.676,
+1
+],
+"AmazingStoriesVolume09Number02": [
+148,
+0.676,
+1
+],
+"AmazingStoriesVolume09Number04": [
+148,
+0.658,
+1
+],
+"AmazingStoriesVolume09Number09": [
+148,
+0.641,
+1
+],
+"Amazing_Stories_Quarterly_v02n03_1929-07_slpn": [
+148,
+0.691,
+-287
+],
+"Amazing_Stories_Quarterly_v03n04_1930-Fall_Gorgon776Ufikus": [
+149,
+0.694,
+-430
+],
+"Amazing_Stories_Quarterly_v04n02_1931-Spring_frankenscan": [
+148,
+0.686,
+-143
+],
+"Amazing_Stories_Quarterly_v07n01_1933_Winter_slpn": [
+132,
+0.686,
+1
+],
+"Amazing_Stories_v01n01_1926-04_Team-DPP": [
+101,
+0.676,
+1
+],
+"Amazing_Stories_v01n02_1926-05": [
+100,
+0.68,
+-95
+],
+"Amazing_Stories_v01n05_1926-08_ufikus-DPP": [
+102,
+0.681,
+-382
+],
+"Amazing_Stories_v01n06_1926-09_Gorgon776-Ufikus_c2c": [
+101,
+0.683,
+-478
+],
+"Amazing_Stories_v01n11_1927-02_krissburg_Missing_ibc": [
+107,
+0.703,
+-975
+],
+"Amazing_Stories_v01n12_1927-03_AK": [
+108,
+0.701,
+null
+],
+"Amazing_Stories_v02n01_1927-04_Missing_ifc_Saskia-Bogof": [
+107,
+0.683,
+0
+],
+"Amazing_Stories_v02n02_1927-05_Missing_ifc105ibcbc": [
+104,
+0.679,
+-105
+],
+"Amazing_Stories_v02n06_1927-09": [
+103,
+0.726,
+-520
+],
+"Amazing_Stories_v02n10_1928-01_Missing_ibcbc_AK": [
+102,
+0.679,
+-919
+],
+"Amazing_Stories_v02n12_1928-03_sas": [
+104,
+0.692,
+null
+],
+"Amazing_Stories_v03n01_1928-04_AK": [
+101,
+0.685,
+2
+],
+"Amazing_Stories_v03n03_1928-06_-ifcibc_cape1736": [
+100,
+0.696,
+-191
+],
+"Amazing_Stories_v03n04_1928-07": [
+96,
+0.699,
+-287
+],
+"Amazing_Stories_v03n05_1928-08_ATLPM-Urf": [
+100,
+0.712,
+-383
+],
+"Amazing_Stories_v03n06_1928-09": [
+99,
+0.781,
+-480
+],
+"Amazing_Stories_v03n07_1928-10_missing_ifc_ibc_bc": [
+97,
+0.741,
+-576
+],
+"Amazing_Stories_v03n08_1928-11_bd-sas": [
+98,
+0.699,
+-671
+],
+"Amazing_Stories_v03n09_1928-12_Missing_ibcbc_AK": [
+99,
+0.708,
+-766
+],
+"Amazing_Stories_v03n11_1929-02_cape1736-David_V": [
+100,
+0.73,
+-959
+],
+"Amazing_Stories_v03n12_1929-03_ATLPM-Urf": [
+100,
+0.716,
+null
+],
+"Amazing_Stories_v04n01_1929-04_cape1736": [
+100,
+0.707,
+0
+],
+"Amazing_Stories_v04n02_1929-05_sas": [
+100,
+0.692,
+-95
+],
+"Amazing_Stories_v04n06_1929-09_jvh-sas": [
+103,
+0.696,
+-476
+],
+"Amazing_Stories_v04n07_1929-10_-ifc": [
+100,
+0.725,
+-575
+],
+"Amazing_Stories_v04n08_1929-11_Missing_ifc-674ibcbc_AK": [
+95,
+0.69,
+-674
+],
+"Amazing_Stories_v04n09_1929-12_-ifc_ibc_bc_sas": [
+97,
+0.696,
+-768
+],
+"Amazing_Stories_v04n11_1930-02_Missing_ifcibcbc_Gorgon776": [
+114,
+0.695,
+-991
+],
+"Amazing_Stories_v04n12_1930-03_Missing_1199-bc_cape1736": [
+97,
+0.682,
+null
+],
+"Amazing_Stories_v05n011_1931-02_beb": [
+100,
+0.743,
+-959
+],
+"Amazing_Stories_v05n01_1930-04_Missing_ifcibcbc": [
+97,
+0.693,
+0
+],
+"Amazing_Stories_v05n06_1930-09_Qshadow-cape1736": [
+101,
+0.683,
+-479
+],
+"Amazing_Stories_v05n07_1930-10": [
+100,
+0.691,
+-575
+],
+"Amazing_Stories_v05n08_1930-11": [
+101,
+0.692,
+-670
+],
+"Amazing_Stories_v05n09_1930-12": [
+100,
+0.69,
+-767
+],
+"Amazing_Stories_v05n12_1931-03_cape1736": [
+101,
+0.716,
+null
+],
+"Amazing_Stories_v06n02_1931-05_Missing_ibcbc_cape1736": [
+99,
+0.72,
+-95
+],
+"Amazing_Stories_v06n03_1931-06_sas": [
+100,
+0.698,
+-191
+],
+"Amazing_Stories_v06n04_1931-07_Missing_ifcibcbc_Gorgon776": [
+97,
+0.7,
+-288
+],
+"Amazing_Stories_v06n07_1931-10": [
+100,
+0.692,
+-575
+],
+"Amazing_Stories_v06n08_1931-11_sas": [
+100,
+0.707,
+-671
+],
+"Amazing_Stories_v06n09_1931-12_sas": [
+100,
+0.716,
+-767
+],
+"Amazing_Stories_v06n10_1932-01": [
+101,
+0.676,
+-863
+],
+"Amazing_Stories_v06n11_1932-02_sas": [
+100,
+0.713,
+-959
+],
+"Amazing_Stories_v06n12_1932-03_sas": [
+100,
+0.712,
+91
+],
+"Amazing_Stories_v07n01_1932-04_ufikus-DPP": [
+101,
+0.7,
+1
+],
+"Amazing_Stories_v07n02_1932-05": [
+101,
+0.674,
+-95
+],
+"Amazing_Stories_v07n03_1932-06_cape1736": [
+102,
+0.709,
+-190
+],
+"Amazing_Stories_v07n04_1932-07": [
+100,
+0.692,
+-287
+],
+"Amazing_Stories_v07n05_1932-08_Missing_ibcbc_cape1736": [
+99,
+0.721,
+-383
+],
+"Amazing_Stories_v07n06_1932-09_cape1736": [
+100,
+0.704,
+-479
+],
+"Amazing_Stories_v07n08_1932-11_Missing_ifcibcbc": [
+97,
+0.693,
+-672
+],
+"Amazing_Stories_v07n09_1932-12": [
+100,
+0.69,
+-767
+],
+"Amazing_Stories_v07n12_1933-03": [
+100,
+0.739,
+95
+],
+"Amazing_Stories_v08n01_1933-04_Missing_1-2": [
+100,
+0.741,
+1
+],
+"Amazing_Stories_v08n02_1933-05": [
+100,
+0.703,
+-95
+],
+"Amazing_Stories_v08n03_1933-06": [
+100,
+0.704,
+-191
+],
+"Amazing_Stories_v08n04_1933-07": [
+100,
+0.701,
+-287
+],
+"Amazing_Stories_v08n05_1933_08-09": [
+100,
+0.69,
+-383
+],
+"Amazing_Stories_v08n06_1933-10_Missing_619-622": [
+144,
+0.633,
+-479
+],
+"Amazing_Stories_v08n07_1933-11_Missing_ibcbc": [
+146,
+0.634,
+1
+],
+"Amazing_Stories_v08n08_1933-12": [
+148,
+0.634,
+1
+],
+"Amazing_Stories_v08n09_1934-01_bogof39-El_PM": [
+148,
+0.638,
+1
+],
+"Amazing_Stories_v08n10_1934-02": [
+142,
+0.684,
+0
+],
+"Amazing_Stories_v08n11_1934-03_bogof39-El_PM": [
+148,
+0.634,
+1
+],
+"Amazing_Stories_v09n03_1934-07_Gorgon776_-ibc_bc": [
+147,
+0.676,
+1
+],
+"Amazing_Stories_v09n05_1934-09": [
+149,
+0.673,
+1
+],
+"Amazing_Stories_v09n06_1934-10_Gorgon776": [
+148,
+0.658,
+1
+],
+"Amazing_Stories_v09n07_1934-11_Missing_ibcbc": [
+146,
+0.643,
+1
+],
+"Amazing_Stories_v09n08_1934-12": [
+148,
+0.639,
+1
+],
+"Amazing_Stories_v09n10_1935-02": [
+148,
+0.636,
+1
+],
+"Amazing_Stories_v09n11_1935-03_Gorgon776": [
+149,
+0.646,
+2
+],
+"Amazing_Stories_v10n01_1935-04": [
+148,
+0.639,
+1
+],
+"Amazing_Stories_v10n02_1935-05": [
+148,
+0.633,
+1
+],
+"Amazing_Stories_v10n03_1935-06_Missing_ibcbc": [
+146,
+0.634,
+1
+],
+"Amazing_Stories_v10n04_1935-07_Missing_3-4": [
+146,
+0.634,
+-1
+],
+"Amazing_Stories_v10n05_1935-08": [
+148,
+0.635,
+1
+],
+"Amazing_Stories_v10n06_1935-10": [
+148,
+0.655,
+1
+],
+"Amazing_Stories_v10n07_1935-12_Missing_ifc1_Gorgon776": [
+147,
+0.654,
+0
+],
+"Amazing_Stories_v10n08_1936-02": [
+148,
+0.657,
+1
+],
+"Amazing_Stories_v10n09_1936-04": [
+148,
+0.655,
+1
+],
+"Amazing_Stories_v10n10_1936-06": [
+148,
+0.657,
+1
+],
+"Amazing_Stories_v10n11_1936-08": [
+148,
+0.665,
+1
+],
+"Amazing_Stories_v10n12_1936-10": [
+148,
+0.649,
+1
+],
+"Amazing_Stories_v10n13_1936-12": [
+148,
+0.645,
+1
+],
+"Amazing_Stories_v11n01_1937-02": [
+148,
+0.648,
+1
+],
+"Amazing_Stories_v11n02_1937-04": [
+148,
+0.647,
+1
+],
+"Amazing_Stories_v11n03_1937-06_Gorgon776": [
+148,
+0.671,
+1
+],
+"Amazing_Stories_v11n04_1937-08": [
+148,
+0.653,
+1
+],
+"Amazing_Stories_v11n05_1937-10": [
+148,
+0.649,
+1
+],
+"Amazing_Stories_v11n06_1937-12": [
+148,
+0.645,
+1
+],
+"Amazing_Stories_v12n01_1938-02_Missing_ifc1_cape1736": [
+147,
+0.667,
+-1
+],
+"Amazing_Stories_v12n02_1938-04": [
+148,
+0.657,
+1
+],
+"Amazing_Stories_v12n03_1938-06_Gorgon776": [
+149,
+0.658,
+2
+],
+"Amazing_Stories_v12n04_1938-08": [
+148,
+0.645,
+-1
+],
+"Amazing_Stories_v12n05_1938-10": [
+148,
+0.641,
+-1
+],
+"Amazing_Stories_v12n06_1938-11_cape1736": [
+150,
+0.634,
+1
+],
+"Amazing_Stories_v12n07_1938-12_cape1736": [
+148,
+0.627,
+-1
+],
+"Amazing_Stories_v13n01_1939-01_cape1736": [
+148,
+0.641,
+-1
+],
+"Amazing_Stories_v13n02_1939-02_cape1736": [
+153,
+0.639,
+null
+],
+"Amazing_Stories_v13n03_1939-03": [
+149,
+0.633,
+0
+],
+"Amazing_Stories_v13n04_1939-04_cape1736": [
+149,
+0.658,
+-1
+],
+"Amazing_Stories_v13n05_1939-05_cape1736": [
+148,
+0.632,
+-1
+],
+"Amazing_Stories_v13n06_1939-06_cape1736": [
+148,
+0.628,
+-1
+],
+"Amazing_Stories_v13n07_1939-07_Missing_142-143_cape1736": [
+146,
+0.634,
+-1
+],
+"Amazing_Stories_v13n08_1939-08_cape1736": [
+148,
+0.649,
+-1
+],
+"Amazing_Stories_v13n09_1939-09_Wolfhound": [
+148,
+0.666,
+-1
+],
+"Amazing_Stories_v13n10_1939-10": [
+148,
+0.633,
+-1
+],
+"Amazing_Stories_v13n11_1939-11_cape1736": [
+148,
+0.654,
+-1
+],
+"Amazing_Stories_v13n12_1939-12_cape1736": [
+148,
+0.627,
+-1
+],
+"Amazing_Stories_v14n01_1940-01_cape1736": [
+148,
+0.612,
+-1
+],
+"Amazing_Stories_v14n02_1940-02_cape1736": [
+148,
+0.625,
+-1
+],
+"Amazing_Stories_v14n03_1940-03_cape1736": [
+148,
+0.644,
+-1
+],
+"Amazing_Stories_v14n04_1940-04_cape1736": [
+148,
+0.642,
+-1
+],
+"Amazing_Stories_v14n05_1940-05_cape1736": [
+148,
+0.623,
+-1
+],
+"Amazing_Stories_v14n06_1940-06_cape1736": [
+148,
+0.642,
+-1
+],
+"Amazing_Stories_v14n07_1940-07_cape1736": [
+148,
+0.637,
+-1
+],
+"Amazing_Stories_v14n08_1940-08_cape1736": [
+148,
+0.635,
+-1
+],
+"Amazing_Stories_v14n09_1940-09_cape1736": [
+151,
+0.632,
+null
+],
+"Amazing_Stories_v14n10_1940-10_cape1736": [
+152,
+0.637,
+null
+],
+"Amazing_Stories_v14n11_1940-11_jvh-sas": [
+148,
+0.666,
+-1
+],
+"Amazing_Stories_v14n12_1940-12_cape1736": [
+149,
+0.647,
+0
+],
+"Amazing_Stories_v15n01_1941-01_cape1736": [
+148,
+0.631,
+-1
+],
+"Amazing_Stories_v15n02_1941-02_cape1736": [
+148,
+0.644,
+-1
+],
+"Amazing_Stories_v15n03_1941-03_cape1736": [
+145,
+0.629,
+0
+],
+"Amazing_Stories_v15n04_1941-04_cape1736": [
+148,
+0.641,
+-1
+],
+"Amazing_Stories_v15n05_1941-05_cape1736": [
+244,
+0.614,
+-1
+],
+"Amazing_Stories_v15n06_1941-06_cape1736": [
+148,
+0.635,
+-1
+],
+"Amazing_Stories_v15n07_1941-07_cape1736": [
+148,
+0.639,
+-1
+],
+"Amazing_Stories_v15n08_1941-08": [
+148,
+0.635,
+-1
+],
+"Amazing_Stories_v15n09_1941-09_cape1736": [
+148,
+0.643,
+-1
+],
+"Amazing_Stories_v15n10_1941-10_cape1736": [
+148,
+0.627,
+-1
+],
+"Amazing_Stories_v15n11_1941-11_cape1736": [
+148,
+0.643,
+-1
+],
+"Amazing_Stories_v15n12_1941-12_cape1736": [
+151,
+0.627,
+null
+],
+"Amazing_Stories_v16n01_1942-01_Missing_231-234_cape1736": [
+240,
+0.594,
+-1
+],
+"Amazing_Stories_v16n02_1942-02_cape1736": [
+245,
+0.655,
+-1
+],
+"Amazing_Stories_v16n03_1942-03_Missing_227-228_cape1736": [
+242,
+0.622,
+-1
+],
+"Amazing_Stories_v16n04_1942-04_Missing_ibcbc_cape1736": [
+274,
+0.62,
+-1
+],
+"Amazing_Stories_v16n05_1942-05_Missing_265-266_cape1736": [
+274,
+0.621,
+-1
+],
+"Amazing_Stories_v16n07_1942-07_cape1736": [
+276,
+0.632,
+-1
+],
+"Amazing_Stories_v16n08_1942-08_Missing_ibc_cape1736": [
+243,
+0.632,
+-1
+],
+"Amazing_Stories_v16n09_1942-09_cape1736": [
+252,
+0.626,
+null
+],
+"Amazing_Stories_v16n10_1942-10_cape1736": [
+244,
+0.606,
+-1
+],
+"Amazing_Stories_v16n11_1942-11_Gorgon776_Missing_ibc": [
+243,
+0.626,
+-1
+],
+"Amazing_Stories_v16n12_1942-12_cape1736": [
+244,
+0.613,
+-1
+],
+"Amazing_Stories_v17n01_1943-01_cape1736": [
+244,
+0.637,
+-1
+],
+"Amazing_Stories_v17n02_1943-02_cape1736": [
+245,
+0.66,
+-1
+],
+"Amazing_Stories_v17n03_1943-03_cape1736": [
+249,
+0.632,
+null
+],
+"Amazing_Stories_v17n04_1943-04_cape1736": [
+244,
+0.631,
+-1
+],
+"Amazing_Stories_v17n05_1943-05_cape1736": [
+244,
+0.631,
+-1
+],
+"Amazing_Stories_v17n06_1943-06_cape1736": [
+214,
+0.649,
+-1
+],
+"Amazing_Stories_v17n07_1943-07_cape1736": [
+212,
+0.623,
+-1
+],
+"Amazing_Stories_v17n08_1943-08_cape1736": [
+212,
+0.633,
+-1
+],
+"Amazing_Stories_v17n09_1943-09_cape1736": [
+212,
+0.64,
+-1
+],
+"Amazing_Stories_v17n10_1943-11_cape1736": [
+214,
+0.631,
+1
+],
+"Amazing_Stories_v18n01_1944-01_cape1736": [
+215,
+0.628,
+null
+],
+"Amazing_Stories_v18n02_1944-03_cape1736": [
+212,
+0.632,
+-1
+],
+"Amazing_Stories_v18n03_1944-05_cape1736": [
+212,
+0.632,
+-1
+],
+"Amazing_Stories_v18n04_1944-09_cape1736": [
+212,
+0.623,
+-1
+],
+"Amazing_Stories_v18n05_1944-12_cape1736": [
+212,
+0.629,
+-1
+],
+"Amazing_Stories_v19n01_1945-03_cape1736": [
+212,
+0.632,
+-1
+],
+"Amazing_Stories_v19n02_1945-06_cape1736": [
+212,
+0.614,
+-1
+],
+"Amazing_Stories_v19n03_1945-09_cape1736": [
+180,
+0.635,
+-1
+],
+"Amazing_Stories_v19n04_1945-12_cape1736": [
+180,
+0.627,
+-1
+],
+"Amazing_Stories_v20n01_1946-02_cape1736": [
+180,
+0.629,
+-1
+],
+"Amazing_Stories_v20n02_1946-05_cape1736": [
+180,
+0.627,
+-1
+],
+"Amazing_Stories_v20n03_1946-06_cape1736": [
+180,
+0.621,
+-1
+],
+"Amazing_Stories_v20n04_1946-07_cape1736": [
+181,
+0.643,
+0
+],
+"Amazing_Stories_v20n05_1946-08_cape1736": [
+180,
+0.64,
+-1
+],
+"Amazing_Stories_v20n06_1946-09_cape1736": [
+181,
+0.614,
+0
+],
+"Amazing_Stories_v20n07_1946-10_cape1736": [
+180,
+0.628,
+-1
+],
+"Amazing_Stories_v20n08_1946-11_cape1736": [
+180,
+0.62,
+-1
+],
+"Amazing_Stories_v20n09_1946-12_cape1736": [
+180,
+0.618,
+-1
+],
+"Amazing_Stories_v21n01_1947-01_cape1736": [
+180,
+0.631,
+-1
+],
+"Amazing_Stories_v21n02_1947-02_cape1736": [
+180,
+0.618,
+-1
+],
+"Amazing_Stories_v21n03_1947-03_cape1736": [
+180,
+0.655,
+-1
+],
+"Amazing_Stories_v21n04_1947-04_cape1736": [
+182,
+0.652,
+1
+],
+"Amazing_Stories_v21n05_1947-05_cape1736": [
+180,
+0.652,
+-1
+],
+"Amazing_Stories_v21n06_1947-06_cape1736": [
+182,
+0.644,
+1
+],
+"Amazing_Stories_v21n07_1947-07_cape1736": [
+180,
+0.639,
+-1
+],
+"Amazing_Stories_v21n08_1947-08_cape1736": [
+183,
+0.653,
+2
+],
+"Amazing_Stories_v21n09_1947-09_cape1736": [
+181,
+0.645,
+0
+],
+"Amazing_Stories_v21n10_1947-10_cape1736": [
+182,
+0.645,
+1
+],
+"Amazing_Stories_v21n11_1947-11_cape1736": [
+180,
+0.643,
+-1
+],
+"Amazing_Stories_v21n12_1947-12_cape1736": [
+181,
+0.631,
+0
+],
+"Amazing_Stories_v22n01_1948-01_cape1736": [
+180,
+0.654,
+-1
+],
+"Amazing_Stories_v22n02_1948-02_cape1736": [
+180,
+0.658,
+-1
+],
+"Amazing_Stories_v22n03_1948-03_cape1736": [
+180,
+0.661,
+-1
+],
+"Amazing_Stories_v22n04_1948-04": [
+180,
+0.629,
+-1
+],
+"Amazing_Stories_v22n05_1948-05_cape1736": [
+181,
+0.671,
+-1
+],
+"Amazing_Stories_v22n06_1948-06": [
+179,
+0.633,
+-2
+],
+"Amazing_Stories_v22n07_1948-07_cape1736": [
+165,
+0.673,
+-1
+],
+"Amazing_Stories_v22n08_1948-08": [
+161,
+0.629,
+-2
+],
+"Amazing_Stories_v22n09_1948-09_cape1736": [
+157,
+0.662,
+-1
+],
+"Amazing_Stories_v22n10_1948-10_cape1736": [
+160,
+0.638,
+3
+],
+"Amazing_Stories_v22n11_1948-11_cape1736": [
+157,
+0.636,
+0
+],
+"Amazing_Stories_v22n12_1948-12_cape1736": [
+157,
+0.646,
+0
+],
+"Amazing_Stories_v23n01_1949-01_cape1736": [
+158,
+0.675,
+0
+],
+"Amazing_Stories_v23n02_1949-02_ufikus-DPP": [
+149,
+0.635,
+null
+],
+"Amazing_Stories_v23n03_1949-03": [
+155,
+0.633,
+-2
+],
+"Amazing_Stories_v23n04_1949-04_cape1736": [
+157,
+0.667,
+-1
+],
+"Amazing_Stories_v23n05_1949-05_cape1736": [
+157,
+0.669,
+-1
+],
+"Amazing_Stories_v23n06_1949-06_frankenscan-c2c": [
+149,
+0.623,
+0
+],
+"Amazing_Stories_v23n07_1949-07_cape1736": [
+149,
+0.651,
+-1
+],
+"Amazing_Stories_v23n08_1949-08_cape1736": [
+149,
+0.664,
+-1
+],
+"Amazing_Stories_v23n09_1949-09_cape1736": [
+164,
+0.666,
+-1
+],
+"Amazing_Stories_v23n10_1949-10": [
+164,
+0.611,
+-1
+],
+"Amazing_Stories_v23n11_1949-11_cape1736": [
+165,
+0.659,
+-1
+],
+"Amazing_Stories_v23n12_1949-12_cape1736": [
+165,
+0.671,
+-1
+],
+"Amazing_Stories_v24n01_1950-01_Missing_fcifc_archive.org": [
+164,
+0.715,
+-1
+],
+"Amazing_Stories_v24n02_1950-02_cape1736": [
+165,
+0.627,
+0
+],
+"Amazing_Stories_v24n03_1950-03_oak": [
+196,
+0.651,
+-1
+],
+"Amazing_Stories_v24n04_1950-04_cape1736": [
+198,
+0.673,
+0
+],
+"Amazing_Stories_v24n05_1950-05_cape1736": [
+197,
+0.622,
+-1
+],
+"Amazing_Stories_v24n06_1950-06": [
+186,
+0.645,
+null
+],
+"Amazing_Stories_v24n07_1950-07_El_PM": [
+185,
+0.632,
+null
+],
+"Amazing_Stories_v24n08_1950-08_LennyS-EXciter": [
+198,
+0.621,
+-1
+],
+"Amazing_Stories_v24n09_1950-09_cape1736": [
+181,
+0.655,
+-1
+],
+"Amazing_Stories_v24n10_1950-10": [
+164,
+0.619,
+-1
+],
+"Amazing_Stories_v24n12_1950-12_cape1736": [
+165,
+0.63,
+-1
+],
+"Amazing_Stories_v25n01_1951-01_cape1736": [
+166,
+0.638,
+0
+],
+"Amazing_Stories_v25n02_1951-02": [
+164,
+0.625,
+-1
+],
+"Amazing_Stories_v25n03_1951-03_cape1736_edit_archive.org": [
+164,
+0.671,
+-1
+],
+"Amazing_Stories_v25n04_1951-04_cape1736": [
+166,
+0.66,
+0
+],
+"Amazing_Stories_v25n05_1951-05_cape1736": [
+170,
+0.606,
+null
+],
+"Amazing_Stories_v25n06_1951-06_Gorgon776_Missing_ibcbc": [
+163,
+0.638,
+0
+],
+"Amazing_Stories_v25n07_1951-07_oak": [
+164,
+0.665,
+-1
+],
+"Amazing_Stories_v25n08_1951-08_cape1736": [
+166,
+0.664,
+0
+],
+"Amazing_Stories_v25n09_1951-09_cape1736": [
+166,
+0.641,
+-1
+],
+"Amazing_Stories_v25n10_1951-10_ATLPM": [
+164,
+0.617,
+-1
+],
+"Amazing_Stories_v25n11_1951-11_Gorgon776": [
+165,
+0.646,
+0
+],
+"Amazing_Stories_v25n12_1951-12_cape1736": [
+165,
+0.646,
+0
+],
+"Amazing_Stories_v26n01_1952-01": [
+164,
+0.643,
+-1
+],
+"Amazing_Stories_v26n03_1952-03_EPM": [
+159,
+0.616,
+null
+],
+"Amazing_Stories_v26n04_1952-04_cape1736": [
+165,
+0.679,
+-1
+],
+"Amazing_Stories_v26n05_1952-05": [
+164,
+0.61,
+-1
+],
+"Amazing_Stories_v26n07_1952-07_AlexH-cape1736": [
+165,
+0.604,
+-1
+],
+"Amazing_Stories_v26n08_1952-08_Missing_ibcbc_El_PM": [
+162,
+0.618,
+-1
+],
+"Amazing_Stories_v26n11_1952-11_Gorgon-Darwination": [
+159,
+0.667,
+null
+],
+"Amazing_Stories_v26n12_1952-12": [
+164,
+0.635,
+-1
+],
+"Amazing_Stories_v27n01_1953-01_Gorgon776": [
+165,
+0.634,
+0
+],
+"Amazing_Stories_v27n02_1953-02": [
+164,
+0.655,
+-1
+],
+"Amazing_Stories_v27n03_1953-03_cape1736_no_ibcbc": [
+163,
+0.608,
+-1
+],
+"Amazing_Stories_v27n04_1953-04-05_Gorgon776": [
+165,
+0.724,
+0
+],
+"Amazing_Stories_v27n05_1953-06-07": [
+164,
+0.696,
+-1
+],
+"Amazing_Stories_v27n06_1953-08-09": [
+164,
+0.714,
+-1
+],
+"Amazing_Stories_v27n07_1953-10-11_Gorgon776": [
+149,
+0.695,
+0
+],
+"Amazing_Stories_v27n08_1953-12-1954-01": [
+132,
+0.714,
+-1
+],
+"Amazing_Stories_v28n01_1954-03_Wilddog-DPP": [
+124,
+0.713,
+null
+],
+"Amazing_Stories_v28n02_1954-05_cape1736": [
+133,
+0.661,
+-1
+],
+"Amazing_Stories_v28n03_1954-07_LennyS-cape1736": [
+133,
+0.697,
+-1
+],
+"Amazing_Stories_v28n04_1954-09_cape1736": [
+133,
+0.66,
+-1
+],
+"Amazing_Stories_v28n05_1954-11_LennyS-cape1736": [
+133,
+0.666,
+-1
+],
+"Amazing_Stories_v29n01_1955-01_cape1736": [
+134,
+0.665,
+-1
+],
+"Amazing_Stories_v29n02_1955-03_cape1736": [
+134,
+0.698,
+-1
+],
+"Amazing_Stories_v29n03_1955-05_cape1736": [
+134,
+0.702,
+-1
+],
+"Amazing_Stories_v29n04_1955-07_cape1736": [
+134,
+0.703,
+-1
+],
+"Amazing_Stories_v29n05_1955-09_cape1736": [
+133,
+0.66,
+-1
+],
+"Amazing_Stories_v29n06_1955-11_cape1736": [
+133,
+0.665,
+-1
+],
+"Amazing_Stories_v29n07_1955-12_cape1736": [
+133,
+0.667,
+-1
+],
+"Amazing_Stories_v30n01_1956-01_Missing_ibcbc": [
+130,
+0.658,
+-1
+],
+"Amazing_Stories_v30n02_1956-02_Missing_ibcbc": [
+130,
+0.655,
+-1
+],
+"Amazing_Stories_v30n03_1956-03": [
+130,
+0.656,
+-1
+],
+"Amazing_Stories_v30n04_1956-04_UnkSc-cape1736": [
+260,
+0.689,
+-1
+],
+"Amazing_Stories_v30n05_1956-05_Gorgon776": [
+133,
+0.674,
+0
+],
+"Amazing_Stories_v30n06_1956-06_cape1736": [
+133,
+0.658,
+-1
+],
+"Amazing_Stories_v30n07_1956-07_color": [
+132,
+0.658,
+-1
+],
+"Amazing_Stories_v30n08_1956-08_cape1736": [
+133,
+0.659,
+-1
+],
+"Amazing_Stories_v30n09_1956-09_cape1736": [
+133,
+0.661,
+-1
+],
+"Amazing_Stories_v30n10_1956-10_cape1736": [
+134,
+0.702,
+0
+],
+"Amazing_Stories_v30n11_1956-11_Gorgon776": [
+133,
+0.667,
+0
+],
+"Amazing_Stories_v30n12_1956-12_cape1736_fixed": [
+133,
+0.655,
+-1
+],
+"Amazing_Stories_v31n01_1957-01_UnkSc-cape1736": [
+132,
+0.669,
+-1
+],
+"Amazing_Stories_v31n02_1957-02_UnkSc-cape1736": [
+132,
+0.699,
+-1
+],
+"Amazing_Stories_v31n03_1957-03_cape1736": [
+132,
+0.676,
+-1
+],
+"Amazing_Stories_v31n04_1957-04_cape1736": [
+133,
+0.659,
+-1
+],
+"Amazing_Stories_v31n05_1957-05_cape1736": [
+133,
+0.658,
+-1
+],
+"Amazing_Stories_v31n06_1957-06_cape1736": [
+133,
+0.66,
+-1
+],
+"Amazing_Stories_v31n07_1957-07_cape1736": [
+133,
+0.658,
+-1
+],
+"Amazing_Stories_v31n08_1957-08_cape1736": [
+133,
+0.66,
+-1
+],
+"Amazing_Stories_v31n09_1957-09_cape1736": [
+133,
+0.661,
+-1
+],
+"Amazing_Stories_v31n10_1957-10_cape1736": [
+133,
+0.66,
+-1
+],
+"Amazing_Stories_v31n11_1957-11_cape1736_edit": [
+132,
+0.66,
+-1
+],
+"Amazing_Stories_v31n12_1957-12_cape1736": [
+133,
+0.66,
+-1
+],
+"Amazing_Stories_v32n01_1958-01_cape1736": [
+133,
+0.66,
+-1
+],
+"Amazing_Stories_v32n02_1958-02_cape1736": [
+133,
+0.659,
+-1
+],
+"Amazing_Stories_v32n03_1958-03_cape1736": [
+149,
+0.656,
+-1
+],
+"Amazing_Stories_v32n04_1958-04_cape1736": [
+149,
+0.659,
+-1
+],
+"Amazing_Stories_v32n05_1958-05_cape1736": [
+149,
+0.656,
+-1
+],
+"Amazing_Stories_v32n06_1958-06_cape1736": [
+149,
+0.657,
+-1
+],
+"Amazing_Stories_v32n07_1958-07_cape1736": [
+149,
+0.657,
+-1
+],
+"Amazing_Stories_v32n08_1958-08_re-edit": [
+148,
+0.659,
+-1
+],
+"Amazing_Stories_v32n09_1958-09_UnkSc-cape1736": [
+148,
+0.688,
+-1
+],
+"Amazing_Stories_v32n10_1958-10_UnkSc-cape1736": [
+148,
+0.688,
+-1
+],
+"Amazing_Stories_v32n11_1958-11_cape1736": [
+148,
+0.68,
+-1
+],
+"Amazing_Stories_v32n12_1958-12_cape1736": [
+149,
+0.658,
+-1
+],
+"Amazing_Stories_v33n01_1959-01_UnkSc-cape1736": [
+148,
+0.72,
+-1
+],
+"Amazing_Stories_v33n02_1959-02": [
+148,
+0.658,
+-1
+],
+"Amazing_Stories_v33n03_1959-03": [
+148,
+0.658,
+-1
+],
+"Amazing_Stories_v33n04_1959-04_cape1736": [
+149,
+0.696,
+-1
+],
+"Amazing_Stories_v33n05_1959-05_cape1736": [
+149,
+0.69,
+-1
+],
+"Amazing_Stories_v33n09_1959-09_UnkSc-cape1736": [
+148,
+0.698,
+-1
+],
+"Amazing_Stories_v33n11_1959-11_FIXED": [
+148,
+0.675,
+-1
+],
+"Amazing_Stories_v33n12_1959-12_DaisyChainsaw": [
+148,
+0.663,
+-1
+],
+"Amazing_Stories_v34n01_1960-01_UnkSc-cape1736": [
+148,
+0.69,
+-1
+],
+"Amazing_Stories_v34n03_1960-03_UnkSc-cape1736": [
+149,
+0.677,
+-1
+],
+"Amazing_Stories_v34n04_1960-04_cape1736_edit_incomplete_archive.org": [
+128,
+0.695,
+null
+],
+"Amazing_Stories_v34n05_1960-05_Missing_ifc": [
+148,
+0.658,
+-1
+],
+"Amazing_Stories_v34n06_1960-06_UnkSc-cape1736": [
+148,
+0.702,
+-1
+],
+"Amazing_Stories_v34n07_1960-07_cape1736": [
+149,
+0.694,
+-1
+],
+"Amazing_Stories_v34n08_1960-08_UnkSc-cape1736": [
+148,
+0.696,
+-1
+],
+"Amazing_Stories_v34n09_1960-09_aMouse": [
+148,
+0.655,
+-1
+],
+"Amazing_Stories_v34n11_1960-11_UnkSc-cape1736": [
+148,
+0.694,
+-1
+],
+"Amazing_Stories_v34n12_1960-12": [
+150,
+0.66,
+0
+],
+"BYTE-1988-05": [
+402,
+0.708,
+null
+],
+"BYTE-1988-07": [
+402,
+0.711,
+null
+],
+"BYTE-1988-12": [
+551,
+0.711,
+null
+],
+"BYTE-1993-01": [
+384,
+0.71,
+null
+],
+"BYTE-MAGAZINE-1988-12": [
+551,
+0.711,
+null
+],
+"BYTE199302": [
+326,
+0.713,
+null
+],
+"BYTE199303": [
+278,
+0.716,
+null
+],
+"BYTE199304": [
+304,
+0.711,
+null
+],
+"BYTE199305": [
+310,
+0.712,
+13
+],
+"BYTEVol1808199307PentiumPCs": [
+298,
+0.726,
+7
+],
+"BYTEVolume16Number11": [
+220,
+0.714,
+null
+],
+"BYTE_Vol_02-10_1977-10_Implementing_Space_War": [
+212,
+0.744,
+1
+],
+"BYTE_Vol_02-11_1977-11_Sweet_16": [
+260,
+0.741,
+1
+],
+"BYTE_Vol_03-04_1978-04_Robot_Simulation": [
+212,
+0.742,
+1
+],
+"BYTE_Vol_04-08_1979-08_Lisp": [
+268,
+0.736,
+null
+],
+"BYTE_Vol_06-05_1981-05_Software_Piracy": [
+524,
+0.727,
+8
+],
+"BYTE_Vol_09-07_1984-07_Computers_and_Video": [
+456,
+0.71,
+5
+],
+"BYTE_Vol_09-10_1984-09_Computer_Graphics": [
+536,
+0.709,
+null
+],
+"BYTE_Vol_10-01_1985-01_Through_The_Hourglass": [
+500,
+0.712,
+null
+],
+"BYTE_Vol_10-07_1985-07_Computers_and_Space": [
+490,
+0.711,
+15
+],
+"BYTE_Vol_10-08_1985-08_The_Amiga": [
+442,
+0.714,
+null
+],
+"BYTE_Vol_10-09_1985-09_10th_Anniversary_Issue": [
+494,
+0.715,
+null
+],
+"BYTE_Vol_11-10_1986-10_Apple_II_GS": [
+418,
+0.713,
+null
+],
+"BYTE_Vol_15-06_1990-06_Windows_3.0": [
+442,
+0.726,
+null
+],
+"BYTE_Vol_15-12_1990-11_Compaq_Dazzling_New_Laptop": [
+502,
+0.718,
+null
+],
+"ByteV19N9": [
+314,
+0.743,
+null
+],
+"ByteVol21No11": [
+262,
+0.728,
+null
+],
+"Gradjevinar8-1953": [
+48,
+0.708,
+null
+],
+"GradjevinarKolovoz1956": [
+52,
+0.707,
+-117
+],
+"GradjevinarProsinac1953": [
+44,
+0.704,
+null
+],
+"GradjevinarProsinac1956": [
+48,
+0.718,
+-199
+],
+"WeirdTales1924050607ATLPM": [
+196,
+0.727,
+1
+],
+"WeirdTales19310405ATLPM": [
+148,
+0.666,
+-287
+],
+"WeirdTales193401ATLPM": [
+148,
+0.666,
+1
+],
+"WeirdTales193404damagedIBCATLPM": [
+132,
+0.668,
+-399
+],
+"WeirdTales193411ATLPM": [
+132,
+0.668,
+-527
+],
+"WeirdTales193511ATLPM": [
+132,
+0.665,
+-527
+],
+"WeirdTales193603ATLPM": [
+132,
+0.662,
+-255
+],
+"WeirdTalesV01n02192304": [
+194,
+0.714,
+0
+],
+"WeirdTalesV01n03192305": [
+122,
+0.714,
+0
+],
+"WeirdTalesV01n04192306": [
+122,
+0.75,
+0
+],
+"WeirdTalesV02N0119230708": [
+98,
+0.714,
+0
+],
+"WeirdTalesV02N02192309": [
+98,
+0.75,
+null
+],
+"WeirdTalesV02N03192310": [
+98,
+0.75,
+0
+],
+"WeirdTalesV02N04192311": [
+98,
+0.75,
+0
+],
+"WeirdTalesV03N01192401": [
+98,
+0.75,
+null
+],
+"WeirdTalesV03N02192402": [
+98,
+0.714,
+null
+],
+"WeirdTalesV03n03192403": [
+98,
+0.714,
+0
+],
+"WeirdTalesV03n04192404": [
+98,
+0.75,
+null
+],
+"WeirdTalesV04N03192411": [
+194,
+0.7,
+0
+],
+"WeirdTalesV04N04192412": [
+194,
+0.7,
+-1
+],
+"WeirdTalesV05N01192501": [
+195,
+0.655,
+0
+],
+"WeirdTalesV05N02192502": [
+194,
+0.7,
+0
+],
+"WeirdTalesV05N03192503": [
+194,
+0.7,
+0
+],
+"WeirdTalesV05N04192504": [
+194,
+0.7,
+0
+],
+"WeirdTalesV05N05192505": [
+146,
+0.7,
+-192
+],
+"WeirdTalesV05N06192506": [
+146,
+0.7,
+-336
+],
+"WeirdTalesV06N01192507": [
+146,
+0.7,
+0
+],
+"WeirdTalesV06N02192508": [
+146,
+0.7,
+-144
+],
+"WeirdTalesV06N03192509": [
+146,
+0.7,
+-288
+],
+"WeirdTalesV06N04192510": [
+146,
+0.7,
+-432
+],
+"WeirdTalesV06N06192512": [
+146,
+0.7,
+-720
+],
+"WeirdTalesV07N01192601": [
+148,
+0.687,
+1
+],
+"WeirdTalesV07N02192602": [
+148,
+0.674,
+-143
+],
+"WeirdTalesV07N03192603": [
+148,
+0.666,
+-287
+],
+"WeirdTalesV07N04192604": [
+146,
+0.7,
+-432
+],
+"WeirdTalesV07N06192606": [
+148,
+0.652,
+-719
+],
+"WeirdTalesV08N01192607": [
+146,
+0.7,
+0
+],
+"WeirdTalesV08N02192608": [
+146,
+0.683,
+-143
+],
+"WeirdTalesV08N03192609": [
+146,
+0.7,
+-288
+],
+"WeirdTalesV08N04192610": [
+148,
+0.653,
+-431
+],
+"WeirdTalesV08N05192611": [
+148,
+0.656,
+-575
+],
+"WeirdTalesV08N06192612": [
+146,
+0.7,
+-720
+],
+"WeirdTalesV09N01192701": [
+148,
+0.666,
+1
+],
+"WeirdTalesV09N03192703": [
+148,
+0.669,
+-287
+],
+"WeirdTalesV10N02192708": [
+148,
+0.66,
+-143
+],
+"WeirdTalesV10N03192709": [
+148,
+0.649,
+-287
+],
+"WeirdTalesV10N04192710": [
+148,
+0.646,
+-431
+],
+"WeirdTalesV11N01192801sasIfcIbc": [
+146,
+0.658,
+0
+],
+"WeirdTalesV11N02192802": [
+146,
+0.7,
+-144
+],
+"WeirdTalesV11N03192803": [
+148,
+0.667,
+-287
+],
+"WeirdTalesV11N04192804sasIfcIbc": [
+146,
+0.659,
+-432
+],
+"WeirdTalesV11N05192805": [
+148,
+0.667,
+-575
+],
+"WeirdTalesV11N06192806": [
+148,
+0.666,
+-719
+],
+"WeirdTalesV12N01192807": [
+148,
+0.663,
+1
+],
+"WeirdTalesV12N02192808sasIfcIbc": [
+146,
+0.646,
+-144
+],
+"WeirdTalesV12N04192810": [
+148,
+0.662,
+-431
+],
+"WeirdTalesV13N01192901sasIbc": [
+147,
+0.646,
+1
+],
+"WeirdTalesV13N05192905": [
+148,
+0.659,
+-575
+],
+"WeirdTalesV14N04192910": [
+148,
+0.654,
+-431
+],
+"WeirdTalesV14N05192911Ifcsas": [
+147,
+0.672,
+-576
+],
+"WeirdTalesV15N04193004jvhSas": [
+148,
+0.662,
+-431
+],
+"WeirdTalesV15N06193006": [
+148,
+0.644,
+-719
+],
+"WeirdTalesV18N02193109": [
+148,
+0.658,
+-143
+],
+"WeirdTalesV18N03193110": [
+148,
+0.66,
+-287
+],
+"WeirdTalesV18N04193111": [
+148,
+0.676,
+-431
+],
+"WeirdTalesV19N01193201143Ibc": [
+147,
+0.686,
+1
+],
+"WeirdTalesV19N03193203": [
+148,
+0.663,
+-287
+],
+"WeirdTalesV19N04193204Ibc": [
+147,
+0.676,
+-431
+],
+"WeirdTalesV19N06193206Ibc": [
+147,
+0.676,
+-719
+],
+"WeirdTalesV20N01193207IfcIbc": [
+148,
+0.668,
+1
+],
+"WeirdTalesV21N06193306": [
+132,
+0.66,
+-671
+],
+"WeirdTalesV22N02193308": [
+132,
+0.674,
+-143
+],
+"WeirdTalesV22n03193309IfcIbc": [
+130,
+0.651,
+-272
+],
+"WeirdTalesV24N04193410saspages4856Damaged": [
+132,
+0.682,
+-399
+],
+"WeirdTalesV25N02193502": [
+132,
+0.684,
+-143
+],
+"WeirdTalesV29N06193706": [
+132,
+0.684,
+-640
+],
+"WeirdTalesV34N0119390607": [
+164,
+0.662,
+0
+],
+"Weird_Tales_Canadian_Ed._v38n03_1945-09_Gorgon776": [
+116,
+0.667,
+1
+],
+"Weird_Tales_Canadian_Ed._v38n03_1946-01_Gorgon776": [
+116,
+0.694,
+1
+],
+"Weird_Tales_Canadian_Ed._v38n04_1947-05_Darwination-DPP": [
+116,
+0.681,
+1
+],
+"Weird_Tales_Canadian_Ed._v41n01_1948-11_Gorgon776": [
+101,
+0.666,
+2
+],
+"Weird_Tales_v01n01_1923-03_story_reproduction": [
+32,
+0.595,
+-218
+],
+"Weird_Tales_v06n05_1925-11_sas": [
+148,
+0.68,
+-575
+],
+"Weird_Tales_v07n05_1926-05_sas": [
+148,
+0.671,
+-575
+],
+"Weird_Tales_v09n02_1927-02_ATLPM-Urf": [
+148,
+0.663,
+-143
+],
+"Weird_Tales_v09n04_1927-04_AT-sas": [
+148,
+0.652,
+-431
+],
+"Weird_Tales_v09n05_1927-05_sas": [
+148,
+0.66,
+-575
+],
+"Weird_Tales_v09n06_1927-06_AT-sas": [
+148,
+0.666,
+-719
+],
+"Weird_Tales_v10n01_1927-07_sas": [
+148,
+0.664,
+1
+],
+"Weird_Tales_v10n05_1927-11_AT-sas": [
+148,
+0.672,
+-575
+],
+"Weird_Tales_v10n06_1927-12_AT-sas": [
+148,
+0.666,
+-719
+],
+"Weird_Tales_v12n03_1928-09_ATLPM-Urf": [
+148,
+0.663,
+-287
+],
+"Weird_Tales_v12n05_1928-11_sas": [
+148,
+0.674,
+-575
+],
+"Weird_Tales_v12n06_1928-12_ATLPM": [
+148,
+0.667,
+-719
+],
+"Weird_Tales_v13n02_1929-02_AT-sas": [
+148,
+0.664,
+-143
+],
+"Weird_Tales_v13n03_1929-03_sas": [
+148,
+0.664,
+-287
+],
+"Weird_Tales_v13n04_1929-04_ATLPM-Urf": [
+148,
+0.663,
+-431
+],
+"Weird_Tales_v13n06_1929-06_AT-sas": [
+148,
+0.66,
+-719
+],
+"Weird_Tales_v14n01_1929-07_sas": [
+148,
+0.671,
+1
+],
+"Weird_Tales_v14n02_1929-08_sas": [
+148,
+0.662,
+-143
+],
+"Weird_Tales_v14n03_1929-09_sas": [
+148,
+0.649,
+-287
+],
+"Weird_Tales_v14n06_1929-12_sas": [
+148,
+0.671,
+-719
+],
+"Weird_Tales_v15n01_1930-01_-ibc_LPM-URF-AT-SAS": [
+147,
+0.66,
+1
+],
+"Weird_Tales_v15n02_1930-02_sas": [
+148,
+0.654,
+-143
+],
+"Weird_Tales_v15n03_1930-03_sas": [
+149,
+0.664,
+-287
+],
+"Weird_Tales_v15n05_1930-05_sas": [
+148,
+0.678,
+-575
+],
+"Weird_Tales_v16n01_1930-07_missing_ifc": [
+148,
+0.658,
+1
+],
+"Weird_Tales_v16n02_1930-08_sas": [
+148,
+0.661,
+-143
+],
+"Weird_Tales_v16n03_1930-09_sas": [
+148,
+0.665,
+-287
+],
+"Weird_Tales_v16n04_1930-10_sas": [
+148,
+0.682,
+-431
+],
+"Weird_Tales_v16n05_1930-11_sas": [
+148,
+0.666,
+-575
+],
+"Weird_Tales_v16n06_1930-12_AT-sas": [
+148,
+0.678,
+-719
+],
+"Weird_Tales_v17n01_1931-01_AT-sas": [
+148,
+0.679,
+1
+],
+"Weird_Tales_v17n04_1931-07_sas._-bc_ibc": [
+146,
+0.65,
+-431
+],
+"Weird_Tales_v18n01_1931-08.Popular_Fiction_ATLPM-Sas": [
+148,
+0.672,
+1
+],
+"Weird_Tales_v18n05_1931-12_sas": [
+148,
+0.68,
+-575
+],
+"Weird_Tales_v19n02_1932-02_sas": [
+148,
+0.675,
+-143
+],
+"Weird_Tales_v19n05_1932-05_LPM-URF-AT-SAS": [
+148,
+0.666,
+-575
+],
+"Weird_Tales_v20n02_1932-08_sas": [
+148,
+0.673,
+-143
+],
+"Weird_Tales_v20n03_1932-09_sas": [
+148,
+0.654,
+-287
+],
+"Weird_Tales_v20n04_1932-10_sas": [
+148,
+0.684,
+-431
+],
+"Weird_Tales_v20n05_1932-11_sas": [
+148,
+0.664,
+-575
+],
+"Weird_Tales_v20n06_1932-12_AT-sas": [
+132,
+0.678,
+-719
+],
+"Weird_Tales_v21n01_1933-01_LPM-URF-AT-SAS": [
+148,
+0.667,
+1
+],
+"Weird_Tales_v21n02_1933-02_missing_ifc_ibc_bc": [
+132,
+0.666,
+-143
+],
+"Weird_Tales_v21n03_1933-03_sas": [
+132,
+0.682,
+-271
+],
+"Weird_Tales_v21n04_1933-04_missing_ifc_ibc_bc": [
+145,
+0.649,
+-400
+],
+"Weird_Tales_v21n05_1933-05_missing_ifc": [
+132,
+0.667,
+-543
+],
+"Weird_Tales_v22n01_1933-07_sas": [
+146,
+0.678,
+0
+],
+"Weird_Tales_v22n04_1933-10_missing_ifc_ibc": [
+132,
+0.665,
+-399
+],
+"Weird_Tales_v22n05_1933-11_ELPM-SliV": [
+132,
+0.659,
+-527
+],
+"Weird_Tales_v22n06_1933-12_LPM-URF-AT-SAS": [
+133,
+0.666,
+-654
+],
+"Weird_Tales_v23n02_1934-02.Popular_Fiction_ATLPM-Sas": [
+132,
+0.671,
+-143
+],
+"Weird_Tales_v23n03_1934-03_sas": [
+132,
+0.678,
+-271
+],
+"Weird_Tales_v23n05_1934-05_sas": [
+132,
+0.675,
+-527
+],
+"Weird_Tales_v23n06_1934-06_sas": [
+132,
+0.681,
+-655
+],
+"Weird_Tales_v24n01_1934-07_sas": [
+148,
+0.691,
+1
+],
+"Weird_Tales_v24n02_1934-08_LPM-URF-AT": [
+132,
+0.667,
+-143
+],
+"Weird_Tales_v24n03_1934-09_Gorgon776-sas_-ifc_-ibc_-397-398": [
+126,
+0.66,
+-272
+],
+"Weird_Tales_v24n06_1934-12_sas": [
+132,
+0.676,
+-655
+],
+"Weird_Tales_v25n01_1935-01_jvh-sas_v2": [
+150,
+0.665,
+3
+],
+"Weird_Tales_v25n03_1935-03_AT-sas": [
+132,
+0.674,
+-271
+],
+"Weird_Tales_v25n04_1935-04_jvh-sas": [
+132,
+0.675,
+-399
+],
+"Weird_Tales_v25n05_1935-05_sas": [
+132,
+0.674,
+-527
+],
+"Weird_Tales_v25n06_1935-06_sas": [
+132,
+0.671,
+-655
+],
+"Weird_Tales_v26n02_1935-08": [
+112,
+0.677,
+-144
+],
+"Weird_Tales_v26n03_1935-09_sas_-ifc": [
+131,
+0.678,
+-272
+],
+"Weird_Tales_v26n04_1935-10_Darwination-DPP": [
+133,
+0.666,
+-398
+],
+"Weird_Tales_v26n06_1935-12_sas_-783-784_ifcibc": [
+128,
+0.677,
+-656
+],
+"Weird_Tales_v27n01_1936-01_sas": [
+132,
+0.675,
+1
+],
+"Weird_Tales_v27n02_1936-02_jvh-sas_-ifc": [
+131,
+0.672,
+-128
+],
+"Weird_Tales_v27n04_1936-04_AT-sas": [
+132,
+0.675,
+-383
+],
+"Weird_Tales_v27n05_1936-05_sas": [
+132,
+0.685,
+-511
+],
+"Weird_Tales_v27n06_1936-06_AT-sas": [
+132,
+0.671,
+-639
+],
+"Weird_Tales_v28n01_1936-07_sas": [
+132,
+0.679,
+1
+],
+"Weird_Tales_v28n02_1936-08-09_Gorgon776": [
+132,
+0.643,
+-128
+],
+"Weird_Tales_v28n04_1936-11_sas": [
+132,
+0.682,
+-383
+],
+"Weird_Tales_v28n05_1936-12_AT-sas": [
+132,
+0.678,
+-511
+],
+"Weird_Tales_v29n01_1937-01_sas": [
+132,
+0.681,
+null
+],
+"Weird_Tales_v29n02_1937-02_sas": [
+132,
+0.683,
+-127
+],
+"Weird_Tales_v29n03_1937-03_sas": [
+132,
+0.672,
+-255
+],
+"Weird_Tales_v29n04_1937-04_sas": [
+132,
+0.682,
+-383
+],
+"Weird_Tales_v29n05_1937-05_sas": [
+132,
+0.668,
+-511
+],
+"Weird_Tales_v30n02_1937-08_sas": [
+132,
+0.663,
+-127
+],
+"Weird_Tales_v30n03_1937-09": [
+133,
+0.645,
+-255
+],
+"Weird_Tales_v30n04_1937-10_Gorgon776": [
+133,
+0.658,
+-384
+],
+"Weird_Tales_v30n05_1937-11_ATLPM-Urf": [
+132,
+0.67,
+-511
+],
+"Weird_Tales_v30n06_1937-12_Darwination-DPP": [
+132,
+0.687,
+-639
+],
+"Weird_Tales_v31n01_1938-01_sas": [
+132,
+0.68,
+1
+],
+"Weird_Tales_v31n02_1938-02_slpn_Corrected": [
+132,
+0.673,
+-127
+],
+"Weird_Tales_v31n03_1938-03_Gorgon776-Saskia": [
+132,
+0.641,
+-255
+],
+"Weird_Tales_v31n04_1938-04_ATLPM-Urf": [
+132,
+0.669,
+-383
+],
+"Weird_Tales_v31n05_1938-05_sas": [
+132,
+0.689,
+-511
+],
+"Weird_Tales_v31n06_1938-06_sas": [
+132,
+0.689,
+-639
+],
+"Weird_Tales_v32n01_1938-07_Gorgon776": [
+132,
+0.646,
+0
+],
+"Weird_Tales_v32n02_1938-08_sas": [
+132,
+0.685,
+-127
+],
+"Weird_Tales_v32n03_1938-09_ATLPM-Urf": [
+132,
+0.669,
+-255
+],
+"Weird_Tales_v32n04_1938-10_slpn": [
+132,
+0.661,
+-383
+],
+"Weird_Tales_v32n05_1938-11_Gorgon776": [
+133,
+0.662,
+-510
+],
+"Weird_Tales_v32n06_1938-12_sas": [
+132,
+0.669,
+-639
+],
+"Weird_Tales_v33n01_1939-01_AT-jvh-sas": [
+132,
+0.654,
+1
+],
+"Weird_Tales_v33n02_1939-02_missing_ifc_slpn": [
+164,
+0.668,
+1
+],
+"Weird_Tales_v33n03_1939-03": [
+162,
+0.677,
+-2
+],
+"Weird_Tales_v33n04_1939-04_Gorgon776-Saskia": [
+164,
+0.666,
+1
+],
+"Weird_Tales_v33n05_1939-05_AT-sas": [
+164,
+0.677,
+1
+],
+"Weird_Tales_v34n02_1939-08_AT-sas": [
+164,
+0.658,
+1
+],
+"Weird_Tales_v34n03_1939-09_-bc_slpn": [
+130,
+0.659,
+1
+],
+"Weird_Tales_v34n04_1939-10_-ibc_slpn": [
+131,
+0.663,
+0
+],
+"Weird_Tales_v34n05_1939-11": [
+132,
+0.661,
+1
+],
+"Weird_Tales_v34n06_1939-12_-ifc_slpn": [
+132,
+0.669,
+1
+],
+"Weird_Tales_v35n01_1940-01_slpn": [
+132,
+0.664,
+1
+],
+"Weird_Tales_v35n02_1940-03_jvh-sliv-slpn-sas": [
+132,
+0.69,
+1
+],
+"Weird_Tales_v35n03_1940-05_-ifcibc_slpn": [
+132,
+0.649,
+1
+],
+"Weird_Tales_v35n04_1940-07": [
+132,
+0.685,
+1
+],
+"Weird_Tales_v35n05_1940-09_ufikus-DPP": [
+133,
+0.678,
+1
+],
+"Weird_Tales_v35n06_1940-11_-ifc_slpn": [
+132,
+0.669,
+1
+],
+"Weird_Tales_v35n07_1941-01": [
+133,
+0.655,
+2
+],
+"Weird_Tales_v35n08_1941-03": [
+132,
+0.674,
+1
+],
+"Weird_Tales_v35n09_1941-05": [
+132,
+0.667,
+1
+],
+"Weird_Tales_v35n10_1941-07_sas": [
+132,
+0.684,
+1
+],
+"Weird_Tales_v36n01_1941-09_Gorgon776-sas": [
+132,
+0.66,
+1
+],
+"Weird_Tales_v36n02_1941-11": [
+130,
+0.632,
+1
+],
+"Weird_Tales_v36n03_1942-01_AT-sas": [
+132,
+0.681,
+1
+],
+"Weird_Tales_v36n04_1942-03_sas": [
+132,
+0.645,
+1
+],
+"Weird_Tales_v36n05_1942-05_Gorgon776": [
+133,
+0.654,
+2
+],
+"Weird_Tales_v36n06_1942-07_LPM-AT-SAS": [
+132,
+0.677,
+1
+],
+"Weird_Tales_v36n07_1942-09_LPM-AT-SAS": [
+132,
+0.678,
+1
+],
+"Weird_Tales_v36n08_1942-11_sas": [
+132,
+0.672,
+1
+],
+"Weird_Tales_v36n09_1943-01_AT": [
+135,
+0.675,
+null
+],
+"Weird_Tales_v36n10_1943-03_ATLPM-Sas": [
+132,
+0.677,
+1
+],
+"Weird_Tales_v36n11_1943-05": [
+117,
+0.665,
+1
+],
+"Weird_Tales_v36n12_1943-07_LPM-AT-SAS": [
+116,
+0.66,
+1
+],
+"Weird_Tales_v37n01_1943-09_-fcifc_slpn": [
+116,
+0.663,
+1
+],
+"Weird_Tales_v37n02_1943-11_sas": [
+116,
+0.676,
+1
+],
+"Weird_Tales_v37n04_1944-03_-fcifc_slpn": [
+116,
+0.648,
+1
+],
+"Weird_Tales_v37n05_1944-05_LPM-AT": [
+100,
+0.665,
+1
+],
+"Weird_Tales_v37n06_1944-07": [
+50,
+1.325,
+null
+],
+"Weird_Tales_v37n08_1944-01_unz.org": [
+116,
+0.681,
+1
+],
+"Weird_Tales_v38n01_1944-09_sas": [
+100,
+0.655,
+1
+],
+"Weird_Tales_v38n02_1944-11_LPM-AT-SAS": [
+100,
+0.664,
+1
+],
+"Weird_Tales_v38n03_1945-01_DM-DPP": [
+98,
+0.663,
+null
+],
+"Weird_Tales_v38n04_1945-03_slpn": [
+100,
+0.659,
+1
+],
+"Weird_Tales_v38n05_1945-05_ifcibcbc_from_unz.org_slpn": [
+100,
+0.662,
+1
+],
+"Weird_Tales_v38n06_1945-07_sas": [
+100,
+0.665,
+1
+],
+"Weird_Tales_v39n02_1945-11_jvh-sas": [
+100,
+0.666,
+1
+],
+"Weird_Tales_v39n04_1946-03": [
+100,
+0.663,
+1
+],
+"Weird_Tales_v39n05_1946-05": [
+100,
+0.65,
+1
+],
+"Weird_Tales_v39n06_1946-07_AT-sas": [
+100,
+0.681,
+1
+],
+"Weird_Tales_v39n07_1946-09_LPM-AT-SAS": [
+100,
+0.669,
+1
+],
+"Weird_Tales_v39n08_1946-11_LPM-AT-SAS": [
+100,
+0.669,
+1
+],
+"Weird_Tales_v39n09_1947-01_unz.org": [
+100,
+0.674,
+1
+],
+"Weird_Tales_v39n10_1947-03_jvh-sas": [
+100,
+0.661,
+1
+],
+"Weird_Tales_v39n11_1947-07_LPM-AT-SAS": [
+100,
+0.674,
+1
+],
+"Weird_Tales_v39n12_1947-09_LPM-AT-SAS": [
+101,
+0.668,
+2
+],
+"Weird_Tales_v40n01_1947-11_unz.org": [
+100,
+0.677,
+1
+],
+"Weird_Tales_v40n02_1948-01_LPM-AT-SAS": [
+100,
+0.669,
+1
+],
+"Weird_Tales_v40n03_1948-03_Gorgon776": [
+101,
+0.661,
+1
+],
+"Weird_Tales_v40n04_1948-05_slpn": [
+100,
+0.658,
+1
+],
+"Weird_Tales_v40n05_1948-07_Darwin-DPP": [
+100,
+0.675,
+0
+],
+"Weird_Tales_v40n06_1948-09_unz.org": [
+100,
+0.673,
+1
+],
+"Weird_Tales_v41n02_1949-01_unz.org": [
+100,
+0.673,
+1
+],
+"Weird_Tales_v41n03_1949-03_-ifc_slpn": [
+100,
+0.655,
+1
+],
+"Weird_Tales_v41n04_1949-05_LPM-AT-SAS": [
+100,
+0.674,
+1
+],
+"Weird_Tales_v41n05_1949-07_LPM-AT-SAS": [
+100,
+0.672,
+1
+],
+"Weird_Tales_v41n06_1949-09_unz.org": [
+100,
+0.675,
+1
+],
+"Weird_Tales_v42n01_1949-11_Gorgon776-sas": [
+100,
+0.652,
+1
+],
+"Weird_Tales_v42n02_1950-01": [
+99,
+0.666,
+0
+],
+"Weird_Tales_v42n03_1950-03_unz.org": [
+100,
+0.687,
+1
+],
+"Weird_Tales_v42n04_1950-05_Gorgon776": [
+101,
+0.694,
+1
+],
+"Weird_Tales_v42n05_1950-07_LPM-AT": [
+100,
+0.687,
+1
+],
+"Weird_Tales_v42n06_1950-09_LPM-AT": [
+100,
+0.682,
+1
+],
+"Weird_Tales_v43n01_1950-11_Gorgon776": [
+101,
+0.66,
+1
+],
+"Weird_Tales_v43n02_1951-01_LPM-AT-SAS": [
+100,
+0.688,
+1
+],
+"Weird_Tales_v43n03_1951-03_LPM-AT": [
+100,
+0.686,
+1
+],
+"Weird_Tales_v43n04_1951-05_ATLPM-Sas": [
+100,
+0.693,
+1
+],
+"Weird_Tales_v43n05_1951-07": [
+100,
+0.709,
+1
+],
+"Weird_Tales_v43n06_1951-09_slpn": [
+100,
+0.689,
+1
+],
+"Weird_Tales_v44n01_1951-11_Gorgon776": [
+101,
+0.661,
+2
+],
+"Weird_Tales_v44n02_1952-01_slpn": [
+100,
+0.679,
+1
+],
+"Weird_Tales_v44n03_1952-03_unz.org": [
+100,
+0.665,
+1
+],
+"Weird_Tales_v44n04_1952-05": [
+100,
+0.679,
+1
+],
+"Weird_Tales_v44n05_1952-07_sas": [
+100,
+0.666,
+1
+],
+"Weird_Tales_v44n06_1952-09_Gorgon776": [
+101,
+0.685,
+2
+],
+"Weird_Tales_v44n07_1952-11_Gorgon776": [
+101,
+0.672,
+1
+],
+"Weird_Tales_v44n08_1953-01_SLiV": [
+102,
+0.677,
+1
+],
+"Weird_Tales_v45n01_1953-03_ATLPM-Urf": [
+100,
+0.681,
+1
+],
+"Weird_Tales_v45n02_1953-05_LPM-AT": [
+100,
+0.679,
+1
+],
+"Weird_Tales_v45n03_1953-07_sas": [
+100,
+0.668,
+1
+],
+"Weird_Tales_v45n04_1953-09_sas": [
+132,
+0.696,
+1
+],
+"Weird_Tales_v45n05_1953-11_sas": [
+132,
+0.689,
+1
+],
+"Weird_Tales_v45n06_1954-01_LPM-AT-SAS": [
+132,
+0.672,
+1
+],
+"Weird_Tales_v46n01_1954-03_jw": [
+132,
+0.675,
+1
+],
+"Weird_Tales_v46n02_1954-05_LPM-AT-SAS": [
+132,
+0.67,
+1
+],
+"Weird_Tales_v46n03_1954-07_LPM-AT-SAS": [
+132,
+0.67,
+1
+],
+"Weird_Tales_v46n04_1954-09_sas": [
+132,
+0.692,
+1
+],
+"amazing-stories-february-1960": [
+148,
+0.655,
+-1
+],
+"amazing-stories-v-26n-09-1952-09": [
+164,
+0.7,
+-2
+],
+"amazing-stories-v-27-n-06-1953-08": [
+165,
+0.711,
+-2
+],
+"amazing_stories_december_1926": [
+108,
+0.667,
+-767
+],
+"amazing_stories_july_1926": [
+100,
+0.667,
+-287
+],
+"amazing_stories_june_1926": [
+100,
+0.667,
+-191
+],
+"amazing_stories_november_1926": [
+100,
+0.667,
+-671
+],
+"amazing_stories_october_1926": [
+100,
+0.667,
+-575
+],
+"amazingstoriesv26n10195210": [
+164,
+0.686,
+-1
+],
+"ams_1927_08": [
+108,
+0.667,
+-415
+],
+"byte-1982_03": [
+536,
+0.739,
+null
+],
+"byte-1987-12": [
+432,
+0.714,
+null
+],
+"byte-1988-11-next": [
+19,
+0.706,
+null
+],
+"byte-1988_02": [
+346,
+0.732,
+null
+],
+"byte-1993_09": [
+344,
+0.723,
+null
+],
+"byte-1994_08": [
+294,
+0.733,
+null
+],
+"byte-1995_06": [
+159,
+0.722,
+null
+],
+"byte-1995_07": [
+272,
+0.718,
+null
+],
+"byte-1995_10": [
+292,
+0.725,
+null
+],
+"byte-1996_06": [
+270,
+0.717,
+null
+],
+"byte-1996_07": [
+250,
+0.717,
+null
+],
+"byte-april-1977": [
+184,
+0.746,
+null
+],
+"byte-august-1977": [
+180,
+0.747,
+null
+],
+"byte-december-1977": [
+230,
+0.74,
+null
+],
+"byte-january-1982": [
+514,
+0.73,
+null
+],
+"byte-july-1977": [
+182,
+0.748,
+null
+],
+"byte-june-1978": [
+214,
+0.754,
+null
+],
+"byte-june-1981": [
+474,
+0.746,
+null
+],
+"byte-magazine-1975-09": [
+100,
+0.76,
+1
+],
+"byte-magazine-1975-10": [
+100,
+0.751,
+1
+],
+"byte-magazine-1975-11": [
+100,
+0.751,
+1
+],
+"byte-magazine-1975-12": [
+116,
+0.742,
+1
+],
+"byte-magazine-1976-01": [
+100,
+0.753,
+1
+],
+"byte-magazine-1976-02": [
+100,
+0.747,
+1
+],
+"byte-magazine-1976-03": [
+100,
+0.748,
+1
+],
+"byte-magazine-1976-04": [
+100,
+0.749,
+1
+],
+"byte-magazine-1976-05": [
+100,
+0.753,
+1
+],
+"byte-magazine-1976-06": [
+116,
+0.753,
+1
+],
+"byte-magazine-1976-07": [
+116,
+0.747,
+1
+],
+"byte-magazine-1976-08": [
+132,
+0.751,
+1
+],
+"byte-magazine-1976-09": [
+132,
+0.752,
+1
+],
+"byte-magazine-1976-10": [
+148,
+0.746,
+1
+],
+"byte-magazine-1976-11": [
+148,
+0.748,
+1
+],
+"byte-magazine-1976-12": [
+148,
+0.741,
+1
+],
+"byte-magazine-1977-01": [
+148,
+0.749,
+1
+],
+"byte-magazine-1977-02": [
+164,
+0.752,
+1
+],
+"byte-magazine-1977-06": [
+184,
+0.748,
+1
+],
+"byte-magazine-1978-01": [
+194,
+0.747,
+1
+],
+"byte-magazine-1978-02": [
+212,
+0.746,
+1
+],
+"byte-magazine-1978-03": [
+228,
+0.743,
+1
+],
+"byte-magazine-1978-07": [
+212,
+0.81,
+1
+],
+"byte-magazine-1978-08": [
+212,
+0.751,
+1
+],
+"byte-magazine-1978-09": [
+212,
+0.751,
+1
+],
+"byte-magazine-1978-10": [
+226,
+0.808,
+-1
+],
+"byte-magazine-1978-11": [
+236,
+0.809,
+1
+],
+"byte-magazine-1978-12": [
+252,
+0.809,
+1
+],
+"byte-magazine-1979-02": [
+236,
+0.748,
+1
+],
+"byte-magazine-1979-03": [
+276,
+0.756,
+1
+],
+"byte-magazine-1979-04": [
+284,
+0.745,
+1
+],
+"byte-magazine-1979-05": [
+292,
+0.748,
+1
+],
+"byte-magazine-1979-06": [
+288,
+0.741,
+1
+],
+"byte-magazine-1979-07": [
+272,
+0.79,
+-1
+],
+"byte-magazine-1979-08": [
+266,
+0.79,
+-1
+],
+"byte-magazine-1979-09": [
+260,
+0.735,
+1
+],
+"byte-magazine-1979-10": [
+294,
+0.791,
+-3
+],
+"byte-magazine-1979-11": [
+300,
+0.748,
+1
+],
+"byte-magazine-1979-12": [
+288,
+0.79,
+null
+],
+"byte-magazine-1980-01": [
+276,
+0.732,
+1
+],
+"byte-magazine-1980-02": [
+260,
+0.735,
+1
+],
+"byte-magazine-1980-03": [
+294,
+0.734,
+3
+],
+"byte-magazine-1980-04": [
+304,
+0.772,
+13
+],
+"byte-magazine-1980-06": [
+298,
+0.723,
+5
+],
+"byte-magazine-1980-07": [
+310,
+0.721,
+1
+],
+"byte-magazine-1980-08": [
+308,
+0.729,
+1
+],
+"byte-magazine-1980-09": [
+404,
+0.726,
+1
+],
+"byte-magazine-1980-10": [
+404,
+0.72,
+1
+],
+"byte-magazine-1980-12": [
+404,
+0.726,
+1
+],
+"byte-magazine-1981-01": [
+386,
+0.73,
+1
+],
+"byte-magazine-1981-02": [
+392,
+0.733,
+1
+],
+"byte-magazine-1981-03": [
+390,
+0.73,
+1
+],
+"byte-magazine-1981-04": [
+418,
+0.739,
+-1
+],
+"byte-magazine-1981-07": [
+504,
+0.72,
+1
+],
+"byte-magazine-1981-08": [
+496,
+0.73,
+13
+],
+"byte-magazine-1981-09": [
+500,
+0.728,
+1
+],
+"byte-magazine-1981-10": [
+530,
+0.73,
+1
+],
+"byte-magazine-1981-12": [
+548,
+0.73,
+1
+],
+"byte-magazine-1982-02": [
+463,
+0.722,
+null
+],
+"byte-magazine-1982-04": [
+548,
+0.726,
+1
+],
+"byte-magazine-1982-05": [
+536,
+0.722,
+null
+],
+"byte-magazine-1982-06": [
+564,
+0.724,
+1
+],
+"byte-magazine-1982-07": [
+505,
+0.723,
+null
+],
+"byte-magazine-1982-08": [
+513,
+0.723,
+0
+],
+"byte-magazine-1982-09": [
+609,
+0.724,
+null
+],
+"byte-magazine-1982-10": [
+528,
+0.727,
+-1
+],
+"byte-magazine-1982-11": [
+636,
+0.724,
+25
+],
+"byte-magazine-1982-12": [
+596,
+0.729,
+1
+],
+"byte-magazine-1983-01": [
+556,
+0.722,
+9
+],
+"byte-magazine-1983-02": [
+530,
+0.721,
+-1
+],
+"byte-magazine-1983-03": [
+564,
+0.724,
+1
+],
+"byte-magazine-1983-04": [
+548,
+0.722,
+1
+],
+"byte-magazine-1983-05": [
+596,
+0.723,
+1
+],
+"byte-magazine-1983-06": [
+547,
+0.802,
+0
+],
+"byte-magazine-1983-07": [
+580,
+0.726,
+-1
+],
+"byte-magazine-1983-08": [
+578,
+0.74,
+-1
+],
+"byte-magazine-1983-09": [
+674,
+0.712,
+null
+],
+"byte-magazine-1983-10": [
+676,
+0.724,
+1
+],
+"byte-magazine-1983-11": [
+720,
+0.775,
+null
+],
+"byte-magazine-1983-12": [
+660,
+0.723,
+1
+],
+"byte-magazine-1984-01": [
+572,
+0.707,
+1
+],
+"byte-magazine-1984-02": [
+548,
+0.717,
+1
+],
+"byte-magazine-1984-03": [
+532,
+0.721,
+1
+],
+"byte-magazine-1984-04": [
+594,
+0.723,
+1
+],
+"byte-magazine-1984-05": [
+586,
+0.712,
+null
+],
+"byte-magazine-1984-06": [
+528,
+0.798,
+null
+],
+"byte-magazine-1984-08": [
+488,
+0.8,
+5
+],
+"byte-magazine-1984-10": [
+528,
+0.794,
+null
+],
+"byte-magazine-1984-11": [
+671,
+0.798,
+null
+],
+"byte-magazine-1984-12": [
+542,
+0.799,
+1
+],
+"byte-magazine-1985-02": [
+482,
+0.779,
+-1
+],
+"byte-magazine-1985-03": [
+488,
+0.779,
+null
+],
+"byte-magazine-1985-04": [
+490,
+0.778,
+null
+],
+"byte-magazine-1985-05": [
+530,
+0.779,
+null
+],
+"byte-magazine-1985-06": [
+540,
+0.776,
+null
+],
+"byte-magazine-1985-10": [
+460,
+0.778,
+1
+],
+"byte-magazine-1985-11": [
+310,
+0.722,
+null
+],
+"byte-magazine-1985-12": [
+439,
+0.776,
+null
+],
+"byte-magazine-1986-01": [
+494,
+0.707,
+null
+],
+"byte-magazine-1986-02": [
+484,
+0.709,
+9
+],
+"byte-magazine-1986-03": [
+480,
+0.715,
+13
+],
+"byte-magazine-1986-04": [
+478,
+0.713,
+null
+],
+"byte-magazine-1986-05": [
+504,
+0.71,
+null
+],
+"byte-magazine-1986-06": [
+464,
+0.717,
+null
+],
+"byte-magazine-1986-07": [
+476,
+0.707,
+3
+],
+"byte-magazine-1986-08": [
+450,
+0.708,
+null
+],
+"byte-magazine-1986-09": [
+478,
+0.706,
+11
+],
+"byte-magazine-1986-11": [
+494,
+0.712,
+null
+],
+"byte-magazine-1986-12": [
+458,
+0.706,
+null
+],
+"byte-magazine-1987-01": [
+528,
+0.702,
+null
+],
+"byte-magazine-1987-02": [
+440,
+0.705,
+null
+],
+"byte-magazine-1987-03": [
+422,
+0.711,
+9
+],
+"byte-magazine-1987-04": [
+428,
+0.715,
+null
+],
+"byte-magazine-1987-05": [
+424,
+0.703,
+null
+],
+"byte-magazine-1987-06": [
+460,
+0.706,
+null
+],
+"byte-magazine-1987-07": [
+405,
+0.709,
+null
+],
+"byte-magazine-1987-08": [
+380,
+0.702,
+null
+],
+"byte-magazine-1987-09": [
+436,
+0.71,
+null
+],
+"byte-magazine-1987-11": [
+481,
+0.704,
+null
+],
+"byte-magazine-1988-03": [
+370,
+0.712,
+null
+],
+"byte-magazine-1988-04": [
+380,
+0.713,
+null
+],
+"byte-magazine-1988-06": [
+420,
+0.711,
+null
+],
+"byte-magazine-1988-08": [
+436,
+0.709,
+null
+],
+"byte-magazine-1988-09": [
+402,
+0.709,
+null
+],
+"byte-magazine-1988-10": [
+402,
+0.702,
+null
+],
+"byte-magazine-1989-04": [
+400,
+0.703,
+null
+],
+"byte-magazine-1989-05": [
+398,
+0.705,
+null
+],
+"byte-magazine-1989-08": [
+382,
+0.701,
+null
+],
+"byte-magazine-1989-12": [
+496,
+0.702,
+null
+],
+"byte-magazine-1990-12": [
+476,
+0.705,
+null
+],
+"byte-magazine-1991-02": [
+426,
+0.701,
+null
+],
+"byte-magazine-1991-03": [
+466,
+0.71,
+null
+],
+"byte-magazine-1992-01": [
+450,
+0.706,
+null
+],
+"byte-magazine-1992-02": [
+404,
+0.705,
+null
+],
+"byte-magazine-1992-03": [
+398,
+0.706,
+25
+],
+"byte-magazine-1992-04": [
+404,
+0.708,
+17
+],
+"byte-magazine-1992-05": [
+418,
+0.703,
+null
+],
+"byte-magazine-1992-07": [
+394,
+0.706,
+9
+],
+"byte-magazine-1992-08": [
+400,
+0.706,
+null
+],
+"byte-magazine-1992-09": [
+414,
+0.703,
+null
+],
+"byte-magazine-1993-06": [
+327,
+0.708,
+null
+],
+"byte-magazine-1993-11": [
+454,
+0.705,
+27
+],
+"byte-march-1977": [
+166,
+0.746,
+null
+],
+"byte-may-1977": [
+180,
+0.746,
+null
+],
+"byte-may-1978": [
+212,
+0.758,
+null
+],
+"byte-may-1980": [
+346,
+0.728,
+null
+],
+"byte-november-1981": [
+648,
+0.742,
+null
+],
+"byte-sept-1977": [
+228,
+0.739,
+null
+],
+"byteme1994_02": [
+2,
+0.756,
+null
+],
+"byteme1994_03": [
+2,
+0.754,
+null
+],
+"byteme1994_04": [
+118,
+0.738,
+null
+],
+"byteme1995_01": [
+124,
+0.748,
+null
+],
+"byteme1995_02": [
+134,
+0.739,
+null
+],
+"byteme1995_03": [
+44,
+0.726,
+null
+],
+"byteme1995_04": [
+32,
+0.728,
+null
+],
+"byteme1995_05": [
+2,
+0.729,
+null
+],
+"byteme1995_08": [
+3,
+1.546,
+null
+],
+"byteme1995_12": [
+134,
+0.727,
+null
+],
+"byteme1996_01": [
+135,
+0.756,
+null
+],
+"byteme1996_02": [
+126,
+0.737,
+null
+],
+"byteme1996_03": [
+134,
+0.738,
+null
+],
+"byteme1996_04": [
+4,
+1.359,
+null
+],
+"byteme1996_08": [
+94,
+0.74,
+null
+],
+"byteme1996_09": [
+2,
+1.442,
+null
+],
+"byteme1996_10": [
+110,
+0.743,
+null
+],
+"byteme1996_12": [
+2,
+1.354,
+null
+],
+"byteme1997_01": [
+96,
+0.754,
+null
+],
+"byteme1997_01book": [
+2,
+0.702,
+null
+],
+"byteme1997_02": [
+94,
+0.736,
+null
+],
+"byteme1997_03": [
+102,
+0.736,
+null
+],
+"byteme1997_04": [
+102,
+0.735,
+null
+],
+"byteme1997_05": [
+2,
+0.747,
+null
+],
+"byteme1997_06": [
+102,
+0.727,
+null
+],
+"byteme1997_07": [
+2,
+2.015,
+null
+],
+"byteme1997_08": [
+25,
+0.772,
+null
+],
+"byteme1997_09": [
+102,
+0.732,
+null
+],
+"byteme1997_10": [
+113,
+0.732,
+null
+],
+"byteme1997_12": [
+24,
+0.775,
+null
+],
+"byteme1998_01": [
+94,
+0.736,
+null
+],
+"byteme1998_02": [
+86,
+0.727,
+null
+],
+"byteme1998_03": [
+86,
+0.736,
+null
+],
+"byteme1998_04": [
+86,
+0.738,
+null
+],
+"byteme1998_05": [
+94,
+0.731,
+null
+],
+"eu_BYTE-1980-11_OCR": [
+496,
+0.752,
+null
+],
+"gradjevinar_kolovoz1955": [
+56,
+0.69,
+null
+],
+"gradjevinar_kolovoz1957": [
+44,
+0.714,
+-199
+],
+"gradjevinar_kolovoz1958": [
+44,
+0.703,
+-229
+],
+"gradjevinar_kolovoz1964": [
+52,
+0.711,
+-255
+],
+"gradjevinar_kolovoz1965": [
+52,
+0.722,
+null
+],
+"gradjevinar_kolovoz1967": [
+48,
+0.722,
+-249
+],
+"gradjevinar_kolovoz_1959": [
+52,
+0.698,
+-233
+],
+"gradjevinar_kolovoz_1960": [
+52,
+0.722,
+-243
+],
+"gradjevinar_kolovoz_1961": [
+52,
+0.725,
+null
+],
+"gradjevinar_kolovoz_1962": [
+56,
+0.712,
+-253
+],
+"gradjevinar_lipanj1954": [
+48,
+0.699,
+null
+],
+"gradjevinar_lipanj1955": [
+56,
+0.697,
+null
+],
+"gradjevinar_lipanj1956": [
+56,
+0.707,
+-71
+],
+"gradjevinar_lipanj1957": [
+52,
+0.717,
+-127
+],
+"gradjevinar_lipanj1958": [
+52,
+0.703,
+-161
+],
+"gradjevinar_lipanj1964": [
+40,
+0.711,
+-199
+],
+"gradjevinar_lipanj1965": [
+68,
+0.722,
+-187
+],
+"gradjevinar_lipanj1966": [
+56,
+0.722,
+-213
+],
+"gradjevinar_lipanj1967": [
+52,
+0.714,
+-179
+],
+"gradjevinar_lipanj_1959": [
+56,
+0.703,
+-163
+],
+"gradjevinar_lipanj_1960": [
+48,
+0.717,
+null
+],
+"gradjevinar_lipanj_1961": [
+46,
+0.725,
+-157
+],
+"gradjevinar_lipanj_1962": [
+52,
+0.717,
+-171
+],
+"gradjevinar_lipanj_1963": [
+56,
+0.719,
+-181
+],
+"gradjevinar_listopad1953": [
+40,
+0.714,
+null
+],
+"gradjevinar_listopad1954": [
+64,
+0.714,
+null
+],
+"gradjevinar_listopad1955": [
+52,
+0.696,
+null
+],
+"gradjevinar_listopad1956_posebni_broj": [
+105,
+0.689,
+null
+],
+"gradjevinar_listopad1958": [
+48,
+0.717,
+-285
+],
+"gradjevinar_listopad1963": [
+52,
+0.722,
+-345
+],
+"gradjevinar_listopad1964": [
+48,
+0.712,
+-335
+],
+"gradjevinar_listopad1965": [
+52,
+0.722,
+null
+],
+"gradjevinar_listopad1966": [
+60,
+0.722,
+-367
+],
+"gradjevinar_listopad1967": [
+48,
+0.714,
+-319
+],
+"gradjevinar_listopad_1959": [
+60,
+0.703,
+-299
+],
+"gradjevinar_listopad_1961": [
+48,
+0.725,
+-295
+],
+"gradjevinar_listopad_1962": [
+52,
+0.719,
+-337
+],
+"gradjevinar_ozujak1957": [
+40,
+0.714,
+-45
+],
+"gradjevinar_ozujak1958": [
+52,
+0.714,
+-51
+],
+"gradjevinar_ozujak1959": [
+48,
+0.706,
+-57
+],
+"gradjevinar_ozujak1964": [
+56,
+0.719,
+-71
+],
+"gradjevinar_ozujak1965": [
+48,
+0.722,
+-83
+],
+"gradjevinar_ozujak1966": [
+48,
+0.722,
+-99
+],
+"gradjevinar_ozujak1967": [
+52,
+0.722,
+-63
+],
+"gradjevinar_ozujak_1960": [
+56,
+0.7,
+-65
+],
+"gradjevinar_ozujak_1961": [
+44,
+0.725,
+-55
+],
+"gradjevinar_ozujak_1962": [
+48,
+0.725,
+-61
+],
+"gradjevinar_ozujak_1963": [
+48,
+0.719,
+null
+],
+"gradjevinar_prosinac1954": [
+64,
+0.714,
+null
+],
+"gradjevinar_prosinac1955": [
+64,
+0.714,
+null
+],
+"gradjevinar_prosinac1957": [
+48,
+0.713,
+-331
+],
+"gradjevinar_prosinac1958": [
+56,
+0.711,
+-355
+],
+"gradjevinar_prosinac1963": [
+68,
+0.712,
+null
+],
+"gradjevinar_prosinac1964": [
+64,
+0.722,
+-411
+],
+"gradjevinar_prosinac1965": [
+60,
+0.722,
+-445
+],
+"gradjevinar_prosinac1966": [
+64,
+0.715,
+-459
+],
+"gradjevinar_prosinac1967": [
+56,
+0.699,
+-407
+],
+"gradjevinar_prosinac_1959": [
+60,
+0.728,
+-363
+],
+"gradjevinar_prosinac_1960": [
+48,
+0.722,
+null
+],
+"gradjevinar_prosinac_1961": [
+64,
+0.725,
+null
+],
+"gradjevinar_prosinac_1962": [
+52,
+0.722,
+null
+],
+"gradjevinar_rujan1957": [
+42,
+0.714,
+-233
+],
+"gradjevinar_rujan1958": [
+44,
+0.72,
+-257
+],
+"gradjevinar_rujan1963": [
+48,
+0.714,
+-307
+],
+"gradjevinar_rujan1964": [
+56,
+0.711,
+-293
+],
+"gradjevinar_rujan1965": [
+56,
+0.722,
+-325
+],
+"gradjevinar_rujan1966": [
+52,
+0.722,
+-327
+],
+"gradjevinar_rujan1967": [
+48,
+0.722,
+-283
+],
+"gradjevinar_rujan_1959": [
+52,
+0.714,
+-265
+],
+"gradjevinar_rujan_1960": [
+56,
+0.722,
+-277
+],
+"gradjevinar_rujan_1961": [
+52,
+0.725,
+-255
+],
+"gradjevinar_rujan_1962": [
+44,
+0.719,
+-301
+],
+"gradjevinar_sijecanj1957": [
+32,
+0.708,
+3
+],
+"gradjevinar_sijecanj1958": [
+48,
+0.713,
+7
+],
+"gradjevinar_sijecanj1959": [
+48,
+0.713,
+null
+],
+"gradjevinar_sijecanj1964": [
+46,
+0.701,
+7
+],
+"gradjevinar_sijecanj1965": [
+60,
+0.722,
+5
+],
+"gradjevinar_sijecanj1966": [
+56,
+0.722,
+5
+],
+"gradjevinar_sijecanj1967": [
+44,
+0.722,
+5
+],
+"gradjevinar_sijecanj1968": [
+48,
+0.722,
+1
+],
+"gradjevinar_sijecanj_1960": [
+52,
+0.711,
+7
+],
+"gradjevinar_sijecanj_1963": [
+48,
+0.722,
+5
+],
+"gradjevinar_srpanj1957": [
+44,
+0.714,
+-167
+],
+"gradjevinar_srpanj1958": [
+48,
+0.714,
+-197
+],
+"gradjevinar_srpanj1964": [
+44,
+0.711,
+-225
+],
+"gradjevinar_srpanj1965": [
+56,
+0.722,
+-243
+],
+"gradjevinar_srpanj1967": [
+44,
+0.714,
+-219
+],
+"gradjevinar_srpanj966": [
+48,
+0.722,
+-255
+],
+"gradjevinar_srpanj_1959": [
+52,
+0.703,
+-199
+],
+"gradjevinar_srpanj_1960": [
+56,
+0.739,
+-207
+],
+"gradjevinar_srpanj_1961": [
+44,
+0.725,
+-187
+],
+"gradjevinar_srpanj_1962": [
+52,
+0.699,
+-211
+],
+"gradjevinar_srpanj_1963": [
+56,
+0.722,
+-221
+],
+"gradjevinar_studeni1957": [
+56,
+0.697,
+-293
+],
+"gradjevinar_studeni1958": [
+60,
+0.696,
+null
+],
+"gradjevinar_studeni1963": [
+64,
+0.725,
+-385
+],
+"gradjevinar_studeni1964": [
+68,
+0.712,
+-365
+],
+"gradjevinar_studeni1965": [
+52,
+0.722,
+null
+],
+"gradjevinar_studeni1966": [
+64,
+0.722,
+-413
+],
+"gradjevinar_studeni1967": [
+64,
+0.714,
+-355
+],
+"gradjevinar_studeni_1959": [
+48,
+0.707,
+-339
+],
+"gradjevinar_studeni_1960": [
+56,
+0.722,
+null
+],
+"gradjevinar_studeni_1961": [
+52,
+0.725,
+-329
+],
+"gradjevinar_studeni_1962": [
+56,
+0.722,
+-377
+],
+"gradjevinar_svibanj1957": [
+40,
+0.714,
+-99
+],
+"gradjevinar_svibanj1958": [
+52,
+0.714,
+-125
+],
+"gradjevinar_svibanj1959": [
+60,
+0.714,
+-125
+],
+"gradjevinar_svibanj1964": [
+60,
+0.712,
+-157
+],
+"gradjevinar_svibanj1965": [
+56,
+0.722,
+null
+],
+"gradjevinar_svibanj1966": [
+52,
+0.722,
+-177
+],
+"gradjevinar_svibanj1967": [
+64,
+0.722,
+-131
+],
+"gradjevinar_svibanj_1960": [
+64,
+0.738,
+null
+],
+"gradjevinar_svibanj_1961": [
+60,
+0.725,
+-115
+],
+"gradjevinar_svibanj_1962": [
+60,
+0.725,
+-127
+],
+"gradjevinar_svibanj_1963": [
+56,
+0.722,
+-141
+],
+"gradjevinar_travanj1954": [
+44,
+0.709,
+null
+],
+"gradjevinar_travanj1955": [
+56,
+0.707,
+null
+],
+"gradjevinar_travanj1956": [
+44,
+0.714,
+-37
+],
+"gradjevinar_travanj1957": [
+36,
+0.714,
+-75
+],
+"gradjevinar_travanj1959": [
+60,
+0.709,
+-87
+],
+"gradjevinar_travanj1964": [
+60,
+0.722,
+-115
+],
+"gradjevinar_travanj1965": [
+40,
+0.722,
+null
+],
+"gradjevinar_travanj1966": [
+56,
+0.722,
+-135
+],
+"gradjevinar_travanj1967": [
+44,
+0.714,
+-103
+],
+"gradjevinar_travanj_1960": [
+44,
+0.722,
+-107
+],
+"gradjevinar_travanj_1961": [
+44,
+0.725,
+null
+],
+"gradjevinar_travanj_1962": [
+44,
+0.727,
+-99
+],
+"gradjevinar_travanj_1963": [
+52,
+0.719,
+-101
+],
+"gradjevinar_veljaca1954": [
+48,
+0.709,
+null
+],
+"gradjevinar_veljaca1955": [
+48,
+0.707,
+null
+],
+"gradjevinar_veljaca1956": [
+48,
+0.714,
+null
+],
+"gradjevinar_veljaca1957": [
+32,
+0.699,
+-23
+],
+"gradjevinar_veljaca1958": [
+36,
+0.714,
+-29
+],
+"gradjevinar_veljaca1959": [
+44,
+0.713,
+-27
+],
+"gradjevinar_veljaca1965": [
+52,
+0.722,
+-43
+],
+"gradjevinar_veljaca1966": [
+72,
+0.722,
+null
+],
+"gradjevinar_veljaca1967": [
+48,
+0.722,
+-27
+],
+"gradjevinar_veljaca_1960": [
+48,
+0.714,
+-31
+],
+"gradjevinar_veljaca_1962": [
+48,
+0.714,
+-27
+],
+"gradjevinar_veljaca_1963": [
+40,
+0.722,
+-33
+],
+"usmodernist-AA-1945-01": [
+56,
+0.776,
+-1
+],
+"usmodernist-AA-1945-02": [
+56,
+0.801,
+null
+],
+"usmodernist-AA-1945-03": [
+54,
+0.776,
+null
+],
+"usmodernist-AA-1945-04": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1945-05": [
+52,
+0.769,
+null
+],
+"usmodernist-AA-1945-06": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1945-07": [
+52,
+0.769,
+null
+],
+"usmodernist-AA-1945-08": [
+60,
+0.769,
+null
+],
+"usmodernist-AA-1945-09": [
+56,
+0.769,
+-1
+],
+"usmodernist-AA-1945-10": [
+56,
+0.769,
+-1
+],
+"usmodernist-AA-1945-11": [
+64,
+0.769,
+-1
+],
+"usmodernist-AA-1945-12": [
+64,
+0.769,
+-1
+],
+"usmodernist-AA-1946-01": [
+60,
+0.769,
+-1
+],
+"usmodernist-AA-1946-02": [
+64,
+0.769,
+-1
+],
+"usmodernist-AA-1946-03": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1946-04": [
+60,
+0.769,
+null
+],
+"usmodernist-AA-1946-05": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1946-06": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1946-07": [
+88,
+0.769,
+null
+],
+"usmodernist-AA-1946-08": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1946-09": [
+56,
+0.769,
+-1
+],
+"usmodernist-AA-1946-10-11": [
+64,
+0.769,
+null
+],
+"usmodernist-AA-1946-12": [
+52,
+0.714,
+-1
+],
+"usmodernist-AA-1947-01": [
+52,
+0.769,
+-1
+],
+"usmodernist-AA-1947-02": [
+52,
+0.769,
+null
+],
+"usmodernist-AA-1947-03": [
+48,
+0.769,
+null
+],
+"usmodernist-AA-1947-04": [
+48,
+0.769,
+-1
+],
+"usmodernist-AA-1947-05": [
+48,
+0.769,
+null
+],
+"usmodernist-AA-1947-06": [
+52,
+0.769,
+null
+],
+"usmodernist-AA-1947-07": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1947-08": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1947-09": [
+52,
+0.769,
+null
+],
+"usmodernist-AA-1947-10": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1947-11": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1947-12": [
+52,
+0.769,
+null
+],
+"usmodernist-AA-1948-01": [
+52,
+0.769,
+null
+],
+"usmodernist-AA-1948-02": [
+60,
+0.769,
+null
+],
+"usmodernist-AA-1948-03": [
+64,
+0.769,
+null
+],
+"usmodernist-AA-1948-04": [
+60,
+0.769,
+-1
+],
+"usmodernist-AA-1948-05": [
+60,
+0.769,
+null
+],
+"usmodernist-AA-1948-06": [
+72,
+0.769,
+null
+],
+"usmodernist-AA-1948-07": [
+64,
+0.769,
+-1
+],
+"usmodernist-AA-1948-08": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1948-09": [
+64,
+0.769,
+null
+],
+"usmodernist-AA-1948-10": [
+60,
+0.769,
+-1
+],
+"usmodernist-AA-1948-11": [
+60,
+0.769,
+-1
+],
+"usmodernist-AA-1948-12": [
+60,
+0.769,
+null
+],
+"usmodernist-AA-1949-01": [
+60,
+0.769,
+null
+],
+"usmodernist-AA-1949-02": [
+52,
+0.769,
+-1
+],
+"usmodernist-AA-1949-03": [
+64,
+0.769,
+-1
+],
+"usmodernist-AA-1949-04": [
+64,
+0.714,
+-1
+],
+"usmodernist-AA-1949-05": [
+64,
+0.769,
+-1
+],
+"usmodernist-AA-1949-06": [
+52,
+0.769,
+null
+],
+"usmodernist-AA-1949-07": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1949-08": [
+40,
+0.769,
+-1
+],
+"usmodernist-AA-1949-09": [
+52,
+0.769,
+null
+],
+"usmodernist-AA-1949-10": [
+52,
+0.769,
+null
+],
+"usmodernist-AA-1949-11": [
+52,
+0.769,
+null
+],
+"usmodernist-AA-1949-12": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1950-01": [
+48,
+0.769,
+-1
+],
+"usmodernist-AA-1950-02": [
+52,
+0.769,
+-1
+],
+"usmodernist-AA-1950-03": [
+52,
+0.769,
+-1
+],
+"usmodernist-AA-1950-04": [
+52,
+0.769,
+null
+],
+"usmodernist-AA-1950-05": [
+52,
+0.769,
+null
+],
+"usmodernist-AA-1950-06": [
+54,
+0.769,
+-1
+],
+"usmodernist-AA-1950-07": [
+52,
+0.769,
+-1
+],
+"usmodernist-AA-1950-08": [
+48,
+0.769,
+null
+],
+"usmodernist-AA-1950-09": [
+48,
+0.769,
+-1
+],
+"usmodernist-AA-1950-10": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1950-11": [
+50,
+0.769,
+-1
+],
+"usmodernist-AA-1950-12": [
+52,
+0.769,
+-1
+],
+"usmodernist-AA-1951-01": [
+60,
+0.769,
+-1
+],
+"usmodernist-AA-1951-02": [
+60,
+0.769,
+-1
+],
+"usmodernist-AA-1951-03": [
+48,
+0.769,
+-1
+],
+"usmodernist-AA-1951-04": [
+48,
+0.769,
+null
+],
+"usmodernist-AA-1951-05": [
+50,
+0.769,
+-1
+],
+"usmodernist-AA-1951-06": [
+44,
+0.769,
+-1
+],
+"usmodernist-AA-1951-07": [
+48,
+0.769,
+-1
+],
+"usmodernist-AA-1951-08": [
+48,
+0.769,
+-1
+],
+"usmodernist-AA-1951-09": [
+56,
+0.769,
+null
+],
+"usmodernist-AA-1951-10-11": [
+64,
+0.769,
+-1
+],
+"usmodernist-AA-1951-12": [
+44,
+0.769,
+null
+],
+"usmodernist-AA-1952-01": [
+40,
+0.769,
+-1
+],
+"usmodernist-AA-1952-02": [
+36,
+0.769,
+-1
+],
+"usmodernist-AA-1952-03": [
+40,
+0.769,
+-1
+],
+"usmodernist-AA-1952-04": [
+48,
+0.769,
+-1
+],
+"usmodernist-AA-1952-05": [
+40,
+0.769,
+null
+],
+"usmodernist-AA-1952-06": [
+40,
+0.769,
+-1
+],
+"usmodernist-AA-1952-07": [
+40,
+0.769,
+-1
+],
+"usmodernist-AA-1952-08": [
+44,
+0.769,
+null
+],
+"usmodernist-AA-1952-09": [
+40,
+0.769,
+-1
+],
+"usmodernist-AA-1952-10": [
+48,
+0.769,
+null
+],
+"usmodernist-AA-1952-11": [
+40,
+0.769,
+-1
+],
+"usmodernist-AA-1952-12": [
+44,
+0.769,
+-1
+],
+"usmodernist-AA-1953-01": [
+40,
+0.769,
+null
+],
+"usmodernist-AA-1953-02": [
+44,
+0.769,
+-1
+],
+"usmodernist-AA-1953-03": [
+40,
+0.769,
+null
+],
+"usmodernist-AA-1953-04": [
+48,
+0.769,
+-1
+],
+"usmodernist-AA-1953-05": [
+44,
+0.769,
+null
+],
+"usmodernist-AA-1953-06": [
+52,
+0.769,
+-1
+],
+"usmodernist-AA-1953-07": [
+44,
+0.769,
+null
+],
+"usmodernist-AA-1953-08": [
+40,
+0.769,
+null
+],
+"usmodernist-AA-1953-09": [
+40,
+0.769,
+-1
+],
+"usmodernist-AA-1953-10": [
+48,
+0.769,
+-1
+],
+"usmodernist-AA-1953-11": [
+44,
+0.769,
+null
+],
+"usmodernist-AA-1953-12": [
+40,
+0.769,
+-1
+],
+"usmodernist-AA-1954-01": [
+40,
+0.769,
+null
+],
+"usmodernist-AA-1954-02": [
+40,
+0.769,
+-1
+],
+"usmodernist-AA-1954-03": [
+44,
+0.769,
+null
+],
+"usmodernist-AA-1954-04": [
+36,
+0.769,
+-1
+],
+"usmodernist-AA-1954-05": [
+40,
+0.769,
+null
+],
+"usmodernist-AA-1954-06": [
+44,
+0.769,
+-1
+],
+"usmodernist-AA-1954-07": [
+40,
+0.769,
+null
+],
+"usmodernist-AA-1954-08": [
+40,
+0.73,
+-1
+],
+"usmodernist-AA-1954-09": [
+40,
+0.769,
+null
+],
+"usmodernist-AA-1954-10": [
+44,
+0.769,
+null
+],
+"usmodernist-AA-1954-11": [
+40,
+0.769,
+null
+],
+"usmodernist-AA-1954-12": [
+40,
+0.776,
+null
+],
+"usmodernist-AA-1955-01": [
+40,
+0.73,
+null
+],
+"usmodernist-AA-1955-02": [
+39,
+0.784,
+-2
+],
+"usmodernist-AA-1955-03": [
+42,
+0.731,
+null
+],
+"usmodernist-AA-1955-04": [
+38,
+0.729,
+-1
+],
+"usmodernist-AA-1955-05": [
+38,
+0.736,
+null
+],
+"usmodernist-AA-1955-06": [
+40,
+0.734,
+null
+],
+"usmodernist-AA-1955-07": [
+38,
+0.717,
+-1
+],
+"usmodernist-AA-1955-08": [
+40,
+0.678,
+null
+],
+"usmodernist-AA-1955-09": [
+42,
+0.73,
+null
+],
+"usmodernist-AA-1955-10": [
+38,
+0.728,
+-1
+],
+"usmodernist-AA-1955-11": [
+36,
+0.731,
+null
+],
+"usmodernist-AA-1955-12": [
+40,
+0.798,
+null
+],
+"usmodernist-AA-1956-01": [
+40,
+0.801,
+null
+],
+"usmodernist-AA-1956-02": [
+40,
+0.772,
+null
+],
+"usmodernist-AA-1956-03": [
+52,
+0.776,
+null
+],
+"usmodernist-AA-1956-04": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1956-05": [
+50,
+0.772,
+-1
+],
+"usmodernist-AA-1956-06": [
+44,
+0.772,
+null
+],
+"usmodernist-AA-1956-07": [
+42,
+0.776,
+null
+],
+"usmodernist-AA-1956-08": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1956-09": [
+42,
+0.776,
+-1
+],
+"usmodernist-AA-1956-10": [
+44,
+0.772,
+-1
+],
+"usmodernist-AA-1956-11": [
+42,
+0.776,
+-1
+],
+"usmodernist-AA-1956-12": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1957-01": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1957-02": [
+40,
+0.776,
+null
+],
+"usmodernist-AA-1957-03": [
+40,
+0.772,
+null
+],
+"usmodernist-AA-1957-04": [
+40,
+0.776,
+null
+],
+"usmodernist-AA-1957-05": [
+40,
+0.776,
+null
+],
+"usmodernist-AA-1957-06": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1957-07": [
+42,
+0.776,
+null
+],
+"usmodernist-AA-1957-08": [
+38,
+0.772,
+-1
+],
+"usmodernist-AA-1957-09": [
+42,
+0.776,
+null
+],
+"usmodernist-AA-1957-10": [
+42,
+0.772,
+-1
+],
+"usmodernist-AA-1957-11": [
+42,
+0.776,
+-1
+],
+"usmodernist-AA-1957-12": [
+40,
+0.776,
+null
+],
+"usmodernist-AA-1958-01": [
+40,
+0.776,
+null
+],
+"usmodernist-AA-1958-02": [
+36,
+0.776,
+-1
+],
+"usmodernist-AA-1958-03": [
+36,
+0.776,
+null
+],
+"usmodernist-AA-1958-04": [
+36,
+0.776,
+null
+],
+"usmodernist-AA-1958-05": [
+36,
+0.772,
+null
+],
+"usmodernist-AA-1958-06": [
+40,
+0.776,
+-1
+],
+"usmodernist-AA-1958-07": [
+36,
+0.776,
+null
+],
+"usmodernist-AA-1958-08": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1958-09": [
+36,
+0.776,
+-1
+],
+"usmodernist-AA-1958-10": [
+42,
+0.745,
+null
+],
+"usmodernist-AA-1958-11": [
+42,
+0.745,
+1
+],
+"usmodernist-AA-1958-12": [
+36,
+0.776,
+-1
+],
+"usmodernist-AA-1959-01": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1959-02": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1959-03": [
+38,
+0.776,
+-1
+],
+"usmodernist-AA-1959-04": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1959-05": [
+36,
+0.798,
+null
+],
+"usmodernist-AA-1959-06": [
+38,
+0.801,
+null
+],
+"usmodernist-AA-1959-07": [
+36,
+0.801,
+-1
+],
+"usmodernist-AA-1959-08": [
+38,
+0.801,
+null
+],
+"usmodernist-AA-1959-09": [
+36,
+0.801,
+-1
+],
+"usmodernist-AA-1959-10": [
+38,
+0.801,
+-1
+],
+"usmodernist-AA-1959-11": [
+42,
+0.801,
+-1
+],
+"usmodernist-AA-1959-12": [
+36,
+0.801,
+-1
+],
+"usmodernist-AA-1960-01": [
+36,
+0.801,
+-1
+],
+"usmodernist-AA-1960-02": [
+36,
+0.801,
+null
+],
+"usmodernist-AA-1960-03": [
+44,
+0.801,
+-1
+],
+"usmodernist-AA-1960-04": [
+42,
+0.801,
+-1
+],
+"usmodernist-AA-1960-05": [
+40,
+0.801,
+-1
+],
+"usmodernist-AA-1960-06": [
+36,
+0.798,
+-1
+],
+"usmodernist-AA-1960-07": [
+36,
+0.801,
+-1
+],
+"usmodernist-AA-1960-08": [
+36,
+0.801,
+-1
+],
+"usmodernist-AA-1960-09": [
+36,
+0.798,
+-1
+],
+"usmodernist-AA-1960-10": [
+36,
+0.801,
+-1
+],
+"usmodernist-AA-1960-11": [
+36,
+0.798,
+-1
+],
+"usmodernist-AA-1960-12": [
+36,
+0.801,
+-1
+],
+"usmodernist-AA-1961-01": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1961-02": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1961-03": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1961-04": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1961-05": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1961-06": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1961-07": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1961-08": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1961-09": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1961-10": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1961-11": [
+36,
+0.772,
+null
+],
+"usmodernist-AA-1961-12": [
+36,
+0.772,
+null
+],
+"usmodernist-AA-1962-01": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1962-02": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1962-03": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1962-04": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1962-05": [
+36,
+0.772,
+null
+],
+"usmodernist-AA-1962-06": [
+36,
+0.772,
+null
+],
+"usmodernist-AA-1962-07": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1962-08": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1962-09": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1962-10": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1962-11": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1962-12": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1963-01": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1963-02": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1963-03": [
+38,
+0.772,
+-1
+],
+"usmodernist-AA-1963-04": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1963-05": [
+38,
+0.772,
+-1
+],
+"usmodernist-AA-1963-06": [
+38,
+0.772,
+-1
+],
+"usmodernist-AA-1963-07": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1963-08": [
+36,
+0.772,
+-1
+],
+"usmodernist-AA-1963-09": [
+40,
+0.772,
+3
+],
+"usmodernist-AA-1963-10": [
+38,
+0.772,
+-1
+],
+"usmodernist-AA-1963-11": [
+52,
+0.772,
+1
+],
+"usmodernist-AA-1963-12": [
+48,
+0.772,
+-1
+],
+"usmodernist-AA-1964-01": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1964-02": [
+48,
+0.772,
+-1
+],
+"usmodernist-AA-1964-03": [
+40,
+0.772,
+-3
+],
+"usmodernist-AA-1964-04": [
+44,
+0.772,
+-1
+],
+"usmodernist-AA-1964-05": [
+46,
+0.772,
+1
+],
+"usmodernist-AA-1964-06": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1964-07": [
+50,
+0.772,
+-1
+],
+"usmodernist-AA-1964-08": [
+40,
+0.798,
+-1
+],
+"usmodernist-AA-1964-09": [
+50,
+0.798,
+-1
+],
+"usmodernist-AA-1964-10": [
+44,
+0.772,
+-1
+],
+"usmodernist-AA-1964-11": [
+46,
+0.798,
+-1
+],
+"usmodernist-AA-1964-12": [
+36,
+0.798,
+-1
+],
+"usmodernist-AA-1965-01": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1965-02": [
+44,
+0.772,
+-1
+],
+"usmodernist-AA-1965-03": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1965-04": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1965-05": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1965-06": [
+36,
+0.772,
+-5
+],
+"usmodernist-AA-1965-07": [
+44,
+0.772,
+-1
+],
+"usmodernist-AA-1965-08": [
+42,
+0.772,
+1
+],
+"usmodernist-AA-1965-09": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1965-10": [
+44,
+0.772,
+-1
+],
+"usmodernist-AA-1965-11": [
+44,
+0.772,
+-1
+],
+"usmodernist-AA-1965-12": [
+40,
+0.772,
+-1
+],
+"usmodernist-AA-1966-02-03": [
+52,
+0.772,
+null
+],
+"usmodernist-AA-1966-04": [
+38,
+0.714,
+-1
+],
+"usmodernist-AA-1966-05": [
+42,
+0.772,
+3
+],
+"usmodernist-AA-1966-06": [
+36,
+0.772,
+null
+],
+"usmodernist-AA-1966-07": [
+42,
+0.772,
+1
+],
+"usmodernist-AA-1966-08": [
+42,
+0.772,
+1
+],
+"usmodernist-AA-1966-09": [
+42,
+0.772,
+1
+],
+"usmodernist-AA-1966-10": [
+40,
+0.772,
+1
+],
+"usmodernist-AA-1966-11": [
+42,
+0.772,
+1
+],
+"usmodernist-AA-1966-12": [
+40,
+0.772,
+1
+],
+"usmodernist-AA-1967-01": [
+40,
+0.798,
+null
+],
+"usmodernist-AA-1967-02": [
+40,
+0.798,
+null
+],
+"usmodernist-AA-1967-03": [
+40,
+0.798,
+null
+],
+"usmodernist-AA-1967-04": [
+40,
+0.798,
+null
+],
+"usmodernist-AA-1967-05": [
+28,
+0.783,
+null
+],
+"usmodernist-AA-1967-06": [
+40,
+0.798,
+null
+],
+"usmodernist-AA-1967-07-08": [
+40,
+0.772,
+null
+],
+"weird_tales_august-september_1936": [
+132,
+0.667,
+-127
+],
+"weird_tales_july_1937": [
+132,
+0.667,
+1
+],
+"weird_tales_v26n01_1935-07": [
+148,
+0.669,
+1
+],
+"wt_1936_10": [
+132,
+0.667,
+-255
+]
+}

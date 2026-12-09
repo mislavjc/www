@@ -11,21 +11,14 @@ in that issue mostly disagree with it. The issue page adds it to a row's
 printed page when the row has no leaf.
 
 Writes app/lab/back-issues/data/leaf-offsets.json: { issueId: offset }.
-
-Also writes app/lab/back-issues/data/reader-offsets.json, the same offset for
-every issue the paper reader opens (tier A with leaves), from the folio vote
-above or else from the issue's page map and mapped contents rows. The reader
-pairs spreads by it (even printed pages on the left) and labels pages with
-printed numbers.
 """
 import collections, json, os, re, concurrent.futures as cf
-from common import CACHE, ROOT, runs, tier_of
+from common import CACHE, ROOT
 from ia_fetch import dl, find, get, meta
 from ia_pages import djvu_rows
 
 DETAILS = os.path.join(ROOT, 'app/lab/back-issues/data/details')
 OUT = os.path.join(ROOT, 'app/lab/back-issues/data/leaf-offsets.json')
-READER = os.path.join(ROOT, 'app/lab/back-issues/data/reader-offsets.json')
 
 
 def missing():
@@ -78,24 +71,6 @@ def majority(known):
     return best if n >= 2 and n * 2 > len(known) else None
 
 
-def reader_offsets(folio):
-    details = {}
-    for f in sorted(os.listdir(DETAILS)):
-        details.update(json.load(open(os.path.join(DETAILS, f))))
-    out = {}
-    for run in runs()['runs']:
-        for issue in run['issues']:
-            iid = issue['id']
-            if tier_of(iid) != 'A' or not issue.get('leaves'):
-                continue
-            o = folio.get(iid)
-            if o is None:
-                o = majority(mapped(details.get(iid, {})))
-            if o is not None:
-                out[iid] = o
-    return out
-
-
 def write(path, data):
     json.dump(data, open(path, 'w'), indent=0, sort_keys=True)
     open(path, 'a').write('\n')
@@ -109,9 +84,6 @@ def main():
     out = {i: o for i, o in sorted(found.items()) if o is not None and agrees(o, todo[i])}
     write(OUT, out)
     print(f'{len(out)} of {len(ids)} issues with unmapped rows got an offset')
-    reader = reader_offsets(out)
-    write(READER, reader)
-    print(f'{len(reader)} paper-reader issues have an offset')
 
 
 if __name__ == '__main__':

@@ -18,11 +18,14 @@ export default function EmbedDialog({
   id,
   leaf,
   title,
+  note,
   onClose,
 }: {
   id: string;
   leaf?: number;
   title: string;
+  /** The paper reader could not stream the pages: say why this one opened. */
+  note?: boolean;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -67,6 +70,12 @@ export default function EmbedDialog({
           Close
         </button>
       </div>
+      {note ? (
+        <p className="ds-body px-(--ds-gutter) pb-2 text-(--ds-muted)">
+          These pages would not stream from archive.org’s image server, so this
+          is archive.org’s own reader.
+        </p>
+      ) : null}
       <div className="relative min-h-0 flex-1">
         <iframe
           src={embedUrl(id, leaf)}

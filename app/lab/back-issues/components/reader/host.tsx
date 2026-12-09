@@ -4,7 +4,6 @@ import { useEffect, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 
 import type { Issue } from '../../lib/data';
-import { MORPH } from '../../lib/morph';
 import { morphHooks } from '../issue/morph';
 
 import { loadReader3d, reader3d } from './chunks';
@@ -33,22 +32,6 @@ const loadNow = (issue?: Issue) =>
  */
 export const warmReader = (issue?: Issue) => {
   void loadNow(issue);
-};
-
-/** warmReader once the Morph has landed and the main thread is idle, so nothing competes with the open. */
-export const warmReaderLater = (issue: Issue) => {
-  const state = { timer: 0, idle: 0 };
-  state.timer = window.setTimeout(() => {
-    if (typeof window.requestIdleCallback === 'function')
-      state.idle = window.requestIdleCallback(() => warmReader(issue), {
-        timeout: 1000,
-      });
-    else warmReader(issue);
-  }, MORPH.open);
-  return () => {
-    window.clearTimeout(state.timer);
-    if (state.idle) window.cancelIdleCallback(state.idle);
-  };
 };
 
 /** A Read for this issue is waiting on the reader's code. */

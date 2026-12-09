@@ -166,6 +166,7 @@ export const requestTexture = (key: string, anisotropy = 8) => {
     },
     () => {
       entry.failed = true;
+      emit();
     },
   );
   evict();
@@ -177,6 +178,22 @@ const subscribe = (listener: () => void) => {
   return () => {
     listeners.delete(listener);
   };
+};
+
+/** The keys among these whose image would not load, joined with |. */
+export const useFailed = (keys: string[]) => {
+  const joined = keys.join('|');
+  return useSyncExternalStore(
+    subscribe,
+    () =>
+      joined
+        ? joined
+            .split('|')
+            .filter((key) => cache.get(key)?.failed)
+            .join('|')
+        : '',
+    () => '',
+  );
 };
 
 /**
