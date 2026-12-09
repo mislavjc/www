@@ -185,27 +185,34 @@
   justify-content: center;
 }
 
-.bi-run[aria-disabled='true'] {
-  cursor: default;
+.bi-run[aria-disabled='true'],
+.bi-run[data-off] {
   opacity: 0.4;
 }
 
+.bi-run[aria-disabled='true'] {
+  cursor: default;
+}
+
+/* Phones: two rows of four, every decade in view. */
 @media (max-width: 639px) {
   .bi-decades {
-    gap: var(--ds-space-4);
-    margin-inline: calc(-1 * var(--ds-gutter));
-    padding-inline: var(--ds-gutter);
-    overflow-x: auto;
-    scrollbar-width: none;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--ds-space-1) var(--ds-space-4);
   }
+}
 
-  .bi-decades[data-more] {
-    mask-image: linear-gradient(
-      to right,
-      black calc(100% - var(--ds-space-12)),
-      transparent
-    );
-  }
+.bi-clear {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ds-ink);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  cursor: pointer;
 }
 
 .bi-chip {

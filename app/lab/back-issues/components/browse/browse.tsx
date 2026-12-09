@@ -123,37 +123,35 @@ const onPhoneChange = (fn: () => void) => {
 };
 const isPhone = () => window.matchMedia(PHONE).matches;
 
-/**
- * The decade row scrolls sideways on phones: fade its right edge while more
- * lies past it, and bring the decade active on load into view.
- */
-const watchDecadeRow = (el: HTMLElement) => {
-  const update = () =>
-    el.toggleAttribute(
-      'data-more',
-      el.scrollLeft + el.clientWidth < el.scrollWidth - 1,
-    );
-  const frame = requestAnimationFrame(() => {
-    const active = el.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (active && active.offsetLeft + active.offsetWidth > el.clientWidth)
-      el.scrollLeft = active.offsetLeft - el.clientWidth / 2;
-    update();
-  });
-  el.addEventListener('scroll', update, { passive: true });
-  const observer = new ResizeObserver(update);
-  observer.observe(el);
-  return () => {
-    cancelAnimationFrame(frame);
-    el.removeEventListener('scroll', update);
-    observer.disconnect();
-  };
-};
-
 /** Router navigations to ?q= or ?run= (links in the issue overlay) re-read the URL. */
 const SearchSync = () => {
   const params = useSearchParams().toString();
   useEffect(notifySearch, [params]);
   return null;
+};
+
+const issues = (n: number) => fmt(n) + (n === 1 ? ' issue' : ' issues');
+
+/**
+ * Next's route announcer is an assertive alert; on these pages it speaks
+ * politely, like every other status here.
+ */
+const politeAnnouncer = () => {
+  const fix = () => {
+    const box = document
+      .querySelector('next-route-announcer')
+      ?.shadowRoot?.querySelector('[aria-live]');
+    if (!box) return false;
+    box.setAttribute('role', 'status');
+    box.setAttribute('aria-live', 'polite');
+    return true;
+  };
+  if (fix()) return;
+  const observer = new MutationObserver(() => {
+    if (fix()) observer.disconnect();
+  });
+  observer.observe(document.body, { childList: true });
+  return () => observer.disconnect();
 };
 
 const toggle = (list: string[], value: string) =>
@@ -188,11 +186,16 @@ export const Browse = ({
   }, [wall]);
   const [version, indexLanded] = useReducer((n: number) => n + 1, 0);
   const input = useRef<HTMLInputElement>(null);
-  const decadeRow = useRef<HTMLFieldSetElement>(null);
-  useEffect(() => {
-    const el = decadeRow.current;
-    return el ? watchDecadeRow(el) : undefined;
-  }, []);
+  /** The search box's own text; the URL keeps it trimmed, so typing a space between words survives. */
+  const [text, setText] = useState(state.q);
+  const [seen, setSeen] = useState(state.q);
+  if (seen !== state.q) {
+    setSeen(state.q);
+    if (text.trim() !== state.q.trim()) setText(state.q);
+  }
+  /** One-off notes for screen readers, such as a filter a click cleared. */
+  const [notice, setNotice] = useState('');
+  useEffect(politeAnnouncer, []);
   const q = useDeferredValue(state.q);
   const runKey = state.runs.join(',');
 
@@ -239,7 +242,8 @@ export const Browse = ({
       decade: state.decade,
       text: Boolean(q.trim()),
     };
-    return { ...base, matches, perRun, perDecade, filter, version };
+    const any = base.matches.size > 0;
+    return { ...base, matches, perRun, perDecade, filter, any, version };
   }, [wall, q, runKey, state.decade, runs, version]);
 
   /**
@@ -366,6 +370,36 @@ export const Browse = ({
   const runName = (slug: string) =>
     runs.find((r) => r.slug === slug)?.name ?? slug;
 
+  /**
+   * With nothing shown, the filter standing in the way: the decade if the
+   * rest match without it, else the magazines, else both.
+   */
+  const blocker = (() => {
+    if (count !== 0 || !result) return null;
+    const sum = (counts: Record<string, number>) =>
+      Object.values(counts).reduce((a, b) => a + b, 0);
+    const names = state.runs.map(runName).join(' and ');
+    if (state.decade && sum(result.perDecade) > 0)
+      return {
+        label: state.decade + ' is still on',
+        action: 'Clear ' + state.decade,
+        clear: { decade: '' },
+      };
+    if (state.runs.length && sum(result.perRun) > 0)
+      return {
+        label: names + (state.runs.length > 1 ? ' are' : ' is') + ' still on',
+        action: 'Clear ' + names,
+        clear: { runs: [] },
+      };
+    if (state.runs.length && state.decade && result.any)
+      return {
+        label: names + ' and ' + state.decade + ' are still on',
+        action: 'Clear both',
+        clear: { runs: [], decade: '' },
+      };
+    return null;
+  })();
+
   return (
     <div className="flex flex-col gap-6">
       <Suspense fallback={null}>
@@ -382,7 +416,6 @@ export const Browse = ({
               key={run.slug}
               type="button"
               aria-pressed={pressed}
-              aria-disabled={off || undefined}
               aria-label={
                 run.name +
                 ', ' +
@@ -390,13 +423,22 @@ export const Browse = ({
                 ' to ' +
                 run.to +
                 ', ' +
-                fmt(n) +
-                (n === 1 ? ' issue' : ' issues')
+                issues(run.count) +
+                (n === run.count ? '' : ', ' + fmt(n) + ' shown')
               }
               className="bi-run"
+              data-off={off || undefined}
               style={{ flexGrow: run.count }}
               onClick={() => {
-                if (!off) update({ runs: toggle(state.runs, run.slug) });
+                if (off && state.decade) {
+                  setNotice(
+                    run.name + ' selected, ' + state.decade + ' cleared',
+                  );
+                  update({ runs: [...state.runs, run.slug], decade: '' });
+                  return;
+                }
+                setNotice('');
+                update({ runs: toggle(state.runs, run.slug) });
               }}
             >
               <svg
@@ -432,9 +474,12 @@ export const Browse = ({
               narrow ? 'Search' : 'Search magazines, years, people, stories'
             }
             aria-label="Search issues by magazine, year, person or story"
-            value={state.q}
+            value={text}
             onFocus={() => void loadIndex()}
-            onChange={(event) => update({ q: event.target.value }, false)}
+            onChange={(event) => {
+              setText(event.target.value);
+              update({ q: event.target.value }, false);
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Escape' && state.q) update({ q: '' }, false);
             }}
@@ -442,7 +487,7 @@ export const Browse = ({
         </label>
       </div>
 
-      <fieldset ref={decadeRow} className="bi-decades">
+      <fieldset className="bi-decades">
         <legend className="bi-sr">Decade</legend>
         {decades.map(({ decade, count: all }) => {
           const pressed = state.decade === decade;
@@ -456,9 +501,13 @@ export const Browse = ({
               aria-pressed={pressed}
               aria-disabled={off || undefined}
               aria-label={
-                decade + ', ' + fmt(n) + (n === 1 ? ' issue' : ' issues')
+                decade +
+                ', ' +
+                issues(all) +
+                (n === all ? '' : ', ' + fmt(n) + ' shown')
               }
               onClick={() => {
+                setNotice('');
                 if (!off) update({ decade: pressed ? '' : decade });
               }}
             >
@@ -479,16 +528,27 @@ export const Browse = ({
             aria-live="polite"
             aria-atomic="true"
           >
-            {shown === null
-              ? 'Searching…'
-              : fmt(shown) + (shown === 1 ? ' issue' : ' issues')}
+            {shown === null ? 'Searching…' : issues(shown)}
             <span className="bi-sr">
               {[state.q.trim(), ...state.runs.map(runName), state.decade]
                 .filter(Boolean)
                 .map((part) => ', ' + part)
                 .join('')}
             </span>
+            {blocker ? ' · ' + blocker.label : null}
           </output>
+          {blocker ? (
+            <button
+              type="button"
+              className="ds-body bi-clear"
+              onClick={() => {
+                setNotice('');
+                update(blocker.clear);
+              }}
+            >
+              {blocker.action}
+            </button>
+          ) : null}
           {state.runs.map((slug) => (
             <Chip
               key={slug}
@@ -530,6 +590,7 @@ export const Browse = ({
           </fieldset>
         </div>
       </div>
+      <output className="bi-sr">{notice}</output>
       <a href="#bi-footer" className="bi-skip ds-body">
         Skip to footer
       </a>
