@@ -22,6 +22,8 @@ export type ReaderRequest = {
 };
 
 let request: ReaderRequest | null = null;
+/** The reader has drawn over the issue page's cover; before that, the Read waits. */
+let shown = false;
 const listeners = new Set<() => void>();
 const emit = () => listeners.forEach((listener) => listener());
 
@@ -33,9 +35,16 @@ export const readerStore = {
     };
   },
   get: () => request,
+  shown: () => shown,
+  markShown: () => {
+    if (shown) return;
+    shown = true;
+    emit();
+  },
   close: () => {
     if (!request) return;
     request = null;
+    shown = false;
     emit();
   },
 };
@@ -50,6 +59,7 @@ export const openReader = (
   fallback?: () => void,
 ) => {
   if (!readable(issue)) return;
+  shown = false;
   request = {
     run,
     issue,

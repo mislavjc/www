@@ -21,6 +21,7 @@ import { useReaderPending, warmReader } from '../reader/host';
 
 import { coverAspect, IssueCover } from './cover';
 import { FadeImg } from './fade-img';
+import { LoadingLine } from './loading';
 
 type Props = {
   context: IssueContext;
@@ -211,10 +212,23 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
 
       <div className="grid items-start gap-6 md:grid-cols-[300px_minmax(0,1fr)] md:gap-12">
         <div
-          className="max-md:w-[min(220px,calc(45svh*var(--bi-a)))]"
+          className="relative max-md:w-[min(220px,calc(45svh*var(--bi-a)))]"
           style={{ '--bi-a': coverAspect(issue) } as React.CSSProperties}
         >
-          <IssueCover issue={issue} alt={title + ', cover'} />
+          <div
+            className="transition-transform duration-(--ds-duration-move) ease-(--ds-ease-move) motion-reduce:transition-none"
+            style={{
+              transform: pending ? 'translateY(-6px) scale(1.015)' : undefined,
+            }}
+          >
+            <IssueCover issue={issue} alt={title + ', cover'} />
+          </div>
+          <div
+            className="absolute inset-x-0 -bottom-4 transition-opacity duration-(--ds-duration-fade) ease-out"
+            style={{ opacity: pending ? 1 : 0 }}
+          >
+            {pending ? <LoadingLine /> : null}
+          </div>
         </div>
 
         <div className="flex max-w-[640px] flex-col gap-6">
@@ -240,8 +254,16 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
               onFocus={warm}
               className="ds-body ds-press inline-flex h-11 items-center rounded-(--ds-radius-object) bg-(--ds-ink) px-6 text-(--ds-paper)"
             >
-              Read
+              <span
+                className="transition-opacity duration-(--ds-duration-press) ease-out"
+                style={{ opacity: pending ? 0.6 : 1 }}
+              >
+                Read
+              </span>
             </button>
+            <output className="sr-only">
+              {pending ? 'Opening the reader…' : ''}
+            </output>
             <p className="ds-body text-(--ds-muted)">{rightsLine(issue)}</p>
           </div>
 

@@ -34,15 +34,15 @@ export const warmReader = (issue?: Issue) => {
   void loadNow(issue);
 };
 
-/** A Read for this issue is waiting on the reader's code. */
+/** A Read for this issue is waiting: on the reader's code, or on the first pages it lands on. */
 export const useReaderPending = (issue: Issue) => {
   const request = useReaderRequest();
-  const loaded = useSyncExternalStore(
-    subscribe,
-    () => Boolean(reader3d.gl && reader3d.scene),
+  const shown = useSyncExternalStore(
+    readerStore.subscribe,
+    readerStore.shown,
     () => false,
   );
-  return request?.issue.id === issue.id && !loaded;
+  return request?.issue.id === issue.id && !shown;
 };
 
 /**

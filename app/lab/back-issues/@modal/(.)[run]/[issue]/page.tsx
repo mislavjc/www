@@ -1,6 +1,6 @@
 import { notFound } from 'next/navigation';
 
-import { loadIssue } from '../../../[run]/[issue]/load';
+import { issueMetadata, loadIssue } from '../../../[run]/[issue]/load';
 import { IssueModal } from '../../../components/issue/modal';
 import { runs } from '../../../lib/data';
 
@@ -13,6 +13,12 @@ export const generateStaticParams = () =>
   runs.flatMap((run) =>
     run.issues.map((issue) => ({ run: run.slug, issue: issue.id })),
   );
+
+export const generateMetadata = ({
+  params,
+}: {
+  params: Promise<{ run: string; issue: string }>;
+}) => issueMetadata(params);
 
 export default async function Page({
   params,
