@@ -73,7 +73,11 @@ export const PageGrid = ({
         <span>
           Pages <span className="text-(--ds-muted)">· {leaves}</span>
         </span>
-        <button type="button" className="ds-link ds-label" onClick={onClose}>
+        <button
+          type="button"
+          className="ds-link ds-label bi-hit"
+          onClick={onClose}
+        >
           Close (g)
         </button>
       </div>

@@ -158,14 +158,38 @@ const hide = (source: Source | null, hidden: boolean) => {
   if (source) source.element.style.visibility = hidden ? 'hidden' : '';
 };
 
+/**
+ * The page under an open issue, once it has faded out: skipped by rendering
+ * at its own size (so the scroll position holds), inert, and not scrollable.
+ * One read, then every write at once, so the page restyles a single time.
+ */
+const shelvePage = (page: HTMLElement[]) => {
+  const sizes = page.map((layer) => layer.getBoundingClientRect());
+  page.forEach((layer, i) => {
+    layer.style.containIntrinsicSize =
+      sizes[i].width + 'px ' + sizes[i].height + 'px';
+    layer.style.contentVisibility = 'hidden';
+    layer.inert = true;
+  });
+  document.documentElement.style.setProperty('overflow', 'hidden');
+};
+
+/** Undo shelvePage in one write, before the page fades back in. */
+const unshelvePage = (page: HTMLElement[]) => {
+  for (const layer of page) {
+    layer.style.removeProperty('content-visibility');
+    layer.style.removeProperty('contain-intrinsic-size');
+    layer.inert = false;
+  }
+  document.documentElement.style.removeProperty('overflow');
+};
+
 const restorePage = (page: HTMLElement[]) => {
   for (const layer of page) {
     for (const anim of layer.getAnimations()) anim.cancel();
     layer.style.removeProperty('opacity');
-    layer.style.removeProperty('visibility');
-    layer.inert = false;
   }
-  document.documentElement.style.removeProperty('overflow');
+  unshelvePage(page);
 };
 
 /** Ends the session at once, with nothing animated: an unexpected unmount. */
@@ -221,9 +245,6 @@ export const openMorph = (id: string, overlay: HTMLElement) => {
   };
   session = current;
 
-  document.documentElement.style.setProperty('overflow', 'hidden');
-  for (const layer of page) layer.inert = true;
-
   const cut = reduced() || !cover || !source;
   const track = (anim: Animation) => {
     anim.playbackRate = slowRate();
@@ -231,22 +252,22 @@ export const openMorph = (id: string, overlay: HTMLElement) => {
     return anim;
   };
 
-  for (const layer of page) {
-    const fade = track(
+  const fades = page.map((layer) =>
+    track(
       layer.animate([{ opacity: 1 }, { opacity: 0 }], {
         duration: cut ? MORPH.cut : MORPH.pageOut,
         easing: PAGE,
         fill: 'forwards',
       }),
-    );
-    fade.finished.then(
+    ),
+  );
+  if (fades.length)
+    void Promise.all(fades.map((fade) => fade.finished)).then(
       () => {
-        if (session === current && !current.closing)
-          layer.style.visibility = 'hidden';
+        if (session === current && !current.closing) shelvePage(page);
       },
       () => {},
     );
-  }
 
   const blocks = [
     ...overlay.querySelectorAll<HTMLElement>('[data-bi-stagger]'),
@@ -284,6 +305,9 @@ export const openMorph = (id: string, overlay: HTMLElement) => {
     land();
     return release(current);
   }
+  const thumb = source.element.querySelector('img');
+  if (thumb?.currentSrc)
+    cover.style.backgroundImage = 'url("' + thumb.currentSrc + '")';
   hide(source, true);
   cover.style.transformOrigin = '0 0';
   const flight = track(
@@ -383,12 +407,11 @@ export const closeMorph = () => {
   freeze(current.anims);
   const cut = reduced() || !cover;
 
-  document.documentElement.style.removeProperty('overflow');
+  unshelvePage(page);
 
   const anims: Animation[] = [];
   for (const layer of page) {
     const from = layer.style.opacity || '0';
-    layer.style.removeProperty('visibility');
     layer.style.removeProperty('opacity');
     anims.push(
       layer.animate([{ opacity: from }, { opacity: 1 }], {
@@ -463,11 +486,7 @@ const finish = (current: Session, source: Source | null) => {
   session = null;
   hide(current.source, false);
   hide(source, false);
-  for (const layer of current.page) {
-    layer.inert = false;
-    layer.style.removeProperty('opacity');
-    layer.style.removeProperty('visibility');
-  }
+  for (const layer of current.page) layer.style.removeProperty('opacity');
   const focusable =
     source?.element.closest<HTMLElement>('a, button, [tabindex]') ??
     source?.element.querySelector<HTMLElement>('a, button, [tabindex]') ??

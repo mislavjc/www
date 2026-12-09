@@ -1153,7 +1153,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     <>
       <button
         type="button"
-        className="ds-link ds-label"
+        className="ds-link ds-label bi-hit"
         aria-pressed={sound}
         onClick={() => {
           saveSound(!sound);
@@ -1163,7 +1163,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
         Sound {sound ? 'on' : 'off'}
       </button>
       <a
-        className="ds-link ds-label"
+        className="ds-link ds-label bi-hit"
         href={iaUrl(issue.id)}
         target="_blank"
         rel="noreferrer"
@@ -1274,7 +1274,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
             <button
               ref={closeButtonRef}
               type="button"
-              className="ds-link ds-label"
+              className="ds-link ds-label bi-hit"
               onClick={close}
             >
               Close
@@ -1310,14 +1310,14 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
             >
               <button
                 type="button"
-                className="ds-link ds-label"
+                className="ds-link ds-label bi-hit"
                 onClick={() => setZoom(true)}
               >
                 Zoom (z)
               </button>
               <button
                 type="button"
-                className="ds-link ds-label"
+                className="ds-link ds-label bi-hit"
                 onClick={() => openGrid(true)}
               >
                 Pages (g)
@@ -1331,7 +1331,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           <div className="ds-label pointer-events-none absolute inset-x-0 bottom-0 flex justify-center pb-4">
             <button
               type="button"
-              className="ds-link ds-label pointer-events-auto bg-(--ds-paper) px-2 py-1"
+              className="ds-link ds-label pointer-events-auto relative bg-(--ds-paper) px-2 py-1 after:absolute after:-inset-y-2 after:inset-x-0 after:content-['']"
               onClick={() => setZoom(false)}
             >
               Zoom out (z)

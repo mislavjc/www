@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 
 import { coverUrl } from '../../lib/cover';
 import { embedUrl } from '../../lib/read';
@@ -28,7 +28,7 @@ export default function EmbedDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const [loaded, setLoaded] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = dialog.current!;
     const trigger =
       document.activeElement instanceof HTMLElement

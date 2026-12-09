@@ -1,6 +1,11 @@
 'use client';
 
-import { type ComponentType, useState, useSyncExternalStore } from 'react';
+import {
+  type ComponentType,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import { preconnect } from 'react-dom';
 import { IconArrowLeft } from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconArrowLeft';
 import Link from 'next/link';
@@ -17,7 +22,7 @@ import {
 } from '../../lib/read';
 import { BASE, issuePath } from '../issue/paths';
 import { openReader, readable } from '../reader/context';
-import { warmReader } from '../reader/host';
+import { useReaderPending, warmReader, warmReaderLater } from '../reader/host';
 
 import { IssueCover } from './cover';
 
@@ -125,6 +130,8 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
     fetchDialog();
   };
   const warm = paper ? () => warmReader(issue) : fetchDialog;
+  const pending = useReaderPending(issue);
+  useEffect(() => (paper ? warmReaderLater(issue) : undefined), [paper, issue]);
 
   return (
     <article className="flex flex-col gap-12 px-(--ds-gutter) pb-16">
@@ -217,6 +224,7 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
             <button
               type="button"
               onClick={() => read()}
+              aria-busy={pending || undefined}
               onPointerEnter={warm}
               onFocus={warm}
               className="ds-body ds-press inline-flex h-11 items-center rounded-(--ds-radius-object) bg-(--ds-ink) px-6 text-(--ds-paper)"

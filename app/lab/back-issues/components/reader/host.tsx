@@ -51,6 +51,17 @@ export const warmReaderLater = (issue: Issue) => {
   };
 };
 
+/** A Read for this issue is waiting on the reader's code. */
+export const useReaderPending = (issue: Issue) => {
+  const request = useReaderRequest();
+  const loaded = useSyncExternalStore(
+    subscribe,
+    () => Boolean(reader3d.gl && reader3d.scene),
+    () => false,
+  );
+  return request?.issue.id === issue.id && !loaded;
+};
+
 /**
  * Mounts the paper reader. The WebGL canvas mounts as soon as the reader's
  * code is in (warmReader, on a readable issue) and stays, so "Read the issue"

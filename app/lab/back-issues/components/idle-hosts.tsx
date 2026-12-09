@@ -18,6 +18,7 @@ export const IdleHosts = () => {
       void Promise.all([
         import('./issue/morph-root'),
         import('./reader/host'),
+        import('./issue/modal'),
       ]).then(([morph, reader]) => {
         if (state.live)
           setHosts({ Morph: morph.MorphRoot, Reader: reader.ReaderHost });
