@@ -365,6 +365,7 @@
 }
 
 /* A client-built cover fades in over its blur once loaded: opacity only. */
+/* Kept under reduced motion too: a short opacity fade only registers the change. */
 .bi-thumb img[data-fade] {
   opacity: 0;
   transition: opacity var(--ds-duration-fade) ease-out;
@@ -372,12 +373,6 @@
 
 .bi-thumb img[data-in] {
   opacity: 1;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .bi-thumb img[data-fade] {
-    transition: none;
-  }
 }
 
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {

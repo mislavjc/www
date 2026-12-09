@@ -2,7 +2,6 @@
 
 import {
   Suspense,
-  useDeferredValue,
   useEffect,
   useLayoutEffect,
   useMemo,
@@ -137,6 +136,9 @@ const SearchSync = () => {
   return null;
 };
 
+/** Milliseconds a typed query rests before the wall follows it. */
+const QUERY_SETTLE = 150;
+
 const issues = (n: number) => fmt(n) + (n === 1 ? ' issue' : ' issues');
 
 /**
@@ -206,7 +208,27 @@ export const Browse = ({
   /** One-off notes for screen readers, such as a filter a click cleared. */
   const [notice, setNotice] = useState('');
   useEffect(politeAnnouncer, []);
-  const q = useDeferredValue(state.q);
+  /**
+   * The query the wall shows. Typing reaches it a beat (QUERY_SETTLE) after the last
+   * keystroke, so the wall settles once instead of rebuilding (and fading
+   * covers in) per letter; the box and the URL stay instant. Any other
+   * change to the query (clearing it, a chip, a link, Back) applies at once.
+   */
+  const [q, setQ] = useState(state.q);
+  const [typing, setTyping] = useState<string | null>(null);
+  const typingTimer = useRef(0);
+  if (state.q.trim() !== q.trim() && state.q.trim() !== (typing ?? '').trim())
+    setQ(state.q);
+  useEffect(() => () => window.clearTimeout(typingTimer.current), []);
+  const typeQuery = (value: string) => {
+    setTyping(value);
+    window.clearTimeout(typingTimer.current);
+    typingTimer.current = window.setTimeout(() => {
+      setTyping(null);
+      const now = new URLSearchParams(window.location.search).get('q') ?? '';
+      if (now === value.trim()) setQ(value);
+    }, QUERY_SETTLE);
+  };
   const runKey = state.runs.join(',');
 
   useEffect(() => onIndex(indexLanded), []);
@@ -263,7 +285,8 @@ export const Browse = ({
    * index.
    */
   useLayoutEffect(() => {
-    if (search !== window.location.search || q !== state.q) return;
+    if (search !== window.location.search || q.trim() !== state.q.trim())
+      return;
     if (wall && result && !result.pending)
       wall.show(result.matches, result.filter, state.sort);
   }, [wall, result, state.sort, search, q, state.q]);
@@ -524,6 +547,7 @@ export const Browse = ({
             onFocus={() => void loadIndex()}
             onChange={(event) => {
               setText(event.target.value);
+              typeQuery(event.target.value);
               update({ q: event.target.value }, false);
             }}
             onKeyDown={(event) => {
