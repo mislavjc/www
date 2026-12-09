@@ -29,7 +29,7 @@
   --ds-stock: oklch(0.959 0.01 87.5);
   --ds-stock-edge: oklch(0.91 0.017 88);
 
-  --ds-font: var(--ds-allo), system-ui, sans-serif;
+  --ds-font: var(--ds-allo-cyrillic), var(--ds-allo), system-ui, sans-serif;
   --ds-font-features: 'ss01' 1, 'ss03' 1;
   --ds-regular: 400;
   --ds-medium: 450;
