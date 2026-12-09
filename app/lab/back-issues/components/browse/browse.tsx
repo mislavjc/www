@@ -401,14 +401,13 @@ export const Browse = ({
           >
             {shown === null
               ? 'Searching…'
-              : [
-                  fmt(shown) + (shown === 1 ? ' issue' : ' issues'),
-                  state.q.trim(),
-                  ...state.runs.map(runName),
-                  state.decade,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
+              : fmt(shown) + (shown === 1 ? ' issue' : ' issues')}
+            <span className="bi-sr">
+              {[state.q.trim(), ...state.runs.map(runName), state.decade]
+                .filter(Boolean)
+                .map((part) => ' · ' + part)
+                .join('')}
+            </span>
           </output>
           {state.runs.map((slug) => (
             <Chip
