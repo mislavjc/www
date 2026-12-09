@@ -1,0 +1,424 @@
+/* The browse page: magazine toggles, search row, chips and the wall. */
+
+.bi-shelf {
+  display: flex;
+  gap: var(--ds-space-3);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bi-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.bi-run {
+  position: relative;
+  display: flex;
+  flex-basis: 0;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--ds-space-1);
+  min-width: 0;
+  padding: 0 0 var(--ds-space-1);
+  border: 0;
+  background: none;
+  color: var(--ds-ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.bi-run-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bi-run[aria-pressed='true'] .bi-run-name {
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+.bi-strip {
+  display: block;
+  width: 100%;
+  height: 120px;
+  margin-bottom: var(--ds-space-1);
+  border-bottom: var(--ds-rule-ink);
+}
+
+/* Dimmed spines: a whole strip or decade group for runs and decades, single rects only for text search. */
+.bi-strip[data-off] > g,
+.bi-strip > g[data-off],
+.bi-strip rect[data-off] {
+  opacity: 0.2;
+}
+
+.bi-run-short {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-run:not([aria-disabled='true']):hover .bi-run-name {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 4px;
+  }
+}
+
+@media (max-width: 767px) {
+  .bi-shelf {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--ds-space-3);
+  }
+
+  .bi-run {
+    min-height: 44px;
+    padding: 0;
+  }
+
+  .bi-strip {
+    height: 20px;
+  }
+}
+
+/* Phones: short names over the count, so search and the first covers fit the first screen. */
+@media (max-width: 639px) {
+  .bi-run-long,
+  .bi-run-years {
+    display: none;
+  }
+
+  .bi-run-short {
+    display: inline;
+  }
+}
+
+#bi-wall [hidden] {
+  display: none;
+}
+
+.bi-skip {
+  position: absolute;
+  z-index: 60;
+  top: var(--ds-space-2);
+  left: var(--ds-space-2);
+  padding: var(--ds-space-2) var(--ds-space-3);
+  background: var(--ds-paper);
+  color: var(--ds-ink);
+  transform: translateY(-200%);
+}
+
+.bi-skip:focus-visible {
+  transform: none;
+}
+
+/* The footer skip sits where it falls in tab order, under the results row, so focusing it doesn't scroll the page. */
+.bi-skip-end {
+  top: auto;
+  bottom: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: none;
+}
+
+.bi-skip-end:focus-visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#bi-wall:focus,
+#bi-footer:focus,
+[data-bi-results]:focus {
+  outline: none;
+}
+
+.bi-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--ds-space-3);
+}
+
+.bi-search {
+  display: flex;
+  flex: 1 1 160px;
+  min-width: 0;
+  align-items: center;
+  gap: var(--ds-space-2);
+  min-height: 44px;
+  border-bottom: var(--ds-rule-line);
+  color: var(--ds-muted);
+}
+
+.bi-search:focus-within {
+  border-bottom-color: var(--ds-ink);
+}
+
+.bi-search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--ds-ink);
+}
+
+.bi-search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.bi-search input::placeholder {
+  color: var(--ds-faint);
+  opacity: 1;
+}
+
+/* Decades share the shelf's language: a name over its count, underlined when on. */
+.bi-decades {
+  display: flex;
+  gap: var(--ds-space-6);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.bi-decade {
+  flex: none;
+  min-width: 40px;
+  min-height: 44px;
+  justify-content: center;
+}
+
+.bi-run[aria-disabled='true'],
+.bi-run[data-off] {
+  opacity: 0.4;
+}
+
+.bi-run[aria-disabled='true'] {
+  cursor: default;
+}
+
+/* Phones: two rows of four, every decade in view. */
+@media (max-width: 639px) {
+  .bi-decades {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: var(--ds-space-1) var(--ds-space-4);
+  }
+}
+
+/* Nothing matches: a row's worth of space, so the footer stays put and clearing doesn't jump. */
+.bi-empty {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ds-space-2);
+  min-height: 16rem;
+  padding-block: var(--ds-space-8);
+}
+
+.bi-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--ds-space-1);
+  max-width: 240px;
+  height: 28px;
+  padding-left: var(--ds-space-2);
+  border-radius: var(--ds-radius-object);
+  background: var(--ds-surface);
+}
+
+.bi-chip-x {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 100%;
+  border: 0;
+  background: none;
+  color: var(--ds-muted);
+  cursor: pointer;
+}
+
+.bi-chip-x::after {
+  content: '';
+  position: absolute;
+  inset: -6px -4px;
+}
+
+@media (pointer: coarse) {
+  .bi-chip-x::after {
+    inset: -8px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-chip-x:hover {
+    color: var(--ds-ink);
+  }
+}
+
+/* The wall ------------------------------------------------------------ */
+
+#bi-wall {
+  container-type: inline-size;
+  --cols: 3;
+  --gap-x: var(--ds-space-3);
+  --gap-y: var(--ds-space-6);
+}
+
+@media (min-width: 640px) {
+  #bi-wall {
+    --cols: 5;
+  }
+}
+
+@media (min-width: 1024px) {
+  #bi-wall {
+    --cols: 8;
+    --gap-x: var(--ds-space-4);
+    --gap-y: var(--ds-space-8);
+  }
+}
+
+/*
+ * Offscreen years skip layout; each reserves its real height from its cover
+ * count (--n, set per section): heading, then rows of a 3:4 well, its gap
+ * and two caption lines.
+ */
+.bi-year {
+  --rows: round(up, var(--n, 8) / var(--cols), 1);
+  --card: calc(
+    (100cqi - (var(--cols) - 1) * var(--gap-x)) / var(--cols) * 4 / 3 +
+      var(--ds-space-2) + 2 * var(--ds-body-size) * var(--ds-body-leading)
+  );
+  content-visibility: auto;
+  contain-intrinsic-size: auto
+    calc(
+      var(--ds-title-size) * var(--ds-title-leading) + var(--ds-space-3) +
+        var(--rows) * var(--card) + (var(--rows) - 1) * var(--gap-y)
+    );
+}
+
+/* The mixed wall is one grid; each offscreen cover skips its own layout. */
+.bi-mix .bi-cover {
+  --card: calc(
+    (100cqi - (var(--cols) - 1) * var(--gap-x)) / var(--cols) * 4 / 3 +
+      var(--ds-space-2) + 2 * var(--ds-body-size) * var(--ds-body-leading)
+  );
+  content-visibility: auto;
+  contain-intrinsic-width: auto 0px;
+  contain-intrinsic-height: auto var(--card);
+}
+
+.bi-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: var(--gap-y) var(--gap-x);
+}
+
+.bi-cover {
+  position: relative;
+  min-width: 0;
+}
+
+.bi-well {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 3 / 4;
+  margin-bottom: var(--ds-space-2);
+}
+
+.bi-thumb {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border-radius: var(--ds-radius-object);
+  background-size: 100% 100%;
+  transition: translate var(--ds-duration-press) ease-out;
+}
+
+/* The whole card is the link's target; the Morph still flies from the cover. */
+.bi-thumb::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.bi-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--ds-radius-object);
+}
+
+/* A client-built cover fades in over its blur once loaded: opacity only. */
+/* Kept under reduced motion too: a short opacity fade only registers the change. */
+.bi-thumb img[data-fade] {
+  opacity: 0;
+  transition: opacity var(--ds-duration-fade) ease-out;
+}
+
+.bi-thumb img[data-in] {
+  opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .bi-cover:hover .bi-thumb {
+    translate: 0 -2px;
+  }
+}
+
+/* Mixed · Oldest · Newest: text toggles at the end of the count row. */
+.bi-sort {
+  display: flex;
+  align-items: center;
+  gap: var(--ds-space-2);
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
+  color: var(--ds-muted);
+}
+
+/* Narrow screens give the order its own line, so filter chips never push it to a new one. */
+@media (max-width: 767px) {
+  .bi-sort {
+    flex-basis: 100%;
+    order: -1;
+    margin: 0;
+  }
+}
+
+.bi-sort-b {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.bi-sort-b[aria-pressed='true'] {
+  color: var(--ds-ink);
+  text-decoration-line: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .bi-sort-b:hover {
+    color: var(--ds-ink);
+  }
+}

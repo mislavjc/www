@@ -1,0 +1,25 @@
+import Link from 'next/link';
+
+export default function NotFound() {
+  return (
+    <main className="px-(--ds-gutter) pt-12 pb-16 md:pt-16">
+      <p className="ds-label text-(--ds-muted)">404</p>
+      <h1 className="ds-title mt-6">Not on the shelf</h1>
+      <p className="ds-body ds-measure mt-6 text-(--ds-muted)">
+        No run, issue or person lives at this address. It may have been
+        misspelled, or the issue was never scanned.
+      </p>
+      <nav className="mt-12 flex gap-6">
+        <Link
+          href="/lab/back-issues"
+          className="ds-body ds-link bi-hit underline"
+        >
+          Back Issues
+        </Link>
+        <Link href="/lab/back-issues/people" className="ds-body ds-link bi-hit">
+          People
+        </Link>
+      </nav>
+    </main>
+  );
+}

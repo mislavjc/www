@@ -1,0 +1,61 @@
+/*
+ * Back Issues on the lab system. The page itself uses lib/lab/tokens.css;
+ * what is left here are aliases for the reader and issue chrome that still
+ * say --bi-* and .bi-*, mapped onto the --ds-* tokens until they move over.
+ */
+
+.bi-root {
+  --bi-ink: var(--ds-ink);
+  --bi-paper: var(--ds-paper);
+  --bi-surface: var(--ds-surface);
+  --bi-rule: var(--ds-rule);
+  --bi-muted: var(--ds-muted);
+  --bi-muted-dark: var(--ds-muted-on-ink);
+  --bi-radius: var(--ds-radius-card);
+  --bi-enter: var(--ds-ease-enter);
+  --bi-move: var(--ds-ease-move);
+}
+
+html:has(.bi-root) {
+  scrollbar-gutter: stable;
+}
+
+/* Back Issues rings sit 2px off the control (the A6 states board). */
+:where(.bi-root) :focus-visible {
+  outline-offset: 2px;
+}
+
+/*
+ * A text action's hit area: 40px tall on a fine pointer, 44px on touch,
+ * grown with padding the negative margin takes back, so the layout keeps the
+ * line's own height. Padding, not a pseudo-element, so truncated links keep it.
+ */
+.bi-hit {
+  padding: calc((40px - 1lh) / 2) var(--ds-space-1);
+  margin: calc((1lh - 40px) / 2) calc(-1 * var(--ds-space-1));
+}
+
+@media (pointer: coarse) {
+  .bi-hit {
+    padding-block: calc((44px - 1lh) / 2);
+    margin-block: calc((1lh - 44px) / 2);
+  }
+}
+
+/* The same target grown upward only, for a big action with a row right under it. */
+.bi-hit-up {
+  padding-top: calc(40px - 1lh);
+  margin-top: calc(1lh - 40px);
+}
+
+@media (pointer: coarse) {
+  .bi-hit-up {
+    padding-top: calc(44px - 1lh);
+    margin-top: calc(1lh - 44px);
+  }
+}
+
+/* The issue heading takes focus programmatically when the cover lands; it is not a control. */
+.bi-root [data-bi-heading]:focus-visible {
+  outline: none;
+}

@@ -1,0 +1,21 @@
+@import 'tailwindcss';
+
+@layer base {
+  html {
+    color-scheme: light;
+  }
+
+  * {
+    @apply border-stone-200;
+  }
+
+  body {
+    @apply bg-white text-stone-900;
+  }
+
+  a,
+  button,
+  [role='button'] {
+    touch-action: manipulation;
+  }
+}

@@ -23,6 +23,30 @@ const rewriteToMarkdown = (request: NextRequest, targetPath: string) => {
   return response;
 };
 
+/**
+ * Back Issues prerenders its browse page for each single run, decade and
+ * run in a decade, with that filter's first screen in the HTML. A document
+ * request for exactly one of those (nothing else in the query) gets that
+ * page; the address bar keeps the query URL. Search, sort and several runs
+ * keep the plain page.
+ */
+const backIssuesFilter = (request: NextRequest) => {
+  const { pathname, searchParams } = request.nextUrl;
+  if (pathname !== '/lab/back-issues' || !searchParams.size) return null;
+  const run = searchParams.get('run') ?? '';
+  const decade = searchParams.get('decade') ?? '';
+  const known =
+    Number(searchParams.has('run')) + Number(searchParams.has('decade'));
+  if (known !== searchParams.size) return null;
+  if (run && !/^[a-z0-9-]+$/.test(run)) return null;
+  if (decade && !/^\d{3}0s$/.test(decade)) return null;
+  const key = [run, decade].filter(Boolean).join('_');
+  if (!key) return null;
+  const url = request.nextUrl.clone();
+  url.pathname = '/lab/back-issues/f/by/' + key;
+  return url;
+};
+
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
@@ -55,6 +79,13 @@ export function middleware(request: NextRequest) {
         Vary: 'Accept',
       },
     });
+  }
+
+  const filtered = backIssuesFilter(request);
+  if (filtered) {
+    const response = NextResponse.rewrite(filtered);
+    appendVaryAccept(response.headers);
+    return response;
   }
 
   // Rendered pages cannot carry `Vary: Accept`: Next's setVaryHeader replaces

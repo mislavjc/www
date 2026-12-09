@@ -1,0 +1,33 @@
+import { preconnect } from 'react-dom';
+import type { Metadata } from 'next';
+
+import { labFonts } from 'lib/lab/fonts';
+import 'lib/lab/tokens.css';
+
+import { IdleHosts } from './components/idle-hosts';
+
+import './back-issues.css';
+
+export const metadata: Metadata = {
+  title: 'Back Issues (lab)',
+  description: 'Scanned magazines from the Internet Archive, run by run.',
+  robots: { index: false, follow: false, nocache: true },
+};
+
+export default function BackIssuesLayout({
+  children,
+  modal,
+}: {
+  children: React.ReactNode;
+  /** An issue opened over the page, through the intercepted issue route. */
+  modal: React.ReactNode;
+}) {
+  preconnect('https://iiif.archive.org', { crossOrigin: 'anonymous' });
+  return (
+    <div className={'bi-root ds-root ' + labFonts}>
+      {children}
+      {modal}
+      <IdleHosts />
+    </div>
+  );
+}

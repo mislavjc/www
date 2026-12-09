@@ -1,0 +1,19 @@
+/* Press: thumbs and spines that open an issue (Morph, WWW-35). */
+[data-bi-thumb],
+[data-bi-spine] {
+  transition:
+    scale var(--ds-duration-press) ease-out,
+    translate var(--ds-duration-press) ease-out;
+}
+
+[data-bi-thumb]:active,
+[data-bi-spine]:active {
+  scale: 0.97;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-bi-thumb]:active,
+  [data-bi-spine]:active {
+    scale: none;
+  }
+}
