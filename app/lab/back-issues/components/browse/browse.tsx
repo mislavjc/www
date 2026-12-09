@@ -9,6 +9,7 @@ import {
   useReducer,
   useRef,
   useState,
+  useSyncExternalStore,
 } from 'react';
 import IconCrossSmall from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconCrossSmall';
 import IconMagnifyingGlass from '@central-icons-react/square-outlined-radius-0-stroke-1.5/IconMagnifyingGlass';
@@ -112,6 +113,14 @@ const useScrollRestore = (ready: boolean) => {
   }, [ready]);
 };
 
+const PHONE = '(max-width: 639px)';
+const onPhoneChange = (fn: () => void) => {
+  const query = window.matchMedia(PHONE);
+  query.addEventListener('change', fn);
+  return () => query.removeEventListener('change', fn);
+};
+const isPhone = () => window.matchMedia(PHONE).matches;
+
 /** Router navigations to ?q= or ?run= (links in the issue overlay) re-read the URL. */
 const SearchSync = () => {
   const params = useSearchParams().toString();
@@ -143,7 +152,12 @@ export const Browse = ({
 }) => {
   const router = useRouter();
   const { state, set } = useBrowseState();
+  const narrow = useSyncExternalStore(onPhoneChange, isPhone, () => false);
   const [wall, setWall] = useState<Wall | null>(null);
+  const wallRef = useRef<Wall | null>(null);
+  useEffect(() => {
+    wallRef.current = wall;
+  }, [wall]);
   const [version, indexLanded] = useReducer((n: number) => n + 1, 0);
   const input = useRef<HTMLInputElement>(null);
   const q = useDeferredValue(state.q);
@@ -259,6 +273,7 @@ export const Browse = ({
       link.tabIndex = -1;
       next.tabIndex = 0;
       next.focus();
+      wallRef.current?.describeFirst();
     };
     const onFocus = (event: FocusEvent) => {
       const link = linkOf(event.target);
@@ -268,6 +283,7 @@ export const Browse = ({
         .querySelectorAll<HTMLAnchorElement>('a[tabindex="0"]'))
         other.tabIndex = -1;
       link.tabIndex = 0;
+      wallRef.current?.describeFirst();
     };
     el.addEventListener('keydown', onKey);
     el.addEventListener('focusin', onFocus);
@@ -321,11 +337,13 @@ export const Browse = ({
         {runs.map((run) => {
           const pressed = state.runs.includes(run.slug);
           const n = result ? (result.perRun[run.slug] ?? 0) : run.count;
+          const off = n === 0 && !pressed;
           return (
             <button
               key={run.slug}
               type="button"
               aria-pressed={pressed}
+              aria-disabled={off || undefined}
               aria-label={
                 run.name +
                 ', ' +
@@ -338,7 +356,9 @@ export const Browse = ({
               }
               className="bi-run"
               style={{ flexGrow: run.count }}
-              onClick={() => update({ runs: toggle(state.runs, run.slug) })}
+              onClick={() => {
+                if (!off) update({ runs: toggle(state.runs, run.slug) });
+              }}
             >
               <svg
                 className="bi-strip"
@@ -369,8 +389,10 @@ export const Browse = ({
             ref={input}
             type="search"
             className="ds-body"
-            placeholder="Search magazines, years, people, stories"
-            aria-label="Search issues"
+            placeholder={
+              narrow ? 'Search' : 'Search magazines, years, people, stories'
+            }
+            aria-label="Search issues by magazine, year, person or story"
             value={state.q}
             onFocus={() => void loadIndex()}
             onChange={(event) => update({ q: event.target.value }, false)}
@@ -379,15 +401,34 @@ export const Browse = ({
             }}
           />
         </label>
-        <DecadeSelect
-          value={state.decade}
-          options={decades.map(({ decade, count: all }) => ({
-            decade,
-            count: result ? (result.perDecade[decade] ?? 0) : all,
-          }))}
-          onCommit={(decade) => update({ decade })}
-        />
       </div>
+
+      <fieldset className="bi-decades">
+        <legend className="bi-sr">Decade</legend>
+        {decades.map(({ decade, count: all }) => {
+          const pressed = state.decade === decade;
+          const n = result ? (result.perDecade[decade] ?? 0) : all;
+          const off = n === 0 && !pressed;
+          return (
+            <button
+              key={decade}
+              type="button"
+              className="bi-run bi-decade"
+              aria-pressed={pressed}
+              aria-disabled={off || undefined}
+              aria-label={
+                decade + ', ' + fmt(n) + (n === 1 ? ' issue' : ' issues')
+              }
+              onClick={() => {
+                if (!off) update({ decade: pressed ? '' : decade });
+              }}
+            >
+              <span className="ds-body bi-run-name">{decade}</span>
+              <span className="ds-num text-(--ds-muted)">{fmt(n)}</span>
+            </button>
+          );
+        })}
+      </fieldset>
 
       <div data-bi-results tabIndex={-1} className="flex flex-col gap-2">
         {result?.person ? (
@@ -405,7 +446,7 @@ export const Browse = ({
             <span className="bi-sr">
               {[state.q.trim(), ...state.runs.map(runName), state.decade]
                 .filter(Boolean)
-                .map((part) => ' · ' + part)
+                .map((part) => ', ' + part)
                 .join('')}
             </span>
           </output>
@@ -434,56 +475,6 @@ export const Browse = ({
         Skip to footer
       </a>
     </div>
-  );
-};
-
-/**
- * The decade select. A pick from the open menu applies at once; arrow or
- * letter keys on the closed select (which fire change in Chrome) only move
- * a draft, applied on Enter or blur.
- */
-const DecadeSelect = ({
-  value,
-  options,
-  onCommit,
-}: {
-  value: string;
-  options: { decade: string; count: number }[];
-  onCommit: (decade: string) => void;
-}) => {
-  const [draft, setDraft] = useState<string | null>(null);
-  const keyed = useRef(false);
-  const commit = (next: string | null) => {
-    setDraft(null);
-    if (next !== null && next !== value) onCommit(next);
-  };
-  return (
-    <select
-      className="ds-body bi-decade"
-      aria-label="Decade"
-      value={draft ?? value}
-      onPointerDown={() => {
-        keyed.current = false;
-      }}
-      onKeyDown={(event) => {
-        keyed.current = event.key !== 'Enter';
-        if (event.key === 'Enter') commit(draft);
-        if (event.key === 'Escape' && draft !== null) setDraft(null);
-      }}
-      onBlur={() => commit(draft)}
-      onChange={(event) => {
-        const next = event.target.value;
-        if (keyed.current) setDraft(next);
-        else commit(next);
-      }}
-    >
-      <option value="">All decades</option>
-      {options.map(({ decade, count }) => (
-        <option key={decade} value={decade}>
-          {decade + ' (' + fmt(count) + ')'}
-        </option>
-      ))}
-    </select>
   );
 };
 
