@@ -508,15 +508,20 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
         )
       : 0,
   );
+  /** The open has landed on its spread (the requested leaf or the saved page). */
+  const restored = useRef(false);
   const focus = restoreTo > 1 ? restoreTo : turned;
+  /** Opening onto a later spread: the hinge reveals plain paper, never spread 1. */
+  const skipFirst = restoreTo > 1 && turned <= 1;
   const keys = useMemo(() => {
     const K = layout.sheets;
     const [cover, ...pages] = windowKeys(issue, focus, K);
-    const opening = focus === turned ? [] : windowKeys(issue, turned, K);
+    const opening =
+      focus === turned || skipFirst ? [] : windowKeys(issue, turned, K);
     return [
       ...new Set([
         cover,
-        ...lowKeys(issue, turned, K),
+        ...(skipFirst ? [] : lowKeys(issue, turned, K)),
         ...lowKeys(issue, focus, K),
         ...nearKeys(issue, focus, K),
         ...opening.slice(1),
@@ -524,7 +529,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
         ...zoomPairs.map(([, key]) => key),
       ]),
     ];
-  }, [issue, focus, turned, layout.sheets, zoomPairs]);
+  }, [issue, focus, turned, skipFirst, layout.sheets, zoomPairs]);
   useEffect(() => {
     const K = layout.sheets;
     const near = [...nearKeys(issue, focus, K), ...nearKeys(issue, turned, K)];
@@ -538,9 +543,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
    * at least as their 400px stand-ins, waits here and starts as they land.
    */
   const texturesRef = useRef(textures);
-  const held = useRef<
-    { dir: 1 | -1; spring: number } | { leaf: number } | null
-  >(null);
+  const held = useRef<{ dir: 1 | -1; spring: number } | null>(null);
   const onScreen = (wanted: string[]) =>
     wanted.every(
       (key) =>
@@ -551,9 +554,20 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     : [];
   const glReady =
     textures.has(coverKey(issue)) &&
-    firstKeys.every(
-      (key) => !key || textures.has(key) || textures.has(lowKey(key)),
-    );
+    (skipFirst ||
+      firstKeys.every(
+        (key) => !key || textures.has(key) || textures.has(lowKey(key)),
+      ));
+  const shown = useMemo(() => {
+    if (!skipFirst) return textures;
+    const out = new Map(textures);
+    for (const key of [backKey(issue, 0), frontKey(issue, 1)])
+      if (key) {
+        out.delete(key);
+        out.delete(lowKey(key));
+      }
+    return out;
+  }, [textures, skipFirst, issue]);
 
   useEffect(() => {
     setSound(sound);
@@ -715,9 +729,15 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           if (readable && ctl.N === 0 && ctl.opening < 0) {
             ctl.opening = 0;
             ctl.openDir = 1;
+            const target = restoreTo;
             ctl.onOpened = () => {
               performance.mark('bi-reader:opened');
-              setTurned(1);
+              if (target > 1) {
+                restored.current = true;
+                settleAt(ctl, target);
+                setRestoreTo(0);
+                setTurned(target);
+              } else setTurned(1);
               setOpened(true);
             };
             paperSound(0.7);
@@ -780,31 +800,30 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
     [phase, readable, issue],
   );
 
+  /**
+   * Straight to the spread with a leaf: its pages show as plain paper with
+   * their numbers until they load, so the jump never waits. The restore on
+   * open lands with no flip at all.
+   */
   const jump = useCallback(
-    (leaf: number) => {
+    (leaf: number, instant = false) => {
       const ctl = ctlRef.current;
       setGridInstant(false);
       setGrid(false);
       if (!readable || ctl.closing >= 0 || ctl.opening >= 0) return;
       const N = Math.min(ctl.K, spreadOf(issue, leaf));
+      setRestoreTo(0);
       if (N === ctl.N) return;
       const near = N > ctl.N ? N - 1 : N;
-      const faces = [frontKey(issue, near), backKey(issue, near)];
-      const wanted = [...spreadKeys(issue, N, ctl.K), ...faces];
-      if (!onScreen(wanted.filter((key): key is string => key !== null))) {
-        held.current = { leaf };
-        setRestoreTo(N);
-        return;
-      }
-      held.current = null;
-      setRestoreTo(0);
       settleAt(ctl, N);
-      if (ctl.reduced) ctl.reveal = 0;
-      else ctl.theta[near] = N > near ? 0 : Math.PI;
-      ctl.vd[near] = FLIP.tap;
-      ctl.bounce[near] = 0;
+      if (!instant) {
+        if (ctl.reduced) ctl.reveal = 0;
+        else ctl.theta[near] = N > near ? 0 : Math.PI;
+        ctl.vd[near] = FLIP.tap;
+        ctl.bounce[near] = 0;
+        paperSound(0.8);
+      }
       setTurned(N);
-      paperSound(0.8);
       invalidateRef.current();
     },
     [readable, issue],
@@ -813,19 +832,16 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
   useEffect(() => {
     texturesRef.current = textures;
     const retry = held.current;
-    if (!retry) return;
-    if ('leaf' in retry) jump(retry.leaf);
-    else turn(retry.dir, retry.spring);
-  }, [textures, turn, jump]);
+    if (retry) turn(retry.dir, retry.spring);
+  }, [textures, turn]);
 
   /** Open at the requested leaf or where this issue was left, then keep it saved. */
-  const restored = useRef(false);
   useEffect(() => {
     if (!opened || restored.current) return;
     restored.current = true;
     const leaf = request.leaf ?? savedLeaf(issue.id);
     if (spreadOf(issue, leaf) <= 1) return;
-    const id = requestAnimationFrame(() => jump(leaf));
+    const id = requestAnimationFrame(() => jump(leaf, true));
     return () => cancelAnimationFrame(id);
   }, [opened, jump, issue, request.leaf]);
   useEffect(() => {
@@ -1145,6 +1161,12 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
   };
 
   const chrome = opened && phase === 'read';
+  /** The spread on screen still shows plain paper. */
+  const waiting =
+    turned > 0 &&
+    !spreadKeys(issue, turned, layout.sheets).every(
+      (key) => textures.has(key) || textures.has(lowKey(key)),
+    );
   useEffect(() => {
     if (chrome) closeButtonRef.current?.focus({ preventScroll: true });
   }, [chrome]);
@@ -1183,7 +1205,7 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
       ctlRef={ctlRef}
       turned={turned}
       closeFrom={closeFrom}
-      textures={textures}
+      textures={shown}
       tiltRef={tiltRef}
       zoomRef={zoomRef}
       hi={hi}
@@ -1248,12 +1270,20 @@ export default function PaperReader({ request, onClose }: ReaderProps) {
           </output>
         </div>
 
-        {chrome && restoreTo > 1 && restoreTo !== turned ? (
+        {chrome && waiting ? (
           <output
-            className="ds-label pointer-events-none absolute inset-x-0 block text-center text-(--ds-muted)"
-            style={{ top: layout.cy - layout.h / 2 - CHROME.progressGap - 16 }}
+            className="pointer-events-none absolute flex flex-col items-center justify-center gap-1 text-center"
+            style={{
+              left: layout.cx - layout.w,
+              width: layout.w * 2,
+              top: layout.cy - layout.h / 2,
+              height: layout.h,
+            }}
           >
-            Loading {progressLabel(issue, restoreTo).toLowerCase()}…
+            <span className="ds-title">{progressLabel(issue, turned)}</span>
+            <span className="ds-body text-(--ds-muted)">
+              Loading the pages…
+            </span>
           </output>
         ) : null}
 

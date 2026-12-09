@@ -24,7 +24,7 @@ import { BASE, issuePath } from '../issue/paths';
 import { openReader, readable } from '../reader/context';
 import { useReaderPending, warmReader, warmReaderLater } from '../reader/host';
 
-import { IssueCover } from './cover';
+import { coverAspect, IssueCover } from './cover';
 
 type Props = {
   context: IssueContext;
@@ -203,7 +203,10 @@ export const IssueDetailView = ({ context, detail, names, onClose }: Props) => {
       </nav>
 
       <div className="grid items-start gap-6 md:grid-cols-[300px_minmax(0,1fr)] md:gap-12">
-        <div className="max-md:w-[220px]">
+        <div
+          className="max-md:w-[min(220px,calc(45svh*var(--bi-a)))]"
+          style={{ '--bi-a': coverAspect(issue) } as React.CSSProperties}
+        >
           <IssueCover issue={issue} alt={title + ', cover'} />
         </div>
 

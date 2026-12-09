@@ -10,6 +10,11 @@ import type { Issue } from '../../lib/data';
  * 192w the wall showed (cached, so it paints at once), then the 384w, swapped
  * for the 600w once that has decoded, so it never fades twice.
  */
+/** Scans outside a cover's usual shape (a spine, a two-page spread) sit contained in a 3:4 box, as on the wall. */
+const SANE = [0.5, 1.6] as const;
+export const coverAspect = (issue: Issue) =>
+  issue.a >= SANE[0] && issue.a <= SANE[1] ? issue.a : 3 / 4;
+
 export const IssueCover = ({ issue, alt }: { issue: Issue; alt: string }) => {
   const [sharp, setSharp] = useState<string | null>(null);
   useEffect(() => {
@@ -24,14 +29,18 @@ export const IssueCover = ({ issue, alt }: { issue: Issue; alt: string }) => {
       live = false;
     };
   }, [issue.id]);
+  const aspect = coverAspect(issue);
+  const odd = aspect !== issue.a;
   return (
     <div
       data-bi-cover
       className="w-full rounded-(--ds-radius-object) shadow-(--ds-shadow-lift)"
       style={{
-        aspectRatio: String(issue.a),
+        aspectRatio: String(aspect),
         backgroundColor: issue.c,
-        backgroundImage: 'url(' + coverUrl(issue.id, 192) + ')',
+        backgroundImage: odd
+          ? undefined
+          : 'url(' + coverUrl(issue.id, 192) + ')',
         backgroundSize: 'cover',
       }}
     >
@@ -42,7 +51,10 @@ export const IssueCover = ({ issue, alt }: { issue: Issue; alt: string }) => {
         decoding="async"
         draggable={false}
         fetchPriority="high"
-        className="ds-img size-full rounded-(--ds-radius-object)"
+        className={
+          'ds-img size-full rounded-(--ds-radius-object)' +
+          (odd ? ' object-contain' : '')
+        }
       />
     </div>
   );
