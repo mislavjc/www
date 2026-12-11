@@ -16,12 +16,14 @@ import {
   normalizeMarkdownPath,
 } from '../lib/site';
 
-import { proxy, siteOf } from './proxy';
+import { proxy, type SiteId, siteOf } from './proxy';
 
 export interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
   /** "production" serves analytics and lets crawlers index; any other stage is noindex. */
   STAGE: string;
+  /** Service binding to Logokod's Worker (same account, so it can't be fetched over workers.dev). */
+  LOGOKOD?: { fetch: (request: Request) => Promise<Response> };
 }
 
 const PLAUSIBLE_SCRIPT = 'https://plausible.io/js/pa-rQLYFqZpljnfroAtP9FyS.js';
@@ -30,6 +32,12 @@ const PLAUSIBLE_EVENT = 'https://plausible.io/api/event';
 const REDIRECTS: Record<string, string> = {
   '/projects': '/photography',
   '/opengraph-image': '/og-image.jpg',
+};
+
+const fetcherFor = (id: SiteId, env: Env): typeof fetch => {
+  const binding = id === 'logokod' ? env.LOGOKOD : undefined;
+  if (!binding) return fetch;
+  return (input, init) => binding.fetch(new Request(input, init));
 };
 
 const isVerbatim = (pathname: string) => {
@@ -114,7 +122,7 @@ export default {
     const url = new URL(request.url);
 
     const site = url.pathname.startsWith('/__site/') ? siteOf(request) : null;
-    if (site) return proxy(request, site);
+    if (site) return proxy(request, site, fetcherFor(site.id, env));
     if (url.pathname.startsWith('/__site/'))
       return new Response('Not found', { status: 404 });
 
@@ -132,7 +140,7 @@ export default {
       // a proxied site's root-relative request that the service worker did not catch (first load, or a site it does
       // not list): route it back by Referer, as the preview's proxy does
       const escaped = siteOf(request);
-      if (escaped) return proxy(request, escaped);
+      if (escaped) return proxy(request, escaped, fetcherFor(escaped.id, env));
       if (preferredType(request.headers.get('accept')) === 'text/markdown') {
         const body = await (
           await env.ASSETS.fetch(new Request(new URL('/404.md', url)))

@@ -42,6 +42,11 @@ export const Website = Cloudflare.Website.StaticSite('Website', {
   compatibility: { date: '2026-12-01' },
   env: {
     STAGE,
+    // Logokod runs on a workers.dev URL in this same account, which a Worker cannot fetch (error 1042), so the proxy
+    // reaches it through a service binding. Read-only: Alchemy never updates or deletes a looked-up Worker.
+    LOGOKOD: Cloudflare.Worker.lookup({
+      name: 'logokod-web-website-production-xrgbc7v6snblwf52',
+    }),
   },
   assets: {
     htmlHandling: 'auto-trailing-slash',

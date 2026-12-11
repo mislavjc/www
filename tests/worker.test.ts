@@ -245,6 +245,23 @@ describe('worker', () => {
     assert.equal(res.headers.get('location'), `${ORIGIN}/photography`);
   });
 
+  it('reaches Logokod through its service binding', async () => {
+    let seen = '';
+    const res = await worker.fetch(request('/__site/logokod/proizvodi/'), {
+      ...env(),
+      LOGOKOD: {
+        fetch: async (req: Request) => {
+          seen = req.url;
+          return new Response('<head></head>', {
+            headers: { 'content-type': 'text/html' },
+          });
+        },
+      },
+    });
+    assert.match(seen, /logokod-web-website-production.*\/proizvodi\/$/);
+    assert.ok((await res.text()).includes('history.replaceState'));
+  });
+
   it('404s unknown proxy ids without calling out', async () => {
     const res = await worker.fetch(request('/__site/nope/'), env());
     assert.equal(res.status, 404);
