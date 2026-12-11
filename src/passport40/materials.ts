@@ -1,0 +1,210 @@
+import * as THREE from 'three';
+import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { BASE } from './config';
+import { PIVOT_Y } from './book';
+
+// images decode off the main thread (createImageBitmap), so the cover and desk landing never stall a frame
+const loader = new THREE.ImageBitmapLoader().setOptions({
+  imageOrientation: 'flipY',
+  premultiplyAlpha: 'none',
+  colorSpaceConversion: 'none',
+});
+// page art is KTX2 (Basis ETC1S): transcoded in a worker straight to the GPU's compressed format, so a page that
+// arrives mid-flip costs no image decode and a ~1/8 upload. The transcoder only loads when the passport first opens.
+let ktx2: KTX2Loader | null = null;
+export function initKtx2(gl: THREE.WebGLRenderer) {
+  if (!ktx2) {
+    ktx2 = new KTX2Loader().setTranscoderPath(BASE + 'basis/').setWorkerLimit(2);
+    ktx2.detectSupport(gl);
+  }
+}
+const cache = new Map<string, Promise<THREE.Texture>>();
+// every image ships as AVIF with a WebP fallback; one 1x1 decode decides which
+const avif = new Promise<boolean>((res) => {
+  if (typeof Image === 'undefined') {
+    res(false);
+    return;
+  }
+  const i = new Image();
+  i.onload = () => res(i.width === 1);
+  i.onerror = () => res(false);
+  i.src =
+    'data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAAA+gABAAAAAAAAAB0AAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABhdjAxAAAAAA5waXRtAAAAAAABAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAlbWRhdBIACgc4AAaQENBpMhAZQmMEwAA0AACQQMkcYIpq';
+});
+export function tex(url: string, srgb = true, repeat = false) {
+  let p = cache.get(url);
+  if (!p) {
+    p = avif
+      .then((ok) => loader.loadAsync(BASE + (ok ? url.replace(/\.webp$/, '.avif') : url)))
+      .then((bmp) => {
+        const t = new THREE.Texture(bmp as ImageBitmap);
+        t.flipY = false;
+        t.needsUpdate = true;
+        t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        t.anisotropy = 8;
+        if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+        return t;
+      });
+    cache.set(url, p);
+  }
+  return p;
+}
+
+// silver is the real one (Mislav, 9 Dec): black leatherette with silver foil, as on the original Paper cover (BK3-2).
+// gold keeps the earlier navy-and-gold study; black is an alias of silver.
+export type Finish = 'gold' | 'silver' | 'black';
+export interface Mats {
+  coverOut: THREE.MeshPhysicalMaterial;
+  coverIn: THREE.MeshStandardMaterial;
+  backOut: THREE.MeshPhysicalMaterial;
+  coverEdge: THREE.MeshStandardMaterial;
+  pageEdge: THREE.MeshStandardMaterial;
+  page: (id: string, side: 'r' | 'l') => THREE.MeshStandardMaterial;
+}
+
+const NAVY = new THREE.Color('#101A2C'),
+  BLACK = new THREE.Color('#121114');
+const px = (r: number, g: number, b: number, srgb: boolean) => {
+  const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1);
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.needsUpdate = true;
+  return t;
+};
+// every page material always has a map and a normal map (placeholders until the art lands), so swapping the art in
+// or out never changes the shader: no recompiles mid-flip
+const BLANK = px(255, 255, 255, true),
+  FLAT = px(128, 128, 255, false);
+// paper sits ~0.7 EV above the book's exposure (PAGE_LIFT, linear per channel) so it reads as warm off-white under
+// the room's afternoon light, as bright as the round-7 pages; the cover keeps the book's exposure
+import { PAGE_LIFT } from './config';
+const PAPER = new THREE.Color('#E9E6DE').multiply(
+  new THREE.Color().setRGB(PAGE_LIFT[0], PAGE_LIFT[1], PAGE_LIFT[2], THREE.LinearSRGBColorSpace),
+);
+// the leaf that is turning, shared by every page shader: its angle and index (-1 when none)
+export const TURN = { leaf: { value: -1 }, mid: { value: new THREE.Vector2() }, tip: { value: new THREE.Vector2() } };
+const PAGE_LEAF: Record<string, number> = { ic: 0, ib: 7 };
+for (let i = 1; i <= 12; i++) PAGE_LEAF['p' + i] = Math.ceil(i / 2); // paper albedo under the room light; texture art is multiplied by it
+export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): Mats {
+  const m = mobile ? '@m' : '';
+  const silver = finish !== 'gold';
+  const base = silver ? BLACK : NAVY;
+  const sheen = new THREE.Color(silver ? '#5d5c62' : '#5a6a88');
+  const coverOut = new THREE.MeshPhysicalMaterial({
+    color: '#ffffff',
+    roughness: 1,
+    metalness: 1,
+    sheen: silver ? 0.08 : 0.14,
+    sheenRoughness: 0.45,
+    sheenColor: sheen,
+  });
+  // foil: a stretched, brushed highlight so it reads as metal at every angle; silver foil is a mirror, so it is
+  // the room it reflects that makes it read as silver, not a grey albedo
+  coverOut.anisotropy = 0.4;
+  coverOut.anisotropyRotation = 0.3;
+  coverOut.envMapIntensity = silver ? 3.2 : 2.2;
+  const finishUrl = `cover_${silver ? 'silver' : 'gold'}${m}.webp`;
+  Promise.all([tex(finishUrl), tex(`cover_n${m}.webp`, false), tex(`cover_orm${m}.webp`, false)]).then(
+    ([a, n, orm]) => {
+      coverOut.map = a;
+      coverOut.normalMap = n;
+      coverOut.roughnessMap = orm;
+      coverOut.metalnessMap = orm;
+      coverOut.aoMap = orm;
+      coverOut.aoMapIntensity = 1;
+      coverOut.needsUpdate = true;
+      onLoad();
+    },
+  );
+  const backOut = new THREE.MeshPhysicalMaterial({
+    color: base,
+    roughness: 0.6,
+    metalness: 0,
+    sheen: silver ? 0.08 : 0.14,
+    sheenRoughness: 0.45,
+    sheenColor: sheen,
+  }); // the back is face down on the desk: no art
+  const coverEdge = new THREE.MeshStandardMaterial({ color: silver ? '#19181b' : '#232b3d', roughness: 0.74 }); // the board edge is where the coating wears first
+  const pageEdge = new THREE.MeshStandardMaterial({ color: PAPER.clone().multiplyScalar(0.98), roughness: 0.95 });
+  // paper grain for every page, loaded with the cover (46 KB): the material never changes once built
+  const grain = tex('paper_n.webp', false, true).then((n) => {
+    const nn = n.clone();
+    nn.repeat.set(3, 4.3);
+    nn.needsUpdate = true;
+    return nn;
+  });
+  const pages = new Map<string, THREE.MeshStandardMaterial>();
+  const page = (id: string, side: 'r' | 'l') => {
+    const key = id + side;
+    let mat = pages.get(key);
+    if (!mat) {
+      mat = new THREE.MeshStandardMaterial({
+        color: PAPER,
+        roughness: 0.9,
+        metalness: 0,
+        side: THREE.FrontSide,
+        map: BLANK,
+        normalMap: FLAT,
+      });
+      // the gutter: paper near the stitch sits in its own shade
+      const flip = side === 'l';
+      const own = PAGE_LEAF[id] ?? -9;
+      mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uTurnLeaf = TURN.leaf;
+        sh.uniforms.uTurnMid = TURN.mid;
+        sh.uniforms.uTurnTip = TURN.tip;
+        sh.uniforms.uOwn = { value: own };
+        sh.fragmentShader =
+          'uniform float uTurnLeaf; uniform vec2 uTurnMid; uniform vec2 uTurnTip; uniform float uOwn;\n' +
+          sh.fragmentShader.replace(
+            '#include <alphamap_fragment>',
+            `#include <alphamap_fragment>
+          #ifdef USE_MAP
+            float gu = ${flip ? '1.0 - vMapUv.x' : 'vMapUv.x'};
+            diffuseColor.rgb *= 1.0 - 0.20 * exp(-gu * 17.6) - 0.06 * exp(-gu * 4.4);
+            // the turning leaf blocks part of the room above this point (2D, cosine weighted): a soft shadow that
+            // sweeps across as it falls and sharpens as it lands
+            if (uTurnLeaf >= 0.0 && abs(uTurnLeaf - uOwn) > 0.5) {
+              vec2 pt = vec2(${flip ? '-' : ''}gu * 0.088, 0.0016);
+              vec2 A = vec2(0.0, ${PIVOT_Y.toFixed(5)}) - pt, B = uTurnMid - pt, C = uTurnTip - pt;
+              float ta = atan(A.x, max(A.y, 2e-4)), tb = atan(B.x, max(B.y, 2e-4)), tc = atan(C.x, max(C.y, 2e-4));
+              float lo = min(ta, min(tb, tc)), hi = max(ta, max(tb, tc));
+              float occ = clamp((sin(hi) - sin(lo)) * 0.5, 0.0, 1.0);
+              diffuseColor.rgb *= 1.0 - 0.5 * occ;
+            }
+          #endif`,
+          );
+      };
+      mat.customProgramCacheKey = () => 'page' + side;
+      mat.normalScale.set(0.35, 0.35);
+      const mm = mat;
+      grain.then((n) => {
+        mm.normalMap = n;
+      });
+      pages.set(key, mat);
+    }
+    return mat;
+  };
+  return { coverOut, coverIn: page('ic', 'l'), backOut, coverEdge, pageEdge, page };
+}
+
+// page artwork: KTX2, fetched lazily (from the first open) nearest-first, then kept: compressed, all 14 pages are
+// ~25 MB of GPU memory on desktop and ~11 MB on phones, and nothing is ever re-uploaded or recompiled while turning
+const art = new Map<string, Promise<THREE.Texture>>();
+export function pageArt(id: string, mobile: boolean, gl: THREE.WebGLRenderer) {
+  let p = art.get(id);
+  if (!p) {
+    initKtx2(gl);
+    p = ktx2!.loadAsync(BASE + `pages/${id}${mobile ? '@m' : ''}.ktx2`).then((t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      gl.initTexture(t); // upload now, while the book is idle, not on the frame that first shows it
+      return t;
+    });
+    art.set(id, p);
+  }
+  return p;
+}
+export function setPageArt(mat: THREE.MeshStandardMaterial, t: THREE.Texture) {
+  if (mat.map !== t) mat.map = t;
+}

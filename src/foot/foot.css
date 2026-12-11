@@ -1,0 +1,154 @@
+/* FS3: one line in the sentence's type, then the stamp drift, full bleed, cut off by the page's bottom edge */
+footer.foot {
+  display: block;
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+  overflow: hidden;
+}
+.ft {
+  font-size: 14px;
+  line-height: 24px;
+  color: var(--ui-foreground);
+}
+.ft-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 28px 32px 0;
+}
+.ft .w {
+  color: var(--ui-foreground);
+}
+.ft-links,
+.ft-end {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+}
+.ft-i {
+  white-space: nowrap;
+}
+/* the middot sits before every item but the first of its line: a flex line that wraps starts clean (the dot is
+   drawn in the gap, and an item that starts a line has no left neighbour to share a gap with: see the offset trick) */
+.ft-clip {
+  display: block;
+  overflow: hidden;
+  padding: 3px;
+  margin: -3px;
+}
+.ft-links,
+.ft-end {
+  column-gap: 0;
+  margin-left: -22px;
+}
+.ft-links .ft-i,
+.ft-end .ft-i {
+  padding-left: 22px;
+  position: relative;
+}
+.ft-links .ft-i::before,
+.ft-end .ft-i::before {
+  content: '·';
+  position: absolute;
+  left: 8px;
+  color: var(--ui-muted-foreground);
+}
+.ft-when {
+  color: var(--ui-muted-foreground);
+}
+.ft-short {
+  display: none;
+}
+@media (max-width: 759px) {
+  .ft-short {
+    display: inline;
+  }
+}
+.ft-time {
+  font-variant-numeric: tabular-nums;
+}
+.ft-top {
+  color: var(--ui-foreground);
+  text-decoration: none;
+  border-radius: 2px;
+  transition: color 150ms ease-out;
+}
+.ft-top:focus-visible {
+  outline: 2px solid var(--ui-ring);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .ft-top:hover {
+    color: var(--ui-primary);
+  }
+}
+
+.ft-drift {
+  position: relative;
+  height: 300px;
+  margin-top: 20px;
+  overflow: hidden;
+  pointer-events: none;
+}
+.ft-poster {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 1920px;
+  height: 300px;
+  max-width: none;
+}
+.ft-drift canvas {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 100%;
+}
+.ft-drift[data-live] .ft-poster {
+  visibility: hidden;
+}
+
+@media (max-width: 759px) {
+  .ft {
+    line-height: 23px;
+  }
+  .ft-line {
+    padding: 20px 16px 0;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .ft-line {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 2px;
+  }
+  .ft-end {
+    justify-content: flex-start;
+  }
+  .ft-links,
+  .ft-end {
+    margin-left: -17px;
+  }
+  .ft-links .ft-i,
+  .ft-end .ft-i {
+    padding-left: 17px;
+  }
+  .ft-links .ft-i::before,
+  .ft-end .ft-i::before {
+    left: 6px;
+  }
+  .ft-drift {
+    height: 210px;
+    margin-top: 12px;
+  }
+  .ft-poster {
+    width: 640px;
+    height: 210px;
+  }
+  .ft-long {
+    display: none;
+  }
+}

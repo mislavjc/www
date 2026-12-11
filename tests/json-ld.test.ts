@@ -1,8 +1,7 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'vite-plus/test';
-
 import { SAME_AS, siteJsonLd } from 'lib/json-ld';
 import { SITE_HANDLE, SITE_NAME, SITE_SOCIALS, SITE_URL } from 'lib/site';
+import assert from 'node:assert/strict';
+import { describe, it } from 'vite-plus/test';
 
 const nodes = siteJsonLd['@graph'] as ReadonlyArray<Record<string, unknown>>;
 const byType = (type: string) => nodes.find((node) => node['@type'] === type);

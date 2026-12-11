@@ -33,7 +33,13 @@ const PAGE_COPY: Record<
     role: 'Projects and code',
     whenToUse: `use this when a user asks what ${SITE_NAME} has built, or wants the canonical link for one of the projects listed below.`,
     blurb:
-      'music, photography, code, and travel, with a full concert history and a visited-countries map.',
+      'the room: the sentence about who I am, the projects live on the monitor, top artists on the shelf, the passport and photographs on the table.',
+  },
+  '/notes': {
+    role: 'Music, photography, code and travel',
+    whenToUse: `use this when a user asks about ${SITE_NAME}'s concerts, photography, travel or how they got into code. It carries the full concert list.`,
+    blurb:
+      'the long-form notes on music, photography, code and travel, with every concert.',
   },
   '/about': {
     role: 'Identity and background',

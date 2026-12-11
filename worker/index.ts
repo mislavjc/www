@@ -1,0 +1,163 @@
+// The site's Worker. Static files under the asset directories never reach it (alchemy.run.ts excludes them from
+// runWorkerFirst); everything else comes here first:
+//   /__site/<id>/*   same-origin proxy for the project sites shown on the monitor (worker/proxy.ts)
+//   /js/pa.js, /api/event   Plausible, proxied same-origin (production only)
+//   Accept: text/markdown or <page>.md   the Markdown representation of a text page
+//   everything else  the prerendered HTML from the asset binding, with an escaped proxied request routed back by Referer
+import {
+  appendVaryAccept,
+  notAcceptableBody,
+  preferredType,
+} from '../lib/accept';
+import {
+  isMarkdownRoute,
+  markdownPath,
+  markdownUrl,
+  normalizeMarkdownPath,
+} from '../lib/site';
+
+import { proxy, siteOf } from './proxy';
+
+export interface Env {
+  ASSETS: { fetch: (request: Request) => Promise<Response> };
+  /** "production" serves analytics and lets crawlers index; any other stage is noindex. */
+  STAGE: string;
+}
+
+const PLAUSIBLE_SCRIPT = 'https://plausible.io/js/pa-rQLYFqZpljnfroAtP9FyS.js';
+const PLAUSIBLE_EVENT = 'https://plausible.io/api/event';
+
+const REDIRECTS: Record<string, string> = {
+  '/projects': '/photography',
+  '/opengraph-image': '/og-image.jpg',
+};
+
+const isVerbatim = (pathname: string) => {
+  const last = pathname.slice(pathname.lastIndexOf('/') + 1);
+  return last.includes('.') && !last.endsWith('.md');
+};
+
+const withHeaders = (response: Response, edit: (headers: Headers) => void) => {
+  const out = new Response(response.body, response);
+  edit(out.headers);
+  return out;
+};
+
+async function analytics(
+  request: Request,
+  url: URL,
+  env: Env,
+): Promise<Response | null> {
+  if (url.pathname === '/js/pa.js') {
+    if (env.STAGE !== 'production') {
+      return new Response('', {
+        headers: {
+          'content-type': 'text/javascript',
+          'cache-control': 'no-store',
+        },
+      });
+    }
+    const upstream = await fetch(PLAUSIBLE_SCRIPT);
+    return withHeaders(upstream, (h) =>
+      h.set('cache-control', 'public, max-age=86400'),
+    );
+  }
+  if (url.pathname === '/api/event' && request.method === 'POST') {
+    if (env.STAGE !== 'production') return new Response(null, { status: 202 });
+    return fetch(PLAUSIBLE_EVENT, {
+      method: 'POST',
+      body: await request.text(),
+      headers: {
+        'content-type': request.headers.get('content-type') ?? 'text/plain',
+        'user-agent': request.headers.get('user-agent') ?? '',
+        'x-forwarded-for': request.headers.get('cf-connecting-ip') ?? '',
+      },
+    });
+  }
+  return null;
+}
+
+async function markdown(
+  request: Request,
+  url: URL,
+  env: Env,
+): Promise<Response | null> {
+  const { pathname } = url;
+  if (isVerbatim(pathname)) return null;
+  const route = normalizeMarkdownPath(pathname);
+  const explicit = pathname.endsWith('.md');
+  const accept = request.headers.get('accept');
+  const chosen = preferredType(accept);
+  if (!isMarkdownRoute(route)) return null;
+  if (!explicit && chosen === null) {
+    return new Response(notAcceptableBody(accept), {
+      status: 406,
+      headers: {
+        'content-type': 'text/plain; charset=utf-8',
+        'cache-control': 'no-store',
+        vary: 'Accept',
+      },
+    });
+  }
+  if (!explicit && chosen !== 'text/markdown') return null;
+  const asset = await env.ASSETS.fetch(
+    new Request(new URL(markdownPath(route), url), request),
+  );
+  return withHeaders(asset, (h) => {
+    h.set('content-type', 'text/markdown; charset=utf-8');
+    appendVaryAccept(h);
+  });
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+
+    const site = url.pathname.startsWith('/__site/') ? siteOf(request) : null;
+    if (site) return proxy(request, site);
+    if (url.pathname.startsWith('/__site/'))
+      return new Response('Not found', { status: 404 });
+
+    const redirect = REDIRECTS[url.pathname];
+    if (redirect) return Response.redirect(new URL(redirect, url).href, 301);
+
+    const tracked = await analytics(request, url, env);
+    if (tracked) return tracked;
+
+    const md = await markdown(request, url, env);
+    if (md) return md;
+
+    const response = await env.ASSETS.fetch(request);
+    if (response.status === 404) {
+      // a proxied site's root-relative request that the service worker did not catch (first load, or a site it does
+      // not list): route it back by Referer, as the preview's proxy does
+      const escaped = siteOf(request);
+      if (escaped) return proxy(request, escaped);
+      if (preferredType(request.headers.get('accept')) === 'text/markdown') {
+        const body = await (
+          await env.ASSETS.fetch(new Request(new URL('/404.md', url)))
+        ).text();
+        return new Response(body.replaceAll('__PATH__', url.pathname), {
+          status: 404,
+          headers: {
+            'content-type': 'text/markdown; charset=utf-8',
+            vary: 'Accept',
+            'cache-control': 'no-store',
+          },
+        });
+      }
+    }
+    return withHeaders(response, (h) => {
+      if ((h.get('content-type') ?? '').startsWith('text/html')) {
+        appendVaryAccept(h);
+        if (isMarkdownRoute(normalizeMarkdownPath(url.pathname))) {
+          h.set(
+            'link',
+            `<${markdownUrl(normalizeMarkdownPath(url.pathname))}>; rel="alternate"; type="text/markdown"`,
+          );
+        }
+      }
+      if (env.STAGE !== 'production') h.set('x-robots-tag', 'noindex');
+    });
+  },
+};

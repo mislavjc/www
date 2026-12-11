@@ -4,13 +4,9 @@
 // components/doc-page.tsx can render it as HTML and lib/markdown.ts can render
 // the same document as Markdown. One source, two representations.
 
-import type { Metadata } from 'next';
-
 import { currentLocation, projects } from 'lib/data';
 import type { MarkdownRoute } from 'lib/site';
 import {
-  absoluteUrl,
-  markdownUrl,
   SITE_EMAIL,
   SITE_HANDLE,
   SITE_JOB_TITLE,
@@ -184,11 +180,9 @@ export const privacyDoc: Doc = {
     {
       kind: 'list',
       items: [
-        'Vercel hosts the site and processes standard server request logs.',
-        'Spotify supplies the listening data shown in the music section. Requests are made server-side with my own credentials, never yours.',
-        'Cloudflare R2 serves the photography images.',
-        'CARTO and OpenStreetMap supply the base map tiles on the travel map, so loading that map means your browser requests tiles directly from their servers, subject to their own privacy policies.',
-        'Google Fonts files are self-hosted at build time, so no request is made to Google when you load a page.',
+        'Cloudflare hosts the site and processes standard server request logs.',
+        'The project sites shown on the monitor in the room (stamped.today, doseg.hr, the photography site, cadro.us, acj-aims.hr and logokod.hr) are loaded through this domain from their own hosts, so their own policies apply to what you do inside them.',
+        'Fonts are self-hosted, so no request is made to a font service when you load a page.',
       ],
     },
 
@@ -207,25 +201,3 @@ export const privacyDoc: Doc = {
 };
 
 export const DOCS = [aboutDoc, contactDoc, privacyDoc];
-
-/**
- * Page metadata derived from the document itself, so the three standalone
- * pages stay two lines each and can't drift apart.
- */
-export const docMetadata = (doc: Doc): Metadata => ({
-  title: doc.shortTitle,
-  description: doc.summary,
-  alternates: {
-    canonical: absoluteUrl(doc.path),
-    types: { 'text/markdown': markdownUrl(doc.path) },
-  },
-  openGraph: {
-    type: doc.ogType,
-    url: absoluteUrl(doc.path),
-    title: doc.shortTitle,
-    description: doc.summary,
-    // The root opengraph-image.tsx is not inherited once a segment declares
-    // its own openGraph object, so point at it explicitly.
-    images: ['/opengraph-image'],
-  },
-});

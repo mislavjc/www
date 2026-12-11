@@ -34,8 +34,8 @@ const CONCERTS_IN_MARKDOWN = 12;
 const joinBlocks = (blocks: string[]) =>
   `${blocks.filter(Boolean).join('\n\n').trim()}\n`;
 
-const homeMarkdown = () => {
-  const recent = concerts.slice(0, CONCERTS_IN_MARKDOWN);
+const homeMarkdown = (limit = CONCERTS_IN_MARKDOWN) => {
+  const recent = concerts.slice(0, limit);
 
   return joinBlocks([
     `# ${SITE_NAME} — ${heroContent.headline}`,
@@ -53,7 +53,9 @@ const homeMarkdown = () => {
           `- ${concert.date} — ${concert.artist} (${concert.location})`,
       )
       .join('\n'),
-    `Full list of ${concerts.length} shows is rendered on the page itself.`,
+    recent.length < concerts.length
+      ? `Full list of ${concerts.length} shows: ${absoluteUrl('/notes')}`
+      : '',
 
     `## ${photographyContent.heading}`,
     photographyContent.intro,
@@ -114,7 +116,8 @@ const renderDoc = (doc: Doc) =>
 // Keyed by MarkdownRoute, so adding a page to SITE_PAGES without a builder
 // (or a builder without a page) is a compile error rather than a live 404.
 const BUILDERS: Record<MarkdownRoute, () => string> = {
-  '/': homeMarkdown,
+  '/': () => homeMarkdown(),
+  '/notes': () => homeMarkdown(concerts.length),
   '/about': () => renderDoc(aboutDoc),
   '/contact': () => renderDoc(contactDoc),
   '/privacy': () => renderDoc(privacyDoc),

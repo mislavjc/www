@@ -1,0 +1,127 @@
+import { useSyncExternalStore } from 'react';
+import type { ProjectId } from './data';
+import { nav } from '../nav';
+
+// The five project sites, live. The preview serves each one same-origin under /__site/<id>/ (tools/proxy.mjs; the
+// production rewrite is in the report), with frame headers dropped, so the page can sit in an iframe inside the
+// monitor's HTML-in-canvas element: Chrome paints same-origin frames into the canvas and forwards input to them.
+// A service worker (public/__site-sw.js) keeps each site's requests on its proxy; it must be active before a frame loads.
+export const LIVE: Partial<Record<ProjectId, string>> = {
+  stamped: 'stamped.today',
+  doseg: 'doseg.hr',
+  photography: 'photos.mislavjc.com',
+  cadro: 'cadro.us',
+  acj: 'acj-aims.hr',
+  logokod: 'logokod.hr',
+};
+export const liveSrc = (id: ProjectId) => `/__site/${id}/`;
+
+// the room's first frame is on screen (App adds html.live): nothing live loads before it
+export const firstPaint = new Promise<void>((res) => {
+  const ck = () => {
+    if (document.documentElement.classList.contains('live')) {
+      mo.disconnect();
+      res();
+    }
+  };
+  const mo = new MutationObserver(ck);
+  mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+  ck();
+});
+
+export const swReady: Promise<void> = (async () => {
+  await firstPaint;
+  if (!('serviceWorker' in navigator) || new URLSearchParams(location.search).has('nolive')) return;
+  try {
+    const r = await navigator.serviceWorker.register('/__site-sw.js', { scope: '/__site/' });
+    const w = r.active ?? r.waiting ?? r.installing;
+    if (w && w.state !== 'activated')
+      await new Promise<void>((res) => {
+        const f = () => {
+          if (w.state === 'activated' || w.state === 'redundant') {
+            w.removeEventListener('statechange', f);
+            res();
+          }
+        };
+        w.addEventListener('statechange', f);
+        f();
+      });
+  } catch (e) {
+    console.warn('site worker', e);
+  }
+})();
+
+// what each tab's address bar shows: the site's host and the path the visitor navigated to inside it
+const urls: Partial<Record<ProjectId, string>> = {};
+const subs = new Set<() => void>();
+const set = (id: ProjectId, u: string) => {
+  if (urls[id] !== u) {
+    urls[id] = u;
+    subs.forEach((f) => f());
+  }
+};
+export const useLiveUrl = (id: ProjectId, fallback: string) =>
+  useSyncExternalStore(
+    (f) => {
+      subs.add(f);
+      return () => subs.delete(f);
+    },
+    () => urls[id] ?? fallback,
+  );
+
+// hook a loaded frame: keep the address bar in step with its navigation, give Escape back to the room, and keep its
+// scrolling from chaining out into the page around the stage
+export function attach(frame: HTMLIFrameElement, id: ProjectId, changed: () => void) {
+  const w = frame.contentWindow as (Window & typeof globalThis) | null;
+  if (!w) return;
+  let d: Document;
+  try {
+    d = w.document;
+  } catch {
+    return;
+  }
+  const host = LIVE[id]!;
+  const read = () => {
+    const p = w.location.pathname.replace(/^\/__site\/[a-z]+/, '') || '/';
+    set(id, host + (p === '/' ? '' : p) + w.location.search);
+    changed();
+  };
+  for (const k of ['pushState', 'replaceState'] as const) {
+    const orig = w.history[k].bind(w.history);
+    w.history[k] = (...a: Parameters<History['pushState']>) => {
+      orig(...a);
+      read();
+    };
+  }
+  w.addEventListener('popstate', read);
+  w.addEventListener('hashchange', read);
+  w.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !e.defaultPrevented) {
+      e.preventDefault();
+      nav.up();
+      (frame.ownerDocument.activeElement as HTMLElement | null)?.blur();
+    }
+  });
+  d.documentElement.style.overscrollBehavior = 'contain';
+  // full page loads: the site's own pages stay on the proxy; anything else (Spotify sign-in, GitHub, mail) opens in a real
+  // tab, since a frame on another origin is never painted into the canvas (and most sign-in pages refuse frames)
+  const navApi = (w as unknown as { navigation?: EventTarget }).navigation;
+  navApi?.addEventListener('navigate', (ev) => {
+    const e = ev as Event & {
+      destination: { url: string; sameDocument: boolean };
+      cancelable: boolean;
+      downloadRequest: string | null;
+    };
+    if (e.destination.sameDocument || !e.cancelable || e.downloadRequest !== null) return;
+    const u = new URL(e.destination.url),
+      dom = host.replace(/^www\./, '');
+    const own = u.origin === location.origin,
+      site = u.host.replace(/^www\./, '') === dom || u.host.endsWith('.' + dom);
+    if (own && u.pathname.startsWith('/__site/')) return;
+    e.preventDefault();
+    if (own || (site && u.host.replace(/^www\./, '') === dom))
+      w.location.assign(`/__site/${id}${u.pathname}${u.search}${u.hash}`);
+    else window.open(u.href, '_blank', 'noopener');
+  });
+  read();
+}

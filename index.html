@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Mislav Jovanic</title>
+<meta name="description" content="I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between." />
+<link rel="canonical" href="https://mislavjc.com/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Mislav Jovanic" />
+<meta property="og:title" content="Mislav Jovanic" />
+<meta property="og:description" content="I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between." />
+<meta property="og:url" content="https://mislavjc.com/" />
+<meta property="og:image" content="https://mislavjc.com/og-image.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:alt" content="A heap of green passport stamps under the sentence: I’m Mislav, a software engineer in Zagreb." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@mislavjc" />
+<meta name="twitter:creator" content="@mislavjc" />
+<meta name="twitter:title" content="Mislav Jovanic" />
+<meta name="twitter:description" content="I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between." />
+<meta name="twitter:image" content="https://mislavjc.com/og-image.jpg" />
+<meta name="twitter:image:alt" content="A heap of green passport stamps under the sentence: I’m Mislav, a software engineer in Zagreb." />
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+<link rel="preload" href="/assets/room/room.glb" as="fetch" crossorigin />
+<link rel="preload" href="/assets/room/probe-desk-day.hdr" as="fetch" crossorigin />
+<style>
+@font-face{font-family:"Inter Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/inter-latin-wght-normal.woff2) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Inter Fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica");size-adjust:107.12%;ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%}
+/* UI SDK tokens are the site's: type, colour, radius and elevation every control reads; the site names alias them */
+:root{--ui-background:#fff;--ui-foreground:#111;--ui-muted:#F4F3F0;--ui-muted-foreground:#737373;--ui-border:#E4E3DF;--ui-input:#5A5A5A;--ui-primary:#002FA7;--ui-primary-foreground:#fff;--ui-ring:var(--ui-foreground);--ui-ring-border:var(--ui-foreground);--ui-radius:10px;--ui-spacing:4px;--ui-font-size:13px;--ui-line-height:1.4;--ui-font-sans:"Inter Variable","Inter Fallback",system-ui,sans-serif;--ui-shadow:0 0 0 1px rgb(0 0 0/.06),0 2px 4px rgb(0 0 0/.06),0 10px 24px -8px rgb(0 0 0/.18);--ink:var(--ui-foreground);--mute:var(--ui-muted-foreground);--ikb:var(--ui-primary);--e2:var(--ui-shadow);--e1:0 0 0 1px rgb(0 0 0/.06),0 1px 3px rgb(0 0 0/.08),0 4px 10px -4px rgb(0 0 0/.12);--ui-press:color-mix(in oklch,var(--ui-muted),var(--ui-foreground) 5%);--ui-quiet:#5A5A5A;--cap-h:0px;--top-h:240px;--hl:1px;--img-line:rgb(0 0 0/.1)}
+@media (min-resolution:2dppx){:root{--hl:.5px}}
+/* the room at night: white surfaces over a dark scene separate on their own; depth shadows turn to one soft lift */
+html[data-night]{--e1:0 0 0 1px rgb(255 255 255/.08),0 6px 16px -6px rgb(0 0 0/.55);--ui-shadow:0 0 0 1px rgb(255 255 255/.08),0 12px 28px -8px rgb(0 0 0/.6)}
+*{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
+html,body{margin:0;background:var(--ui-background);color:var(--ink);font-family:var(--ui-font-sans);font-size:14px;line-height:24px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overscroll-behavior-y:none}
+a{color:inherit}
+.top{display:grid;grid-template-columns:minmax(0,860px) 1fr;gap:32px;padding:28px 32px 36px}
+.text p{margin:0 0 12px;text-wrap:pretty}
+.text p:last-child{margin-bottom:0}
+.meta{display:flex;flex-direction:column;align-items:flex-end;color:var(--mute);font-variant-numeric:tabular-nums}
+.w{transition:color 150ms ease-out;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-skip-ink:auto;border-radius:2px}
+.w[aria-current]{color:var(--ikb)}
+@media (hover:hover) and (pointer:fine){.w:hover{color:var(--ikb)}}
+.stage{position:relative;isolation:isolate;height:max(480px,calc(100dvh - var(--top-h)))}
+.caption{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.stage-body{position:absolute;left:0;right:0;top:var(--cap-h);bottom:0;overflow:hidden;background:#8d8378}
+.poster{position:absolute;inset:0;background-repeat:no-repeat;background-position:center;background-size:auto 100%;transition:opacity 240ms ease-out}
+.poster.port{background-size:100% auto}
+.poster i{position:absolute;inset:0;background:inherit;filter:blur(14px);transform:scale(1.08)}
+.poster b{position:absolute;inset:0;background:inherit;background-image:var(--hi);opacity:0;transition:opacity 200ms ease-out}
+.poster b.in{opacity:1}
+html.live .poster{opacity:0;pointer-events:none}
+#screen-layer{opacity:0;visibility:hidden;transition:opacity 240ms ease-out}html.live #screen-layer.placed{opacity:1;visibility:visible}
+#root{position:absolute;inset:0;opacity:0;transition:opacity 240ms ease-out}
+html.live #root{opacity:1}
+html.bare .top,html.bare .caption,html.bare .foot,html.bare #ui{display:none}
+html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{height:100vh}html.bare .stage-body{top:0}
+.foot{display:flex;justify-content:space-between;gap:16px;padding:18px 32px calc(18px + env(safe-area-inset-bottom));color:var(--ui-quiet);font-size:var(--ui-font-size);line-height:20px}
+.foot a{color:var(--ui-foreground);text-underline-offset:3px;border-radius:2px}.foot a:focus-visible{outline:2px solid var(--ui-ring);outline-offset:3px}@media (hover:hover) and (pointer:fine){.foot a:hover{color:var(--ui-primary)}}
+@media (max-width:759px){
+  html,body{line-height:23px}
+  .top{grid-template-columns:1fr;gap:12px;padding:16px 16px 24px}
+  .meta{order:-1;flex-direction:row;justify-content:space-between;font-size:12px;line-height:17px}
+  .stage{height:max(440px,100svh)}
+  .foot{padding:14px 16px calc(14px + env(safe-area-inset-bottom));font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<header class="top" id="top">
+<div class="text">
+<!--sentence-->
+<p>I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between.</p>
+<p>Founding engineer at <a class="w" href="https://preview.io" target="_blank" rel="noreferrer" data-id="preview">Preview.io</a>, four teams <a class="w" href="https://www.linkedin.com/in/mislavjc" target="_blank" rel="noreferrer" data-id="before">before that</a>. On the screen: <a class="w" href="/photography" data-place data-id="photography">Photography</a>, <a class="w" href="/doseg" data-place data-id="doseg">Doseg</a>, <a class="w" href="/stamped" data-place data-id="stamped">stamped.today</a>, <a class="w" href="/logokod" data-place data-id="logokod">Logokod</a>, <a class="w" href="/acj" data-place data-id="acj">ACJ AIMS</a>, <a class="w" href="/constellator" data-place data-id="constellator">Constellator</a>, <a class="w" href="/cadro" data-place data-id="cadro">Cadro</a>. On the shelf, my <a class="w" href="/top-artists" data-place data-id="artists">top artists</a>. On the table, a <a class="w" href="/passport" data-place data-id="passport">passport</a> 54 countries in, and the Fuji that never leaves my side, which took all <a class="w" href="/photographs" data-place data-id="photos">3,262 photographs</a>.</p>
+<!--/sentence-->
+</div>
+<div class="meta"><span>mislavjc.com</span><span>Last updated 3 Dec 2026</span></div>
+</header>
+<section class="stage" id="stage" aria-label="Mislav's room">
+<div class="caption" id="caption"><span>At the desk</span></div>
+<div class="stage-body" id="stage-body">
+<div class="poster" id="poster"><i></i><b></b></div>
+<div id="root"></div>
+</div>
+</section>
+<footer class="foot"><div class="ft"><div class="ft-line"><a class="w" href="mailto:m@mislavjc.com">m@mislavjc.com</a><span class="ft-end"><a href="#top">Back to top</a></span></div><div class="ft-drift"><picture><source media="(max-width: 759px)" srcset="/foot/poster-phone.webp"><img class="ft-poster" src="/foot/poster-desk.webp" alt="" decoding="async" loading="lazy"></picture></div></div></footer>
+</div>
+<script>
+// first paint: size the stage under the sentence and put this view's still in it (a 32 px blur inline, then the
+// sharp poster for the desk), so the room is there before any script or model arrives
+(function () {
+  var LQ = /*lqip*/{"desk-land":"data:image/webp;base64,UklGRqQAAABXRUJQVlA4IJgAAADQAwCdASogAAwALoVarVaipycnBwCESxgE6ZQBLbklY/LZneD69AAA/k7sox9j/iub7O1nWt7tpVBF8cGCdq0qoaeOU6p+fGPOAIFBP+el44m+2EC5jAHngwUEmGWSqQwClgng5+g414IMIs7N7ugjqysWQ+5dAhQHs4mp/mXBT1CiYgcy3o3N2LlZcZ2t5R8LzCUF96QAAA==","shelf-land":"data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAABQBACdASogAAwAPrVKnkonJCKhsAgA4BaJQBOmUI4AD1GMrbOejRQoXqgAAPn2IUDytjG1bW7hl7y2RVeDzu2HN5nlh5vHbl9R7lj/jnYV942jX16yvY7uEPxJ3G87FOgKJ9fKZVl8ITgxvAs7Ea5U1LfOkHmlJECteZowAAA=","table-land":"data:image/webp;base64,UklGRpgAAABXRUJQVlA4IIwAAACQBACdASogAAwAPrVKnkonJCKhsAgA4BaJZQCdMoADKFmk0nSn3RP1UMDcZgAA/rI691OKAhZU1B2iM6qRBH5lHTeu4KpPpvrlyoTbmQZuUXTCgqRn9SDtgTRX4VKcH+zHcnyqE9Hr1+hYsVhuarx5xzQnpDVgX/Jh5uHB1eMpkolp2gHXR9jIrgAAAA==","desk-port":"data:image/webp;base64,UklGRp4AAABXRUJQVlA4IJIAAABwBACdASoQACMAPqVCmkmmI6KhNUgAwBSJYwCsMy/EW31f6obrcOFGKtcvCAD+eJEVyDHGUj6L44WUBVt010A6tbPyH2JGYO1E2EmGAPjQF24VZf8nSWj4vP591xIAy58Qi8zDvNkZwCuUfuM6jjYddU5YE2qX6CY/8XzO3+OT3QmMxehOBqd8fe0+ai+4Gm7oAA==","shelf-port":"data:image/webp;base64,UklGRqYAAABXRUJQVlA4IJoAAABwBACdASoQACMAPrVKn0qnJCKhqqwA4BaJQBOmZfjCgvcX51Qsd7bUXDXMAAD50hu8zCGE7H8Vkc1B3B18T2hXkDyfUflyIZIWJUK4KQAQ6eE0zVb9i0iBoP/gtNj7Q9h9QcPrKpxo8rrmAcwL0mInQq/nP9r8PLuA8hlSW84yvA2kH1w0Ytmdk15ToKOoVycGtxf/UzSfnkAA","table-port":"data:image/webp;base64,UklGRtQAAABXRUJQVlA4IMgAAAAwBQCdASoQACMAPrVKn0qnJCKhqqwA4BaJZQCdMt8lxQ/tLoCfMwopr59ITtSNecIPQADLR+uR8MmPqbZXCag3JZRKALeEQFeR+LrgIbmN68uksf5vWdkkZVEnMKjDdvIi0uFjVoakNWg/qRRntsTohH8NIQeLbqGbrvLDyV5d1L29lMbywFje+Uj+I0DrWPwTTk/8EDhppiQLFI7tnNPhbxGQ4N5fz3+p1dy7rLuvgERsMhQIwQxKd/9hWdHLuoZsb5kiLIAAAA==","desk-land-night":"data:image/webp;base64,UklGRrYAAABXRUJQVlA4IKoAAACQBACdASogAAwAPrVInkmnJCKhMAgA4BaJbACdMoRwACnF90W/qG2fyczWwAAA/vV+gnE7aYDCeHePnFlnr/1deelugiSwO+PqsK5FbzHlxL2YWWL9jfhNfJZCEdr2U6YyWrbjA7jZ5Kx78fWsGFIgTa09EM5WsbcKgGibQ/+yC+VDJMxCh3rSEAfJF+XLPzN4OvbiXDBKOjIZeqbevTPo7Pn2r/n2RlAAAA==","shelf-land-night":"data:image/webp;base64,UklGRpoAAABXRUJQVlA4II4AAACQBACdASogAAwAPrVKn0onJCKhsAgA4BaJaACdMoRwAITpCETYV3xYJTtP1AAA/v50nWMJz4t/DT7zvLmqeVFOs6fDnrTnf/7B/Ly4Fj/4asQn65/V1ubXRE9jS1DUT9wel8oxkTNxsqYd8dfia8p1GAoLzQa2ZPbRCPzHdE8GPxwJOB723Kq0F1XlAAAA","table-land-night":"data:image/webp;base64,UklGRooAAABXRUJQVlA4IH4AAABwBACdASogAAwAPrVIn0onJCKhsAgA4BaJaACdMoR3ACnKOuof4fp2m81tgAD+8MxcuhmobQyWqH4pw5VrIkkjQAIrVDCHUDBSyrSzfMEGCxnwLYIIVJOyv50u4+MIOiNSJsj6KcZXjdKp9q2Rl404ve+ohfCEnRcqm/TfAAA=","desk-port-night":"data:image/webp;base64,UklGRsIAAABXRUJQVlA4ILYAAABwBQCdASoQACMAPrFGnUmnI6KhNVgIAOAWCWoAnTKEdQe6cIADMDDd+rzxi3uS15vf5ly4AP71kBjfYoTlq1jfztVm9SdEoFe2Zo5rGdzZ129QNzmTZfP4oAzGV69YpDtX7GjMzo5O3+8UMMmvitIQw5G++iV+dbGPHdqf7d+WgyXxy+rdvN3d2zuDitUTHLLoNwb/OH/rzz7NE/hiPsq1Dztjm3Od3v9FQX+Btheywh/027YAAA==","shelf-port-night":"data:image/webp;base64,UklGRrwAAABXRUJQVlA4ILAAAAAQBQCdASoQACMAPqVCmkmmI6KhNUgAwBSJZgCdOUFSngaBDM00CAwWDYM7/UmhCRwAAP7ysyarBuvaTbAmk90sNcQJRNNSNI3tGrDsRWnVcvdi3rmwrJWv7RYdUg2U2iUT2TyJ2+RY+tcF1xGtALXViWSoOTPufCbzOP5FIV/XtG9UOvUvHXBbyDtqMvd85+FbtoBt2KTx2trsE8wCOpK1A2vE16/CHIkTRTZJSgAAAA==","table-port-night":"data:image/webp;base64,UklGRqIAAABXRUJQVlA4IJYAAADQBACdASoQACMAPrVMnUqnJCKhqqwA4BaJYgCdMoR5aBQWOp6chz7Z33/Sm89YwAD+7L8L1ILtltel06w39oHRMAUrRERXOn3171erD+ojvsHcmvt9p8RFZUazxcNh6lRp5tEOIx8I3k8o8Yi0r3smCv5pLkABHL0vf5IDWJZ6f8I8IwhMDRQtDUIYbRhfdvHA0kCSLAA="}/*/lqip*/;
+  if (/[?&]bare/.test(location.search)) document.documentElement.className = 'bare';
+  var d = document, top = d.getElementById('top'), st = d.getElementById('stage'), po = d.getElementById('poster');
+  var fit = function () { d.documentElement.style.setProperty('--top-h', top.offsetHeight + 'px'); };
+  fit(); addEventListener('resize', fit);
+  var r = d.getElementById('stage-body').getBoundingClientRect(), port = r.width / r.height < 1;
+  var p = location.pathname.split('/')[1] || '';
+  var place = p === 'top-artists' ? 'shelf' : p === 'table' || p === 'passport' || p === 'photographs' ? 'table' : 'desk';
+  // the room's own day or night (engine/daylight.ts, the same sun): past civil dusk the still is the night one
+  var t = Date.now() / 864e5 - 10957.5, R = Math.PI / 180, g = (357.529 + .98560028 * t) * R, L = (280.459 + .98564736 * t + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * R, e = (23.439 - 3.6e-7 * t) * R;
+  var ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dc = Math.asin(Math.sin(e) * Math.sin(L)), h = (((18.697374558 + 24.06570982441908 * t) % 24 + 24) % 24 * 15 + 15.98) * R - ra;
+  var el = Math.asin(Math.sin(45.81 * R) * Math.sin(dc) + Math.cos(45.81 * R) * Math.cos(dc) * Math.cos(h)) / R, md = (location.search.match(/[?&]mode=(day|night)/) || [])[1];
+  var night = md ? md === 'night' : !/[?&]at=/.test(location.search) && el < -3.4;
+  var k = place + (port ? '-port' : '-land') + (night ? '-night' : '');
+  if (port) po.className = 'poster port';
+  if (LQ[k]) po.style.backgroundImage = 'url(' + LQ[k] + ')';
+  if (place === 'desk' && !p) {
+    var src = '/poster/' + k + '.webp', im = new Image(), b = po.querySelector('b');
+    im.onload = function () { b.style.setProperty('--hi', 'url(' + src + ')'); b.className = 'in'; };
+    im.fetchPriority = 'high'; im.src = src;
+  }
+})();
+</script>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

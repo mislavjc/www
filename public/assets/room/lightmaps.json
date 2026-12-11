@@ -1,0 +1,90 @@
+{
+ "day": {
+  "records": {
+   "file": "lightmaps/day/lm_records.avif",
+   "file_4k": "lightmaps/day/4k/lm_records.avif",
+   "emissive_strength": 4.0,
+   "p999_radiance": 3.369
+  },
+  "clock": {
+   "file": "lightmaps/day/lm_clock.avif",
+   "emissive_strength": 2.0,
+   "p999_radiance": 0.623
+  },
+  "x100": {
+   "file": "lightmaps/day/lm_x100.avif",
+   "emissive_strength": 2.0,
+   "p999_radiance": 0.192
+  },
+  "table": {
+   "file": "lightmaps/day/lm_table.avif",
+   "emissive_strength": 16.0,
+   "p999_radiance": 8.48
+  },
+  "shelf": {
+   "file": "lightmaps/day/lm_shelf.avif",
+   "file_4k": "lightmaps/day/4k/lm_shelf.avif",
+   "emissive_strength": 8.0,
+   "p999_radiance": 6.104
+  },
+  "walls": {
+   "file": "lightmaps/day/lm_walls.avif",
+   "emissive_strength": 16.0,
+   "p999_radiance": 25.198
+  },
+  "room": {
+   "file": "lightmaps/day/lm_room.avif",
+   "emissive_strength": 16.0,
+   "p999_radiance": 30.477
+  },
+  "outside": {
+   "file": "lightmaps/day/lm_outside.avif",
+   "emissive_strength": 16.0,
+   "p999_radiance": 21.282
+  }
+ },
+ "night": {
+  "records": {
+   "file": "lightmaps/night/lm_records.avif",
+   "file_4k": "lightmaps/night/4k/lm_records.avif",
+   "emissive_strength": 8.0,
+   "p999_radiance": 5.215
+  },
+  "clock": {
+   "file": "lightmaps/night/lm_clock.avif",
+   "emissive_strength": 2.0,
+   "p999_radiance": 0.308
+  },
+  "x100": {
+   "file": "lightmaps/night/lm_x100.avif",
+   "emissive_strength": 2.0,
+   "p999_radiance": 0.005
+  },
+  "table": {
+   "file": "lightmaps/night/lm_table.avif",
+   "emissive_strength": 2.0,
+   "p999_radiance": 0.561
+  },
+  "shelf": {
+   "file": "lightmaps/night/lm_shelf.avif",
+   "file_4k": "lightmaps/night/4k/lm_shelf.avif",
+   "emissive_strength": 16.0,
+   "p999_radiance": 10.368
+  },
+  "walls": {
+   "file": "lightmaps/night/lm_walls.avif",
+   "emissive_strength": 4.0,
+   "p999_radiance": 3.254
+  },
+  "room": {
+   "file": "lightmaps/night/lm_room.avif",
+   "emissive_strength": 2.0,
+   "p999_radiance": 1.015
+  },
+  "outside": {
+   "file": "lightmaps/night/lm_outside.avif",
+   "emissive_strength": 2.0,
+   "p999_radiance": 0.101
+  }
+ }
+}

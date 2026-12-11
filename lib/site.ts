@@ -39,6 +39,7 @@ export const SITE_SOCIALS = [
  */
 export const SITE_PAGES = [
   { path: '/', label: 'Home' },
+  { path: '/notes', label: 'Notes' },
   { path: '/about', label: 'About' },
   { path: '/contact', label: 'Contact' },
   { path: '/privacy', label: 'Privacy' },
