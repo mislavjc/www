@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isMesh, standardOf } from './guards';
 import type { Records } from './records';
 import { ROOM } from './baked';
 
@@ -21,9 +22,9 @@ export function coverKey(records: Records, invalidate: () => void) {
     r.group.updateMatrixWorld(true);
     g2.copy(r.group.matrixWorld).invert();
     r.group.traverse((o) => {
-      const mesh = o as THREE.Mesh;
-      if (!mesh.isMesh || !/sleeve/.test(mesh.name)) return;
-      const mats = [mesh.material].flat() as THREE.MeshStandardMaterial[];
+      if (!isMesh(o) || !/sleeve/.test(o.name)) return;
+      const mesh = o,
+        mats = standardOf(o);
       const ci = mats.findIndex((x) => /cover/.test(x.name));
       if (ci < 0) return;
       // the cover's own square in the record's frame: front +Z, up +Y (UPRIGHT turns +Z toward the viewer)
@@ -47,7 +48,7 @@ export function coverKey(records: Records, invalidate: () => void) {
       mesh.geometry.setAttribute('coverFront', new THREE.BufferAttribute(front, 1));
       // its own material, so each record has its own pull
       const orig = mats[ci],
-        prev = orig.onBeforeCompile,
+        prev = orig.onBeforeCompile.bind(orig),
         prevKey = orig.customProgramCacheKey?.bind(orig);
       const mat = orig.clone();
       mats[ci] = mat;
@@ -102,7 +103,7 @@ export function coverKey(records: Records, invalidate: () => void) {
       if (!k) return;
       k.e = e;
       apply(k);
-      if (e > 0 && !k.map.value) load();
+      if (e > 0 && !k.map.value) void load();
     },
   };
 }

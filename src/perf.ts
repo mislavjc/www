@@ -4,6 +4,7 @@ import type * as THREE from 'three';
 // frame's renderer.info (every pass: DoF, outline, shadow maps; autoReset off, reset per frame) and, where the GPU
 // exposes EXT_disjoint_timer_query_webgl2, the GPU time of the frame
 type Q = WebGLQuery;
+const p = (a: number[], k: number) => a[Math.min(a.length - 1, Math.floor(a.length * k))] ?? 0;
 export const perf = {
   frames: [] as number[],
   cpu: [] as number[],
@@ -63,10 +64,9 @@ export const perf = {
     };
   },
   stats() {
-    const s = [...this.frames].sort((a, b) => a - b),
-      c = [...this.cpu].sort((a, b) => a - b),
-      g = [...this.gpu].sort((a, b) => a - b);
-    const p = (a: number[], k: number) => a[Math.min(a.length - 1, Math.floor(a.length * k))] ?? 0;
+    const s = this.frames.toSorted((a, b) => a - b),
+      c = this.cpu.toSorted((a, b) => a - b),
+      g = this.gpu.toSorted((a, b) => a - b);
     return {
       n: s.length,
       p50: p(s, 0.5),

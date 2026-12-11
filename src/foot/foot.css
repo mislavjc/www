@@ -75,9 +75,13 @@ footer.foot {
   border-radius: 2px;
   transition: color 150ms ease-out;
 }
-.ft-top:focus-visible {
+.ft .ft-top:focus-visible {
+  outline: none;
+}
+.ft-top:focus-visible > span {
   outline: 2px solid var(--ui-ring);
   outline-offset: 3px;
+  border-radius: 2px;
 }
 @media (hover: hover) and (pointer: fine) {
   .ft-top:hover {

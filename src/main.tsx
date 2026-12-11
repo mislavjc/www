@@ -1,6 +1,8 @@
 import { createRoot } from 'react-dom/client';
 import { flushSync } from 'react-dom';
+// oxlint-disable-next-line import/no-unassigned-import -- the stylesheet is a side-effect import
 import '@ui-sdk/core/layer.css';
+// oxlint-disable-next-line import/no-unassigned-import -- the stylesheet is a side-effect import
 import './ui.css';
 import { App } from './App';
 import Hud from './hud/Bar';
@@ -31,7 +33,7 @@ let previews = false;
 const loadPreviews = () => {
   if (previews) return;
   previews = true;
-  import('./ui/Previews').then((m) => m.mountPreviews());
+  void import('./ui/Previews').then((m) => m.mountPreviews());
 };
 const top = document.getElementById('top');
 top?.addEventListener('pointerover', loadPreviews, { once: true });

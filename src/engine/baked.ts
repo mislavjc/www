@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isPhysical, standardOf } from './guards';
 import type { Room } from './room';
 import { lampHalo } from './room';
 
@@ -34,12 +35,12 @@ export function buildBaked(scene: THREE.Group): Room {
   const byName = new Map<string, THREE.Object3D>();
   scene.traverse((o) => byName.set(o.name, o));
   scene.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (!m.isMesh) return;
-    for (const mat of [m.material].flat() as THREE.MeshPhysicalMaterial[]) {
+    for (const mat of standardOf(o)) {
       mat.dithering = true; // 8-bit lightmaps x headroom band on the dark walls; dither the output
+      // the lightmaps are seen at grazing angles (the shelf boards): full anisotropy (three clamps it to the GPU's max)
+      if (mat.emissiveMap) mat.emissiveMap.anisotropy = 16;
       // transmission costs an extra full scene pass per frame: keep the clear disc and window glass as simple sheets
-      if (mat.transmission > 0) {
+      if (isPhysical(mat) && mat.transmission > 0) {
         mat.transmission = 0;
         mat.transparent = true;
         mat.opacity = 0.12;
@@ -97,15 +98,16 @@ export async function goNight(root: THREE.Object3D) {
   const imgs: Record<string, [ImageBitmap, number]> = {};
   await Promise.all(
     Object.entries(info.night).map(async ([k, v]) => {
-      const blob = await (await fetch(ROOM + 'night/' + v.file.split('/').pop())).blob();
+      const r = await fetch(ROOM + 'night/' + v.file.split('/').pop());
+      if (!r.ok) throw new Error(`${r.status} night lightmap ${k}`);
+      const blob = await r.blob();
       imgs[k] = [await createImageBitmap(blob, { imageOrientation: 'none' }), v.emissive_strength];
     }),
   );
   root.traverse((o) => {
-    const m = o as THREE.Mesh;
     const a = (o.userData.lightmap_atlas ?? o.parent?.userData.lightmap_atlas) as string | undefined;
-    if (!m.isMesh || !a || !imgs[a]) return;
-    for (const mat of [m.material].flat() as THREE.MeshStandardMaterial[]) {
+    if (!a || !imgs[a]) return;
+    for (const mat of standardOf(o)) {
       if (!mat.emissiveMap) continue;
       const t = mat.emissiveMap.clone();
       t.image = imgs[a][0];
@@ -125,7 +127,9 @@ export async function nightMaps() {
   const out: Record<string, { img: ImageBitmap; strength: number }> = {};
   await Promise.all(
     Object.entries(info.night).map(async ([k, v]) => {
-      const blob = await (await fetch(ROOM + 'night/' + v.file.split('/').pop())).blob();
+      const r = await fetch(ROOM + 'night/' + v.file.split('/').pop());
+      if (!r.ok) throw new Error(`${r.status} night lightmap ${k}`);
+      const blob = await r.blob();
       out[k] = { img: await createImageBitmap(blob, { imageOrientation: 'none' }), strength: v.emissive_strength };
     }),
   );

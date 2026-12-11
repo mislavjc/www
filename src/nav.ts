@@ -119,13 +119,13 @@ export const nav = {
     document.title = p.at === 'desk' ? TITLES.desk : TITLES[p.at] + ' · Mislav Jovanic';
     emit(hereSubs);
   },
-  subscribe(f: () => void) {
+  subscribe: (f: () => void) => {
     subs.add(f);
     return () => {
       subs.delete(f);
     };
   },
-  subscribeHere(f: () => void) {
+  subscribeHere: (f: () => void) => {
     hereSubs.add(f);
     return () => {
       hereSubs.delete(f);

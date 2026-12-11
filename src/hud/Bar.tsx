@@ -15,6 +15,7 @@ import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { ariaKeyshortcuts } from '@ui-sdk/react/shortcuts';
 import { prompts, holding, onPressed, runPrompt, sdkKey, AT, type Prompt } from './keys';
 import { PHOTO } from '../binder3d/binder';
+// oxlint-disable-next-line import/no-unassigned-import -- the stylesheet is a side-effect import
 import './hud.css';
 const printLabel = (n: number) => PHOTO(n)?.place?.split(',')[0] || 'Print ' + n;
 
@@ -69,6 +70,10 @@ function useTravel(place: Place, here: Place) {
   return v;
 }
 
+const light = (id: string | null) => {
+  room.set({ hover: id });
+  (window as unknown as { __invalidate?: () => void }).__invalidate?.();
+};
 function Bar() {
   const place = usePlace(),
     here = useHere();
@@ -114,7 +119,7 @@ function Bar() {
       clearTimeout(t);
       clearTimeout(h);
     };
-  }, []);
+  }, []); // eslint-disable-line react/exhaustive-effect-dependencies -- subscribes once; it reads the latest prompts through refs
   useEffect(() => {
     if (!travel) setFrom(null);
   }, [travel]);
@@ -145,10 +150,6 @@ function Bar() {
   const shellT = reduce
     ? { duration: 0.15, ease: 'linear' as const, delay: 0.12 }
     : { duration: SHELL, ease: IN_OUT, delay: EXIT };
-  const light = (id: string | null) => {
-    room.set({ hover: id });
-    (window as unknown as { __invalidate?: () => void }).__invalidate?.();
-  };
   const dest =
     place.at === 'record'
       ? (targets.find((t) => t.id === 'rec' + place.n)?.label ?? DEST.record)
@@ -219,11 +220,10 @@ function Bar() {
           <div className="hb-in" ref={inner}>
             <AnimatePresence initial={false} mode="popLayout">
               {travel ? (
-                <motion.span
+                <motion.output
                   onUpdate={JS}
                   key="travel"
                   className="hb-go"
-                  role="status"
                   aria-live="polite"
                   variants={item}
                   custom={0}
@@ -261,7 +261,7 @@ function Bar() {
                       </motion.span>
                     </AnimatePresence>
                   </span>
-                </motion.span>
+                </motion.output>
               ) : (
                 [
                   !held && (

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { standardOf } from './guards';
 import { zagrebMs } from './wallclock';
 
 // Day or night by the sun over Zagreb, as the clock keeps Zagreb time: the sun's elevation from a small solar formula
@@ -47,11 +48,9 @@ BLACK.needsUpdate = true;
 export function patchDayNight(root: THREE.Object3D) {
   const mats = new Map<THREE.MeshStandardMaterial, string>();
   root.traverse((o) => {
-    const m = o as THREE.Mesh;
     const a = (o.userData.lightmap_atlas ?? o.parent?.userData.lightmap_atlas) as string | undefined;
-    if (!m.isMesh || !a) return;
-    for (const mat of [m.material].flat() as THREE.MeshStandardMaterial[])
-      if (mat.emissiveMap && !mat.userData.dayNight) mats.set(mat, a);
+    if (!a) return;
+    for (const mat of standardOf(o)) if (mat.emissiveMap && !mat.userData.dayNight) mats.set(mat, a);
   });
   const out: Record<
     string,
@@ -61,7 +60,7 @@ export function patchDayNight(root: THREE.Object3D) {
     mat.userData.dayNight = true;
     const map = { value: BLACK as THREE.Texture },
       k = { value: 1 };
-    const prev = mat.onBeforeCompile,
+    const prev = mat.onBeforeCompile.bind(mat),
       prevKey = mat.customProgramCacheKey?.bind(mat);
     mat.onBeforeCompile = (sh, r) => {
       prev?.call(mat, sh, r);

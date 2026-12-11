@@ -96,7 +96,7 @@
   align-items: center;
   gap: 2px;
   padding: 4px;
-  border-radius: 999px;
+  border-radius: calc(var(--ui-radius) + 4px);
   background: var(--ui-background);
   color: var(--ui-foreground);
   box-shadow: var(--ui-shadow);
@@ -110,7 +110,7 @@
   width: 40px;
   height: 40px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--ui-radius);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -120,7 +120,7 @@
     opacity 150ms ease-out;
 }
 .ctl button:active:not([data-disabled]) {
-  transform: scale(0.94);
+  transform: scale(0.97);
 }
 .ctl button[data-disabled] {
   opacity: 0.28;

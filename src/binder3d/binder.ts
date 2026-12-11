@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isMesh } from '../engine/guards';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import {
@@ -41,7 +42,7 @@ export const SPREADS = [
   }),
 ] as { label: string; n: number[]; L?: string | null; R?: string }[];
 export type Photo = (typeof PHOTOS)[number];
-export const PHOTO = (n: number) => PHOTOS[n - 1] as Photo;
+export const PHOTO = (n: number): Photo | undefined => PHOTOS[n - 1];
 export const caption = (p: Photo) => (p.place ? `${p.place}, ${p.date}` : p.date);
 interface Slot {
   n: number;
@@ -76,6 +77,8 @@ const _plane = new THREE.Plane(),
   _ray = new THREE.Ray(),
   _box = new THREE.Box3(new THREE.Vector3(0, 0, -0.5), new THREE.Vector3(1, 1, 0.5));
 
+const board = (w: number, h: number) => new RoundedBoxGeometry(w, TB, h, 2, TB * 0.48);
+const noRays = () => {};
 export class Binder {
   group = new THREE.Group();
   private book = new THREE.Group();
@@ -121,7 +124,6 @@ export class Binder {
     });
     const mats = (this.mats = makeMats(mobile, () => done()));
     // boards: back (flat on the table), spine and front, hinged at the spine's two edges
-    const board = (w: number, h: number) => new RoundedBoxGeometry(w, TB, h, 2, TB * 0.48);
     const back = new THREE.Mesh(board(WC, HC), mats.cloth);
     back.position.set(-A + WC / 2, TB / 2, 0);
     const spine = new THREE.Mesh(board(SW + TB * 0.6, HC), mats.cloth);
@@ -234,9 +236,8 @@ export class Binder {
     this.book.add(this.hit);
     // three's Raycaster doesn't skip invisible meshes: only `hit` takes rays (the sleeves are bent on the GPU, and the
     // lift's planes are 1 m quads parked at the origin), so a host can raycast the whole group safely
-    const none = () => {};
     this.group.traverse((o) => {
-      if (o !== this.hit && (o as THREE.Mesh).isMesh) o.raycast = none;
+      if (o !== this.hit && isMesh(o)) o.raycast = noRays;
     });
     this.pose();
     this.cull();
@@ -280,17 +281,17 @@ export class Binder {
     for (const id of ids) {
       if (this.fetched.has(id) || !this.faceMats.has(id)) continue;
       this.fetched.add(id);
-      faceArt(id, this.mobile, this.gl).then((t) => {
+      void faceArt(id, this.mobile, this.gl).then((t) => {
         this.uploads.push({ t, face: id });
         this.onArt?.();
       });
     }
-    for (const n of SPREADS[k]?.n ?? []) this.printTex(n);
+    for (const n of SPREADS[k]?.n ?? []) void this.printTex(n);
   }
   // lift prints are prefetched with their spread and uploaded while the binder is idle, so a lift never stalls
   private printTex(n: number) {
     const p = tex(`prints/${String(n).padStart(2, '0')}${this.mobile ? '@m' : ''}.webp`);
-    p.then((t) => {
+    void p.then((t) => {
       if (!this.uploaded.has(t)) {
         this.uploaded.add(t);
         this.uploads.push({ t });
@@ -315,7 +316,7 @@ export class Binder {
   }
 
   // ---- per frame ------------------------------------------------------------------------------------------------
-  step(dt: number, camera: THREE.Camera) {
+  step(dt: number, camera: THREE.PerspectiveCamera) {
     dt = Math.min(dt, 1 / 20);
     const st = this.states,
       cov = st[0];
@@ -379,7 +380,7 @@ export class Binder {
     this.front.rotation.z = phi;
     // the contact shadow follows the front board's far edge once it's down on the table
     const open = Math.max(0, -Math.cos(phi));
-    (this.aoU.uLeft.value as number) = -A - TB + (-(SW + WC) + TB) * open;
+    this.aoU.uLeft.value = -A - TB + (-(SW + WC) + TB) * open;
     const left = -A - TB + (-(SW + WC) + TB) * open,
       hgt = SW + 2 * TB + (0.014 - SW - 2 * TB) * open;
     this.hit.position.set(left, 0, 0);
@@ -495,7 +496,7 @@ export class Binder {
     this.hole.scale.set(this.lift.scale.x - 0.0004, 1, this.lift.scale.y - 0.0004);
     this.liftMat.map = LIFT_PH;
     this.liftReady = false;
-    this.printTex(n).then((t) => {
+    void this.printTex(n).then((t) => {
       if (this.ls.n === n) {
         this.liftMat.map = t;
         this.liftReady = true;
@@ -510,7 +511,7 @@ export class Binder {
       this.lifted = null;
     }
   }
-  private stepLift(dt: number, camera: THREE.Camera) {
+  private stepLift(dt: number, cam: THREE.PerspectiveCamera) {
     const L = this.ls;
     if (L.x === 0 && L.to === 0 && L.v === 0) {
       this.lift.visible = this.dim.visible = this.hole.visible = false;
@@ -530,7 +531,6 @@ export class Binder {
     this.dim.visible = t > 0.001;
     // target: square to the camera, filling ~70% of the view height or ~84% of its width, raised a little so the
     // host's controls and caption below stay clear
-    const cam = camera as THREE.PerspectiveCamera;
     this.group.updateWorldMatrix(true, false);
     _inv.copy(this.group.matrixWorld).invert();
     const vh = 2 * Math.tan((cam.fov * Math.PI) / 360),

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isMesh } from './guards';
 
 // Screen-space hover outline: draw the hovered meshes as a flat mask into a half-res target, then composite a
 // dilated ring over the frame. Two cheap passes only while something is hovered; nothing otherwise.
@@ -61,7 +62,7 @@ export class Outline {
     for (const o of shown) o.visible = true;
     // render only the selected meshes: hide every other mesh for this pass
     scene.traverse((o) => {
-      if ((o as THREE.Mesh).isMesh && o.visible && !keep.has(o)) {
+      if (isMesh(o) && o.visible && !keep.has(o)) {
         o.visible = false;
         hidden.push(o);
       }

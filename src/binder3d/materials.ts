@@ -13,7 +13,7 @@ export function tex(url: string, srgb = true, repeat = false) {
   let p = cache.get(url);
   if (!p) {
     p = loader.loadAsync(url.startsWith('/') ? url : BASE + url).then((bmp) => {
-      const t = new THREE.Texture(bmp as ImageBitmap);
+      const t = new THREE.Texture(bmp);
       t.flipY = false;
       t.needsUpdate = true;
       t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -50,7 +50,6 @@ export interface Mats {
 // under the plate-matched probe (which is graded 1.3 EV down)
 export const SLEEVE_LIFT = 1.9;
 export function makeMats(mobile: boolean, onCover: () => void): Mats {
-  const m = mobile ? '@m' : '';
   // black book cloth: a plain weave, the threads in the normal map, matte with a faint sheen along the weave
   const cloth = new THREE.MeshStandardMaterial({
     color: '#7a7a7a',
@@ -65,7 +64,7 @@ export function makeMats(mobile: boolean, onCover: () => void): Mats {
   const one = () => {
     if (++n === 2) onCover();
   };
-  Promise.all([tex('cloth.webp', true, true), tex('cloth_n.webp', false, true)]).then(([a, nn]) => {
+  void Promise.all([tex('cloth.webp', true, true), tex('cloth_n.webp', false, true)]).then(([a, nn]) => {
     for (const mat of [cloth, clothIn]) {
       const ra = a.clone(),
         rn = nn.clone();
@@ -81,11 +80,11 @@ export function makeMats(mobile: boolean, onCover: () => void): Mats {
   const sleeveEdge = new THREE.MeshStandardMaterial({ color: '#2a2927', roughness: 0.3 });
   const labelOut = new THREE.MeshStandardMaterial({ map: px(237, 232, 220, true), roughness: 0.9 });
   const labelIn = labelOut.clone();
-  tex('label_out.webp').then((t) => {
+  void tex('label_out.webp').then((t) => {
     labelOut.map = t;
     one();
   });
-  tex('label_in.webp').then((t) => {
+  void tex('label_in.webp').then((t) => {
     labelIn.map = t;
   });
   // a sleeve face: the card and print under clear PVC. Low roughness and a soft film ripple give the plastic its
@@ -105,7 +104,7 @@ export function makeMats(mobile: boolean, onCover: () => void): Mats {
       mat.normalScale.set(0.06, 0.06);
       mat.customProgramCacheKey = () => 'sleeve';
       const mm = mat;
-      film.then((t) => {
+      void film.then((t) => {
         const r = t.clone();
         r.repeat.set(1.4, 1.7);
         r.needsUpdate = true;

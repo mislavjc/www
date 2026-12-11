@@ -52,7 +52,7 @@ export const items: Item[] = [
     title: 'Before that',
     extract:
       'Founding Applied AI Engineer at Steel, Applied AI Engineer at Rubric Labs, Frontend Engineer at CoreLine and Glassnode / Accointing.',
-    meta: '2021–2025',
+    meta: '2021–25',
   },
   {
     id: 'steel',
@@ -116,7 +116,7 @@ export const items: Item[] = [
     'logokod',
     'Logokod',
     'https://logokod.hr',
-    'Redesign and rebuild of the website for Logokod, a Zagreb industrial coding, marking and labelling company.',
+    'Redesign and rebuild of the website for Logokod, a Zagreb industrial coding, marking and labeling company.',
     '2026 · client work, design and code · Astro, Cloudflare Workers + R2 · Lighthouse 100 · 190+ pages',
   ),
   site(

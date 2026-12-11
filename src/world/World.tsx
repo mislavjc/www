@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { isMesh, isPhysical, standardOf } from '../engine/guards';
 import * as THREE from 'three';
 import { useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
@@ -43,9 +44,8 @@ for (let i = 1; i <= 8; i++) {
 async function swapSleeve(group: THREE.Object3D, url: string) {
   const bmp = await new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'none' }).loadAsync(url);
   group.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (!m.isMesh || !/sleeve/.test(m.name)) return;
-    for (const mat of [m.material].flat() as THREE.MeshStandardMaterial[]) {
+    if (!/sleeve/.test(o.name)) return;
+    for (const mat of standardOf(o)) {
       if (!mat.map) continue;
       const t = mat.map.clone();
       t.image = bmp;
@@ -75,6 +75,18 @@ function pm0(gl: THREE.WebGLRenderer, t: THREE.Texture) {
 // night +0.1, camera.json), the probe swaps halfway, the lamp's halo grows. Re-read every minute, eased over 2 s.
 export type DayNight = { ready: Promise<void>; n: number };
 const NIGHT_OUT = 0.08;
+const idle = (f: () => void) =>
+  (
+    (window as unknown as { requestIdleCallback?: (f: () => void, o?: object) => void }).requestIdleCallback ??
+    ((g: () => void) => setTimeout(g, 1500))
+  )(f, { timeout: 4000 });
+const fetchOk = async (url: string) => {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`${r.status} ${url}`);
+  return r;
+};
+const bitmap = async (url: string) =>
+  createImageBitmap(await (await fetchOk(url)).blob(), { imageOrientation: 'none' });
 function dayNight(
   gl: THREE.WebGLRenderer,
   scene: THREE.Scene,
@@ -83,12 +95,15 @@ function dayNight(
   invalidate: () => void,
 ): DayNight {
   const atl = patchDayNight(root),
-    halo = root.getObjectByName('lamp-halo');
+    halo = root.getObjectByName('lamp-halo'),
+    aniso = gl.capabilities.getMaxAnisotropy();
+  // the lightmaps are seen at grazing angles (the shelf boards): the GPU's full anisotropy on every one
+  for (const list of Object.values(atl))
+    for (const { mat } of list) if (mat.emissiveMap) mat.emissiveMap.anisotropy = aniso;
   // the windows at night: the street near black, the glass a faint cool sky instead of a bright reflection
   const glass: THREE.MeshPhysicalMaterial[] = [];
   root.traverse((o) => {
-    for (const m of [(o as THREE.Mesh).material ?? []].flat() as THREE.MeshPhysicalMaterial[])
-      if (m.userData?.glass && !glass.includes(m)) glass.push(m);
+    for (const m of standardOf(o).filter(isPhysical)) if (m.userData.glass && !glass.includes(m)) glass.push(m);
   });
   const DAYG = new THREE.Color('#e8eef0'),
     SKY = new THREE.Color('#2a3446');
@@ -104,6 +119,7 @@ function dayNight(
         const m = maps[a];
         if (!m) continue;
         for (const { mat, map, k } of list) {
+          if (map.value.userData?.hi) continue;
           const t = mat.emissiveMap!.clone();
           t.source = new THREE.Source(m.img);
           t.needsUpdate = true;
@@ -144,12 +160,59 @@ function dayNight(
   };
   const set = (n: number) => {
     to = n;
-    if (n > 0) load().then(ease);
+    if (n > 0) void load().then(ease);
     else ease();
   };
   // at load: wait for the night set only when it's needed now; otherwise fetch it once the room is idle
   const ready = to > 0 ? load().then(() => apply(to)) : Promise.resolve(apply(0));
   if (to === 0) setTimeout(() => load(), 8000);
+  // desktop: the shelf and the records get WWW-6's 4096 atlases (day and night), swapped in once the room is up and idle.
+  // Phones, narrow windows and small-memory machines stay on the 2048 set in room.glb
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
+  const big =
+    innerWidth >= 1024 &&
+    matchMedia('(pointer: fine)').matches &&
+    (mem === undefined || mem >= 4) &&
+    !new URLSearchParams(location.search).has('lm2k');
+  const swap4k = async () => {
+    const info = (await (await fetchOk(ROOM + 'lightmaps.json')).json()) as Record<
+      'day' | 'night',
+      Record<string, { file_4k?: string }>
+    >;
+    const hi = await Promise.all(
+      ['shelf', 'records']
+        .filter((a) => atl[a] && info.day[a]?.file_4k && info.night[a]?.file_4k)
+        .map(
+          async (a) =>
+            [a, await bitmap(ROOM + info.day[a].file_4k!), await bitmap(ROOM + info.night[a].file_4k!)] as const,
+        ),
+    );
+    await load();
+    for (const [a, day, night] of hi)
+      for (const { mat, map } of atl[a]) {
+        const d = mat.emissiveMap!.clone();
+        d.source = new THREE.Source(day);
+        d.anisotropy = aniso;
+        d.needsUpdate = true;
+        gl.initTexture(d);
+        mat.emissiveMap = d;
+        const n = d.clone();
+        n.source = new THREE.Source(night);
+        n.userData = { hi: true };
+        n.needsUpdate = true;
+        gl.initTexture(n);
+        map.value = n;
+      }
+    gl.shadowMap.needsUpdate = true;
+    invalidate();
+  };
+  // a failed 4k fetch keeps the 2048 set
+  if (big)
+    void ready.then(() =>
+      idle(() => {
+        void swap4k().catch((err: unknown) => console.warn('4k lightmaps', err));
+      }),
+    );
   if (!clock.fixed)
     setInterval(() => {
       const n = nightness();
@@ -219,8 +282,9 @@ function poseFor(p: Place, e: Engine, aspect: number): Pose {
         : framePose(c, new THREE.Vector3(-0.62, 1, 0), TABLE_W.landscape, 0.2, aspect, 38);
     }
     case 'screen': {
-      const c = e.room.screen.getWorldPosition(new THREE.Vector3());
-      return framePose(c, new THREE.Vector3(-1, 0, 0), (0.597 / 2) * 1.06, (0.336 / 2) * 1.1, aspect, 30);
+      // the glass sits a little high, so the bar's pill below it lands on the bezel and the desk, never on the page
+      const c = e.room.screen.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, -0.008, 0));
+      return framePose(c, new THREE.Vector3(-1, 0, 0), (0.597 / 2) * 1.06, (0.336 / 2) * 1.2, aspect, 30);
     }
     case 'photos':
     case 'print': {
@@ -243,6 +307,21 @@ function poseFor(p: Place, e: Engine, aspect: number): Pose {
   }
 }
 
+// picking: the nearest registered target in the current place, and whether a hit lies under a given root
+const targetOf = (o: THREE.Object3D | null) => {
+  const at = nav.get().at,
+    list = store.targetsIn(at);
+  for (let n = o; n; n = n.parent) {
+    const t = list.find((x) => x.object === n);
+    if (t) return t;
+  }
+  return null;
+};
+const under = (o: THREE.Object3D | null, root: THREE.Object3D) => {
+  for (let n = o; n; n = n.parent) if (n === root) return true;
+  return false;
+};
+
 export function World() {
   const { gl, scene, camera, size, invalidate } = useThree();
   const cam = camera as THREE.PerspectiveCamera;
@@ -261,7 +340,7 @@ export function World() {
       console.error('BUILD', (err as Error).stack);
       throw err;
     }
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react/memo-dependencies, react-hooks/exhaustive-deps -- the room is built once per canvas
   function build(): Engine {
     const room = BAKED ? buildBaked(gltf.scene) : buildPlaceholder(coarse);
     const records = BAKED
@@ -271,7 +350,7 @@ export function World() {
       const meshes: THREE.Mesh[] = [];
       for (const n of ['static_walls', 'static_shelf'])
         room.root.getObjectByName(n)?.traverse((o) => {
-          if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh);
+          if (isMesh(o)) meshes.push(o);
         });
       const patch = new ShadowPatch(meshes);
       for (const r of records.recs) {
@@ -286,7 +365,7 @@ export function World() {
       }
       records.patch = patch;
       const ck = coverKey(records, () => invalidate());
-      records.cover = (i, e) => ck.set(i, e);
+      records.cover = (i, k) => ck.set(i, k);
       setTimeout(() => ck.load(), 4000);
     }
     if (BAKED) gl.toneMappingExposure = 2 ** -1.3; // camera.json exposure_ev (day)
@@ -326,7 +405,7 @@ export function World() {
     const sleeves = Promise.all(
       Object.entries(SLEEVE_ART).map(([i, u]) => {
         const r = records.recs.find((x) => x.i === +i);
-        return r ? swapSleeve(r.group, u).catch((err) => console.warn('sleeve', i, err)) : null;
+        return r ? swapSleeve(r.group, u).catch((err: unknown) => console.warn('sleeve', i, err)) : Promise.resolve();
       }),
     );
     const x: Engine = {
@@ -455,8 +534,8 @@ export function World() {
             }),
           ]
         : []),
-      ...[...records.recs]
-        .sort((a, b) => b.home.p.y - a.home.p.y || a.home.p.z - b.home.p.z)
+      ...records.recs
+        .toSorted((a, b) => b.home.p.y - a.home.p.y || a.home.p.z - b.home.p.z)
         .map((r, k) => {
           const [artist, album] = r.label.split(' — ');
           return store.register({
@@ -536,7 +615,7 @@ export function World() {
     else rig.go(to, { reduced, onArrive: arrive });
     gl.shadowMap.needsUpdate = true;
     invalidate();
-  }, [place]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [place]); // eslint-disable-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
 
   // the clock's sweep: ~20 frames a second, only while its dial is in view, the stage is on screen and the tab is
   // visible. Otherwise the room renders nothing at rest.
@@ -558,7 +637,7 @@ export function World() {
       clearInterval(id);
       io?.disconnect();
     };
-  }, [e]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [e]); // eslint-disable-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
 
   // resize: re-fit the resting pose (fov cover-fit, portrait cameras below 1:1)
   useEffect(() => {
@@ -566,7 +645,7 @@ export function World() {
     e.dof?.setSize(Math.round(size.width * gl.getPixelRatio()), Math.round(size.height * gl.getPixelRatio()));
     if (!e.rig.moving) e.rig.set(poseFor(nav.get(), e, aspect));
     invalidate();
-  }, [size.width, size.height]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [size.width, size.height]); // eslint-disable-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
 
   // the single render loop: animate, render, outline, then keep going only while something moves
   const box = useMemo(() => new THREE.Box3(), []),
@@ -646,7 +725,7 @@ export function World() {
       atRec = nav.here().at === 'record' && nav.get().at === 'record' && !!out;
     if (dof && (!camMoving || atRec)) {
       dof.focus = atRec
-        ? cam.position.distanceTo(out!.group.position)
+        ? cam.position.distanceTo(out.group.position)
         : cam.position.distanceTo(e.room.screen.getWorldPosition(v));
       dof.boost = atRec ? 2.6 : 1;
       dof.dim = atRec ? 0.4 : 0;
@@ -665,15 +744,6 @@ export function World() {
   }, 1);
 
   // picking: one handler for the whole room; the nearest registered target in the current place wins
-  const targetOf = (o: THREE.Object3D | null) => {
-    const at = nav.get().at,
-      list = store.targetsIn(at);
-    for (let n = o; n; n = n.parent) {
-      const t = list.find((x) => x.object === n);
-      if (t) return t;
-    }
-    return null;
-  };
   // for the hit-area overlay (tools/hitmap.mjs): what the pointer would hit at a client point, as the scene's own events
   // see it (the first intersection, then the target that owns it; an open passport or binder counts as itself)
   (window as unknown as { __hitTest?: (x: number, y: number) => string | null }).__hitTest = (x, y) => {
@@ -720,10 +790,6 @@ export function World() {
     gl.domElement.style.cursor = '';
   };
   // one grammar for clicks: a thing goes in, the empty scene around it goes exactly one level up
-  const under = (o: THREE.Object3D | null, root: THREE.Object3D) => {
-    for (let n = o; n; n = n.parent) if (n === root) return true;
-    return false;
-  };
   // a click is a press and a release that stayed put on the screen, and it acts on what was under the press. Both
   // matter while the page scrolls the stage into view: R3F measures click travel in canvas offsets (the stage moving
   // under a still finger reads as a drag) and hit-tests the release, where the thing has scrolled away from the

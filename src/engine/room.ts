@@ -196,12 +196,14 @@ export function buildPlaceholder(lowShadow: boolean): Room {
       shelf.add(r);
     }
   const books = new THREE.Group();
-  [
-    ['#d9d2c4', 0.03],
-    ['#8a6b50', 0.025],
-    ['#efe9dd', 0.028],
-  ].forEach(([c, h], i) => {
-    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.2, h as number, 0.26), std(c as string, 0.8));
+  (
+    [
+      ['#d9d2c4', 0.03],
+      ['#8a6b50', 0.025],
+      ['#efe9dd', 0.028],
+    ] as const
+  ).forEach(([c, h], i) => {
+    const bk = new THREE.Mesh(new THREE.BoxGeometry(0.2, h, 0.26), std(c, 0.8));
     bk.position.set(1.85, 0.355 + 0.016 + i * 0.028, -1.05);
     bk.rotation.y = (i - 1) * 0.06;
     bk.castShadow = bk.receiveShadow = true;
@@ -239,7 +241,7 @@ export function buildPlaceholder(lowShadow: boolean): Room {
   sun.castShadow = true;
   const s = sun.shadow;
   s.mapSize.set(lowShadow ? 1024 : 2048, lowShadow ? 1024 : 2048);
-  const oc = s.camera as THREE.OrthographicCamera;
+  const oc = s.camera;
   oc.left = -2.2;
   oc.right = 2.2;
   oc.top = 1.8;

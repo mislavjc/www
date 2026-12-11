@@ -103,7 +103,7 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
   coverOut.anisotropyRotation = 0.3;
   coverOut.envMapIntensity = silver ? 3.2 : 2.2;
   const finishUrl = `cover_${silver ? 'silver' : 'gold'}${m}.webp`;
-  Promise.all([tex(finishUrl), tex(`cover_n${m}.webp`, false), tex(`cover_orm${m}.webp`, false)]).then(
+  void Promise.all([tex(finishUrl), tex(`cover_n${m}.webp`, false), tex(`cover_orm${m}.webp`, false)]).then(
     ([a, n, orm]) => {
       coverOut.map = a;
       coverOut.normalMap = n;
@@ -177,7 +177,7 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
       mat.customProgramCacheKey = () => 'page' + side;
       mat.normalScale.set(0.35, 0.35);
       const mm = mat;
-      grain.then((n) => {
+      void grain.then((n) => {
         mm.normalMap = n;
       });
       pages.set(key, mat);

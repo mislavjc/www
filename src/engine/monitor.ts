@@ -148,7 +148,7 @@ export class Monitor {
   }
   private changed() {
     if (this.mode === 'hic') (this.renderer.domElement as HicCanvas).requestPaint?.();
-    else if (this.mode === 'snap') this.snap();
+    else if (this.mode === 'snap') void this.snap();
     else this.invalidate();
   }
   private upload() {
@@ -194,7 +194,7 @@ export class Monitor {
     await new Promise((r) => setTimeout(r, wait));
     if (!this.h2c) this.h2c = (await import('html2canvas-pro')).default as never;
     const t0 = performance.now();
-    const canvas = await this.h2c!(this.el, {
+    const canvas = await this.h2c(this.el, {
       backgroundColor: '#FAFAF9',
       scale: 1,
       width: PAGE_W,
@@ -219,7 +219,7 @@ export class Monitor {
       mat.color.set('#aca79f');
       mat.needsUpdate = true;
     } else {
-      (this.tex as THREE.CanvasTexture).image = canvas;
+      this.tex.image = canvas;
       this.tex.needsUpdate = true;
     }
     this.invalidate();
@@ -227,6 +227,11 @@ export class Monitor {
   setInteractive(on: boolean) {
     this.interactive = on;
     this.el.classList.toggle('dim', !on);
+    // away from the screen its DOM is out of the tab order (the room's keys and the bar come next, not a site's links)
+    this.el.inert = !on;
+    if (on)
+      for (const f of this.el.querySelectorAll<HTMLElement>('.scr-page .scr-live'))
+        if (f.closest<HTMLElement>('.scr-page')?.style.visibility !== 'hidden') f.focus({ preventScroll: true });
     if (this.mode !== 'hic') this.layer.style.pointerEvents = 'none';
   }
   // keep the DOM where the screen is drawn: CSS3D shows it there, HIC / snap use it for hit-testing

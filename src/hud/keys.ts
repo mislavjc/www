@@ -81,7 +81,7 @@ export function prompts(place: Place): Prompt[] {
     const list = room
       .targetsIn(place.at)
       .filter((t) => t.go && !t.quiet)
-      .sort((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+      .toSorted((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
     list.forEach((t, i) => {
       const k = SCHEME === 'a' ? LETTER[t.id] : SCHEME === 'b' ? String(i + 1) : WASD[t.id];
       add({

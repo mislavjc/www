@@ -44,8 +44,9 @@ function LivePhone({ id }: { id: ProjectId }) {
   const ref = useRef<HTMLIFrameElement>(null),
     [ok, setOk] = useState(false);
   useEffect(() => {
-    swReady.then(() => setOk(true));
+    void swReady.then(() => setOk(true));
   }, []);
+  // eslint-disable-next-line react/iframe-missing-sandbox -- same-origin through our proxy and hooked by attach(); see Screen.tsx
   return ok ? (
     <iframe
       ref={ref}

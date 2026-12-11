@@ -116,7 +116,7 @@ export interface LeafUniforms {
 
 const GLSL = /* glsl */ `
 uniform float uTheta; uniform float uAxis; uniform float uHalf; uniform float uDmax; uniform float uSlap;
-uniform vec4 uGut; uniform vec2 uCsg; uniform vec4 uProf[${48}];
+uniform vec4 uGut; uniform vec2 uCsg; uniform vec4 uProf[48];
 attribute vec3 aEdge;
 void leafBend(out vec3 P, out vec3 Nw) {
   float u = position.x, z = position.y, side = position.z, sg = uGut.z;
@@ -181,6 +181,7 @@ export function bendMaterial<T extends THREE.Material>(mat: T, U: LeafUniforms):
   return mat;
 }
 
+const uniq = (a: number[]) => [...new Set(a.map((x) => +x.toFixed(6)))].toSorted((x, y) => x - y);
 export class LeafGeo {
   geo: THREE.BufferGeometry;
   U: LeafUniforms;
@@ -212,7 +213,6 @@ export class LeafGeo {
     // clamped onto them), so no material needs an alpha test: a discard would switch off early-z for every page
     const rc = R_CORNER,
       arc = [15, 30, 45, 60, 75].map((d) => (d * Math.PI) / 180);
-    const uniq = (a: number[]) => [...new Set(a.map((x) => +x.toFixed(6)))].sort((x, y) => x - y);
     const sl = uniq([
       ...Array.from({ length: ns0 + 1 }, (_, k) => {
         const u = k / ns0;

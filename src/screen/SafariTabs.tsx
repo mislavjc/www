@@ -1,5 +1,6 @@
 import { projects, type Project, type ProjectId } from './data';
-import type { ComponentType, CSSProperties, ReactNode } from 'react';
+import { useEffect, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
+import { zagrebMs } from '../engine/wallclock';
 
 export const ORDER: ProjectId[] = ['photography', 'doseg', 'stamped', 'logokod', 'acj', 'constellator', 'cadro'];
 
@@ -123,9 +124,34 @@ function Menu() {
         <circle cx={6.5} cy={6.5} r={4.8} fill="none" stroke="#111" strokeWidth={1.7} />
         <path d="m10.2 10.2 4 4" stroke="#111" strokeWidth={1.8} strokeLinecap="round" />
       </svg>
-      <span style={{ fontWeight: 500 }}>Wed 2 Dec 13:52</span>
+      <MenuClock />
     </div>
   );
+}
+
+// the menu bar's clock is the wall clock's: Zagreb's day and minute
+const menuFmt = new Intl.DateTimeFormat('en-GB', {
+  timeZone: 'UTC',
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+});
+const menuNow = () => menuFmt.format(new Date(zagrebMs())).replace(/,/g, '');
+function MenuClock() {
+  const [t, setT] = useState(menuNow);
+  useEffect(() => {
+    let id = 0;
+    const tick = () => {
+      setT(menuNow());
+      id = window.setTimeout(tick, 60000 - (Date.now() % 60000) + 50);
+    };
+    id = window.setTimeout(tick, 60000 - (Date.now() % 60000) + 50);
+    return () => clearTimeout(id);
+  }, []);
+  return <span style={{ fontWeight: 500, fontVariantNumeric: 'tabular-nums' }}>{t}</span>;
 }
 
 function Fav({ id, size = 16 }: { id: ProjectId; size?: number }) {
@@ -227,13 +253,27 @@ export function SafariDesk({
             <span style={{ flex: 1, textAlign: 'center', marginRight: 24 }}>
               {addr ?? (s ? s.url : 'Search or enter website name')}
             </span>
-            <span
-              {...(onReload ? { role: 'button', 'aria-label': 'Reload page', tabIndex: 0 } : { 'aria-hidden': true })}
-              onClick={onReload}
-              style={{ display: 'flex', cursor: onReload ? 'pointer' : 'default' }}
-            >
-              {icon('M14 8a5.5 5.5 0 1 1-1.6-3.9M14 2.5v3h-3', 16, 16, { flex: 'none' })}
-            </span>
+            {onReload ? (
+              <button
+                type="button"
+                aria-label="Reload page"
+                onClick={onReload}
+                style={{
+                  display: 'flex',
+                  padding: 0,
+                  border: 0,
+                  background: 'none',
+                  color: 'inherit',
+                  cursor: 'pointer',
+                }}
+              >
+                {icon('M14 8a5.5 5.5 0 1 1-1.6-3.9M14 2.5v3h-3', 16, 16, { flex: 'none' })}
+              </button>
+            ) : (
+              <span aria-hidden style={{ display: 'flex' }}>
+                {icon('M14 8a5.5 5.5 0 1 1-1.6-3.9M14 2.5v3h-3', 16, 16, { flex: 'none' })}
+              </span>
+            )}
           </div>
         </div>
         {icon('M9 10V2M5.5 5 9 1.5 12.5 5M4 7.5H3v8h12v-8h-1', 18, 17)}
@@ -291,10 +331,11 @@ export function SafariDesk({
                   position: 'relative',
                 }}
               >
+                {/* the close mark is mouse-only: it sits inside the tab, which is the keyboard's control */}
                 {on && onClose && (
+                  // eslint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions
                   <span
-                    role="button"
-                    tabIndex={-1}
+                    aria-hidden
                     onClick={(e) => {
                       e.stopPropagation();
                       onClose?.(t);

@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { nav, usePlace, useHere, parent, parse, href, same, type Place } from '../nav';
+import { nav, usePlace, useHere, parse, same, type Place } from '../nav';
 import { useRoom, domRefs } from '../store';
 import { flip, cycleRecord, turnBinder, cyclePrint } from '../actions';
 import type { PageSource } from '../engine/pages';
@@ -11,7 +11,6 @@ import { perf } from '../perf';
 import { engine } from '../world/World';
 import { Icon } from './Icon';
 import { motion } from 'motion/react';
-import { Button } from '@ui-sdk/react/button';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { Tooltip, TooltipContent, createTooltipController } from '@ui-sdk/react/tooltip';
 import { PhoneSafari } from '../screen/PhoneSafari';
@@ -34,12 +33,6 @@ const fade = (on: boolean) =>
     : { opacity: 0, transitionEnd: { visibility: 'hidden' as const } };
 const FADE = { duration: 0.2, ease: [0.23, 1, 0.32, 1] } as const;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
-const UP_NAME: Partial<Record<Place['at'], string>> = {
-  desk: 'The desk',
-  table: 'The table',
-  shelf: 'Top artists',
-  photos: 'Photographs',
-};
 
 function useTitle(p: Place) {
   const targets = useRoom((s) => s.targets);
@@ -53,9 +46,11 @@ function useTitle(p: Place) {
     case 'passport':
       return 'The passport, 54 countries';
     case 'photos':
-      return 'Photographs, twelve prints';
-    case 'print':
-      return printCaption(PHOTO(p.n));
+      return 'Photographs, 12 prints';
+    case 'print': {
+      const ph = PHOTO(p.n);
+      return ph ? printCaption(ph) : 'Photographs';
+    }
     case 'shelf':
       return 'Top artists, on the shelf';
     case 'record': {
@@ -71,7 +66,6 @@ function Caption() {
     here = useHere();
   const spread = useRoom((s) => s.spread);
   const targets = useRoom((s) => s.targets);
-  const up = parent(place);
   const title = useTitle(place);
   const moving = !same(place, here);
   const recs = targets.filter((t) => t.in === 'shelf');
@@ -137,7 +131,7 @@ export function Ui() {
       return;
     }
     const show = () => {
-      tagTip.open({ payload: tagId, anchor: tagAnchor });
+      void tagTip.open({ payload: tagId, anchor: tagAnchor });
     };
     domRefs.tagMoved = show;
     show();
@@ -153,7 +147,7 @@ export function Ui() {
   useEffect(() => {
     // the sentence names the places: its links move the camera instead of loading a page
     const onClick = (e: MouseEvent) => {
-      const a = (e.target as HTMLElement).closest?.('a[data-place]') as HTMLAnchorElement | null;
+      const a = (e.target as HTMLElement).closest?.<HTMLAnchorElement>('a[data-place]');
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
       nav.go(parse(new URL(a.href)));

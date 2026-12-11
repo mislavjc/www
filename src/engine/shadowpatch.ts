@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { standardOf } from './guards';
 
 // A record lifted off the shelf leaves its Cycles shadow behind on the wall and the board. This fills that shadow in
 // on the GPU: inside the record's box, the baked lightmap is replaced by a blend of the lightmap just left and just
@@ -21,11 +22,11 @@ export class ShadowPatch {
       uPatchK: this.uK,
       uPatchF: { value: feather },
     };
-    const mats = new Set(meshes.flatMap((m) => [m.material].flat() as THREE.MeshStandardMaterial[]));
+    const mats = new Set(meshes.flatMap(standardOf));
     for (const mat of mats) {
       if (!mat.emissiveMap || mat.userData.shadowPatch) continue;
       mat.userData.shadowPatch = true;
-      const prev = mat.onBeforeCompile;
+      const prev = mat.onBeforeCompile.bind(mat);
       mat.onBeforeCompile = (sh, r) => {
         prev?.call(mat, sh, r);
         Object.assign(sh.uniforms, U);

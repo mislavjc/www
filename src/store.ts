@@ -31,14 +31,14 @@ export const room = {
     s = { ...s, ...p };
     subs.forEach((f) => f());
   },
-  subscribe(f: () => void) {
+  subscribe: (f: () => void) => {
     subs.add(f);
     return () => {
       subs.delete(f);
     };
   },
   register(t: Target) {
-    room.set({ targets: [...s.targets.filter((x) => x.id !== t.id), t].sort((a, b) => a.order - b.order) });
+    room.set({ targets: [...s.targets.filter((x) => x.id !== t.id), t].toSorted((a, b) => a.order - b.order) });
     return () => room.set({ targets: s.targets.filter((x) => x !== t) });
   },
   targetsIn: (at: Place['at']) => s.targets.filter((t) => t.in === at),

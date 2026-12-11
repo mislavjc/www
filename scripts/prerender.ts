@@ -235,7 +235,7 @@ const STATIC_DIRS = [
   'poster',
   'records',
   'sites',
-  'system',
+  'binder3d',
   'thumbs',
 ];
 write(

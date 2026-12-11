@@ -1,13 +1,4 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type CSSProperties,
-  type ReactNode,
-} from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { ORDER, SafariDesk, site, type TabParts } from './SafariTabs';
 import { projects, type ProjectId } from './data';
@@ -53,6 +44,12 @@ const PARTS: TabParts = {
         className={className}
         style={style}
         onClick={() => selectTab(value as ProjectId)}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectTab(value as ProjectId);
+          }
+        }}
       >
         {children}
       </div>
@@ -79,7 +76,7 @@ export function Constellator({
   useEffect(() => {
     page.current = mountPage(ref.current!, onChange, compact);
     return () => page.current?.stop();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  }, []); // eslint-disable-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
   useEffect(() => {
     if (active) page.current?.run();
   }, [active]);
@@ -103,7 +100,7 @@ function Live({ id, active, onChange }: { id: ProjectId; active: boolean; onChan
   const [ok, setOk] = useState(false);
   const seated = usePlace().at === 'screen';
   useEffect(() => {
-    swReady.then(() => setOk(true));
+    void swReady.then(() => setOk(true));
   }, []);
   useEffect(() => {
     if (!active || !ok) return;
@@ -134,6 +131,7 @@ function Live({ id, active, onChange }: { id: ProjectId; active: boolean; onChan
   return (
     <>
       {!loaded && <Capture id={id} src={'/sites/' + id + '.webp'} />}
+      {/* eslint-disable-next-line react/iframe-missing-sandbox -- same-origin through our proxy, and the room hooks into its document (attach): a sandbox would need allow-scripts with allow-same-origin, which voids it */}
       {ok && (
         <iframe
           ref={ref}
@@ -157,11 +155,7 @@ function Pages({ active, onChange }: { active: ProjectId; onChange: () => void }
   return (
     <>
       {visited.map((id) => (
-        <div
-          key={id}
-          className="scr-page"
-          style={{ visibility: id === active ? 'visible' : 'hidden' } as CSSProperties}
-        >
+        <div key={id} className="scr-page" style={{ visibility: id === active ? 'visible' : 'hidden' }}>
           {id === 'constellator' ? (
             <Constellator active={id === active} onChange={onChange} />
           ) : LIVE[id] ? (

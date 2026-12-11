@@ -63,6 +63,14 @@
     background-color 120ms ease-out,
     scale 120ms ease-out;
 }
+.hb-p {
+  position: relative;
+}
+.hb-p::after {
+  content: '';
+  position: absolute;
+  inset: -4px -1px;
+}
 .hb-p:focus-visible {
   outline: 2px solid var(--ui-ring);
   outline-offset: -2px;

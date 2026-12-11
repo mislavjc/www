@@ -109,7 +109,7 @@ export const projects: Project[] = [
     name: 'Logokod',
     disc: 'LOGOKOD',
     description:
-      'Redesign and rebuild of the website for Logokod, a Zagreb industrial coding, marking and labelling company.',
+      'Redesign and rebuild of the website for Logokod, a Zagreb industrial coding, marking and labeling company.',
     url: 'https://logokod.hr',
     host: 'logokod.hr',
     year: '2026',

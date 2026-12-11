@@ -61,7 +61,11 @@ function graded<T extends THREE.Material>(m: T): T {
         'void main() {',
         `uniform vec3 uPageGrade;
 vec3 pageGradeMap( vec3 color ) {
+#ifdef TONE_MAPPING
   vec3 c = color * toneMappingExposure * uPageGrade;
+#else
+  vec3 c = color * uPageGrade;
+#endif
   vec3 s = ${KNEE.toFixed(3)} + ${SHOULDER.toFixed(3)} * ( 1.0 - exp( -( c - ${KNEE.toFixed(3)} ) / ${SHOULDER.toFixed(3)} ) );
   return mix( c, s, step( vec3( ${KNEE.toFixed(3)} ), c ) );
 }
@@ -125,9 +129,9 @@ export class Passport40 {
     );
     // the room is graded by exposure (2^-1.3), not WWW-40's plate gain: lift the book's probe response to match
     for (const m of [...leafMats.flat(), ...backMats] as THREE.MeshStandardMaterial[]) m.envMapIntensity *= envBoost;
-    const add = (id: string, mat: THREE.Material) => {
+    const add = (id: string, mat: THREE.MeshStandardMaterial) => {
       if (!this.pageMats.has(id)) this.pageMats.set(id, []);
-      this.pageMats.get(id)!.push(mat as THREE.MeshStandardMaterial);
+      this.pageMats.get(id)!.push(mat);
     };
     this.leaves.forEach((l, i) => {
       add(l.spec.back, leafMats[i][1]);

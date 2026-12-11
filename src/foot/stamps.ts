@@ -18,13 +18,13 @@ export function layout(kind: keyof typeof FIELD): Layout {
     out: Layout = [],
     sw = META.w * f.s,
     sh = META.h * f.s;
-  const order = [...Array(COUNT).keys()].sort(() => r() - 0.5);
+  const order = [...Array(COUNT).keys()].toSorted(() => r() - 0.5);
   let n = 0;
   // columns from the right edge leftwards; the drift's crest is highest at the right and falls toward the left over
   // one screen width, then levels off. Stamps hang from the crest in loose rows until they're past the page's bottom.
   for (let x = sw * 0.2; x < f.VW + sw; x += sw * (0.8 + r() * 0.14)) {
     const crest = f.top + f.fall * Math.min(1, x / f.run) + (r() - 0.5) * sh * 0.22;
-    for (let row = 0, y = crest + sh / 2; y < f.H + sh * 0.35; row++, y += sh * (0.74 + r() * 0.12)) {
+    for (let y = crest + sh / 2; y < f.H + sh * 0.35; y += sh * (0.74 + r() * 0.12)) {
       out.push({
         x: x + (r() - 0.5) * sw * 0.3,
         y: y + (r() - 0.5) * sh * 0.12,
@@ -35,7 +35,7 @@ export function layout(kind: keyof typeof FIELD): Layout {
     }
   }
   // lower stamps lie on top: the drift is a pile, and its front edge is the bottom of the page
-  return out.sort((a, b) => a.y - b.y);
+  return out.toSorted((a, b) => a.y - b.y);
 }
 export function draw(
   ctx: CanvasRenderingContext2D,

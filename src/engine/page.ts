@@ -55,6 +55,7 @@ export const PAGE_CSS = `
 .cst-out{opacity:.25;transition:opacity 200ms ease-out}.cst-out.on{opacity:1}
 `;
 
+const passAt = (i: number) => 22 + i * 5;
 export function mountPage(el: HTMLElement, onChange: () => void, compact = false) {
   el.className = 'cst' + (compact ? ' phone' : '');
   el.innerHTML = `
@@ -78,7 +79,6 @@ export function mountPage(el: HTMLElement, onChange: () => void, compact = false
     bar = (k: number) => '█'.repeat(Math.round(k * n)).padEnd(n, '░');
   const draw = () => {
     const fetched = Math.min(STARS, Math.max(0, Math.round(((t - 6) / 14) * STARS)));
-    const passAt = (i: number) => 22 + i * 5;
     const done = t >= passAt(PASSES.length) + 2;
     const spin = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'[t % 10];
     let h = '<span class="d">$ </span>npx constellator\n';
@@ -90,7 +90,7 @@ export function mountPage(el: HTMLElement, onChange: () => void, compact = false
         h += (t >= passAt(i + 1) ? '<span class="g">  ✓ </span>' : `<span class="c">  ${spin} </span>`) + p + '\n';
     });
     if (done)
-      h += `<span class="g">✓ Wrote AWESOME.md</span><span class="d"> · ${fmt(STARS)} repos, categorised</span>\n`;
+      h += `<span class="g">✓ Wrote AWESOME.md</span><span class="d"> · ${fmt(STARS)} repos, categorized</span>\n`;
     pre.innerHTML = h;
     out.classList.toggle('on', done);
     onChange();

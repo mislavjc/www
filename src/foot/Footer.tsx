@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
 import { zagrebMs } from '../engine/wallclock';
 import { Stamps } from './Stamps';
+// oxlint-disable-next-line import/no-unassigned-import -- the stylesheet is a side-effect import
 import './foot.css';
 
 const MAIL = 'm@mislavjc.com';
@@ -14,11 +15,11 @@ const ELSEWHERE = [
   { name: 'LinkedIn', href: 'https://www.linkedin.com/in/mislavjc' },
   { name: 'Instagram', href: 'https://instagram.com/mislavjc' },
 ];
+const read = () => {
+  const d = new Date(zagrebMs());
+  return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
+};
 function useZagrebTime() {
-  const read = () => {
-    const d = new Date(zagrebMs());
-    return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0');
-  };
   const [t, setT] = useState(read);
   useEffect(() => {
     let id = 0;

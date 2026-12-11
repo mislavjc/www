@@ -117,55 +117,73 @@ async function markdown(
   });
 }
 
-export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
-    const url = new URL(request.url);
+async function handle(request: Request, env: Env): Promise<Response> {
+  const url = new URL(request.url);
 
-    const site = url.pathname.startsWith('/__site/') ? siteOf(request) : null;
-    if (site) return proxy(request, site, fetcherFor(site.id, env));
-    if (url.pathname.startsWith('/__site/'))
-      return new Response('Not found', { status: 404 });
+  const site = url.pathname.startsWith('/__site/') ? siteOf(request) : null;
+  if (site) return proxy(request, site, fetcherFor(site.id, env));
+  if (url.pathname.startsWith('/__site/'))
+    return new Response('Not found', { status: 404 });
 
-    const redirect = REDIRECTS[url.pathname];
-    if (redirect) return Response.redirect(new URL(redirect, url).href, 301);
+  const redirect = REDIRECTS[url.pathname];
+  if (redirect) return Response.redirect(new URL(redirect, url).href, 301);
 
-    const tracked = await analytics(request, url, env);
-    if (tracked) return tracked;
+  const tracked = await analytics(request, url, env);
+  if (tracked) return tracked;
 
-    const md = await markdown(request, url, env);
-    if (md) return md;
+  const md = await markdown(request, url, env);
+  if (md) return md;
 
-    const response = await env.ASSETS.fetch(request);
-    if (response.status === 404) {
-      // a proxied site's root-relative request that the service worker did not catch (first load, or a site it does
-      // not list): route it back by Referer, as the preview's proxy does
-      const escaped = siteOf(request);
-      if (escaped) return proxy(request, escaped, fetcherFor(escaped.id, env));
-      if (preferredType(request.headers.get('accept')) === 'text/markdown') {
-        const body = await (
-          await env.ASSETS.fetch(new Request(new URL('/404.md', url)))
-        ).text();
-        return new Response(body.replaceAll('__PATH__', url.pathname), {
-          status: 404,
-          headers: {
-            'content-type': 'text/markdown; charset=utf-8',
-            vary: 'Accept',
-            'cache-control': 'no-store',
-          },
-        });
+  const response = await env.ASSETS.fetch(request);
+  if (response.status === 404) {
+    // a proxied site's root-relative request that the service worker did not catch (first load, or a site it does
+    // not list): route it back by Referer, as the preview's proxy does
+    const escaped = siteOf(request);
+    if (escaped) return proxy(request, escaped, fetcherFor(escaped.id, env));
+    if (preferredType(request.headers.get('accept')) === 'text/markdown') {
+      const body = await (
+        await env.ASSETS.fetch(new Request(new URL('/404.md', url)))
+      ).text();
+      return new Response(body.replaceAll('__PATH__', url.pathname), {
+        status: 404,
+        headers: {
+          'content-type': 'text/markdown; charset=utf-8',
+          vary: 'Accept',
+          'cache-control': 'no-store',
+        },
+      });
+    }
+  }
+  return withHeaders(response, (h) => {
+    if ((h.get('content-type') ?? '').startsWith('text/html')) {
+      appendVaryAccept(h);
+      if (isMarkdownRoute(normalizeMarkdownPath(url.pathname))) {
+        h.set(
+          'link',
+          `<${markdownUrl(normalizeMarkdownPath(url.pathname))}>; rel="alternate"; type="text/markdown"`,
+        );
       }
     }
-    return withHeaders(response, (h) => {
-      if ((h.get('content-type') ?? '').startsWith('text/html')) {
-        appendVaryAccept(h);
-        if (isMarkdownRoute(normalizeMarkdownPath(url.pathname))) {
-          h.set(
-            'link',
-            `<${markdownUrl(normalizeMarkdownPath(url.pathname))}>; rel="alternate"; type="text/markdown"`,
-          );
-        }
-      }
-      if (env.STAGE !== 'production') h.set('x-robots-tag', 'noindex');
-    });
+    if (env.STAGE !== 'production') h.set('x-robots-tag', 'noindex');
+  });
+}
+
+export default {
+  async fetch(request: Request, env: Env): Promise<Response> {
+    try {
+      return await handle(request, env);
+    } catch (error) {
+      console.error(error);
+      const page = await env.ASSETS.fetch(
+        new Request(new URL('/500.html', request.url)),
+      );
+      return new Response(page.body, {
+        status: 500,
+        headers: {
+          'content-type': 'text/html; charset=utf-8',
+          'cache-control': 'no-store',
+        },
+      });
+    }
   },
 };

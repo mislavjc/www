@@ -17,11 +17,12 @@ import { byId, type Item } from '../content';
 const W: Record<string, number> = { site: 320, object: 340, job: 290, social: 220, mail: 240 };
 const Img = ({
   src,
+  alt,
   sizes: _s,
   bare: _b,
   ...rest
-}: Omit<ImgHTMLAttributes<HTMLImageElement>, 'sizes'> & { sizes?: number; bare?: boolean }) => (
-  <img src={src} decoding="async" {...rest} />
+}: Omit<ImgHTMLAttributes<HTMLImageElement>, 'sizes' | 'alt'> & { alt: string; sizes?: number; bare?: boolean }) => (
+  <img src={src} alt={alt} decoding="async" {...rest} />
 );
 
 function Body({ it }: { it: Item }) {
@@ -39,7 +40,7 @@ function CardInner({ it }: { it: Item }) {
     return (
       <>
         <div className="card-thumbs">
-          {it.thumbs!.map((s) => (
+          {it.thumbs.map((s) => (
             <Img bare key={s} src={s} sizes={120} alt="" />
           ))}
         </div>
@@ -57,7 +58,7 @@ function CardInner({ it }: { it: Item }) {
     return (
       <div className="card-row">
         <div className="card-media" style={{ background: it.sideBg }}>
-          <Img bare src={it.side!} sizes={it.id === 'globe' ? 84 : 72} alt="" className={'m-' + it.id} />
+          <Img bare src={it.side} sizes={it.id === 'globe' ? 84 : 72} alt="" className={'m-' + it.id} />
         </div>
         <Body it={it} />
       </div>
@@ -156,6 +157,8 @@ function Words({ slots }: { slots: Slot[] }) {
           <HoverCardTrigger
             controller={preview}
             payload={s.id}
+            // a plain word with a preview (no link): focusable so the keyboard can open its card too
+            // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
             render={s.tag === 'span' ? <span tabIndex={0} /> : undefined}
             {...(s.tag === 'a' ? s.attrs : { 'data-id': s.id })}
             onPointerEnter={(e: React.PointerEvent<HTMLElement>) => {

@@ -1,4 +1,6 @@
 import { Suspense, useEffect } from 'react';
+import { materialsOf } from './engine/guards';
+import { RoomBoundary, BrokenPill, breakRoom } from './system/Broken';
 import * as THREE from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
 import { World } from './world/World';
@@ -36,14 +38,11 @@ function Ready() {
     // the first time it comes into view, the records included) and the passport's cover art in. Until then the
     // poster, a still of this same frame, holds the stage.
     let gone = false;
-    engine!.ready.then(() => {
+    void engine!.ready.then(() => {
       gl.compile(scene, camera);
       scene.traverse((o) => {
-        const m = (o as THREE.Mesh).material;
-        if (!m) return;
-        for (const mat of [m].flat() as THREE.MeshStandardMaterial[])
-          for (const t of [mat.map, mat.emissiveMap, mat.normalMap, mat.roughnessMap, mat.alphaMap])
-            if (t) gl.initTexture(t);
+        for (const mat of materialsOf(o))
+          for (const t of Object.values(mat)) if (t instanceof THREE.Texture) gl.initTexture(t);
       });
       invalidate();
       requestAnimationFrame(() =>
@@ -62,42 +61,46 @@ function Ready() {
         }),
       );
     });
-  }, [invalidate]);
+  }, [invalidate, gl, scene, camera]);
   return null;
 }
 
 export function App() {
   return (
     <>
-      <Canvas
-        id="c"
-        frameloop="demand"
-        dpr={Math.min(devicePixelRatio, q.has('dpr') ? +q.get('dpr')! : 2)}
-        shadows="variance"
-        camera={{ fov: 40, near: 0.03, far: 30 }}
-        gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }}
-        onCreated={({ gl, scene }) => {
-          gl.toneMapping = THREE.AgXToneMapping;
-          gl.toneMappingExposure = +(q.get('exp') ?? 1);
-          gl.shadowMap.autoUpdate = false;
-          gl.shadowMap.needsUpdate = true;
-          scene.background = new THREE.Color('#2b241f');
-        }}
-        onPointerMissed={(e) => {
-          if (
-            e.type === 'click' &&
-            performance.now() - clicks.handled > 400 &&
-            !engine?.monitor.el.contains(e.target as Node)
-          )
-            nav.up();
-        }}
-        aria-label="Mislav's room. The keys shown in the bar below move between places; Escape goes back."
-      >
-        <Suspense fallback={null}>
-          <World />
-          <Ready />
-        </Suspense>
-      </Canvas>
+      <RoomBoundary>
+        <Canvas
+          id="c"
+          frameloop="demand"
+          dpr={Math.min(devicePixelRatio, q.has('dpr') ? +q.get('dpr')! : 2)}
+          shadows="variance"
+          camera={{ fov: 40, near: 0.03, far: 30 }}
+          gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }}
+          onCreated={({ gl, scene }) => {
+            gl.toneMapping = THREE.AgXToneMapping;
+            gl.toneMappingExposure = +(q.get('exp') ?? 1);
+            gl.shadowMap.autoUpdate = false;
+            gl.shadowMap.needsUpdate = true;
+            scene.background = new THREE.Color('#2b241f');
+            gl.domElement.addEventListener('webglcontextlost', breakRoom);
+          }}
+          onPointerMissed={(e) => {
+            if (
+              e.type === 'click' &&
+              performance.now() - clicks.handled > 400 &&
+              !engine?.monitor.el.contains(e.target as Node)
+            )
+              nav.up();
+          }}
+          aria-label="Mislav's room. The keys shown in the bar below move between places; Escape goes back."
+        >
+          <Suspense fallback={null}>
+            <World />
+            <Ready />
+          </Suspense>
+        </Canvas>
+      </RoomBoundary>
+      <BrokenPill />
       <Ui />
     </>
   );

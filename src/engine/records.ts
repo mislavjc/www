@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { isMesh, isPhysical, standardOf } from './guards';
 import { clock } from './clock';
 import { blobShadow } from './shadow';
 import type { ShadowPatch } from './shadowpatch';
@@ -58,13 +59,12 @@ export class Records {
     if (parent) parent.add(src);
     const host = parent ? src.parent! : src;
     src.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
-      m.castShadow = true;
-      m.receiveShadow = true;
-      for (const mat of [m.material].flat() as THREE.MeshPhysicalMaterial[]) {
+      if (!isMesh(o)) return;
+      o.castShadow = true;
+      o.receiveShadow = true;
+      for (const mat of standardOf(o)) {
         // transmission costs a second scene pass every frame; a plain transparent sheet reads the same at this size
-        if (mat.transmission > 0) {
+        if (isPhysical(mat) && mat.transmission > 0) {
           mat.transmission = 0;
           mat.transparent = true;
           mat.opacity = 0.32;
@@ -72,7 +72,7 @@ export class Records {
           mat.depthWrite = false;
         }
         if (mat.map) mat.map.anisotropy = 8;
-        if (mat.emissiveMap) mat.emissiveMap.anisotropy = 8;
+        if (mat.emissiveMap) mat.emissiveMap.anisotropy = 16;
       }
     });
     for (let i = 1; i <= 8; i++) {
@@ -134,8 +134,8 @@ export class Records {
       r.group.add(dg);
       const tint = coverTint(r.group);
       for (const c of tpl.disc.children) {
-        const m = (c as THREE.Mesh).clone();
-        if (!m.isMesh) continue;
+        if (!isMesh(c)) continue;
+        const m = c.clone();
         const isLabel = /label/.test(c.name);
         m.material = isLabel
           ? new THREE.MeshStandardMaterial({ color: tint, roughness: 0.75, metalness: 0 })
@@ -232,14 +232,13 @@ export class Records {
 // the average colour of a sleeve's cover art (its baked or albedo map), for a generic label
 function coverTint(g: THREE.Object3D) {
   const c = new THREE.Color('#c9c2b6');
-  let mesh: THREE.Mesh | null = null;
+  let m: THREE.Mesh | undefined;
   g.traverse((o) => {
-    if (!mesh && (o as THREE.Mesh).isMesh && /sleeve/.test(o.name)) mesh = o as THREE.Mesh;
+    if (!m && isMesh(o) && /sleeve/.test(o.name)) m = o;
   });
-  const m = mesh as THREE.Mesh | null;
-  if (!m) return c;
-  const mat = m.material as THREE.MeshStandardMaterial,
-    t = mat.map ?? mat.emissiveMap;
+  const mat = m && standardOf(m)[0];
+  if (!m || !mat) return c;
+  const t = mat.map ?? mat.emissiveMap;
   const img = t?.image as (CanvasImageSource & { width: number; height: number }) | undefined;
   if (!t || !img) return c;
   // only the sleeve's own island of the (shared) atlas
