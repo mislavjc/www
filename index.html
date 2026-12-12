@@ -144,14 +144,19 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{height:100vh}ht
       d.title = book ? 'Passport · ' + homeTitle : homeTitle;
       poster(book ? 'table' : 'desk');
     }
-    top.querySelector('a[data-id="passport"]').addEventListener('click', function (event) {
+    var passport = top.querySelector('a[data-id="passport"]');
+    function openBook(event) {
       if (window.__app || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       event.preventDefault();
       if (location.pathname !== '/passport') history.pushState(null, '', '/passport' + location.search + location.hash);
       bookRoute();
       st.scrollIntoView({ block: 'start' });
+    }
+    passport.addEventListener('click', openBook);
+    addEventListener('popstate', function () {
+      passport.removeEventListener('click', openBook);
+      bookRoute();
     });
-    addEventListener('popstate', bookRoute);
   }
 })();
 </script>
