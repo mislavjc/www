@@ -44,7 +44,6 @@ export class Panel {
       t.needsUpdate = true;
       this.tex = t;
       mat.map = t;
-      mat.color.set('#aca79f');
       mat.needsUpdate = true;
       this.invalidate();
       return;
@@ -65,7 +64,6 @@ export class Panel {
       this.tex = t;
       const mat = this.screen.material as THREE.MeshBasicMaterial;
       mat.map = t;
-      mat.color.set('#aca79f');
       mat.needsUpdate = true;
     }
     const wt = (this.renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture;

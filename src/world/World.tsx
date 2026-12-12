@@ -790,9 +790,9 @@ export async function start(init: Start, send: Send, model?: Promise<Response>) 
       e.seat = seatGo && !reduced ? THREE.MathUtils.damp(e.seat, seatTo, 8, dt) : seatTo;
       (e.glare.material as THREE.MeshStandardMaterial).opacity = 1 - e.seat;
       e.glare.visible = e.seat < 0.995;
-      const sm = e.room.screen.material as THREE.MeshBasicMaterial;
-      if (sm.map) sm.color.copy(SCREEN_TINT).lerp(WHITE, e.seat);
     }
+    const sm = e.room.screen.material as THREE.MeshBasicMaterial;
+    if (sm.map) sm.color.copy(SCREEN_TINT).lerp(WHITE, e.seat);
     e.clock?.update(clock.fixed ? T0 + clock.now() : Date.now());
     const rec = records.update(),
       pp = passport.update();
