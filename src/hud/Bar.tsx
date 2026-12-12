@@ -11,6 +11,7 @@ import { usePlace, useHere, same, type Place } from '../nav';
 import { room, useRoom } from '../store';
 import { ui2d, engine } from '../world/World';
 import { clock } from '../engine/clock';
+import { usePhoneScreen } from '../screen/Screen';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { ariaKeyshortcuts } from '@ui-sdk/react/shortcuts';
 import { prompts, holding, onPressed, runPrompt, sdkKey, AT, type Prompt } from './keys';
@@ -79,7 +80,8 @@ function Bar() {
   useRoom((s) => s.hover);
   const targets = useRoom((s) => s.targets);
   const reduce = useReducedMotion() ?? false;
-  const travel = useTravel(place, here);
+  const phone = usePhoneScreen();
+  const travel = useTravel(place, here) && !(phone && place.at === 'desk');
   const list: Prompt[] = prompts(place);
   const held = holding(place);
   const shown = held ? list.filter((p) => p.kind === 'up') : list;
@@ -139,12 +141,13 @@ function Bar() {
   const inner = useRef<HTMLDivElement>(null);
   const [w, setW] = useState<number | 'auto'>('auto');
   useLayoutEffect(() => {
+    if (phone) return;
     const ro = new ResizeObserver(() => {
       if (inner.current) setW(inner.current.offsetWidth);
     });
     if (inner.current) ro.observe(inner.current);
     return () => ro.disconnect();
-  }, []);
+  }, [phone]);
   // reduced: the same order, as fades (leave 120 ms, resize 150 ms, then the new items fade in)
   const shellT = reduce
     ? { duration: 0.15, ease: 'linear' as const, delay: 0.12 }
@@ -211,13 +214,13 @@ function Bar() {
               onUpdate={JS}
               className={'hb' + (held && !travel ? ' held' : '') + (travel ? ' go' : '')}
               initial={false}
-              animate={{ width: w }}
-              transition={shellT}
+              animate={{ width: phone ? 'auto' : w }}
+              transition={phone ? { duration: 0 } : shellT}
             />
           }
         >
           <div className="hb-in" ref={inner}>
-            <AnimatePresence initial={false} mode="popLayout">
+            <AnimatePresence key={phone ? (travel ? 'travel' : place.at) : 'desktop'} initial={false} mode="popLayout">
               {travel ? (
                 <motion.output
                   onUpdate={JS}

@@ -99,6 +99,7 @@ export function App() {
             onPointerMissed={(e) => {
               if (
                 e.type === 'click' &&
+                document.documentElement.classList.contains('live') &&
                 performance.now() - clicks.handled > 400 &&
                 !engine?.monitor.el.contains(e.target as Node)
               )
