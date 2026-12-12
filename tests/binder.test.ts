@@ -4,17 +4,17 @@ import { afterEach, describe, it, vi } from 'vite-plus/test';
 
 import { Binder } from '../src/binder3d/binder';
 import * as materials from '../src/binder3d/materials';
+import { options } from '../src/world/protocol';
 
 afterEach(() => {
   vi.restoreAllMocks();
-  vi.unstubAllGlobals();
+  options.reduced = false;
 });
 
 describe('binder print return', () => {
   for (const reduced of [false, true]) {
     it(`clears the print before a rapid sleeve change (reduced: ${reduced})`, async () => {
-      vi.stubGlobal('matchMedia', () => ({ matches: reduced }));
-      vi.stubGlobal('location', { search: '' });
+      options.reduced = reduced;
       vi.spyOn(
         THREE.ImageBitmapLoader.prototype,
         'loadAsync',
@@ -34,6 +34,8 @@ describe('binder print return', () => {
       };
       await binder.ready;
       binder.go(1);
+      step();
+      assert.equal(binder.busy, !reduced);
       settle();
       await vi.waitFor(() => assert.ok(binder['prints'].has(1)));
       assert.ok(binder.liftN(1));
