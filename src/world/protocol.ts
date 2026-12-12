@@ -3,7 +3,7 @@ import type { Target } from '../store';
 import type { perf } from '../perf';
 
 export type Mode = 'hic' | 'css3d' | 'snap';
-export type Size = { width: number; height: number; dpr: number; bottom: number };
+export type Size = { width: number; height: number; dpr: number; bottom: number; phone: boolean };
 export type Start = {
   canvas: OffscreenCanvas | HTMLCanvasElement;
   place: Place;

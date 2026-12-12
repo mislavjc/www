@@ -7,6 +7,7 @@ import { motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { LIVE, attach, liveSrc, prepareSites, resetLiveUrl, useLiveUrl } from './live';
 import { PAGE_CSS } from '../engine/page';
 import { Toolbar, ToolbarButton, ToolbarLink } from '@ui-sdk/react/toolbar';
+import { Icon } from '../ui/Icon';
 
 const previewSrc = (id: ProjectId) => `/sites/m/${id}-preview.webp`;
 const MURL: Record<ProjectId, string> = {
@@ -37,8 +38,7 @@ const G = ({ d }: { d: string[] }) => (
 );
 const BACK = ['M15 5 8 12l7 7'],
   FWD = ['M9 5l7 7-7 7'],
-  SHARE = ['M8.5 9.5H6.5v10.5h11V9.5h-2', 'M12 3.5v11', 'M8.5 7 12 3.5 15.5 7'],
-  DONE = ['M6 6l12 12M18 6 6 18'];
+  OPEN = ['M6 18 18 6', 'M7 6h11v11'];
 
 function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
   const ref = useRef<HTMLIFrameElement>(null),
@@ -200,14 +200,22 @@ export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: (
           </ToolbarButton>
         </Toolbar>
         <Toolbar className="pb-tools" aria-label="Browser">
-          <ToolbarButton className="pb-icon" aria-label="Back to the desk" onClick={() => nav.up()}>
-            <G d={DONE} />
+          <ToolbarButton className="pb-icon pb-action" aria-label="Back to the desk" onClick={() => nav.up()}>
+            <Icon name="arrow-left" size={17} />
+            Desk
           </ToolbarButton>
           <span className="pb-count" aria-label={`Tab ${i + 1} of ${ORDER.length}`}>
-            {i + 1}/{ORDER.length}
+            {i + 1} of {ORDER.length}
           </span>
-          <ToolbarLink className="pb-icon" href={p.url} target="_blank" rel="noreferrer" aria-label={'Open ' + p.name}>
-            <G d={SHARE} />
+          <ToolbarLink
+            className="pb-icon pb-action"
+            href={p.url}
+            target="_blank"
+            rel="noreferrer"
+            aria-label={'Open ' + p.name + ' in a new tab'}
+          >
+            Open
+            <G d={OPEN} />
           </ToolbarLink>
         </Toolbar>
       </div>

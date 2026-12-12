@@ -16,6 +16,7 @@ import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { ariaKeyshortcuts } from '@ui-sdk/react/shortcuts';
 import { prompts, holding, onPressed, runPrompt, sdkKey, AT, type Prompt } from './keys';
 import { PHOTO } from '../binder3d/photos';
+import { PhoneBar } from './PhoneBar';
 // oxlint-disable-next-line import/no-unassigned-import -- the stylesheet is a side-effect import
 import './hud.css';
 const printLabel = (n: number) => PHOTO(n)?.place?.split(',')[0] || 'Print ' + n;
@@ -80,8 +81,7 @@ function Bar() {
   useRoom((s) => s.hover);
   const targets = useRoom((s) => s.targets);
   const reduce = useReducedMotion() ?? false;
-  const phone = usePhoneScreen();
-  const travel = useTravel(place, here) && !(phone && place.at === 'desk');
+  const travel = useTravel(place, here);
   const list: Prompt[] = prompts(place);
   const held = holding(place);
   const shown = held ? list.filter((p) => p.kind === 'up') : list;
@@ -141,13 +141,12 @@ function Bar() {
   const inner = useRef<HTMLDivElement>(null);
   const [w, setW] = useState<number | 'auto'>('auto');
   useLayoutEffect(() => {
-    if (phone) return;
     const ro = new ResizeObserver(() => {
       if (inner.current) setW(inner.current.offsetWidth);
     });
     if (inner.current) ro.observe(inner.current);
     return () => ro.disconnect();
-  }, [phone]);
+  }, []);
   // reduced: the same order, as fades (leave 120 ms, resize 150 ms, then the new items fade in)
   const shellT = reduce
     ? { duration: 0.15, ease: 'linear' as const, delay: 0.12 }
@@ -214,13 +213,13 @@ function Bar() {
               onUpdate={JS}
               className={'hb' + (held && !travel ? ' held' : '') + (travel ? ' go' : '')}
               initial={false}
-              animate={{ width: phone ? 'auto' : w }}
-              transition={phone ? { duration: 0 } : shellT}
+              animate={{ width: w }}
+              transition={shellT}
             />
           }
         >
           <div className="hb-in" ref={inner}>
-            <AnimatePresence key={phone ? (travel ? 'travel' : place.at) : 'desktop'} initial={false} mode="popLayout">
+            <AnimatePresence initial={false} mode="popLayout">
               {travel ? (
                 <motion.output
                   onUpdate={JS}
@@ -322,6 +321,7 @@ function Bar() {
 
 export default function Hud() {
   const place = usePlace();
+  const phone = usePhoneScreen();
   const fallback = useRoom((s) => s.fallback);
   const [live, setLive] = useState(() => document.documentElement.classList.contains('live'));
   useEffect(() => {
@@ -336,5 +336,9 @@ export default function Hud() {
     return () => mo.disconnect();
   }, [live]);
   const host = document.getElementById('stage-body');
+  if (host && phone) {
+    if (place.at === 'screen' || (fallback && place.at !== 'desk')) return null;
+    return createPortal(<PhoneBar live={live && !fallback} />, host);
+  }
   return host && ((live && !fallback) || place.at === 'desk') ? createPortal(<Bar />, host) : null;
 }

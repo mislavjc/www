@@ -119,11 +119,11 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
   }, []);
   const ht = targets.find((t) => t.id === hover);
   const rec = place.at === 'record' ? targets.find((t) => t.id === 'rec' + place.n) : null;
-  const atPassport = here.at === 'passport' && place.at === 'passport';
-  const atRecord = here.at === 'record' && place.at === 'record';
-  const tab = useTab();
   const phone = usePhoneScreen();
-  const tagId = ht && !rec ? ht.id : null;
+  const atPassport = !phone && here.at === 'passport' && place.at === 'passport';
+  const atRecord = !phone && here.at === 'record' && place.at === 'record';
+  const tab = useTab();
+  const tagId = !phone && ht && !rec ? ht.id : null;
   useEffect(() => {
     if (!tagId) {
       domRefs.tagMoved = null;
@@ -153,7 +153,8 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     stage.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'instant' });
   }, [atScreen]);
   const bspread = useRoom((s) => s.bspread);
-  const atBinder = (here.at === 'photos' || here.at === 'print') && (place.at === 'photos' || place.at === 'print');
+  const atBinder =
+    !phone && (here.at === 'photos' || here.at === 'print') && (place.at === 'photos' || place.at === 'print');
   const pr = place.at === 'print' ? PHOTO(place.n) : null;
 
   useEffect(() => {
