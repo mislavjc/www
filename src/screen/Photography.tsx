@@ -13,7 +13,7 @@ export function Photography({ onReady }: { onReady?: () => void }) {
   useEffect(() => {
     let cancelled = false;
     void (phone ? prepareSites() : swReady).then((ready) => {
-      if (!cancelled) setState(ready ? 'loading' : 'failed');
+      if (!cancelled) setState((current) => (current === 'starting' && ready ? 'loading' : 'failed'));
     });
     return () => {
       cancelled = true;

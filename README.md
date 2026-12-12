@@ -44,7 +44,9 @@ stills in `public/poster/` when lighting or camera framing changes.
 `bun run build` packs the GLB into a content-hashed gzip stream under `/_app/` and points the room preload and
 loader at the same URL. The original GLB remains the development and compatibility fallback. Verify that the
 Network panel shows one model request, not both. Use `?mode=day`, `?mode=night` or `?at=HH:MM` (Zagreb) for
-comparisons, `?screen=css3d` to exercise the Safari path, and `window.__app.perf.stats()` for moving-frame timings.
+comparisons and `window.__app.perf.stats()` for moving-frame timings. Live sites use the CSS3D monitor in every
+browser: painting the Photography iframe into WebGL via HTML-in-canvas crashes Chrome renderers. Keep
+`global_fetch_strictly_public` enabled so Photography goes through the public Worker route, not the underlying origin.
 
 ## Deploy
 
