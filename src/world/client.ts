@@ -182,7 +182,10 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
         dispatch({ type: 'step', value });
       }),
   });
-  const off = nav.subscribe(() => dispatch({ type: 'place', place: nav.get() }));
+  const off = nav.subscribe(() => {
+    if (!document.documentElement.classList.contains('live')) window.dispatchEvent(new Event('room-place'));
+    dispatch({ type: 'place', place: nav.get() });
+  });
   resized = () => dispatch({ type: 'resize', size: size() });
   const resize = new ResizeObserver(resized);
   resize.observe(canvas);

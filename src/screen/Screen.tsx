@@ -99,10 +99,15 @@ export function Constellator({
   return <div ref={ref} />;
 }
 
+const facets = new URL('./gallery-facets.webp', import.meta.url).href;
+
 function Capture({ id, src }: { id: ProjectId; src: string }) {
   const name = projects.find((p) => p.id === id)!.name;
   return (
-    <div className="scr-cap">
+    <div
+      className="scr-cap"
+      style={id === 'photography' ? { background: `white url(${facets}) 0 0/100% auto no-repeat` } : undefined}
+    >
       <img src={src} alt={name + ' website'} decoding="async" />
     </div>
   );

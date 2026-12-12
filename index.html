@@ -48,17 +48,19 @@ a{color:inherit}
 .stage{position:relative;isolation:isolate;height:max(480px,calc(100dvh - var(--top-h)))}
 .caption{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 .stage-body{position:absolute;left:0;right:0;top:var(--cap-h);bottom:0;overflow:hidden;background:#8d8378}
-.poster{position:absolute;inset:0;background-repeat:no-repeat;background-position:center;background-size:auto 100%;transition:opacity 240ms ease-out}
-.poster.port{background-size:100% auto}
-.poster i{position:absolute;inset:0;background:inherit;filter:blur(14px);transform:scale(1.08)}
-.poster b{position:absolute;inset:0;background:inherit;background-size:cover;background-image:var(--hi,none)}
-html:not(.live):not(.broken) .poster{z-index:1}
+.poster{position:absolute;inset:0;background:#8d8378}
+.poster img{display:block;width:100%;height:100%;object-fit:cover}
+html:not(.broken) .poster{z-index:2}
 .poster .sys{padding:10px 14px;width:max-content;white-space:normal}
 .poster .sys:empty,html.live .poster .sys,html.broken .poster .sys{display:none}
 html.live .poster{opacity:0;pointer-events:none}
-#screen-layer{opacity:0;visibility:hidden;transition:opacity 240ms ease-out}html.live #screen-layer.placed{opacity:1;visibility:visible}
-#root{position:absolute;inset:0;opacity:0;transition:opacity 240ms ease-out}
+#screen-layer{opacity:0;visibility:hidden}html.live #screen-layer.placed{opacity:1;visibility:visible}
+#root{position:absolute;inset:0;opacity:0}
 html.live #root{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  html.live .poster{transition:opacity 420ms cubic-bezier(.5,0,.5,1)}
+  #screen-layer{transition:opacity 180ms ease-out}
+}
 html.broken #hud,html.broken #ui,html.broken .hb-wrap,html.broken .stage-body:has(.pb) .sys{display:none}html.broken #root{opacity:1}html.broken #root canvas{visibility:hidden}
 html.bare .top,html.bare .caption,html.bare .foot,html.bare #ui,html.bare #hud,html.bare .hb-wrap{display:none}
 html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{height:100vh}html.bare .stage-body{top:0}
@@ -105,7 +107,7 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{height:100vh}ht
 <span id="room-instructions" hidden>The keys shown in the bar below move between places; Escape goes back.</span>
 <h2 class="caption" id="caption"><span>At the desk</span></h2>
 <div class="stage-body" id="stage-body">
-<div class="poster" id="poster"><i></i><b></b><output class="sys"></output></div>
+<div class="poster" id="poster"><img alt="" fetchpriority="high"><output class="sys"></output></div>
 <div id="root"></div>
 </div>
 </section>
@@ -113,42 +115,49 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{height:100vh}ht
 <footer class="foot"><div class="ft"><div class="ft-line"><span class="ft-clip"><span class="ft-links"><span class="ft-i"><a class="w" href="mailto:m@mislavjc.com">m@mislavjc.com</a></span><span class="ft-i"><a class="w" href="https://github.com/mislavjc" target="_blank" rel="noreferrer">GitHub</a></span><span class="ft-i"><a class="w" href="https://x.com/mislavjc" target="_blank" rel="noreferrer">X</a></span><span class="ft-i"><a class="w" href="https://www.linkedin.com/in/mislavjc" target="_blank" rel="noreferrer">LinkedIn</a></span><span class="ft-i"><a class="w" href="https://instagram.com/mislavjc" target="_blank" rel="noreferrer">Instagram</a></span></span></span><span class="ft-clip"><span class="ft-end"><span class="ft-i ft-when"><time class="ft-time" id="ft-time"></time> <span class="ft-long">in </span>Zagreb</span><a class="ft-i ft-top" href="#top" aria-label="Back to top"><span class="ft-long">Back to top</span><span class="ft-short">Top</span></a></span></span></div><div class="ft-drift" aria-hidden="true"><picture><source media="(max-width: 759px)" srcset="/foot/poster-phone.webp"><img class="ft-poster" src="/foot/poster-desk.webp" alt="" decoding="async" loading="lazy"></picture></div></div><script>document.getElementById("ft-time").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Zagreb",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date())</script></footer>
 </div>
 <script>
-// first paint: size the stage under the sentence and put this view's still in it (a 32 px blur inline, then the
-// sharp poster for the desk), so the room is there before any script or model arrives
 (function () {
-  var LQ = /*lqip*/{"desk-land-night":"data:image/webp;base64,UklGRqoAAABXRUJQVlA4IJ4AAACQBACdASogAAwAPrVIn0mnJCKhMAgA4BaJaACdMoRwACnF+Pb9K4vZaoljAAAA/vV8ykZuQT85r6M3nFm6VElVMNiaQB/bWC/mSyOinylM3roOk8hkKbofbFPNrZr6zZNfbPNUcm73iCty79OQxmrrGmPtmxZVH/5WzLfW9+w5RC3OaEOOHrlQZ9ZynjBIsvGlBy2T38oy+K2Rh/0AAA==","desk-land":"data:image/webp;base64,UklGRqoAAABXRUJQVlA4IJ4AAABQBACdASogAAwAPrVMn0onJCKhsAgA4BaJYwCdAYwS5l8vT3S4t7c4xAwAAP3ChN7Ym0DrvR0yF7SWJBtmr2lt9IVof58OVGsZg2VRc6HXnSFNYJJSqQ9B0XIGSXnsh6V4nVfBujQl5F1azs3z3eA6qtUH+fHzWJYfyb/kYi7Yi4CJt9+m0sU8rcxaoVhmMehyLkjau1oFpoS5FZgAAA==","desk-port-night":"data:image/webp;base64,UklGRrIAAABXRUJQVlA4IKYAAABwBQCdASoQACMAPrVKn0onJCKhqqwA4BaJZACdMoAvQBG80UxGPYmo9st/OxpvsbYj2mSsAP70XBDRRsMGDIW3koQ6VHOK74//D8y8OTSOiIDupCfCutRK0vvF0AvD4WcOWGij9NWcX1NaTdKI4Js2g2ynUU8fVkzmHJwd3w788RQtXNCQcHDHhZmisyNNO+irq/fKGe7jJ/Re0priPAf6zHswAAAA","desk-port":"data:image/webp;base64,UklGRqYAAABXRUJQVlA4IJoAAABQBACdASoQACMAPqVEm0mmJCKhNUgAwBSJYwCdACy6rrskquuaIINmpvDAAP4fGWcjb5RMYOcy3ieS6LRDqabBM4N/oKOuN9PW9asEB9OUntbeoM29EF0uLb7gxqKzv02XhslInSmXVYyOR/qkmLxgFxEPKxF6rB2Y1tNZ6ts0zaaI7bmXfrYbEdePR/ppPhR4AG0cK2s8gAAA","shelf-land-night":"data:image/webp;base64,UklGRpIAAABXRUJQVlA4IIYAAACwBACdASogAAwAPrVKnkmnJCKhMAgA4BaJYgCdMoRwAIJKE5UxRivMW4D3ftoAAP7+TyfqADcQSYY00451tJA7NzzlZDaFtr/cUijzMcB8Bv9knP22QTkevZl621j2Fp4Eqrr+imJzu16C/I4DdwMwqhjJvxjygtlv/nPvu8QdxAPLiz0AAA==","shelf-land":"data:image/webp;base64,UklGRoIAAABXRUJQVlA4IHYAAAAwBACdASogAAwAPrVKnkmnJCKhMAgA4BaJYwCsLwAFVrj//dPnLy22GAAAzhW+lpHOFo1iiuWV80ThoehyswYkiN6jMq+viXWYI8Cpa8MiFXVjanslcxIEtlANUnz26K6HxSTeeoKnv0w75SA6hO0RPck1ZgAA","shelf-port-night":"data:image/webp;base64,UklGRpwAAABXRUJQVlA4IJAAAADwBACdASoQACMAPqVCmkmmI6KhNUgAwBSJYgCdOUE7MAz9vcqsD7ZTuOsf320sTIAA/vDa69FynRz40HNH1II6hpIVBiWnRN/dWQOihTx5f6JXuYuk31jlpbY2t5ztphmn6FoNrhLYvKgEnoXa/O+EHkAHTGO1W/PxWZufPt9xPyUqCciQcdCY+ivai5TtYAA=","shelf-port":"data:image/webp;base64,UklGRo4AAABXRUJQVlA4IIIAAADwBACdASoQACMAPrFGnUmnI6KhNVgIAOAWCWMAnTKABg+ik440vwYcxm2rPMnV2gAA+dIV6PmQ5ZY18vMDrO1eVSAyvXGanlRiIcfb8TgQRZ4vXsw5AboYgtCv9JT9UcdFuo2pzuW4M/Bvfo7s/WrurHUvQJxZQCUQyD2HfSOuAAAA","table-land-night":"data:image/webp;base64,UklGRoQAAABXRUJQVlA4IHgAAAAwBACdASogAAwAPrVKn0onJCKhsAgA4BaJQBOmUABpXuVFZakkHq/j6gAA/uvkYyKryzKa70pxWooUjdvI7h5PvV4xPUiLFi6ut+9xWgfXQYqmgdgCHZBOWnXcW886Vdi5zwHLddYBu2q0dL5OTPGae3X0c4IAAAA=","table-land":"data:image/webp;base64,UklGRowAAABXRUJQVlA4IIAAAADwAwCdASogAAwAPrVInkonJCKhsAgA4BaJZwCdACBbBaFLixOnRT0QAP6yMlY/uG+rOux24uX8dETbSrP7ZeyJapgo+YADLHKLLSmVy40alGYwKOF5RExDZYvXkYLcDjPik4AlXeeLB/LViqh5DTaaeE6dwYltqZ4x1qTCNzJoAA==","table-port-night":"data:image/webp;base64,UklGRn4AAABXRUJQVlA4IHIAAABQBACdASoQACMAPqVAmkmmI6KhNUgAwBSJQBYj2+BBUw59VJbOsotOJzgAAP7s18tp5eWmaPWItzIIb3QTPMGCRqpN1SHr1gH6KvxQ2EUUjJV+3nVEMFbcGzb1U33z++W3xa1m6MoOPgvwKqAHNFYAAAA=","table-port":"data:image/webp;base64,UklGRsgAAABXRUJQVlA4ILwAAABwBQCdASoQACMAPrFGnUmnI6KhNVgIAOAWCWMAqPWM+IXA/Kt1DaAJUrJOPUmKTKRNxvMAAMtH8nPO3WGr7bE5oj2wTM+6OM6LaZ17QuxEx3us+/JUUQJvAzCa0449zBTg16lr5gcol/XKijGjCDirvGMJI8CeyFy9cgoaRW0N8oP0zwYVUnDDFEvny5yb74BVH3D44qlX4+d71oy0cdsUshQf2ONKz4RatvFvNK7wtMJ21qM+BdKbwAAAAA=="}/*/lqip*/;
   if (/[?&]bare/.test(location.search)) document.documentElement.className = 'bare';
   var d = document, top = d.getElementById('top'), st = d.getElementById('stage'), po = d.getElementById('poster');
   po.addEventListener('click', function () {
     po.querySelector('output').textContent = 'Loading room… Tap again once controls appear.';
   }, { once: true });
-  var fit = function () { d.documentElement.style.setProperty('--top-h', top.offsetHeight + 'px'); };
-  fit(); addEventListener('resize', fit);
-  var r = d.getElementById('stage-body').getBoundingClientRect(), port = r.width / r.height < 1;
-  var p = location.pathname.split('/')[1] || '';
-  var place = p === 'top-artists' ? 'shelf' : p === 'table' || p === 'passport' || p === 'photographs' ? 'table' : 'desk';
+  var body = d.getElementById('stage-body'), image = po.querySelector('img');
   // the room's own day or night (engine/daylight.ts, the same sun): past civil dusk the still is the night one
-  var t = Date.now() / 864e5 - 10957.5, R = Math.PI / 180, g = (357.529 + .98560028 * t) * R, L = (280.459 + .98564736 * t + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * R, e = (23.439 - 3.6e-7 * t) * R;
+  var now = Date.now(), at = new URLSearchParams(location.search).get('at');
+  if (at) {
+    var time = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zagreb',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(now).split(':');
+    var wanted = at.split(':');
+    now += ((wanted[0]-time[0])*3600 + ((wanted[1]||0)-time[1])*60 - time[2])*1000;
+  }
+  var t = now / 864e5 - 10957.5, R = Math.PI / 180, g = (357.529 + .98560028 * t) * R, L = (280.459 + .98564736 * t + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * R, e = (23.439 - 3.6e-7 * t) * R;
   var ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dc = Math.asin(Math.sin(e) * Math.sin(L)), h = (((18.697374558 + 24.06570982441908 * t) % 24 + 24) % 24 * 15 + 15.98) * R - ra;
   var el = Math.asin(Math.sin(45.81 * R) * Math.sin(dc) + Math.cos(45.81 * R) * Math.cos(dc) * Math.cos(h)) / R, md = (location.search.match(/[?&]mode=(day|night)/) || [])[1];
-  var night = md ? md === 'night' : !/[?&]at=/.test(location.search) && el < -3.4;
-  if (port) po.className = 'poster port';
-  function poster(view) {
-    var k = view + (port ? '-port' : '-land') + (night ? '-night' : '');
-    if (!LQ[k]) return;
-    po.style.backgroundImage = 'url(' + LQ[k] + ')';
-    var src = '/poster/' + k + '.webp', im = new Image(), b = po.querySelector('b');
-    im.fetchPriority = 'high'; im.src = src;
-    b.style.setProperty('--hi', 'url(' + src + ')');
+  var night = md ? md === 'night' : el < -3.4;
+  if (night) po.style.backgroundColor = '#49271d';
+  function poster() {
+    if (d.documentElement.classList.contains('live')) return;
+    var p = location.pathname.split('/')[1];
+    var view = p === 'top-artists' ? 'shelf' : /^(table|passport|photographs)$/.test(p) ? p : 'desk';
+    var aspect = body.clientWidth / body.clientHeight;
+    var wide = {passport:4/3,photographs:1.72,table:2.8}[view];
+    var framing = aspect < 1 ? 'port' : aspect >= wide ? 'wide' : 'land';
+    var k = view + '-' + framing + (night ? '-night' : '');
+    var src = '/poster/' + k + '.webp?poly';
+    if (image.getAttribute('src') !== src) image.src = src;
   }
-  poster(place);
+  function fit() {
+    d.documentElement.style.setProperty('--top-h', top.offsetHeight + 'px');
+    poster();
+  }
+  fit(); addEventListener('resize', fit);
+  addEventListener('room-place', poster);
   if (location.pathname === '/') {
     var homeTitle = d.title;
     function bookRoute() {
       if (window.__app) return;
       var book = location.pathname === '/passport';
       d.title = book ? 'Passport · ' + homeTitle : homeTitle;
-      poster(book ? 'table' : 'desk');
+      poster();
     }
     var passport = top.querySelector('a[data-id="passport"]');
     function openBook(event) {
