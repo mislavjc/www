@@ -1,3 +1,4 @@
+import { options } from '../world/protocol';
 import * as THREE from 'three';
 import posesJson from './poses.json';
 import { clock } from './clock';
@@ -13,7 +14,7 @@ const P = posesJson as unknown as Record<'land' | 'port' | 'cycles', Record<stri
 };
 // ?cycles: WWW-6's exact Cycles cameras, for the side-by-sides (the site's own desk view is tilted down a little
 // further so the passport is in it, and the look-down is centred on the passport)
-export const CYCLES = typeof location !== 'undefined' && new URLSearchParams(location.search).has('cycles');
+export const CYCLES = typeof location !== 'undefined' && new URLSearchParams(options.search).has('cycles');
 const deg = THREE.MathUtils.DEG2RAD;
 
 // fit a render camera to the stage. Landscape poses keep their vertical fov: a wider stage shows more of the room

@@ -1,6 +1,6 @@
 import { projects, type Project, type ProjectId } from './data';
 import { useEffect, useState, type ComponentType, type CSSProperties, type ReactNode } from 'react';
-import { zagrebMs } from '../engine/wallclock';
+import { zagrebMs } from '../engine/zagreb';
 
 export const ORDER: ProjectId[] = ['photography', 'doseg', 'stamped', 'logokod', 'acj', 'constellator', 'cadro'];
 

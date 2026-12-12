@@ -94,7 +94,7 @@ export function coverKey(records: Records, invalidate: () => void) {
         if (k.e > 0) invalidate();
       }),
     ).then(() => {}));
-  (window as unknown as { __covers?: () => boolean }).__covers = () => keys.every((k) => k.map.value);
+  (globalThis as unknown as { __covers?: () => boolean }).__covers = () => keys.every((k) => k.map.value);
   return {
     load,
     // called per frame with each record's pull (0 home … 1 out)

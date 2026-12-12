@@ -1,6 +1,7 @@
+import { options } from '../world/protocol';
 import * as THREE from 'three';
 import { standardOf } from './guards';
-import { zagrebMs } from './wallclock';
+import { zagrebMs } from './zagreb';
 
 // Day or night by the sun over Zagreb, as the clock keeps Zagreb time: the sun's elevation from a small solar formula
 // (Michalsky / Astronomical Almanac low-precision, good to ~0.1°), no API. Day above sunset (−0.833°), night below
@@ -20,7 +21,7 @@ export function sunElevation(t: number) {
   const h = (gmst * 15 + LON) * R - ra;
   return Math.asin(Math.sin(LAT * R) * Math.sin(dec) + Math.cos(LAT * R) * Math.cos(dec) * Math.cos(h)) / R;
 }
-const q = new URLSearchParams(location.search);
+const q = new URLSearchParams(options.search);
 const MODE = q.get('mode');
 // ?at=HH:MM: that Zagreb wall time today
 const AT = q.get('at')?.split(':').map(Number);

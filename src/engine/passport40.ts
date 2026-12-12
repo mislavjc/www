@@ -1,16 +1,6 @@
+import { options } from '../world/protocol';
 import * as THREE from 'three';
-import {
-  BACK,
-  LEAVES,
-  LeafGeo,
-  SPREADS,
-  W,
-  H,
-  bendMaterial,
-  restState,
-  stepLeaf,
-  type LeafState,
-} from '../passport40/book';
+import { BACK, LEAVES, LeafGeo, W, H, bendMaterial, restState, stepLeaf, type LeafState } from '../passport40/book';
 import { makeMats, pageArt, setPageArt } from '../passport40/materials';
 import { REST_YAW } from '../passport40/config';
 import { clock } from './clock';
@@ -19,7 +9,7 @@ import { clock } from './clock';
 // placed in the room. book.ts / materials.ts / config.ts are WWW-40's files unchanged; this adapter replaces their
 // Scene.tsx (desk plates, key light, camera) with the room's own light: the passport sits on spot_passport and takes
 // the room's probe. Same surface as the old engine/passport.ts so World doesn't care which book it gets.
-export const SPREAD_COUNT = SPREADS.length - 1;
+import { SPREADS, SPREAD_COUNT } from '../passport40/spreads';
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 const _off = new THREE.Vector3(),
   _Y = new THREE.Vector3(0, 1, 0);
@@ -79,8 +69,7 @@ void main() {`,
 }
 
 export class Passport40 {
-  private readonly reduced =
-    matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).has('reduced');
+  private readonly reduced = options.reduced || new URLSearchParams(options.search).has('reduced');
   group = new THREE.Group();
   book = new THREE.Group();
   spread = 0;

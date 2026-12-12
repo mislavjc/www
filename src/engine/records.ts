@@ -264,7 +264,7 @@ function coverTint(g: THREE.Object3D) {
     v1 = Math.max(v1, v);
   }
   try {
-    const cv = document.createElement('canvas');
+    const cv = typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
     cv.width = cv.height = 8;
     const x = cv.getContext('2d')!;
     const W = img.width,

@@ -9,13 +9,13 @@ import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, MotionConfig, useReducedMotion, type Variants } from 'motion/react';
 import { usePlace, useHere, same, type Place } from '../nav';
 import { room, useRoom } from '../store';
-import { ui2d, engine } from '../world/World';
+import { ui2d, engine } from '../world/client';
 import { clock } from '../engine/clock';
 import { usePhoneScreen } from '../screen/Screen';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { ariaKeyshortcuts } from '@ui-sdk/react/shortcuts';
 import { prompts, holding, onPressed, runPrompt, sdkKey, AT, type Prompt } from './keys';
-import { PHOTO } from '../binder3d/binder';
+import { PHOTO } from '../binder3d/photos';
 // oxlint-disable-next-line import/no-unassigned-import -- the stylesheet is a side-effect import
 import './hud.css';
 const printLabel = (n: number) => PHOTO(n)?.place?.split(',')[0] || 'Print ' + n;

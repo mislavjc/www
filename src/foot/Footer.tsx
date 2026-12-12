@@ -3,7 +3,7 @@
 // the wall clock's source.
 import { useEffect, useState } from 'react';
 import { Button } from '@ui-sdk/react/button';
-import { zagrebMs } from '../engine/wallclock';
+import { zagrebMs } from '../engine/zagreb';
 import { Stamps } from './Stamps';
 // oxlint-disable-next-line import/no-unassigned-import -- the stylesheet is a side-effect import
 import './foot.css';

@@ -1,3 +1,4 @@
+import { options } from '../world/protocol';
 import * as THREE from 'three';
 import { isMesh } from '../engine/guards';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
@@ -20,7 +21,7 @@ import {
 } from './leaf';
 import { A, CLOSED_CX, DIM, HC, LIFT_W, RING_Z, SW, WC } from './config';
 import { faceArt, makeMats, tex, type Mats } from './materials';
-import PHOTOS from './photos.json';
+import { PHOTO } from './photos';
 import LAYOUT from './layout.json';
 
 // The photo binder as one three.js object, host-agnostic: WWW-40's harness (src/main.ts) and WWW-44's room both
@@ -41,9 +42,6 @@ export const SPREADS = [
     return { label: n.map((x) => String(x).padStart(2, '0')).join('–'), n, L, R };
   }),
 ] as { label: string; n: number[]; L?: string | null; R?: string }[];
-export type Photo = (typeof PHOTOS)[number];
-export const PHOTO = (n: number): Photo | undefined => PHOTOS[n - 1];
-export const caption = (p: Photo) => (p.place ? `${p.place}, ${p.date}` : p.date);
 interface Slot {
   n: number;
   cx: number;
@@ -80,8 +78,7 @@ const _plane = new THREE.Plane(),
 const board = (w: number, h: number) => new RoundedBoxGeometry(w, TB, h, 2, TB * 0.48);
 const noRays = () => {};
 export class Binder {
-  private readonly reduced =
-    matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).has('reduced');
+  private readonly reduced = options.reduced || new URLSearchParams(options.search).has('reduced');
   group = new THREE.Group();
   private book = new THREE.Group();
   idx = 0;

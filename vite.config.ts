@@ -3,6 +3,7 @@ import { defineConfig } from 'vite-plus';
 
 export default defineConfig({
   plugins: [react()],
+  worker: { format: 'es' },
   resolve: {
     tsconfigPaths: true,
   },

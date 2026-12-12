@@ -1,36 +1,11 @@
+import { options } from '../world/protocol';
 import * as THREE from 'three';
 
 // Mislav's Braun BC26 on the wall, on his time: Europe/Zagreb, whatever the visitor's zone. Hands are WWW-6's
 // clock_hour / clock_minute / clock_second (pivots at the dial centre, modelled pointing at 12). Only rotations change;
-const ZONE = 'Europe/Zagreb';
-const fmt = new Intl.DateTimeFormat('en-US', {
-  timeZone: ZONE,
-  hourCycle: 'h23',
-  year: 'numeric',
-  month: '2-digit',
-  day: '2-digit',
-  hour: '2-digit',
-  minute: '2-digit',
-  second: '2-digit',
-});
-let offset = 0,
-  offsetAt = -1e12;
-// Zagreb's offset from UTC, re-read once a minute (DST changes on the hour, so that's plenty)
-export function zagrebMs(now = Date.now()) {
-  if (now - offsetAt > 60_000) {
-    const p = Object.fromEntries(fmt.formatToParts(now).map((x) => [x.type, x.value]));
-    offset = Date.UTC(+p.year, +p.month - 1, +p.day, +p.hour, +p.minute, +p.second) - Math.floor(now / 1000) * 1000;
-    offsetAt = now;
-  }
-  return now + offset;
-}
-export const zagrebLabel = () => {
-  const d = new Date(zagrebMs());
-  return `Zagreb, ${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
-};
-
+import { zagrebMs } from './zagreb';
 // ?time=HH:MM:SS pins the hands (as WWW-6's viewer does) for side-by-sides
-const pin = new URLSearchParams(location.search).get('time')?.split(':').map(Number);
+const pin = new URLSearchParams(options.search).get('time')?.split(':').map(Number);
 const PIN = pin ? ((pin[0] * 60 + (pin[1] ?? 0)) * 60 + (pin[2] ?? 0)) * 1000 : null;
 
 export class WallClock {

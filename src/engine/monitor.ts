@@ -1,4 +1,4 @@
-import * as THREE from 'three';
+import type { Dispatch, Point } from '../world/protocol';
 import { PAGE_CSS, PAGE_W, PAGE_H } from './page';
 import { mountScreen } from '../screen/Screen';
 import { nav } from '../nav';
@@ -10,16 +10,14 @@ export const HIC_OK =
   'updateElementGeometry' in HTMLCanvasElement.prototype;
 
 type HicCanvas = HTMLCanvasElement & {
+  captureElementImage(el: Element): Transferable & { close(): void };
   requestPaint(): void;
   getElementImageDefaultSize?(el: Element): { width: number; height: number };
   updateElementGeometry(el: Element, o: { canvasTransform: DOMMatrix }): void;
 };
-type HicGL = WebGL2RenderingContext & {
-  texElementSubImage2D(t: number, l: number, x: number, y: number, el: Element): void;
-};
 
 // homography taking the page rect (0,0)-(w,h) onto quad q (TL, TR, BR, BL) in CSS px, as a CSS matrix3d array
-export function homography(w: number, h: number, q: THREE.Vector2[]) {
+export function homography(w: number, h: number, q: Point[]) {
   const src = [
     [0, 0],
     [w, 0],
@@ -56,22 +54,24 @@ export function homography(w: number, h: number, q: THREE.Vector2[]) {
 export class Monitor {
   el: HTMLDivElement;
   layer: HTMLDivElement;
-  tex: THREE.Texture | null = null;
   interactive = false;
   snapMs: number[] = [];
-  private quad = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()];
-  private corners: THREE.Vector3[];
   private openScreen?: HTMLButtonElement;
 
   private snapPending = false;
   private lastSnap = 0;
   private h2c: ((el: HTMLElement, o: object) => Promise<HTMLCanvasElement>) | null = null;
+  private pending = false;
+  private dirty = false;
+  painted() {
+    this.pending = false;
+    if (this.dirty) (this.canvas as HicCanvas).requestPaint();
+  }
   constructor(
-    private renderer: THREE.WebGLRenderer,
-    private screen: THREE.Mesh,
-    size: [number, number],
+    private canvas: HTMLCanvasElement,
     public mode: ScreenMode,
-    private invalidate: () => void,
+    private dispatch: Dispatch,
+    private worker: boolean,
   ) {
     const st = document.createElement('style');
     st.textContent =
@@ -89,33 +89,15 @@ export class Monitor {
       @media(prefers-reduced-motion:no-preference){#screen-layer .scr{transition:opacity 260ms ease-out}}
       #screen-layer .scr:not(.dim){pointer-events:auto}`;
     document.head.appendChild(st);
-    const [w, h] = size;
-    this.corners = [
-      new THREE.Vector3(-w / 2, h / 2, 0),
-      new THREE.Vector3(w / 2, h / 2, 0),
-      new THREE.Vector3(w / 2, -h / 2, 0),
-      new THREE.Vector3(-w / 2, -h / 2, 0),
-    ];
     this.el = document.createElement('div');
     this.layer = document.createElement('div');
     this.layer.id = 'screen-layer';
-    const mat = screen.material as THREE.MeshBasicMaterial;
     if (mode === 'hic') {
-      const c = renderer.domElement as HicCanvas;
+      const c = canvas as HicCanvas;
       c.setAttribute('layoutsubtree', '');
       c.setAttribute('content', 'drawable');
       this.el.setAttribute('drawable', '');
       c.appendChild(this.el);
-      const t = new THREE.DataTexture(new Uint8Array(PAGE_W * PAGE_H * 4), PAGE_W, PAGE_H);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.minFilter = THREE.LinearFilter;
-      t.generateMipmaps = false;
-      t.anisotropy = 8;
-      t.repeat.y = -1;
-      t.offset.y = 1;
-      t.needsUpdate = true;
-      renderer.initTexture(t);
-      this.tex = t;
       c.addEventListener('paint', () => this.upload());
       // Chrome repaints the element image on DOM changes, but a CSS transition's later frames need asking for:
       // keep requesting paints while any transition or animation in the page runs
@@ -157,53 +139,29 @@ export class Monitor {
     }
     this.el.className = 'scr';
     mountScreen(this.el, () => this.changed());
-    if (this.tex) {
-      mat.map = this.tex;
-      mat.color.set('#aca79f');
-      mat.needsUpdate = true;
-    }
     this.setInteractive(false);
   }
   private changed() {
-    if (this.mode === 'hic') (this.renderer.domElement as HicCanvas).requestPaint?.();
+    if (this.mode === 'hic') (this.canvas as HicCanvas).requestPaint?.();
     else if (this.mode === 'snap') void this.snap();
   }
   private upload() {
-    const c = this.renderer.domElement as HicCanvas,
-      gl = this.renderer.getContext() as HicGL;
+    const c = this.canvas as HicCanvas;
     // the element image is in device pixels (2560x1440 on a 2x phone), so size the texture from it
     const sz = c.getElementImageDefaultSize?.(this.el);
     const w = Math.ceil(sz?.width ?? PAGE_W * devicePixelRatio),
       h = Math.ceil(sz?.height ?? PAGE_H * devicePixelRatio);
     if (!w || !h) return;
-    let t = this.tex as THREE.DataTexture;
-    if (t.image.width !== w || t.image.height !== h) {
-      t.dispose();
-      t = new THREE.DataTexture(new Uint8Array(w * h * 4), w, h);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.minFilter = THREE.LinearFilter;
-      t.generateMipmaps = false;
-      t.anisotropy = 8;
-      t.repeat.y = -1;
-      t.offset.y = 1;
-      t.needsUpdate = true;
-      this.renderer.initTexture(t);
-      this.tex = t;
-      const mat = this.screen.material as THREE.MeshBasicMaterial;
-      mat.map = t;
-      mat.needsUpdate = true;
+
+    if (this.pending) {
+      this.dirty = true;
+      return;
     }
-    const wt = (this.renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture;
-    this.renderer.state.bindTexture(gl.TEXTURE_2D, wt);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-    try {
-      gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, this.el);
-    } catch (e) {
-      console.warn('hic upload', e);
-    }
-    this.invalidate();
+    this.pending = true;
+    this.dirty = false;
+    const image = this.worker ? c.captureElementImage(this.el) : this.el;
+    this.dispatch({ type: 'picture', image, width: w, height: h }, image instanceof HTMLElement ? [] : [image]);
   }
-  // html2canvas fallback: re-rasterise the page at most ~3x a second while it animates
   private async snap() {
     if (this.snapPending) return;
     const wait = Math.max(0, 320 - (performance.now() - this.lastSnap));
@@ -226,20 +184,9 @@ export class Monitor {
     this.snapMs.push(performance.now() - t0);
     this.lastSnap = performance.now();
     this.snapPending = false;
-    const mat = this.screen.material as THREE.MeshBasicMaterial;
-    if (!this.tex) {
-      const t = new THREE.CanvasTexture(canvas);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 8;
-      this.tex = t;
-      mat.map = t;
-      mat.color.set('#aca79f');
-      mat.needsUpdate = true;
-    } else {
-      this.tex.image = canvas;
-      this.tex.needsUpdate = true;
-    }
-    this.invalidate();
+
+    const image = await createImageBitmap(canvas, { imageOrientation: 'flipY' });
+    this.dispatch({ type: 'picture', image, width: canvas.width, height: canvas.height }, [image]);
   }
   setInteractive(on: boolean) {
     this.interactive = on;
@@ -252,27 +199,14 @@ export class Monitor {
     if (this.mode !== 'hic') this.layer.style.pointerEvents = 'none';
   }
   // keep the DOM where the screen is drawn: CSS3D shows it there, HIC / snap use it for hit-testing
-  sync(cam: THREE.PerspectiveCamera, cw: number, ch: number) {
-    this.screen.updateMatrixWorld();
-    let behind = false;
-    const v = new THREE.Vector3(),
-      vc = new THREE.Vector3();
-    this.corners.forEach((c, i) => {
-      v.copy(c).applyMatrix4(this.screen.matrixWorld);
-      vc.copy(v).applyMatrix4(cam.matrixWorldInverse);
-      if (vc.z > -cam.near) behind = true;
-      v.project(cam);
-      this.quad[i].set(((v.x + 1) / 2) * cw, ((1 - v.y) / 2) * ch);
-    });
-    const q = this.quad;
-    const area = (q[1].x - q[0].x) * (q[3].y - q[0].y) - (q[1].y - q[0].y) * (q[3].x - q[0].x);
-    const visible = !behind && area > 0;
+  sync(q: Point[] | null) {
+    const visible = !!q;
     if (this.openScreen) this.openScreen.hidden = !visible || (nav.get().at !== 'desk' && nav.get().at !== 'table');
     if (this.mode !== 'hic') this.layer.hidden = !visible;
     if (!visible) return;
     const m = homography(PAGE_W, PAGE_H, q);
     if (this.mode === 'hic') {
-      (this.renderer.domElement as HicCanvas).updateElementGeometry(this.el, { canvasTransform: new DOMMatrix(m) });
+      (this.canvas as HicCanvas).updateElementGeometry(this.el, { canvasTransform: new DOMMatrix(m) });
     } else {
       this.layer.style.clipPath = `polygon(${q.map(({ x, y }) => `${x.toFixed(2)}px ${y.toFixed(2)}px`).join(',')})`;
       this.el.style.visibility = 'visible';

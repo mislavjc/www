@@ -13,17 +13,17 @@ const loader = new THREE.ImageBitmapLoader().setOptions({
 // arrives mid-flip costs no image decode and a ~1/8 upload. The transcoder only loads when the passport first opens.
 const cache = new Map<string, Promise<THREE.Texture>>();
 // every image ships as AVIF with a WebP fallback; one 1x1 decode decides which
-const avif = new Promise<boolean>((res) => {
-  if (typeof Image === 'undefined') {
-    res(false);
-    return;
-  }
-  const i = new Image();
-  i.addEventListener('load', () => res(i.width === 1), { once: true });
-  i.addEventListener('error', () => res(false), { once: true });
-  i.src =
-    'data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAAA+gABAAAAAAAAAB0AAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABhdjAxAAAAAA5waXRtAAAAAAABAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAlbWRhdBIACgc4AAaQENBpMhAZQmMEwAA0AACQQMkcYIpq';
-});
+const avif = fetch(
+  'data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAAA+gABAAAAAAAAAB0AAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABhdjAxAAAAAA5waXRtAAAAAAABAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAlbWRhdBIACgc4AAaQENBpMhAZQmMEwAA0AACQQMkcYIpq',
+)
+  .then((r) => r.blob())
+  .then((blob) => createImageBitmap(blob))
+  .then((image) => {
+    const ok = image.width === 1;
+    image.close();
+    return ok;
+  })
+  .catch(() => false);
 export function tex(url: string, srgb = true, repeat = false) {
   let p = cache.get(url);
   if (!p) {

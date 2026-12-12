@@ -21,7 +21,7 @@ const std = (
 ) => new THREE.MeshStandardMaterial({ color, roughness, metalness, ...extra });
 
 function rugTexture() {
-  const c = document.createElement('canvas');
+  const c = typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
   c.width = 256;
   c.height = 128;
   const g = c.getContext('2d')!;
@@ -44,7 +44,7 @@ function rugTexture() {
 
 // Soft dappled leaves for the window: an alpha-tested plane that only casts shadows (never seen by the camera)
 function leafCaster() {
-  const c = document.createElement('canvas');
+  const c = typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
   c.width = c.height = 256;
   const g = c.getContext('2d')!;
   g.fillStyle = '#fff';
@@ -77,7 +77,7 @@ function leafCaster() {
 
 // the soft halo Cycles gets around the lamp globe (scatter + glare): an additive radial sprite, cheaper than bloom
 export function lampHalo(at: THREE.Vector3) {
-  const c = document.createElement('canvas');
+  const c = typeof document === 'undefined' ? new OffscreenCanvas(1, 1) : document.createElement('canvas');
   c.width = c.height = 128;
   const g = c.getContext('2d')!,
     gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);

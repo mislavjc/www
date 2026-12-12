@@ -1,7 +1,7 @@
 import { nav } from './nav';
 import { room } from './store';
-import { engine } from './world/World';
-import { SPREAD_COUNT } from './engine/passport40';
+import { engine } from './world/client';
+import { SPREAD_COUNT } from './passport40/spreads';
 import { pager, repeatGate, type PageSource } from './engine/pages';
 
 // the few verbs the scene, the keyboard and the controls share

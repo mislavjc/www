@@ -28,18 +28,6 @@ export const LEAVES: LeafSpec[] = [
   { kind: 'paper', front: 'p11', back: 'p12', index: 6 },
   { kind: 'paper', front: 'p13', back: 'p14', index: 7 },
 ];
-export const SPREADS = [
-  { label: 'Closed', L: null, R: null },
-  { label: 'Inside cover · 1', L: 'ic', R: 'p1' },
-  { label: 'Pages 2–3', L: 'p2', R: 'p3' },
-  { label: 'Visas · 4–5', L: 'p4', R: 'p5' },
-  { label: 'Visas · 6–7', L: 'p6', R: 'p7' },
-  { label: 'Visas · 8–9', L: 'p8', R: 'p9' },
-  { label: 'Visas · 10–11', L: 'p10', R: 'p11' },
-  { label: 'Visas · 12–13', L: 'p12', R: 'p13' },
-  { label: 'Visas · 14', L: 'p14', R: 'ib' },
-];
-
 const THICK = (k: LeafKind) => (k === 'cover' ? TC : TL);
 // rest heights of a leaf's mid-surface above the desk, on the right and on the left stack
 export const BACK = 8;
@@ -129,7 +117,7 @@ export interface LeafUniforms {
 
 const GLSL = /* glsl */ `
 uniform float uTheta; uniform float uAxis; uniform float uHalf; uniform float uDmax; uniform float uSlap;
-uniform vec4 uGut; uniform vec2 uCsg; uniform vec4 uProf[${48}];
+uniform vec4 uGut; uniform vec2 uCsg; uniform vec4 uProf[48];
 attribute vec3 aEdge;
 void leafBend(out vec3 P, out vec3 Nw) {
   float u = position.x, z = position.y, side = position.z, sg = uGut.z;
