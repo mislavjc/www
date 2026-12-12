@@ -276,6 +276,8 @@ html.bare .pb {
 .pb-loading {
   position: absolute;
   inset: 0;
+  z-index: 1;
+  background: var(--ui-background);
   pointer-events: none;
   display: grid;
   place-items: center;

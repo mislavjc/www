@@ -64,6 +64,7 @@ function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
   useEffect(() => {
     if (!ok || !waiting || loaded === false) return;
     const start = performance.now();
+    let frame = 0;
     const timer = setInterval(() => {
       const doc = ref.current?.contentDocument;
       const bar = doc?.querySelector('nav');
@@ -71,10 +72,16 @@ function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
         id === 'photography'
           ? bar && Number(getComputedStyle(bar).opacity) > 0.9
           : doc?.readyState !== 'loading' && doc?.body?.innerText.trim();
-      if (visible || (loaded && performance.now() - start > 800)) setWaiting(false);
+      if (visible || (loaded && performance.now() - start > 800)) {
+        clearInterval(timer);
+        frame = requestAnimationFrame(() => setWaiting(false));
+      }
       if (performance.now() - start > 8000) clearInterval(timer);
     }, 50);
-    return () => clearInterval(timer);
+    return () => {
+      clearInterval(timer);
+      cancelAnimationFrame(frame);
+    };
   }, [ok, waiting, loaded, id]);
   const preview = loaded !== false && waiting;
   // eslint-disable-next-line react/iframe-missing-sandbox -- same-origin through our proxy and hooked by attach(); see Screen.tsx
@@ -100,7 +107,7 @@ function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
           src={liveSrc(id)}
           title={site[id].title}
           inert={preview}
-          style={loaded === false ? { visibility: 'hidden' } : preview ? { opacity: 0 } : undefined}
+          style={loaded === false ? { visibility: 'hidden' } : undefined}
           onLoad={() => {
             setLoaded(attach(ref.current!, id, () => {}));
             onReady();

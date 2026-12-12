@@ -168,10 +168,16 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
       stage.scrollIntoView({ block: 'start', behavior: 'instant' });
     const stageY = () => stage.getBoundingClientRect().top + scrollY;
     let previousY = stageY();
+    let alignmentFrame = 0;
     const align = () => {
       const nextY = stageY();
-      if (Math.abs(previousY - scrollY) <= 2 && Math.abs(nextY - scrollY) > 2)
-        scrollTo({ top: nextY, behavior: 'instant' });
+      if (Math.abs(previousY - scrollY) <= 2 && Math.abs(nextY - scrollY) > 2) {
+        const from = scrollY;
+        cancelAnimationFrame(alignmentFrame);
+        alignmentFrame = requestAnimationFrame(() => {
+          if (Math.abs(from - scrollY) <= 2) scrollTo({ top: stageY(), behavior: 'instant' });
+        });
+      }
       previousY = nextY;
     };
     const resize = new ResizeObserver(align);
@@ -236,6 +242,7 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     poster.addEventListener('click', pickDesk);
     return () => {
       resize.disconnect();
+      cancelAnimationFrame(alignmentFrame);
       removeEventListener('resize', align);
       off();
       removeEventListener('pointerdown', onDown);
