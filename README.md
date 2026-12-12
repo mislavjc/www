@@ -48,62 +48,33 @@ comparisons, `?screen=css3d` to exercise the Safari path, and `window.__app.perf
 
 ## Deploy
 
-State is kept in the Cloudflare account (`Cloudflare.state()`), as on Logokod, so CI and local deploys share it.
+Alchemy stores state in Cloudflare. A push to `main` that passes CI deploys the tested commit to the live
+Worker. For a manual retry, run **Actions → Deploy production → Run workflow** on `main`. It runs checks,
+tests and a build first. Both paths share one queue and skip outdated commits just before deployment.
+Alchemy rebuilds from that SHA. A push during an upload won't interrupt it.
 
-| Stage        | How                                                                                          |
-| ------------ | -------------------------------------------------------------------------------------------- |
-| `pr-<n>`     | CI on every pull request, when the repo has Cloudflare secrets; destroyed when the PR closes |
-| `production` | Actions → Deploy production (manual) or `bun run deploy:production`                          |
+### Credentials
 
-The manual workflow runs only on `main`. It updates the production Worker, **not DNS or redirects**. Before
-cutover this is a workers.dev smoke test; after cutover it updates the live site. Merging alone doesn't run it.
-The old `ATTACH_CUSTOM_DOMAIN=true` option now fails closed. Alchemy beta.88 treats redirect hosts as additional
-Custom Domains and attaches them concurrently, so a conflict on `www` could leave the apex switched.
+- Restrict the GitHub `production` environment to the `main` branch. Store `PRODUCTION_CLOUDFLARE_API_TOKEN`
+  and `PRODUCTION_CLOUDFLARE_ACCOUNT_ID` **only** there. For unattended releases, omit required reviewers.
+  Alchemy needs Workers Scripts Edit, Secrets Store Edit and Account Settings Read, not DNS or route access.
+- Same-repository PRs use repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for
+  `pr-<n>` Workers. Closing the PR destroys its preview. Fork PRs only run checks. Never leave a production-capable
+  token in repository secrets. Rotate any shared token and isolate preview access before enabling releases.
+  An account-wide Workers edit token in the production account can change production regardless of stage.
+  Without preview credentials CI skips previews.
 
-Repository secrets: `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN` (account: Workers Scripts Edit, Secrets
-Store Edit and Account Settings Read). Keep separate, zone-scoped cutover access out of the deploy job.
+### Verify and roll back
 
-### Launch runbook
+Check the expected build at `https://mislavjc.com`, `/about`, `/passport` and a missing page (404).
+Verify `https://www.mislavjc.com/about?x=1` returns a single 308 to `https://mislavjc.com/about?x=1`.
 
-1. **Before merging**, keep Vercel's known-good deployment and both domain bindings available. Confirm a push to
-   `main` cannot replace that deployment. Record its URL/version, export the current DNS records and record the
-   route, redirect and TLS state. As of the 12 Dec 2026 audit the apex was a **proxied A `76.76.21.21`** and `www`
-   a **proxied CNAME `cname.vercel-dns.com`**, both Auto TTL. Recheck in Cloudflare, not with a public DNS lookup
-   that sees proxy addresses. Verify `www/about?x=1` still redirects to `https://mislavjc.com/about?x=1` with 308.
-2. **After approval**, deploy the reviewed commit from `main` to the production environment. Check that its
-   workers.dev URL serves the expected entry and room, `/about`, `/passport`, a 404 and the six embedded sites.
-   Check `X-Robots-Tag: noindex` on HTML, `/about.md`, `/about` with `Accept: text/markdown`, and a static asset.
-   `/js/pa.js` must be empty and POST `/api/event` a 202 without forwarding. Only `https://mislavjc.com` on the
-   production stage enables analytics and removes the blanket noindex. `noindex` is not access control.
-3. **Stop on a mismatch**: verify account, active zone, deployed Worker name/version, valid edge certificates,
-   apex and `www` DNS, Worker routes (including wildcards), Custom Domains, redirect rules and rule order.
-   Require Zone Read, DNS Read, Workers Routes Read, Workers Scripts Read and redirect-rule read access for
-   preflight. Stop if anything is unknown, the two hosts have changed owners, an overlapping rule exists, or
-   Cloudflare asks to replace another service. Do not use override flags or edit Photography or other subdomains.
-4. **Apex only, in an approved window**: the reversible first cutover is a
-   [Worker Route](https://developers.cloudflare.com/workers/configuration/routing/routes/) `mislavjc.com/*` to
-   the verified production Worker (Workers Routes Write). Leave the proxied Vercel A record in place. Record the
-   new route ID. Do not add a wildcard hostname or also attach a Custom Domain. If a
-   [Custom Domain](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/) is needed
-   instead, schedule that separately: it provisions DNS and TLS and may require replacing the existing A record.
-   Require explicit approval for that replacement, Workers Scripts Write and appropriate zone DNS Edit and SSL
-   and Certificates Edit access for changes and recovery. Attach only `mislavjc.com`; never attach `www` over
-   the existing CNAME.
-5. **Verify before changing `www`**: check apex HTTPS, the exact build, navigation, embeds, sitemap, canonicals,
-   HTML and both Markdown variants, intended noindex detail pages and real analytics script. Check the
-   workers.dev URL is still noindex and untracked. Then independently create a
-   [Single Redirect](https://developers.cloudflare.com/rules/url-forwarding/single-redirects/create-api/)
-   (Dynamic URL Redirects Write): filter `http.host eq "www.mislavjc.com"`, dynamic target
-   `concat("https://mislavjc.com", http.request.uri.path)`, **preserve query string**, status 308. Keep the
-   proxied `www` CNAME. Add only this rule, never overwrite the zone ruleset. Record its ID and verify a direct
-   one-hop redirect including path and query. Keep the Vercel fallback until the rollback window closes.
+For a regression, pause merges and check for pending releases. In Cloudflare, open the production Worker →
+**Deployments** and roll back to the last known good version. Verify again, then revert or fix the bad change
+on `main` before the next release. A manual run redeploys current `main`, not an older version.
 
-**Rollback on failed validation:** disable only the new `www` rule if created. Remove the new apex route by
-its recorded ID; the existing Vercel origin then serves traffic again. If a Custom Domain was used instead,
-detach that apex binding and restore its saved proxied A record. Restore the saved proxied `www` CNAME if
-changed. Verify the old deployment over HTTPS, `/about`, `/contact`, `/privacy` and the original `www` 308
-in a fresh client. Do not destroy the Worker or rely on a redeploy with the domain omitted: omission does not
-detach a Custom Domain. There is no earlier Worker version on the first cutover.
+**Never remove the `mislavjc.com/*` Worker route.** Both hosts use proxied placeholder addresses. Keep DNS,
+proxying and the `www` redirect intact. There is no fallback origin.
 
 ### Embed trust boundary
 

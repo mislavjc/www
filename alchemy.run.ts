@@ -13,7 +13,7 @@ if (
   process.env.ATTACH_CUSTOM_DOMAIN !== 'false'
 ) {
   throw new Error(
-    'Domain attachment is separate from deployment. Follow the cutover runbook in README.md.',
+    'Domain attachment is separate from deployment. See Deploy in README.md.',
   );
 }
 

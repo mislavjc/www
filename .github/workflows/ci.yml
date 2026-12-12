@@ -5,9 +5,12 @@ on:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   check:
@@ -31,6 +34,11 @@ jobs:
         run: vp test
       - name: Build
         run: bun run build
+
+  production:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mislavjc/www'
+    uses: ./.github/workflows/deploy-production.yml
 
   # A Worker per pull request (stage pr-<n>) when the repo has Cloudflare credentials. Without them the job only says so.
   preview:
