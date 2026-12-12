@@ -1,16 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { nav, usePlace, useHere, parse, same, type Place } from '../nav';
-import { useRoom, domRefs } from '../store';
+import { nav, phoneQuery, usePlace, useHere, parse, same, type Place } from '../nav';
+import { room, useRoom, domRefs } from '../store';
 import { flip, cycleRecord, turnBinder, cyclePrint } from '../actions';
 import type { PageSource } from '../engine/pages';
 import { PHOTO, caption as printCaption } from '../binder3d/photos';
 import { SPREAD_COUNT } from '../passport40/spreads';
 import { byId } from '../content';
 import { perf } from '../perf';
-import { engine } from '../world/client';
+import { engine, pickDesk } from '../world/client';
 import { Icon } from './Icon';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { Tooltip, TooltipContent, createTooltipController } from '@ui-sdk/react/tooltip';
 import { PhoneSafari } from '../screen/PhoneSafari';
@@ -139,7 +139,19 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
       domRefs.tagMoved = null;
     };
   }, [tagId]);
-  const atScreen = phone && place.at === 'screen';
+  const fallback = useRoom((s) => s.fallback);
+  const atScreen = (phone || fallback) && place.at === 'screen';
+  const previous = useRef(atScreen);
+  useLayoutEffect(() => {
+    const entering = !previous.current;
+    previous.current = atScreen;
+    if (!atScreen) return;
+    const stage = document.getElementById('stage')!;
+    const r = stage.getBoundingClientRect();
+    if (r.top >= -2 && r.bottom <= innerHeight + 2) return;
+    const smooth = entering && !reduced();
+    stage.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'instant' });
+  }, [atScreen]);
   const bspread = useRoom((s) => s.bspread);
   const atBinder = (here.at === 'photos' || here.at === 'print') && (place.at === 'photos' || place.at === 'print');
   const pr = place.at === 'print' ? PHOTO(place.n) : null;
@@ -147,25 +159,43 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
   useEffect(() => {
     const stage = document.getElementById('stage')!;
     stage.tabIndex = -1;
-    if (nav.get().at !== 'desk' && scrollY === 0 && stage.getBoundingClientRect().bottom > innerHeight + 2)
+    if (
+      nav.get().at !== 'desk' &&
+      !((phoneQuery.matches || room.get().fallback) && nav.get().at === 'screen') &&
+      scrollY === 0 &&
+      stage.getBoundingClientRect().bottom > innerHeight + 2
+    )
       stage.scrollIntoView({ block: 'start', behavior: 'instant' });
     const stageY = () => stage.getBoundingClientRect().top + scrollY;
     let previousY = stageY();
+    let width = innerWidth;
+    let pinned = Math.abs(previousY - scrollY) <= 2;
+    const rememberScroll = () => {
+      if (width === innerWidth) pinned = Math.abs(previousY - scrollY) <= 2;
+    };
     const align = () => {
       const nextY = stageY();
-      if (Math.abs(previousY - scrollY) <= 2 && Math.abs(nextY - scrollY) > 2)
+      const rotatedProject =
+        width !== innerWidth && pinned && scrollY > 0 && phoneQuery.matches && nav.get().at === 'screen';
+      if ((Math.abs(previousY - scrollY) <= 2 || rotatedProject) && Math.abs(nextY - scrollY) > 2)
         scrollTo({ top: nextY, behavior: 'instant' });
+      width = innerWidth;
       previousY = nextY;
+      rememberScroll();
     };
     const resize = new ResizeObserver(align);
     resize.observe(document.getElementById('top')!);
     addEventListener('resize', align);
+    addEventListener('scroll', rememberScroll, { passive: true });
     // the sentence names the places: its links move the camera instead of loading a page
     const onClick = (e: MouseEvent) => {
       const a = (e.target as HTMLElement).closest?.<HTMLAnchorElement>('a[data-place]');
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
-      nav.go(parse(new URL(a.href)));
+      const next = parse(new URL(a.href));
+      const opening = next.at === 'screen' && nav.get().at !== 'screen' && (phoneQuery.matches || room.get().fallback);
+      nav.go(next);
+      if (opening) return;
       const r = stage.getBoundingClientRect();
       if (r.top < -2 || r.bottom > innerHeight + 2)
         stage.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
@@ -212,14 +242,18 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     addEventListener('pointerup', onUp);
     addEventListener('pointercancel', cancel);
     document.addEventListener('click', onClick);
+    const poster = document.getElementById('poster')!;
+    poster.addEventListener('click', pickDesk);
     return () => {
       resize.disconnect();
+      removeEventListener('scroll', rememberScroll);
       removeEventListener('resize', align);
       off();
       removeEventListener('pointerdown', onDown);
       removeEventListener('pointerup', onUp);
       removeEventListener('pointercancel', cancel);
       document.removeEventListener('click', onClick);
+      poster.removeEventListener('click', pickDesk);
     };
   }, []);
 
@@ -318,8 +352,10 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
           </>
         )}
       </Toolbar>
-      {atScreen &&
-        createPortal(<PhoneSafari active={tab} onReady={onProjectReady} />, document.getElementById('stage-body')!)}
+      {createPortal(
+        <AnimatePresence>{atScreen && <PhoneSafari active={tab} onReady={onProjectReady} />}</AnimatePresence>,
+        document.getElementById('stage-body')!,
+      )}
       <Hud />
       {/* PROTOTYPE nav-hud (?nav=a|b|c|d): one mount block, delete with the decision */}
     </div>

@@ -11,12 +11,11 @@ import {
 import { createRoot } from 'react-dom/client';
 import { ORDER, SafariDesk, site, type TabParts } from './SafariTabs';
 import { projects, type ProjectId } from './data';
-import { nav, usePlace } from '../nav';
+import { nav, phoneQuery, usePlace } from '../nav';
 import { mountPage } from '../engine/page';
 import { clock } from '../engine/clock';
 import { LIVE, attach, liveSrc, swReady, useLiveUrl } from './live';
 
-export const phoneQuery = matchMedia('(max-width: 759px), (pointer: coarse) and (max-height: 540px)');
 const subscribe = (notify: () => void) => {
   phoneQuery.addEventListener('change', notify);
   return () => phoneQuery.removeEventListener('change', notify);
@@ -234,9 +233,14 @@ function Pages({ active, onChange }: { active: ProjectId; onChange: () => void }
 }
 
 function Screen({ onChange }: { onChange: () => void }) {
-  const active = useTab();
+  const tab = useTab();
   const phone = usePhoneScreen();
-  const seated = usePlace().at === 'screen';
+  const covered = usePlace().at === 'screen' && phone;
+  const [deskTab, setDeskTab] = useState(tab);
+  useEffect(() => {
+    if (!covered) setDeskTab(tab);
+  }, [covered, tab]);
+  const active = covered ? deskTab : tab;
   useLayoutEffect(() => {
     onChange();
   });
@@ -251,7 +255,7 @@ function Screen({ onChange }: { onChange: () => void }) {
           bar={false}
           parts={PARTS}
           page={
-            phone && seated ? (
+            phone && active !== 'constellator' ? (
               <div className="scr-page">
                 <Capture id={active} src={'/sites/' + active + '.webp'} />
               </div>
@@ -281,6 +285,11 @@ export function mountScreen(el: HTMLElement, onChange: () => void) {
   // a scrolled capture repaints the screen too
   el.addEventListener('scroll', onChange, { capture: true, passive: true });
   el.addEventListener('load', onChange, { capture: true });
-  createRoot(el).render(<Screen onChange={onChange} />);
+  const root = createRoot(el);
+  root.render(<Screen onChange={onChange} />);
+  return () => {
+    st.remove();
+    queueMicrotask(() => root.unmount());
+  };
 }
 export type { ReactNode };

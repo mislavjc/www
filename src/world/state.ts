@@ -30,6 +30,7 @@ export const deskTargets = {
   photos: { id: 'photos', in: 'desk', order: 3, label: 'Photos', sub: '12 prints', go: { at: 'photos' } },
 } satisfies Record<string, Target>;
 type State<T extends Target> = {
+  fallback: boolean;
   targets: T[];
   hover: string | null;
   spread: number;
@@ -38,7 +39,7 @@ type State<T extends Target> = {
   turning: boolean;
 };
 export function createRoom<T extends Target = Target>() {
-  let s: State<T> = { targets: [], hover: null, spread: 0, bspread: 0, tti: 0, turning: false };
+  let s: State<T> = { fallback: false, targets: [], hover: null, spread: 0, bspread: 0, tti: 0, turning: false };
   const subs = new Set<() => void>();
   const room = {
     get: () => s,

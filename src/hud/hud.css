@@ -88,6 +88,13 @@
   background: var(--ui-press);
   scale: 0.97;
 }
+.hb-p:active {
+  transition-duration: 0ms;
+}
+#screen-layer > button:active {
+  opacity: 0.85;
+  box-shadow: inset 0 0 0 100vmax rgb(0 0 0 / 12%);
+}
 .hb-p.k-up {
   color: var(--ui-quiet);
 }
@@ -214,7 +221,7 @@
   }
 }
 /* seated at a site on a phone, the Safari layer's own ✕ is the way out; the bar would sit on its toolbar */
-.stage-body:has(.pb) .hb-wrap {
+.stage-body:has(.pb:not([inert])) .hb-wrap {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {

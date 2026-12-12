@@ -3,18 +3,17 @@ import { projects, type ProjectId } from './data';
 import { Constellator, selectTab } from './Screen';
 import { nav } from '../nav';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { LIVE, attach, liveSrc, prepareSites, useLiveUrl } from './live';
+import { motion, useIsPresent, useReducedMotion } from 'motion/react';
+import { LIVE, attach, liveSrc, prepareSites, resetLiveUrl, useLiveUrl } from './live';
 import { PAGE_CSS } from '../engine/page';
 import { Toolbar, ToolbarButton, ToolbarLink } from '@ui-sdk/react/toolbar';
 
-// Phones, seated at the screen: the prototype's iOS Safari layer over the stage (the monitor's macOS page is unreadable
-// at phone size). The page is the site's mobile capture or the live compact Constellator; the bottom bar has the URL,
-// ‹ › to the neighbouring tabs, back to the desk and the real site.
+const previewSrc = (id: ProjectId) => `/sites/m/${id}-preview.webp`;
 const MURL: Record<ProjectId, string> = {
   stamped: 'stamped.today',
   doseg: 'doseg.hr',
   constellator: 'mislavjc.com/constellator',
-  photography: 'photography.mislavjc.com',
+  photography: 'photos.mislavjc.com',
   cadro: 'cadro.us',
   acj: 'acj-aims.hr',
   logokod: 'logokod.hr',
@@ -44,14 +43,56 @@ const BACK = ['M15 5 8 12l7 7'],
 function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
   const ref = useRef<HTMLIFrameElement>(null),
     [ok, setOk] = useState(false),
+    [waiting, setWaiting] = useState(true),
     [loaded, setLoaded] = useState<boolean | null>(null);
+  useLayoutEffect(() => resetLiveUrl(id), [id]);
   useEffect(() => {
-    void prepareSites().then(() => setOk(true));
+    let cancelled = false;
+    const ready = prepareSites();
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        void ready.then(() => {
+          if (!cancelled) setOk(true);
+        });
+      });
+    });
+    return () => {
+      cancelled = true;
+      cancelAnimationFrame(frame);
+    };
   }, []);
+  useEffect(() => {
+    if (!ok || !waiting || loaded === false) return;
+    const start = performance.now();
+    let frame = 0;
+    const timer = setInterval(() => {
+      const doc = ref.current?.contentDocument;
+      const bar = doc?.querySelector('nav');
+      const visible =
+        id === 'photography'
+          ? bar && Number(getComputedStyle(bar).opacity) > 0.9
+          : doc?.readyState !== 'loading' && doc?.body?.innerText.trim();
+      if (visible || (loaded && performance.now() - start > 800)) {
+        clearInterval(timer);
+        frame = requestAnimationFrame(() => setWaiting(false));
+      }
+      if (performance.now() - start > 8000) clearInterval(timer);
+    }, 50);
+    return () => {
+      clearInterval(timer);
+      cancelAnimationFrame(frame);
+    };
+  }, [ok, waiting, loaded, id]);
+  const preview = loaded !== false && waiting;
   // eslint-disable-next-line react/iframe-missing-sandbox -- same-origin through our proxy and hooked by attach(); see Screen.tsx
   return (
     <>
-      {loaded === null && <output className="pb-loading">{MURL[id]}…</output>}
+      {preview && (
+        <output className="pb-loading">
+          <span className="sr-only">Loading {MURL[id]}…</span>
+          <img alt="" src={previewSrc(id)} />
+        </output>
+      )}
       {loaded === false && (
         <div className="pb-cap">
           <a href={projects.find((p) => p.id === id)!.url} target="_blank" rel="noreferrer">
@@ -65,6 +106,7 @@ function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
           className="pb-live"
           src={liveSrc(id)}
           title={site[id].title}
+          inert={preview}
           style={loaded === false ? { visibility: 'hidden' } : undefined}
           onLoad={() => {
             setLoaded(attach(ref.current!, id, () => {}));
@@ -78,35 +120,63 @@ function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
 
 export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: () => void }) {
   const browser = useRef<HTMLElement>(null);
+  const present = useIsPresent();
+  const reduce = useReducedMotion();
   useLayoutEffect(() => {
+    if (!present) return;
     const stage = document.getElementById('stage')!;
     const panel = browser.current!;
-    const r = stage.getBoundingClientRect();
-    if (r.top < -2 || r.bottom > innerHeight + 2) stage.scrollIntoView({ block: 'start', behavior: 'instant' });
     panel.focus({ preventScroll: true });
     return () => {
       if (panel.contains(document.activeElement)) stage.focus({ preventScroll: true });
     };
-  }, []);
+  }, [present]);
   const i = ORDER.indexOf(active),
     p = projects.find((x) => x.id === active)!;
+  const [direction, setDirection] = useState(0);
+  useEffect(() => {
+    for (const id of [ORDER[i - 1], ORDER[i + 1]]) {
+      if (!id || !LIVE[id]) continue;
+      const image = new Image();
+      image.fetchPriority = 'low';
+      image.src = previewSrc(id);
+    }
+  }, [i]);
   const addr = useLiveUrl(active, MURL[active]);
   const go = (d: number) => {
     const n = ORDER[i + d];
-    if (n) selectTab(n);
+    if (n) {
+      setDirection(d);
+      selectTab(n);
+    }
   };
   return (
-    <section className="pb" data-project={active} aria-label="Projects" tabIndex={-1} ref={browser}>
-      <div className="pb-page">
+    <motion.section
+      className="pb"
+      data-project={active}
+      aria-label="Projects"
+      tabIndex={-1}
+      ref={browser}
+      inert={!present}
+      initial={reduce ? false : { opacity: 0, transform: 'translateY(12px) scale(0.94)' }}
+      animate={{ opacity: 1, transform: reduce ? 'none' : 'translateY(0px) scale(1)' }}
+      exit={{ opacity: 0, transform: reduce ? 'none' : 'translateY(8px) scale(0.96)' }}
+      transition={{
+        duration: reduce ? 0 : present ? 0.26 : 0.16,
+        ease: [0.22, 1, 0.36, 1],
+        opacity: { duration: reduce ? 0 : present ? 0.12 : 0.14, ease: 'easeOut' },
+      }}
+    >
+      <div className="pb-page" key={active} data-direction={direction}>
         {active === 'constellator' ? (
           <>
             <style>{PAGE_CSS}</style>
             <Constellator active compact onChange={() => {}} />
           </>
         ) : LIVE[active] ? (
-          <LivePhone key={active} id={active} onReady={onReady} />
+          <LivePhone id={active} onReady={onReady} />
         ) : (
-          <div className="pb-cap" key={active}>
+          <div className="pb-cap">
             <img src={'/sites/m/' + active + '.webp'} alt={p.name + ' website'} />
           </div>
         )}
@@ -141,6 +211,6 @@ export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: (
           </ToolbarLink>
         </Toolbar>
       </div>
-    </section>
+    </motion.section>
   );
 }

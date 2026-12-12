@@ -48,6 +48,8 @@ export function href(p: Place): string {
   }
 }
 export const same = (a: Place, b: Place) => href(a) === href(b);
+export const roomPlace = (place: Place, phone: boolean): Place =>
+  phone && place.at === 'screen' ? { at: 'desk' } : place;
 export const parent = (p: Place): Place | null =>
   p.at === 'record'
     ? { at: 'shelf' }

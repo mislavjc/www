@@ -45,6 +45,8 @@ a{color:inherit}
 .w{transition:color 150ms ease-out;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-skip-ink:auto;border-radius:2px}
 .w[aria-current]{color:var(--ikb)}
 .w:focus-visible{outline:2px solid var(--ui-ring);outline-offset:3px}
+.w[data-place],.poster{touch-action:manipulation}
+.w[data-place]:active{color:var(--ikb);transition-duration:0ms}
 @media (hover:hover) and (pointer:fine){.w:hover{color:var(--ikb)}}
 .page{display:flex;flex-direction:column;min-height:100dvh}
 .page main{display:flex;flex-direction:column;flex:1}
@@ -54,7 +56,7 @@ a{color:inherit}
 .poster{position:absolute;inset:0;background:#8d8378}
 .poster img{display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
 .poster .detail{position:absolute;inset:0;image-rendering:auto}
-html:not(.broken) .poster{z-index:2}
+.poster{z-index:2}
 .poster .sys{padding:10px 14px;width:max-content;white-space:normal}
 .poster .sys:empty,html.live .poster .sys,html.broken .poster .sys,.stage-body:has(.hb-wrap) .poster .sys{display:none}
 html.live .poster{opacity:0;pointer-events:none}
@@ -67,10 +69,11 @@ html.live #root{opacity:1}
   @starting-style{.poster .detail{opacity:0}}
   #screen-layer{transition:opacity 180ms ease-out}
 }
-html.broken #hud,html.broken #ui,html.broken .hb-wrap,html.broken .stage-body:has(.pb) .sys{display:none}html.broken #root{opacity:1}html.broken #root canvas{visibility:hidden}
+html.broken #root{display:none}
+.sys.still-room[data-desk]{bottom:auto;top:max(12px,env(safe-area-inset-top));left:auto;right:max(12px,env(safe-area-inset-right));translate:none}
+.sys.still-room button{min-height:44px;touch-action:manipulation}
 html.bare .top,html.bare .caption,html.bare .foot,html.bare #ui,html.bare #hud,html.bare .hb-wrap{display:none}
 html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-height:0;height:100vh}html.bare .stage-body{top:0}
-.foot{display:flex;justify-content:space-between;gap:16px;padding:18px 32px calc(18px + env(safe-area-inset-bottom));color:var(--ui-quiet);font-size:var(--ui-font-size);line-height:20px}
 .foot a{color:var(--ui-foreground);text-underline-offset:3px;border-radius:2px}.foot a:focus-visible{outline:2px solid var(--ui-ring);outline-offset:3px}@media (hover:hover) and (pointer:fine){.foot a:hover{color:var(--ui-primary)}}
 .sys{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50% 0;z-index:5;display:flex;align-items:center;gap:2px;max-width:calc(100% - 24px);padding:4px;border-radius:calc(var(--ui-radius) + 4px);background:var(--ui-background);box-shadow:var(--ui-shadow);font-size:var(--ui-font-size);line-height:18px;white-space:nowrap}
 .sys span,.sys output{padding:0 10px 0 8px;color:var(--ui-muted-foreground)}
@@ -89,7 +92,6 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
   .top{padding:16px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
   .meta{font-size:12px;line-height:17px}
   .stage{flex:none;min-height:0;height:100svh}
-  .foot{padding:14px 16px calc(14px + env(safe-area-inset-bottom));font-size:12px}
 }
 @media (pointer:coarse) and (max-height:540px){
   .stage{flex:none;min-height:0;height:100svh}
@@ -169,25 +171,35 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
   addEventListener('room-place', poster);
   if (location.pathname === '/') {
     var homeTitle = d.title;
-    function bookRoute() {
+    var phone = matchMedia('(max-width: 759px), (pointer: coarse) and (max-height: 540px)');
+    function earlyRoute() {
       if (window.__app) return;
-      var book = location.pathname === '/passport';
-      d.title = book ? 'Passport · ' + homeTitle : homeTitle;
+      var path = location.pathname;
+      d.title = path === '/' ? homeTitle : (path === '/passport' ? 'Passport' : 'Projects') + ' · ' + homeTitle;
       poster();
+      po.querySelector('output').textContent = path === '/' || path === '/passport' ? '' : 'Loading projects…';
     }
-    var passport = top.querySelector('a[data-id="passport"]');
-    function openBook(event) {
+    function openEarly(event) {
       if (window.__app || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      var link = event.target.closest('a[data-place]');
+      var path = link && link.pathname;
+      if (!path && event.currentTarget === po && phone.matches && location.pathname === '/') {
+        var box = po.getBoundingClientRect(), portrait = box.width < box.height;
+        var w = portrait ? 600 : 1920, h = portrait ? 1500 : 600, scale = Math.max(box.width / w, box.height / h);
+        var x = (event.clientX - box.left - box.width / 2) / scale + w / 2;
+        var y = (event.clientY - box.top - box.height / 2) / scale + h / 2;
+        if (portrait ? x >= 32 && x <= 539 && y >= 500 && y <= 780 : x >= 714 && x <= 1206 && y >= 153 && y <= 428)
+          path = '/photography';
+      }
+      if (path !== '/passport' && !(phone.matches && /^\/(photography|doseg|stamped|logokod|acj|constellator|cadro)$/.test(path))) return;
       event.preventDefault();
-      if (location.pathname !== '/passport') history.pushState(null, '', '/passport' + location.search + location.hash);
-      bookRoute();
-      st.scrollIntoView({ block: 'start' });
+      if (location.pathname !== path) history.pushState(null, '', path + location.search + location.hash);
+      earlyRoute();
+      st.scrollIntoView({ block: 'start', behavior: path === '/passport' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     }
-    passport.addEventListener('click', openBook);
-    addEventListener('popstate', function () {
-      passport.removeEventListener('click', openBook);
-      bookRoute();
-    });
+    top.addEventListener('click', openEarly);
+    po.addEventListener('click', openEarly);
+    addEventListener('popstate', earlyRoute);
   }
 })();
 </script>

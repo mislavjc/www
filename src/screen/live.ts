@@ -62,6 +62,7 @@ const set = (id: ProjectId, u: string) => {
     subs.forEach((f) => f());
   }
 };
+export const resetLiveUrl = (id: ProjectId) => set(id, LIVE[id]!);
 export const useLiveUrl = (id: ProjectId, fallback: string) =>
   useSyncExternalStore(
     (f) => {
