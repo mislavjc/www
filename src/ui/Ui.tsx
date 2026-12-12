@@ -385,7 +385,7 @@ function Hud() {
   return (
     <div className="hud">
       <div>
-        {['snap', 'css3d'].map((m) => (
+        {['hic', 'snap', 'css3d'].map((m) => (
           <a key={m} href={location.pathname + '?hud&screen=' + m}>
             {m}
           </a>

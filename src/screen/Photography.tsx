@@ -1,14 +1,16 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { projects } from './data';
-import { attach, liveSrc, prepareSites, resetLiveUrl, swReady } from './live';
+import { attach, liveSrc, prepareSites, resetLiveUrl, swReady, useMonitorPaint } from './live';
 import { site } from './SafariTabs';
 
 const url = projects.find((p) => p.id === 'photography')!.url;
 
-export function Photography({ onReady }: { onReady?: () => void }) {
+export function Photography({ onReady, onChange }: { onReady?: () => void; onChange?: () => void }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const phone = !!onReady;
   const [state, setState] = useState<'starting' | 'loading' | 'live' | 'failed'>('starting');
+  const [doc, setDoc] = useState<Document | null>(null);
+  useMonitorPaint(ref, state === 'live' ? doc : null, onChange);
   useLayoutEffect(() => resetLiveUrl('photography'), []);
   useEffect(() => {
     let cancelled = false;
@@ -24,8 +26,7 @@ export function Photography({ onReady }: { onReady?: () => void }) {
     if (!pending) return;
     const timeout = setTimeout(() => setState('failed'), 12000);
     const timer = setInterval(() => {
-      const doc = ref.current?.contentDocument;
-      const print = doc?.querySelector<HTMLImageElement>('#canvas button img');
+      const print = ref.current?.contentDocument?.querySelector<HTMLImageElement>('#canvas button img');
       if (print?.naturalWidth) setState('live');
     }, 80);
     return () => {
@@ -35,8 +36,7 @@ export function Photography({ onReady }: { onReady?: () => void }) {
   }, [pending]);
   useEffect(() => {
     if (pending) return;
-    if (onReady) onReady();
-    else ref.current?.focus({ preventScroll: true });
+    onReady?.();
   }, [pending, onReady]);
   if (state === 'failed')
     return (
@@ -63,7 +63,8 @@ export function Photography({ onReady }: { onReady?: () => void }) {
           title={site.photography.title}
           inert={pending}
           onLoad={() => {
-            if (!attach(ref.current!, 'photography', () => {})) setState('failed');
+            if (!attach(ref.current!, 'photography', onChange ?? (() => {}))) setState('failed');
+            else setDoc(ref.current!.contentDocument);
           }}
         />
       )}

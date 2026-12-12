@@ -1,6 +1,7 @@
-import { useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore, type RefObject } from 'react';
+import { clock } from '../engine/clock';
 import type { ProjectId } from './data';
-import { nav } from '../nav';
+import { nav, usePlace } from '../nav';
 
 // The five project sites, live. The preview serves each one same-origin under /__site/<id>/ (tools/proxy.mjs; the
 // production rewrite is in the report), with frame headers dropped, so the page can sit in an iframe inside the
@@ -136,4 +137,57 @@ export function attach(frame: HTMLIFrameElement, id: ProjectId, changed: () => v
   });
   read();
   return true;
+}
+
+export function useMonitorPaint(ref: RefObject<HTMLIFrameElement | null>, doc: Document | null, onChange?: () => void) {
+  const place = usePlace().at;
+  useEffect(() => {
+    const frame = ref.current;
+    if (!onChange || !frame || !doc || (place !== 'desk' && place !== 'screen')) return;
+    if (place === 'screen') frame.focus({ preventScroll: true });
+    if (clock.fixed || !frame.closest('canvas')) return;
+    let raf = 0,
+      until = 0;
+    const draw = () => {
+      raf = 0;
+      if (document.hidden) return;
+      onChange();
+      if (
+        performance.now() < until ||
+        Array.from(doc.querySelectorAll('video')).some((video) => !video.paused && !video.ended)
+      )
+        raf = requestAnimationFrame(draw);
+    };
+    const refresh = () => {
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
+    const interact = () => {
+      until = performance.now() + 320;
+      refresh();
+    };
+    const changes = new MutationObserver(refresh);
+    changes.observe(doc, { subtree: true, childList: true, characterData: true, attributes: true });
+    const abort = new AbortController();
+    for (const type of [
+      'scroll',
+      'pointermove',
+      'pointerup',
+      'keydown',
+      'input',
+      'transitionrun',
+      'animationstart',
+      'animationend',
+      'load',
+      'playing',
+      'seeked',
+    ])
+      doc.addEventListener(type, interact, { capture: true, passive: true, signal: abort.signal });
+    document.addEventListener('visibilitychange', refresh, { signal: abort.signal });
+    refresh();
+    return () => {
+      cancelAnimationFrame(raf);
+      changes.disconnect();
+      abort.abort();
+    };
+  }, [ref, doc, place, onChange]);
 }

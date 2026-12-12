@@ -12,6 +12,18 @@ import {
 
 const ORIGIN = 'https://mislavjc.com';
 
+it('disables the archive title blend before Chrome can paint a Photography iframe into the monitor', () => {
+  const html =
+    '<head><style>#title{color:white;mix-blend-mode:difference}</style></head>';
+  const result = rewriteHtml(html, 'photography');
+  assert.match(
+    result,
+    /#title\{mix-blend-mode:normal!important;color:CanvasText!important/,
+  );
+  assert.ok(result.indexOf('normal!important') < result.indexOf('difference'));
+  assert.ok(!rewriteHtml(html, 'doseg').includes('normal!important'));
+});
+
 it('isolates gallery modules from the old four-hour cache, including relative imports', async () => {
   const html =
     '<head><link href="/gallery/about.js"><script src="/gallery/main.js"></script></head>';

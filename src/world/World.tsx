@@ -12,7 +12,7 @@ import {
   type Send,
   type Start,
   type Size,
-  monitorMode,
+  type Mode,
 } from './protocol';
 import { clock } from '../engine/clock';
 import { Rig, basePose, framePose, CYCLES, type Pose } from '../engine/rig';
@@ -330,7 +330,7 @@ const under = (o: THREE.Object3D | null, root: THREE.Object3D) => {
 
 const inB = (p: Place | null) => p?.at === 'photos' || p?.at === 'print';
 export async function start(init: Start, send: Send, model?: Promise<Response>, onWarm?: (warm: () => void) => void) {
-  const { canvas, coarse } = init;
+  const { canvas, coarse, hic: HIC_OK } = init;
   const reduced = init.reduced || q.has('reduced');
   let size = init.size,
     aspect = size.width / size.height,
@@ -466,8 +466,10 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
     // picking and the hover outline: r2's binder.hit, one invisible box over the closed binder or the open spread that
     // follows the cover (every other binder mesh ignores rays)
     const bhit = binder.hit;
-    const mode = monitorMode(q);
-    const monitor = new Panel(gl, room.screen, room.screenSize, mode, () => invalidate());
+    const mode = (q.get('screen') as Mode) ?? (HIC_OK && !constrained ? 'hic' : 'css3d');
+    const monitor = new Panel(gl, room.screen, room.screenSize, mode === 'hic' && !HIC_OK ? 'css3d' : mode, () =>
+      invalidate(),
+    );
     // glass: a specular-only sheet over the panel, so the room reflects in the screen as in Cycles
     const glare = new THREE.Mesh(
       new THREE.PlaneGeometry(...room.screenSize),

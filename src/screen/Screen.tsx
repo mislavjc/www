@@ -13,8 +13,7 @@ import { ORDER, SafariDesk, site, type TabParts } from './SafariTabs';
 import { projects, type ProjectId } from './data';
 import { nav, phoneQuery, usePlace } from '../nav';
 import { mountPage } from '../engine/page';
-import { clock } from '../engine/clock';
-import { LIVE, attach, liveSrc, swReady, useLiveUrl } from './live';
+import { LIVE, attach, liveSrc, swReady, useLiveUrl, useMonitorPaint } from './live';
 import { Photography } from './Photography';
 
 const subscribe = (notify: () => void) => {
@@ -125,57 +124,7 @@ function Live({ id, active, onChange }: { id: ProjectId; active: boolean; onChan
       cancelled = true;
     };
   }, [active, place, ok]);
-  useEffect(() => {
-    const frame = ref.current;
-    if (!active || !frame || !loaded || !doc || (place !== 'desk' && place !== 'screen')) return;
-    if (place === 'screen') frame.focus({ preventScroll: true });
-    if (clock.fixed || !frame.closest('canvas')) return;
-    let raf = 0,
-      until = 0;
-    const draw = () => {
-      raf = 0;
-      if (document.hidden) return;
-      onChange();
-      if (
-        performance.now() < until ||
-        Array.from(doc.querySelectorAll('video')).some((video) => !video.paused && !video.ended)
-      )
-        raf = requestAnimationFrame(draw);
-    };
-    const refresh = () => {
-      if (!raf) raf = requestAnimationFrame(draw);
-    };
-    const interact = () => {
-      until = performance.now() + 320;
-      refresh();
-    };
-    const changes = new MutationObserver(refresh);
-    changes.observe(doc, { subtree: true, childList: true, characterData: true, attributes: true });
-    const abort = new AbortController();
-    for (const type of [
-      'scroll',
-      'pointermove',
-      'pointerup',
-      'keydown',
-      'input',
-      'transitionrun',
-      'animationstart',
-      'animationend',
-      'load',
-      'playing',
-      'seeked',
-    ])
-      doc.addEventListener(type, interact, { capture: true, passive: true, signal: abort.signal });
-    document.addEventListener('visibilitychange', refresh, { signal: abort.signal });
-    refresh();
-    return () => {
-      cancelAnimationFrame(raf);
-      changes.disconnect();
-      abort.abort();
-    };
-  }, [active, loaded, doc, place, onChange]);
-  // until the frame has loaded, the site's own capture stands in (Photography is the tab at the desk on a cold load:
-  // the monitor is never blank while the live site arrives)
+  useMonitorPaint(ref, active && loaded ? doc : null, onChange);
   useEffect(() => {
     if (!doc) return;
     const timer = setTimeout(() => setLoaded(true), 400);
@@ -221,7 +170,7 @@ function Pages({ active, onChange }: { active: ProjectId; onChange: () => void }
             <Constellator active={id === active} onChange={onChange} />
           ) : id === 'photography' ? (
             open && id === active ? (
-              <Photography />
+              <Photography onChange={onChange} />
             ) : (
               <div className="gallery-preview" />
             )

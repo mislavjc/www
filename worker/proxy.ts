@@ -81,10 +81,17 @@ export function siteOf(request: Request): { id: SiteId; path: string } | null {
 export function rewriteHtml(html: string, id: SiteId): string {
   const host = bareHost(SITES[id]);
   if (id === 'photography')
-    html = html.replace(
-      /(\s(?:src|href)=["'])\/gallery\/([\w.-]+\.js)(?=["'?])/g,
-      '$1/__site/photography/__gallery/$2',
-    );
+    html = html
+      .replace(
+        /(\s(?:src|href)=["'])\/gallery\/([\w.-]+\.js)(?=["'?])/g,
+        '$1/__site/photography/__gallery/$2',
+      )
+      .replace(
+        /<head[^>]*>/i,
+        (head) =>
+          head +
+          '<style>#title{mix-blend-mode:normal!important;color:CanvasText!important;text-shadow:0 0 3px Canvas}</style>',
+      );
   const boot =
     "<script>history.replaceState(history.state,'',(location.pathname.replace(/^\\/__site\\/[a-z]+/,'')||'/')+location.search+location.hash)</script>";
   return html
