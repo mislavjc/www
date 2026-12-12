@@ -4,10 +4,6 @@ import { mountScreen } from '../screen/Screen';
 import { nav } from '../nav';
 
 export type ScreenMode = 'hic' | 'snap' | 'css3d';
-export const HIC_OK =
-  typeof WebGL2RenderingContext !== 'undefined' &&
-  'texElementSubImage2D' in WebGL2RenderingContext.prototype &&
-  'updateElementGeometry' in HTMLCanvasElement.prototype;
 
 type HicCanvas = HTMLCanvasElement & {
   captureElementImage(el: Element): Transferable & { close(): void };

@@ -2,8 +2,21 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'vite-plus/test';
 
 import { href, parse, roomPlace, same, SITES } from '../src/places';
+import { monitorMode } from '../src/world/protocol';
 
 describe('Projects camera', () => {
+  it('keeps project iframes out of HTML-in-canvas even for old Chrome HUD links', () => {
+    for (const query of [
+      '',
+      '?screen=hic',
+      '?screen=css3d',
+      '?screen=unknown',
+    ]) {
+      assert.equal(monitorMode(new URLSearchParams(query)), 'css3d');
+    }
+    assert.equal(monitorMode(new URLSearchParams('?screen=snap')), 'snap');
+  });
+
   it('keeps the phone at the desk across project routes without rewriting history destinations', () => {
     const desk = parse(new URL('https://mislavjc.com/'));
     for (const tab of SITES) {

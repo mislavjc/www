@@ -45,11 +45,12 @@ async function registerSites() {
         w.addEventListener('statechange', f);
         f();
       });
+    return r.active?.state === 'activated';
   } catch (e) {
     console.warn('site worker', e);
   }
 }
-let registration: Promise<void> | undefined;
+let registration: ReturnType<typeof registerSites> | undefined;
 export const prepareSites = () => (registration ??= registerSites());
 export const swReady = firstPaint.then(prepareSites);
 

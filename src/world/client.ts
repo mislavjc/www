@@ -6,7 +6,7 @@ import { clock } from '../engine/clock';
 import { zagrebLabel } from '../engine/zagreb';
 import { perf } from '../perf';
 import { breakRoom } from '../system/Broken';
-import { HIC_OK, Monitor } from '../engine/monitor';
+import { Monitor } from '../engine/monitor';
 import { deskTargets } from './state';
 import type { Dispatch, Input, Output, Start } from './protocol';
 
@@ -77,7 +77,6 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
     size: size(),
     place: camera,
     search: location.search,
-    hic: HIC_OK,
     model: document.querySelector<HTMLMetaElement>('meta[name="room-model"]')?.content ?? '/assets/room/room.glb',
     phone: phoneQuery.matches,
     coarse: matchMedia('(pointer: coarse)').matches,
@@ -180,8 +179,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
     !local &&
     typeof Worker !== 'undefined' &&
     typeof OffscreenCanvas !== 'undefined' &&
-    canvas.transferControlToOffscreen &&
-    (!HIC_OK || 'captureElementImage' in canvas)
+    canvas.transferControlToOffscreen
   ) {
     try {
       worker = new Worker(new URL('./room.worker.ts', import.meta.url), { type: 'module' });

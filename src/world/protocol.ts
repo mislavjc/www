@@ -3,13 +3,13 @@ import type { Target } from '../store';
 import type { perf } from '../perf';
 
 export type Mode = 'hic' | 'css3d' | 'snap';
+export const monitorMode = (search: URLSearchParams): Mode => (search.get('screen') === 'snap' ? 'snap' : 'css3d');
 export type Size = { width: number; height: number; dpr: number; bottom: number; phone: boolean };
 export type Start = {
   canvas: OffscreenCanvas | HTMLCanvasElement;
   place: Place;
   size: Size;
   model: string;
-  hic: boolean;
   coarse: boolean;
   fine: boolean;
   reduced: boolean;

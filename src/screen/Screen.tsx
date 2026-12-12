@@ -15,6 +15,7 @@ import { nav, phoneQuery, usePlace } from '../nav';
 import { mountPage } from '../engine/page';
 import { clock } from '../engine/clock';
 import { LIVE, attach, liveSrc, swReady, useLiveUrl } from './live';
+import { Photography } from './Photography';
 
 const subscribe = (notify: () => void) => {
   phoneQuery.addEventListener('change', notify);
@@ -98,15 +99,11 @@ export function Constellator({
   return <div ref={ref} />;
 }
 
-const facets = new URL('./gallery-facets.webp', import.meta.url).href;
-
 function Capture({ id, src }: { id: ProjectId; src: string }) {
   const name = projects.find((p) => p.id === id)!.name;
+  if (id === 'photography') return <div className="gallery-preview" />;
   return (
-    <div
-      className="scr-cap"
-      style={id === 'photography' ? { background: `white url(${facets}) 0 0/100% auto no-repeat` } : undefined}
-    >
+    <div className="scr-cap">
       <img src={src} alt={name + ' website'} decoding="async" />
     </div>
   );
@@ -213,6 +210,7 @@ function Live({ id, active, onChange }: { id: ProjectId; active: boolean; onChan
 }
 
 function Pages({ active, onChange }: { active: ProjectId; onChange: () => void }) {
+  const open = usePlace().at === 'screen';
   const [visited, setVisited] = useState<ProjectId[]>([active]);
   useEffect(() => setVisited((v) => (v.includes(active) ? v : [...v, active])), [active]);
   return (
@@ -221,6 +219,12 @@ function Pages({ active, onChange }: { active: ProjectId; onChange: () => void }
         <div key={id} className="scr-page" style={{ visibility: id === active ? 'visible' : 'hidden' }}>
           {id === 'constellator' ? (
             <Constellator active={id === active} onChange={onChange} />
+          ) : id === 'photography' ? (
+            open && id === active ? (
+              <Photography />
+            ) : (
+              <div className="gallery-preview" />
+            )
           ) : LIVE[id] ? (
             <Live id={id} active={id === active} onChange={onChange} />
           ) : (

@@ -280,8 +280,23 @@ html.bare .pb {
   background: var(--ui-background) center top / 100% auto no-repeat;
   pointer-events: none;
 }
-.pb[data-project='photography'] .pb-loading {
-  background-image: url('./screen/placeholders/photography.webp');
+.gallery-preview {
+  background: white url('./screen/gallery.webp') top left / cover no-repeat;
+}
+.gallery-failed {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: white;
+  color: #1d1d1f;
+  font-size: 16px;
+}
+.scr .gallery-failed {
+  font-size: 24px;
+}
+.gallery-failed a {
+  padding: 14px;
+  text-decoration: underline;
 }
 .pb[data-project='doseg'] .pb-loading {
   background-image: url('./screen/placeholders/doseg.webp');
