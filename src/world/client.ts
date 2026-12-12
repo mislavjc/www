@@ -16,19 +16,30 @@ let bottom = 64;
 let resized = () => {};
 export function pickDesk(event: MouseEvent) {
   if (nav.get().at !== 'desk' || document.documentElement.classList.contains('live')) return;
-  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  const poster = event.currentTarget as HTMLElement;
+  const box = poster.getBoundingClientRect();
+  const touchLand = poster.hasAttribute('data-touch-land');
   const portrait = box.width < box.height;
   const width = portrait ? 600 : 1920;
   const height = portrait ? 1500 : 600;
-  const scale = Math.max(box.width / width, box.height / height);
+  const scale = Math.max(
+    box.width / width,
+    touchLand ? poster.querySelector('img')!.getBoundingClientRect().height / 900 : box.height / height,
+  );
   const x = (event.clientX - box.left - box.width / 2) / scale + width / 2;
-  const y = (event.clientY - box.top - box.height / 2) / scale + height / 2;
+  const y = touchLand
+    ? (event.clientY - box.top) / scale
+    : (event.clientY - box.top - box.height / 2) / scale + height / 2;
   const inside = (l: number, t: number, r: number, b: number) => x >= l && x <= r && y >= t && y <= b;
-  if (portrait ? inside(32, 500, 539, 780) : inside(714, 153, 1206, 428)) nav.go(deskTargets.monitor.go);
-  else if (portrait ? inside(445, 837, 590, 939) : inside(1137, 508, 1265, 572)) nav.go(deskTargets.passport.go);
-  else if (portrait ? inside(0, 815, 110, 1028) : inside(672, 467, 780, 540) || inside(538, 540, 738, 600))
+  if (portrait ? inside(60, 464, 540, 731) : inside(730, 76, 1190, 333)) nav.go(deskTargets.monitor.go);
+  else if (portrait ? inside(448, 785, 583, 870) : inside(1118, 403, 1235, 457)) nav.go(deskTargets.passport.go);
+  else if (
+    portrait
+      ? inside(23, 756, 151, 843) || inside(0, 818, 23, 883)
+      : inside(697, 364, 798, 433) || inside(428, 428, 680, 549)
+  )
     nav.go(deskTargets.photos.go);
-  else if (portrait ? inside(80, 400, 510, 500) : inside(734, 32, 1185, 153)) nav.go(deskTargets.shelf.go);
+  else if (portrait ? inside(84, 360, 516, 464) : inside(734, 0, 1185, 76)) nav.go(deskTargets.shelf.go);
 }
 export const ui2d = {
   get bottom() {
