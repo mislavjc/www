@@ -1,4 +1,4 @@
-import { nav } from '../nav';
+import { nav, phoneQuery } from '../nav';
 import { roomPlace, same } from '../places';
 import { room, domRefs } from '../store';
 import { flip, turnBinder } from '../actions';
@@ -7,7 +7,6 @@ import { zagrebLabel } from '../engine/zagreb';
 import { perf } from '../perf';
 import { breakRoom } from '../system/Broken';
 import { HIC_OK, Monitor } from '../engine/monitor';
-import { phoneQuery } from '../screen/Screen';
 import { deskTargets } from './state';
 import type { Dispatch, Input, Output, Start } from './protocol';
 

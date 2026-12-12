@@ -23,10 +23,12 @@ const TITLES: Record<Place['at'], string> = {
 };
 
 type Entry = { place: Place };
+export const phoneQuery = matchMedia('(max-width: 759px), (pointer: coarse) and (max-height: 540px)');
 const keep = location.search + location.hash;
 let cur: Place = parse();
 // cur: where the visitor asked to be (UI follows at once). here: where the camera has arrived (title follows it).
 let here: Place = cur;
+let projectOrigin: { place: Place; y: number } | undefined;
 const subs = new Set<() => void>(),
   hereSubs = new Set<() => void>();
 const emit = (s: Set<() => void>) => s.forEach((f) => f());
@@ -34,8 +36,14 @@ history.replaceState({ place: cur } satisfies Entry, '', href(cur) + keep);
 addEventListener('popstate', (e) => {
   const p = (e.state as Entry | null)?.place ?? parse();
   if (!same(p, cur)) {
+    const origin = projectOrigin;
+    projectOrigin = undefined;
     cur = p;
     emit(subs);
+    if (origin && same(origin.place, p))
+      requestAnimationFrame(() => {
+        if (cur === p) scrollTo({ top: origin.y, behavior: 'instant' });
+      });
   }
 });
 
@@ -46,8 +54,11 @@ export const nav = {
   go(p: Place, mode: 'push' | 'replace' = 'push') {
     if (same(p, cur)) return;
     const st = history.state as Entry | null;
-    if (mode === 'push') history.pushState({ place: p } satisfies Entry, '', href(p) + keep);
-    else history.replaceState({ ...st, place: p }, '', href(p) + keep);
+    if (mode === 'push') {
+      projectOrigin =
+        phoneQuery.matches && p.at === 'screen' && cur.at !== 'screen' ? { place: cur, y: scrollY } : undefined;
+      history.pushState({ place: p } satisfies Entry, '', href(p) + keep);
+    } else history.replaceState({ ...st, place: p }, '', href(p) + keep);
     cur = p;
     emit(subs);
   },

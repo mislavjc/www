@@ -11,12 +11,11 @@ import {
 import { createRoot } from 'react-dom/client';
 import { ORDER, SafariDesk, site, type TabParts } from './SafariTabs';
 import { projects, type ProjectId } from './data';
-import { nav, usePlace } from '../nav';
+import { nav, phoneQuery, usePlace } from '../nav';
 import { mountPage } from '../engine/page';
 import { clock } from '../engine/clock';
 import { LIVE, attach, liveSrc, swReady, useLiveUrl } from './live';
 
-export const phoneQuery = matchMedia('(max-width: 759px), (pointer: coarse) and (max-height: 540px)');
 const subscribe = (notify: () => void) => {
   phoneQuery.addEventListener('change', notify);
   return () => phoneQuery.removeEventListener('change', notify);

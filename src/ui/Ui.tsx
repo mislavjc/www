@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { nav, usePlace, useHere, parse, same, type Place } from '../nav';
+import { nav, phoneQuery, usePlace, useHere, parse, same, type Place } from '../nav';
 import { useRoom, domRefs } from '../store';
 import { flip, cycleRecord, turnBinder, cyclePrint } from '../actions';
 import type { PageSource } from '../engine/pages';
@@ -14,7 +14,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { Tooltip, TooltipContent, createTooltipController } from '@ui-sdk/react/tooltip';
 import { PhoneSafari } from '../screen/PhoneSafari';
-import { phoneQuery, usePhoneScreen, useTab } from '../screen/Screen';
+import { usePhoneScreen, useTab } from '../screen/Screen';
 
 // the scene's hover label: one shared tooltip, anchored to the point over the hovered object the frame loop projects
 const tagTip = createTooltipController<string>();
@@ -149,16 +149,7 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     const r = stage.getBoundingClientRect();
     if (r.top >= -2 && r.bottom <= innerHeight + 2) return;
     const smooth = entering && !reduced();
-    const from = scrollY;
     stage.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'instant' });
-    if (!smooth) return;
-    const restore = () => {
-      requestAnimationFrame(() => {
-        if (nav.get().at !== 'screen') scrollTo({ top: from, behavior: 'instant' });
-      });
-    };
-    addEventListener('popstate', restore, true);
-    return () => removeEventListener('popstate', restore, true);
   }, [atScreen]);
   const bspread = useRoom((s) => s.bspread);
   const atBinder = (here.at === 'photos' || here.at === 'print') && (place.at === 'photos' || place.at === 'print');
