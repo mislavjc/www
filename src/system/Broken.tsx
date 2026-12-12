@@ -1,15 +1,15 @@
-// when the room can't go on (a render error, or the GPU taking the context away): the still stays, the bar goes, and
-// one pill offers a reload, the same pill as the 500 page
-import { Component, useEffect, useState, type ReactNode } from 'react';
+import { Component, useLayoutEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { nav, usePlace } from '../nav';
+import { room } from '../store';
+import { deskTargets } from '../world/state';
 
-let broken = false;
-const subs = new Set<() => void>();
 export const breakRoom = () => {
-  if (broken) return;
-  broken = true;
+  if (room.get().fallback) return;
   document.documentElement.classList.remove('live');
   document.documentElement.classList.add('broken');
-  subs.forEach((f) => f());
+  Object.assign(window, { __ready: false });
+  room.set({ fallback: true, targets: Object.values(deskTargets), hover: null });
 };
 
 export class RoomBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
@@ -26,22 +26,29 @@ export class RoomBoundary extends Component<{ children: ReactNode }, { failed: b
   }
 }
 
-export function BrokenPill() {
-  const [on, setOn] = useState(broken);
-  useEffect(() => {
-    const f = () => setOn(true);
-    subs.add(f);
-    return () => {
-      subs.delete(f);
-    };
-  }, []);
-  if (!on) return null;
-  return (
-    <nav className="sys" aria-label="Way back">
-      <output>Something broke</output>
+export function StillRoom() {
+  const place = usePlace();
+  useLayoutEffect(() => {
+    window.dispatchEvent(new Event('room-place'));
+    nav.arrived(place);
+  }, [place]);
+  if (place.at === 'screen') return null;
+  return createPortal(
+    <nav className="sys still-room" aria-label="Room view" data-desk={place.at === 'desk' || undefined}>
+      {place.at !== 'desk' && (
+        <button type="button" onClick={() => nav.go({ at: 'desk' })}>
+          Back to desk
+        </button>
+      )}
+      {(place.at === 'photos' || place.at === 'print') && (
+        <button type="button" onClick={() => nav.go(deskTargets.monitor.go)}>
+          Gallery
+        </button>
+      )}
       <button type="button" onClick={() => location.reload()}>
-        Reload
+        Retry 3D
       </button>
-    </nav>
+    </nav>,
+    document.getElementById('stage-body')!,
   );
 }

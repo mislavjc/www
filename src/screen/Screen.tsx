@@ -279,6 +279,11 @@ export function mountScreen(el: HTMLElement, onChange: () => void) {
   // a scrolled capture repaints the screen too
   el.addEventListener('scroll', onChange, { capture: true, passive: true });
   el.addEventListener('load', onChange, { capture: true });
-  createRoot(el).render(<Screen onChange={onChange} />);
+  const root = createRoot(el);
+  root.render(<Screen onChange={onChange} />);
+  return () => {
+    st.remove();
+    queueMicrotask(() => root.unmount());
+  };
 }
 export type { ReactNode };

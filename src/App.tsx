@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { usePhoneScreen } from './screen/Screen';
-import { RoomBoundary, BrokenPill } from './system/Broken';
+import { RoomBoundary, StillRoom } from './system/Broken';
 import { Ui } from './ui/Ui';
 import { flip } from './actions';
 import { SPREAD_COUNT } from './passport40/spreads';
@@ -8,7 +8,7 @@ import { nav, usePlace } from './nav';
 import { perf } from './perf';
 import { clock } from './engine/clock';
 import { engine, mountRoom } from './world/client';
-import { room } from './store';
+import { room, useRoom } from './store';
 
 function Canvas() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -20,6 +20,7 @@ function Canvas() {
 export function App() {
   const place = usePlace();
   const phone = usePhoneScreen();
+  const fallback = useRoom((s) => s.fallback);
   const waiting = phone && place.at === 'screen' && place.tab !== 'constellator';
   const [started, setStarted] = useState(!waiting);
   useEffect(() => {
@@ -27,8 +28,8 @@ export function App() {
   }, [waiting]);
   return (
     <>
-      <RoomBoundary>{started && <Canvas />}</RoomBoundary>
-      <BrokenPill />
+      <RoomBoundary>{started && !fallback && <Canvas />}</RoomBoundary>
+      {fallback && <StillRoom />}
       <Ui onProjectReady={() => setStarted(true)} />
     </>
   );

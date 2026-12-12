@@ -1,14 +1,14 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { nav, phoneQuery, usePlace, useHere, parse, same, type Place } from '../nav';
-import { useRoom, domRefs } from '../store';
+import { room, useRoom, domRefs } from '../store';
 import { flip, cycleRecord, turnBinder, cyclePrint } from '../actions';
 import type { PageSource } from '../engine/pages';
 import { PHOTO, caption as printCaption } from '../binder3d/photos';
 import { SPREAD_COUNT } from '../passport40/spreads';
 import { byId } from '../content';
 import { perf } from '../perf';
-import { engine } from '../world/client';
+import { engine, pickDesk } from '../world/client';
 import { Icon } from './Icon';
 import { AnimatePresence, motion } from 'motion/react';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
@@ -139,7 +139,8 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
       domRefs.tagMoved = null;
     };
   }, [tagId]);
-  const atScreen = phone && place.at === 'screen';
+  const fallback = useRoom((s) => s.fallback);
+  const atScreen = (phone || fallback) && place.at === 'screen';
   const previous = useRef(atScreen);
   useLayoutEffect(() => {
     const entering = !previous.current;
@@ -160,7 +161,7 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     stage.tabIndex = -1;
     if (
       nav.get().at !== 'desk' &&
-      !(phoneQuery.matches && nav.get().at === 'screen') &&
+      !((phoneQuery.matches || room.get().fallback) && nav.get().at === 'screen') &&
       scrollY === 0 &&
       stage.getBoundingClientRect().bottom > innerHeight + 2
     )
@@ -182,7 +183,7 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
       const next = parse(new URL(a.href));
-      const opening = next.at === 'screen' && nav.get().at !== 'screen' && phoneQuery.matches;
+      const opening = next.at === 'screen' && nav.get().at !== 'screen' && (phoneQuery.matches || room.get().fallback);
       nav.go(next);
       if (opening) return;
       const r = stage.getBoundingClientRect();
@@ -231,6 +232,8 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     addEventListener('pointerup', onUp);
     addEventListener('pointercancel', cancel);
     document.addEventListener('click', onClick);
+    const poster = document.getElementById('poster')!;
+    poster.addEventListener('click', pickDesk);
     return () => {
       resize.disconnect();
       removeEventListener('resize', align);
@@ -239,6 +242,7 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
       removeEventListener('pointerup', onUp);
       removeEventListener('pointercancel', cancel);
       document.removeEventListener('click', onClick);
+      poster.removeEventListener('click', pickDesk);
     };
   }, []);
 

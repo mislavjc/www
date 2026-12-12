@@ -14,7 +14,7 @@ const q = new URLSearchParams(location.search);
 const t0 = performance.now();
 let bottom = 64;
 let resized = () => {};
-function pickDesk(event: MouseEvent) {
+export function pickDesk(event: MouseEvent) {
   if (nav.get().at !== 'desk' || document.documentElement.classList.contains('live')) return;
   const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
   const portrait = box.width < box.height;
@@ -78,8 +78,16 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
   const steps: Array<() => void> = [];
   const fail = () => {
     if (signal.aborted) return;
-    if (worker && !engine) retry();
-    else breakRoom();
+    abort.abort();
+    if (!worker) {
+      breakRoom();
+      return;
+    }
+    worker.terminate();
+    document.documentElement.classList.remove('live');
+    Object.assign(window, { __ready: false });
+    window.dispatchEvent(new Event('room-place'));
+    retry();
   };
   const receive = (event: Output) => {
     if (signal.aborted) return;
@@ -214,7 +222,6 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
   };
   const off = nav.subscribe(syncPlace);
   phoneQuery.addEventListener('change', syncPlace, { signal });
-  document.getElementById('poster')?.addEventListener('click', pickDesk, { signal });
   resized = () => dispatch({ type: 'resize', size: size() });
   const resize = new ResizeObserver(resized);
   resize.observe(canvas);
@@ -264,7 +271,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
     resize.disconnect();
     resized = () => {};
     worker?.terminate();
-    engine?.monitor.layer.remove();
+    engine?.monitor.dispose();
     engine = null;
   };
 }

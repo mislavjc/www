@@ -57,6 +57,11 @@ export class Monitor {
   interactive = false;
   snapMs: number[] = [];
   private openScreen?: HTMLButtonElement;
+  private unmount: () => void;
+  dispose() {
+    this.layer.remove();
+    this.unmount();
+  }
 
   private snapPending = false;
   private lastSnap = 0;
@@ -138,7 +143,7 @@ export class Monitor {
       if (mode === 'snap') this.el.style.opacity = '0';
     }
     this.el.className = 'scr';
-    mountScreen(this.el, () => this.changed());
+    this.unmount = mountScreen(this.el, () => this.changed());
     this.setInteractive(false);
   }
   private changed() {

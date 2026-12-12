@@ -368,7 +368,7 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
   const gl = new THREE.WebGLRenderer({
     canvas,
     antialias: q.has('nodof'),
-    powerPreference: 'high-performance',
+    powerPreference: coarse ? 'default' : 'high-performance',
     stencil: false,
   });
   gl.shadowMap.enabled = true;
@@ -503,7 +503,11 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
       seat: 0,
       rig: new Rig(cam),
       outline: new Outline(gl),
-      dof: q.has('nodof') ? null : new RestDof(1.01, 7, constrained),
+      dof:
+        q.has('nodof') ||
+        !(gl.extensions.has('EXT_color_buffer_float') || gl.extensions.has('EXT_color_buffer_half_float'))
+          ? null
+          : new RestDof(1.01, 7, constrained || (coarse && typeof document !== 'undefined')),
     };
     const panel = room.screen.material as THREE.MeshBasicMaterial;
     panel.onBeforeCompile = (sh) => {
