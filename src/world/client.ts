@@ -55,6 +55,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
     return {
       width: Math.max(1, width),
       height: Math.max(1, height),
+      phone: phoneQuery.matches,
       dpr: Math.min(devicePixelRatio, q.has('dpr') ? +q.get('dpr')! : 2),
       bottom,
     };

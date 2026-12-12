@@ -721,11 +721,19 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
       if (visible && wc.onScreen(cam)) invalidate();
     }, 1000);
   }
+  function frameRoom() {
+    const { width, height, bottom } = size;
+    if (size.phone && width >= height) {
+      cam.setViewOffset(width, height - Math.min(bottom, height * 0.3), 0, 0, width, height);
+    } else {
+      cam.aspect = aspect;
+      cam.clearViewOffset();
+    }
+  }
   function resize(next: Size) {
     size = next;
     aspect = size.width / size.height;
-    cam.aspect = aspect;
-    cam.updateProjectionMatrix();
+    frameRoom();
     gl.setDrawingBufferSize(size.width, size.height, size.dpr);
     e.outline.setSize(size.width * size.dpr, size.height * size.dpr);
     const arrive = e.rig.moving ? e.rig.onArrive : null;
@@ -780,7 +788,11 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
     const np = nav.get();
     if (np.at === 'print' && e.binder.lifted !== np.n && !e.binder.busy && BSPREADS[e.binder.idx]?.n.includes(np.n))
       e.binder.liftN(np.n);
-    e.binder.printReserve = Math.min(0.6, (Math.max(size.bottom, coarse ? 150 : 120) + 12) / size.height);
+    e.binder.printReserve = size.phone
+      ? aspect >= 1
+        ? 0.04
+        : size.bottom / size.height
+      : Math.min(0.6, (Math.max(size.bottom, coarse ? 150 : 120) + 12) / size.height);
     const bm = e.binder.step(bdt, cam);
     // a turn waiting on its pages shows in the controls (the turn is kept, never dropped)
     if (passport.waiting !== store.get().turning) store.set({ turning: passport.waiting });
@@ -1044,8 +1056,12 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
       case 'resize':
         if (size.width !== event.size.width || size.height !== event.size.height || size.dpr !== event.size.dpr)
           resize(event.size);
-        else if (size.bottom !== event.size.bottom) {
+        else if (size.bottom !== event.size.bottom || size.phone !== event.size.phone) {
           size = event.size;
+          if (aspect >= 1) {
+            frameRoom();
+            invalidate();
+          }
           if (inB(current) || current.at === 'passport' || current.at === 'record') invalidate();
         }
         break;

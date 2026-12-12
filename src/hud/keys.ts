@@ -66,7 +66,7 @@ const WASD: Record<string, string> = {
 const ORDER = ['shelf', 'monitor', 'passport', 'photos', 'tmonitor', 'tpassport', 'tphotos'];
 
 const hoverOf = (list: Target[]) => list.find((t) => t.id === room.get().hover) ?? list[0];
-function pickRecord(d: number) {
+export function pickRecord(d: number) {
   const list = room.targetsIn('shelf');
   if (!list.length) return;
   const i = list.findIndex((t) => t.id === room.get().hover);
