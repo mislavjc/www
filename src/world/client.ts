@@ -1,4 +1,5 @@
 import { nav } from '../nav';
+import { roomPlace, same } from '../places';
 import { room, domRefs } from '../store';
 import { flip, turnBinder } from '../actions';
 import { clock } from '../engine/clock';
@@ -59,10 +60,11 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
       bottom,
     };
   };
+  let camera = roomPlace(nav.get(), phoneQuery.matches);
   const init: Start = {
     canvas,
     size: size(),
-    place: nav.get(),
+    place: camera,
     search: location.search,
     hic: HIC_OK,
     model: document.querySelector<HTMLMetaElement>('meta[name="room-model"]')?.content ?? '/assets/room/room.glb',
@@ -199,10 +201,20 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
         dispatch({ type: 'step', value });
       }),
   });
-  const off = nav.subscribe(() => {
+  const syncPlace = () => {
     if (!document.documentElement.classList.contains('live')) window.dispatchEvent(new Event('room-place'));
-    dispatch({ type: 'place', place: nav.get() });
-  });
+    const place = nav.get();
+    const next = roomPlace(place, phoneQuery.matches);
+    if (same(camera, next)) {
+      nav.arrived(place);
+      return;
+    }
+    camera = next;
+    dispatch({ type: 'place', place: camera });
+    if (camera !== place) nav.arrived(place);
+  };
+  const off = nav.subscribe(syncPlace);
+  phoneQuery.addEventListener('change', syncPlace, { signal });
   document.getElementById('poster')?.addEventListener('click', pickDesk, { signal });
   resized = () => dispatch({ type: 'resize', size: size() });
   const resize = new ResizeObserver(resized);
@@ -228,6 +240,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
     { signal, passive: true },
   );
   const pointer = (n: PointerEvent) => {
+    if (phoneQuery.matches && nav.get().at === 'screen') return;
     if (!engine || (n.target !== canvas && n.type !== 'pointerup' && n.type !== 'pointercancel')) return;
     if (n.type === 'pointermove' && n.pointerType !== 'mouse') return;
     const { clientX, clientY, button, pointerId, pointerType, isPrimary } = n;

@@ -3,6 +3,7 @@ import { projects, type ProjectId } from './data';
 import { Constellator, selectTab } from './Screen';
 import { nav } from '../nav';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { LIVE, attach, liveSrc, prepareSites, useLiveUrl } from './live';
 import { PAGE_CSS } from '../engine/page';
 import { Toolbar, ToolbarButton, ToolbarLink } from '@ui-sdk/react/toolbar';
@@ -14,7 +15,7 @@ const MURL: Record<ProjectId, string> = {
   stamped: 'stamped.today',
   doseg: 'doseg.hr',
   constellator: 'mislavjc.com/constellator',
-  photography: 'photography.mislavjc.com',
+  photography: 'photos.mislavjc.com',
   cadro: 'cadro.us',
   acj: 'acj-aims.hr',
   logokod: 'logokod.hr',
@@ -51,7 +52,16 @@ function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
   // eslint-disable-next-line react/iframe-missing-sandbox -- same-origin through our proxy and hooked by attach(); see Screen.tsx
   return (
     <>
-      {loaded === null && <output className="pb-loading">{MURL[id]}…</output>}
+      {loaded === null && (
+        <output className="pb-loading">
+          <span className="sr-only">Loading {MURL[id]}</span>
+          <img
+            alt=""
+            fetchPriority="low"
+            src={`/sites/m/${id}${id === 'photography' || id === 'doseg' ? '-preview' : ''}.webp`}
+          />
+        </output>
+      )}
       {loaded === false && (
         <div className="pb-cap">
           <a href={projects.find((p) => p.id === id)!.url} target="_blank" rel="noreferrer">
@@ -78,16 +88,17 @@ function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
 
 export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: () => void }) {
   const browser = useRef<HTMLElement>(null);
+  const present = useIsPresent();
+  const reduce = useReducedMotion();
   useLayoutEffect(() => {
+    if (!present) return;
     const stage = document.getElementById('stage')!;
     const panel = browser.current!;
-    const r = stage.getBoundingClientRect();
-    if (r.top < -2 || r.bottom > innerHeight + 2) stage.scrollIntoView({ block: 'start', behavior: 'instant' });
     panel.focus({ preventScroll: true });
     return () => {
       if (panel.contains(document.activeElement)) stage.focus({ preventScroll: true });
     };
-  }, []);
+  }, [present]);
   const i = ORDER.indexOf(active),
     p = projects.find((x) => x.id === active)!;
   const addr = useLiveUrl(active, MURL[active]);
@@ -96,7 +107,18 @@ export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: (
     if (n) selectTab(n);
   };
   return (
-    <section className="pb" data-project={active} aria-label="Projects" tabIndex={-1} ref={browser}>
+    <motion.section
+      className="pb"
+      data-project={active}
+      aria-label="Projects"
+      tabIndex={-1}
+      ref={browser}
+      inert={!present}
+      initial={{ opacity: 0, y: reduce ? 0 : 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: reduce ? 0 : 6 }}
+      transition={{ duration: reduce ? 0 : present ? 0.2 : 0.13, ease: [0.23, 1, 0.32, 1] }}
+    >
       <div className="pb-page">
         {active === 'constellator' ? (
           <>
@@ -141,6 +163,6 @@ export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: (
           </ToolbarLink>
         </Toolbar>
       </div>
-    </section>
+    </motion.section>
   );
 }

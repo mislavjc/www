@@ -214,7 +214,7 @@
   }
 }
 /* seated at a site on a phone, the Safari layer's own ✕ is the way out; the bar would sit on its toolbar */
-.stage-body:has(.pb) .hb-wrap {
+.stage-body:has(.pb:not([inert])) .hb-wrap {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {

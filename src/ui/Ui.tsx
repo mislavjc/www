@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { nav, usePlace, useHere, parse, same, type Place } from '../nav';
 import { useRoom, domRefs } from '../store';
@@ -10,11 +10,11 @@ import { byId } from '../content';
 import { perf } from '../perf';
 import { engine } from '../world/client';
 import { Icon } from './Icon';
-import { motion } from 'motion/react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { Tooltip, TooltipContent, createTooltipController } from '@ui-sdk/react/tooltip';
 import { PhoneSafari } from '../screen/PhoneSafari';
-import { usePhoneScreen, useTab } from '../screen/Screen';
+import { phoneQuery, usePhoneScreen, useTab } from '../screen/Screen';
 
 // the scene's hover label: one shared tooltip, anchored to the point over the hovered object the frame loop projects
 const tagTip = createTooltipController<string>();
@@ -140,6 +140,16 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     };
   }, [tagId]);
   const atScreen = phone && place.at === 'screen';
+  const previous = useRef(atScreen);
+  useLayoutEffect(() => {
+    const entering = !previous.current;
+    previous.current = atScreen;
+    if (!atScreen) return;
+    const stage = document.getElementById('stage')!;
+    const r = stage.getBoundingClientRect();
+    if (r.top < -2 || r.bottom > innerHeight + 2)
+      stage.scrollIntoView({ block: 'start', behavior: entering && !reduced() ? 'smooth' : 'instant' });
+  }, [atScreen]);
   const bspread = useRoom((s) => s.bspread);
   const atBinder = (here.at === 'photos' || here.at === 'print') && (place.at === 'photos' || place.at === 'print');
   const pr = place.at === 'print' ? PHOTO(place.n) : null;
@@ -147,7 +157,12 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
   useEffect(() => {
     const stage = document.getElementById('stage')!;
     stage.tabIndex = -1;
-    if (nav.get().at !== 'desk' && scrollY === 0 && stage.getBoundingClientRect().bottom > innerHeight + 2)
+    if (
+      nav.get().at !== 'desk' &&
+      !(phoneQuery.matches && nav.get().at === 'screen') &&
+      scrollY === 0 &&
+      stage.getBoundingClientRect().bottom > innerHeight + 2
+    )
       stage.scrollIntoView({ block: 'start', behavior: 'instant' });
     const stageY = () => stage.getBoundingClientRect().top + scrollY;
     let previousY = stageY();
@@ -165,7 +180,10 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
       const a = (e.target as HTMLElement).closest?.<HTMLAnchorElement>('a[data-place]');
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
-      nav.go(parse(new URL(a.href)));
+      const next = parse(new URL(a.href));
+      const opening = next.at === 'screen' && nav.get().at !== 'screen' && phoneQuery.matches;
+      nav.go(next);
+      if (opening) return;
       const r = stage.getBoundingClientRect();
       if (r.top < -2 || r.bottom > innerHeight + 2)
         stage.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
@@ -318,8 +336,10 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
           </>
         )}
       </Toolbar>
-      {atScreen &&
-        createPortal(<PhoneSafari active={tab} onReady={onProjectReady} />, document.getElementById('stage-body')!)}
+      {createPortal(
+        <AnimatePresence>{atScreen && <PhoneSafari active={tab} onReady={onProjectReady} />}</AnimatePresence>,
+        document.getElementById('stage-body')!,
+      )}
       <Hud />
       {/* PROTOTYPE nav-hud (?nav=a|b|c|d): one mount block, delete with the decision */}
     </div>

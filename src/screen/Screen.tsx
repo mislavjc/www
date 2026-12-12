@@ -236,7 +236,6 @@ function Pages({ active, onChange }: { active: ProjectId; onChange: () => void }
 function Screen({ onChange }: { onChange: () => void }) {
   const active = useTab();
   const phone = usePhoneScreen();
-  const seated = usePlace().at === 'screen';
   useLayoutEffect(() => {
     onChange();
   });
@@ -251,7 +250,7 @@ function Screen({ onChange }: { onChange: () => void }) {
           bar={false}
           parts={PARTS}
           page={
-            phone && seated ? (
+            phone && active !== 'constellator' ? (
               <div className="scr-page">
                 <Capture id={active} src={'/sites/' + active + '.webp'} />
               </div>
