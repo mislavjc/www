@@ -45,6 +45,7 @@ function Ready() {
       .then(() => {
         if (gone) return;
         world.drawable = true;
+        if (nav.get().at === 'desk') world.passport.loadPages();
         invalidate();
         requestAnimationFrame(() =>
           requestAnimationFrame(() => {
@@ -53,11 +54,6 @@ function Ready() {
             performance.mark('first-interactive-frame');
             document.documentElement.classList.add('live');
             Object.assign(window, { __ready: true });
-            // the first spread streams in while nobody's looking, so the first open never waits
-            const idle =
-              (window as unknown as { requestIdleCallback?: (f: () => void, o?: object) => void })
-                .requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1200));
-            idle(() => world.passport.loadPages(), { timeout: 2500 });
           }),
         );
       })

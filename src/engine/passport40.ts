@@ -289,7 +289,7 @@ export class Passport40 {
       this.last = now;
       return false;
     }
-    const dt = Math.min(0.15, Math.max(0, (now - this.last) / 1000));
+    const dt = Math.min(0.3, Math.max(0, ((now - this.last) / 1000) * 1.35));
     const steps = Math.max(1, Math.ceil(dt * 60));
     this.last = now;
     if (this.coverHold) {
@@ -319,7 +319,7 @@ export class Passport40 {
     });
     this.cull();
     const target = this.states[0].theta / Math.PI;
-    this.open = this.reduced ? target : THREE.MathUtils.damp(this.open, target, 8, dt);
+    this.open = this.reduced ? target : THREE.MathUtils.damp(this.open, target, 14, dt);
     if (Math.abs(target - this.open) < 1e-4) this.open = target;
     this.layout(ease(Math.min(1, this.open * 1.6)));
     return true;

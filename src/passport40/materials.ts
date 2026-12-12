@@ -81,8 +81,19 @@ const PAPER = new THREE.Color('#E9E6DE').multiply(
 export const TURN = { leaf: { value: -1 }, mid: { value: new THREE.Vector2() }, tip: { value: new THREE.Vector2() } };
 const PAGE_LEAF: Record<string, number> = { ic: 0, ib: 7 };
 for (let i = 1; i <= 12; i++) PAGE_LEAF['p' + i] = Math.ceil(i / 2); // paper albedo under the room light; texture art is multiplied by it
-export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): Mats {
+function coverArt(finish: Finish, mobile: boolean) {
   const m = mobile ? '@m' : '';
+  return Promise.all([
+    tex(`cover_${finish === 'gold' ? 'gold' : 'silver'}${m}.webp`),
+    tex(`cover_n${m}.webp`, false),
+    tex(`cover_orm${m}.webp`, false),
+  ]);
+}
+export function prepareCover(mobile: boolean) {
+  void coverArt('silver', mobile).catch(() => {});
+  void tex('paper_n.webp', false, true).catch(() => {});
+}
+export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): Mats {
   const silver = finish !== 'gold';
   const base = silver ? BLACK : NAVY;
   const sheen = new THREE.Color(silver ? '#5d5c62' : '#5a6a88');
@@ -99,20 +110,16 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
   coverOut.anisotropy = 0.4;
   coverOut.anisotropyRotation = 0.3;
   coverOut.envMapIntensity = silver ? 3.2 : 2.2;
-  const finishUrl = `cover_${silver ? 'silver' : 'gold'}${m}.webp`;
-  void Promise.all([tex(finishUrl), tex(`cover_n${m}.webp`, false), tex(`cover_orm${m}.webp`, false)]).then(
-    ([a, n, orm]) => {
-      coverOut.map = a;
-      coverOut.normalMap = n;
-      coverOut.roughnessMap = orm;
-      coverOut.metalnessMap = orm;
-      coverOut.aoMap = orm;
-      coverOut.aoMapIntensity = 1;
-      coverOut.needsUpdate = true;
-      onLoad();
-    },
-    onLoad,
-  );
+  void coverArt(finish, mobile).then(([a, n, orm]) => {
+    coverOut.map = a;
+    coverOut.normalMap = n;
+    coverOut.roughnessMap = orm;
+    coverOut.metalnessMap = orm;
+    coverOut.aoMap = orm;
+    coverOut.aoMapIntensity = 1;
+    coverOut.needsUpdate = true;
+    onLoad();
+  }, onLoad);
   const backOut = new THREE.MeshPhysicalMaterial({
     color: base,
     roughness: 0.6,
@@ -194,15 +201,15 @@ export function pageArt(id: string, mobile: boolean, gl: THREE.WebGLRenderer) {
   const file = `pages/${id}${mobile ? '@m' : ''}.ktx2`;
   let p = art.get(file);
   if (!p) {
-    p = pageLoader(gl)
-      .loadAsync(BASE + file)
-      .then((t) => {
-        t.colorSpace = THREE.SRGBColorSpace;
-        t.anisotropy = 8;
-        t.minFilter = THREE.LinearMipmapLinearFilter;
-        gl.initTexture(t); // upload now, while the book is idle, not on the frame that first shows it
-        return t;
-      });
+    const ktx = pageLoader(gl);
+    void ktx.init().catch(() => {});
+    p = ktx.loadAsync(BASE + file).then((t) => {
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 8;
+      t.minFilter = THREE.LinearMipmapLinearFilter;
+      gl.initTexture(t); // upload now, while the book is idle, not on the frame that first shows it
+      return t;
+    });
     art.set(file, p);
   }
   return p;

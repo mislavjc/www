@@ -115,8 +115,15 @@ function Live({ id, active, onChange }: { id: ProjectId; active: boolean; onChan
   const [doc, setDoc] = useState<Document | null>(null);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    void swReady.then(() => setOk(true));
-  }, []);
+    if (place === 'passport' || ok) return;
+    let cancelled = false;
+    void swReady.then(() => {
+      if (!cancelled) setOk(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [place, ok]);
   useEffect(() => {
     const frame = ref.current;
     if (!active || !frame || !loaded || !doc || (place !== 'desk' && place !== 'screen')) return;

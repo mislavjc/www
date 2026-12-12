@@ -15,6 +15,7 @@ import { nightness, patchDayNight, uNight } from '../engine/daylight';
 import { blobShadow } from '../engine/shadow';
 import { Records } from '../engine/records';
 import { Passport40 as Passport, setPageNight } from '../engine/passport40';
+import { prepareCover, pageArt } from '../passport40/materials';
 import { Binder, SPREADS as BSPREADS } from '../binder3d/binder';
 import { ROOM as BINDER_ROOM } from '../binder3d/config';
 import { Monitor, HIC_OK, type ScreenMode } from '../engine/monitor';
@@ -343,6 +344,7 @@ const under = (o: THREE.Object3D | null, root: THREE.Object3D) => {
 };
 
 class RoomLoader extends GLTFLoader {
+  onModel?: () => void;
   override load(
     url: string,
     onLoad: (model: GLTF) => void,
@@ -352,7 +354,10 @@ class RoomLoader extends GLTFLoader {
     if (!url.endsWith('.bin')) return super.load(url, onLoad, onProgress, onError);
     void fetchOk(url)
       .then((r) => new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
-      .then((data) => this.parseAsync(data, ROOM))
+      .then((data) => {
+        this.onModel?.();
+        return this.parseAsync(data, ROOM);
+      })
       .then(onLoad)
       .catch(() => super.load(ROOM + 'room.glb', onLoad, onProgress, onError));
   }
@@ -365,6 +370,10 @@ export function World() {
   const model = document.querySelector<HTMLLinkElement>('#room-model')?.href ?? ROOM + 'room.glb';
   const gltf = useLoader(RoomLoader, BAKED ? model : '/assets/records.glb', (l) => {
     l.setMeshoptDecoder(MeshoptDecoder);
+    l.onModel = () => {
+      prepareCover(coarse);
+      if (nav.get().at === 'passport') for (const id of ['ic', 'p1']) void pageArt(id, coarse, gl).catch(() => {});
+    };
   });
   const probe = useLoader(HDRLoader, BAKED ? ROOM + 'probe-desk-day.hdr' : '/assets/probe-desk.hdr');
   const place = usePlace();
@@ -610,6 +619,14 @@ export function World() {
 
   // place changes: move the camera, and run each place's own entrance/exit
   const prev = useRef<Place | null>(null);
+  const openOnApproach = useRef(false);
+  function openPassport() {
+    if (!openOnApproach.current) return;
+    openOnApproach.current = false;
+    if (store.get().spread || e.passport.waiting || e.passport.spread) return;
+    e.passport.go(1);
+    store.set({ spread: 1 });
+  }
   useEffect(() => {
     const was = prev.current;
     prev.current = place;
@@ -655,17 +672,14 @@ export function World() {
         void records.loadCovers?.();
       }
       if (place.at === 'screen') monitor.setInteractive(true);
-      // arriving opens the book, unless a turn asked for during the move is already on its way (keep that one)
-      if (place.at === 'passport' && store.get().spread === 0 && !passport.waiting && passport.spread === 0) {
-        passport.go(1);
-        store.set({ spread: 1 });
-      }
+      openPassport();
       if (place.at === 'photos' && e.binder.idx === 0) {
         e.binder.go(1);
         store.set({ bspread: 1 });
       }
       invalidate();
     };
+    openOnApproach.current = place.at === 'passport';
     if (!was) {
       rig.set(to);
       arrive();
@@ -732,6 +746,7 @@ export function World() {
     if (!e.drawable) return;
     const { rig, records, passport, monitor, outline } = e;
     const camMoving = rig.update();
+    if (rig.moving && rig.t0 + rig.dur - clock.now() <= 380) openPassport();
     cam.updateMatrixWorld();
     // seated, the page shows its true colours: the room-matched tint goes to white and the glass reflection fades out
     const seatTo = nav.get().at === 'screen' ? 1 : 0,

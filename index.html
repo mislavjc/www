@@ -126,13 +126,32 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{height:100vh}ht
   var ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dc = Math.asin(Math.sin(e) * Math.sin(L)), h = (((18.697374558 + 24.06570982441908 * t) % 24 + 24) % 24 * 15 + 15.98) * R - ra;
   var el = Math.asin(Math.sin(45.81 * R) * Math.sin(dc) + Math.cos(45.81 * R) * Math.cos(dc) * Math.cos(h)) / R, md = (location.search.match(/[?&]mode=(day|night)/) || [])[1];
   var night = md ? md === 'night' : !/[?&]at=/.test(location.search) && el < -3.4;
-  var k = place + (port ? '-port' : '-land') + (night ? '-night' : '');
   if (port) po.className = 'poster port';
-  if (LQ[k]) po.style.backgroundImage = 'url(' + LQ[k] + ')';
-  if (LQ[k]) {
+  function poster(view) {
+    var k = view + (port ? '-port' : '-land') + (night ? '-night' : '');
+    if (!LQ[k]) return;
+    po.style.backgroundImage = 'url(' + LQ[k] + ')';
     var src = '/poster/' + k + '.webp', im = new Image(), b = po.querySelector('b');
     im.fetchPriority = 'high'; im.src = src;
     b.style.setProperty('--hi', 'url(' + src + ')');
+  }
+  poster(place);
+  if (location.pathname === '/') {
+    var homeTitle = d.title;
+    function bookRoute() {
+      if (window.__app) return;
+      var book = location.pathname === '/passport';
+      d.title = book ? 'Passport · ' + homeTitle : homeTitle;
+      poster(book ? 'table' : 'desk');
+    }
+    top.querySelector('a[data-id="passport"]').addEventListener('click', function (event) {
+      if (window.__app || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.pathname !== '/passport') history.pushState(null, '', '/passport' + location.search + location.hash);
+      bookRoute();
+      st.scrollIntoView({ block: 'start' });
+    });
+    addEventListener('popstate', bookRoute);
   }
 })();
 </script>
