@@ -29,6 +29,7 @@ it('routes nested assets and links from a Logokod client back to its own proxy',
   let handle!: (event: object) => void;
   runInNewContext(script, {
     URL,
+    Headers,
     Response,
     location: { origin },
     self: {
@@ -37,7 +38,14 @@ it('routes nested assets and links from a Logokod client back to its own proxy',
       },
     },
     caches: { open: async () => ({ put() {}, match() {} }) },
-    fetch: async (target: string) => target,
+    fetch: async (target: string, init: RequestInit) => {
+      assert.equal(init.credentials, 'omit');
+      const headers = new Headers(init.headers);
+      assert.equal(headers.get('authorization'), null);
+      assert.equal(headers.get('cookie'), null);
+      assert.equal(headers.get('accept'), 'text/html');
+      return target;
+    },
   });
   let pending!: Promise<unknown>;
   handle({
@@ -54,7 +62,13 @@ it('routes nested assets and links from a Logokod client back to its own proxy',
   ]) {
     handle({
       clientId: 'frame',
-      request: new Request(url),
+      request: new Request(url, {
+        headers: {
+          authorization: 'Bearer test',
+          cookie: 'sid=1',
+          accept: 'text/html',
+        },
+      }),
       respondWith(p: Promise<unknown>) {
         pending = p;
       },

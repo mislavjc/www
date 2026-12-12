@@ -261,7 +261,10 @@ const STATIC_DIRS = [
 ];
 write(
   '_headers',
-  `/_app/*
+  `https://:version.:subdomain.workers.dev/*
+  X-Robots-Tag: noindex
+
+/_app/*
   Cache-Control: public, max-age=31536000, immutable
 
 ${STATIC_DIRS.map((dir) => `/${dir}/*\n  Cache-Control: public, max-age=86400, stale-while-revalidate=604800`).join('\n\n')}

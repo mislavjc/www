@@ -3,17 +3,18 @@
 // (mislavjc/logokod-web): state lives in the Cloudflare account (Cloudflare.state()), so CI and local deploys share it.
 //
 // Stages: `production` (deploy:production), `pr-<n>` per pull request (CI), anything else for local tries.
-// The custom domain is opt-in: production stays on workers.dev until ATTACH_CUSTOM_DOMAIN=true is set for a
-// production deploy, which attaches mislavjc.com and redirects www to it. Moving the live domain is Mislav's call.
 import * as Cloudflare from '@alchemy.run/cloudflare';
 import * as Alchemy from 'alchemy';
 import * as Effect from 'effect/Effect';
 
 const STAGE = process.env.ALCHEMY_STAGE ?? `dev_${process.env.USER ?? 'local'}`;
-const PRODUCTION = STAGE === 'production';
-const ATTACH_CUSTOM_DOMAIN = process.env.ATTACH_CUSTOM_DOMAIN === 'true';
-if (ATTACH_CUSTOM_DOMAIN && !PRODUCTION) {
-  throw new Error('ATTACH_CUSTOM_DOMAIN only applies to the production stage.');
+if (
+  process.env.ATTACH_CUSTOM_DOMAIN &&
+  process.env.ATTACH_CUSTOM_DOMAIN !== 'false'
+) {
+  throw new Error(
+    'Domain attachment is separate from deployment. Follow the cutover runbook in README.md.',
+  );
 }
 
 // Directories served straight from the asset layer, never through the Worker (keep in sync with public/ and the
@@ -54,9 +55,6 @@ export const Website = Cloudflare.Website.StaticSite('Website', {
     runWorkerFirst: ['/*', ...STATIC_DIRS.map((dir) => `!/${dir}/*`)],
   },
   observability: { enabled: true },
-  ...(ATTACH_CUSTOM_DOMAIN
-    ? { domain: { name: 'mislavjc.com', redirects: ['www.mislavjc.com'] } }
-    : {}),
 });
 
 export default Alchemy.Stack(

@@ -1,7 +1,7 @@
 // Same-origin reverse proxy for Mislav's own sites: /__site/<id>/* → the site, so the monitor in the room can paint
 // them (cross-origin frames are never painted into the canvas) and the page can reach into them. Port of the preview's
 // Node proxy (the crew's realtime-room-app/tools/proxy.mjs, WWW-44):
-//   - frame and CSP headers are dropped, Location and Set-Cookie are rewritten onto the proxy path
+//   - frame and CSP headers are dropped, Location is rewritten, requests and responses carry no cookies
 //   - links to the site's own origin in its HTML stay on the proxy
 //   - one pre-boot script moves the URL off the prefix, so each site's router sees its real paths
 //   - requests that escape the prefix (root-relative assets, client-side routing) come back by Referer here and by the
@@ -40,10 +40,14 @@ const DROP_RESPONSE = new Set([
   'connection',
   'keep-alive',
   'set-cookie',
+  'set-cookie2',
+  'www-authenticate',
+  'proxy-authenticate',
+  'clear-site-data',
 ]);
 
 const DROP_REQUEST =
-  /^(host|connection|origin|referer|accept-encoding|content-length|transfer-encoding|upgrade|sec-fetch-.*|x-forwarded-.*|forwarded|cf-.*|x-real-ip|cdn-loop)$/;
+  /^(host|connection|origin|referer|cookie2?|authorization|proxy-authorization|accept-encoding|content-length|transfer-encoding|upgrade|sec-fetch-.*|x-forwarded-.*|forwarded|cf-.*|x-real-ip|cdn-loop)$/i;
 
 const escapeRegExp = (text: string) =>
   text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -87,10 +91,6 @@ export function rewriteHtml(html: string, id: SiteId): string {
       ),
       '$1',
     );
-}
-
-export function rewriteCookie(cookie: string): string {
-  return `${cookie.replace(/;\s*domain=[^;]*/i, '').replace(/;\s*path=[^;]*/i, '')}; Path=/`;
 }
 
 export function rewriteLocation(
@@ -156,10 +156,8 @@ export async function proxy(
 
   const out = new Headers();
   upstream.headers.forEach((value, key) => {
-    if (!DROP_RESPONSE.has(key)) out.set(key, value);
+    if (!DROP_RESPONSE.has(key.toLowerCase())) out.set(key, value);
   });
-  for (const cookie of upstream.headers.getSetCookie())
-    out.append('set-cookie', rewriteCookie(cookie));
   const location = upstream.headers.get('location');
   if (location) out.set('location', rewriteLocation(location, url, id, origin));
   out.set('cache-control', upstream.headers.get('cache-control') ?? 'no-store');

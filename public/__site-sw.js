@@ -20,7 +20,9 @@ self.addEventListener('fetch', (e) => {
     else if (id && u.host.replace(/^www\./, '') === SITES[id]) target = `/__site/${id}${u.pathname}${u.search}`;
     else if (id && u.host.endsWith('.' + SITES[id])) target = `/__site/${id}/__host/${u.host}${u.pathname}${u.search}`;
     if (!target) return fetch(e.request);
-    const init = { method: e.request.method, headers: e.request.headers, credentials: 'include', redirect: 'follow', signal: e.request.signal };
+    const headers = new Headers(e.request.headers);
+    for (const key of ['cookie', 'authorization', 'proxy-authorization']) headers.delete(key);
+    const init = { method: e.request.method, headers, credentials: 'omit', redirect: 'follow', signal: e.request.signal };
     if (!['GET', 'HEAD'].includes(e.request.method)) init.body = await e.request.arrayBuffer();
     return fetch(target, init);
   })());

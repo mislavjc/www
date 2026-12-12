@@ -14,13 +14,13 @@ import {
   markdownPath,
   markdownUrl,
   normalizeMarkdownPath,
+  SITE_URL,
 } from '../lib/site';
 
 import { proxy, type SiteId, siteOf } from './proxy';
 
 export interface Env {
   ASSETS: { fetch: (request: Request) => Promise<Response> };
-  /** "production" serves analytics and lets crawlers index; any other stage is noindex. */
   STAGE: string;
   /** Service binding to Logokod's Worker (same account, so it can't be fetched over workers.dev). */
   LOGOKOD?: { fetch: (request: Request) => Promise<Response> };
@@ -54,10 +54,10 @@ const withHeaders = (response: Response, edit: (headers: Headers) => void) => {
 async function analytics(
   request: Request,
   url: URL,
-  env: Env,
+  live: boolean,
 ): Promise<Response | null> {
   if (url.pathname === '/js/pa.js') {
-    if (env.STAGE !== 'production') {
+    if (!live) {
       return new Response('', {
         headers: {
           'content-type': 'text/javascript',
@@ -71,7 +71,7 @@ async function analytics(
     );
   }
   if (url.pathname === '/api/event' && request.method === 'POST') {
-    if (env.STAGE !== 'production') return new Response(null, { status: 202 });
+    if (!live) return new Response(null, { status: 202 });
     return fetch(PLAUSIBLE_EVENT, {
       method: 'POST',
       body: await request.text(),
@@ -117,9 +117,12 @@ async function markdown(
   });
 }
 
-async function handle(request: Request, env: Env): Promise<Response> {
-  const url = new URL(request.url);
-
+async function handle(
+  request: Request,
+  env: Env,
+  url: URL,
+  live: boolean,
+): Promise<Response> {
   const site = url.pathname.startsWith('/__site/') ? siteOf(request) : null;
   if (site) return proxy(request, site, fetcherFor(site.id, env));
   if (url.pathname.startsWith('/__site/'))
@@ -128,7 +131,7 @@ async function handle(request: Request, env: Env): Promise<Response> {
   const redirect = REDIRECTS[url.pathname];
   if (redirect) return Response.redirect(new URL(redirect, url).href, 301);
 
-  const tracked = await analytics(request, url, env);
+  const tracked = await analytics(request, url, live);
   if (tracked) return tracked;
 
   const md = await markdown(request, url, env);
@@ -164,20 +167,22 @@ async function handle(request: Request, env: Env): Promise<Response> {
         );
       }
     }
-    if (env.STAGE !== 'production') h.set('x-robots-tag', 'noindex');
   });
 }
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    const url = new URL(request.url);
+    const live = env.STAGE === 'production' && url.origin === SITE_URL;
+    let response: Response;
     try {
-      return await handle(request, env);
+      response = await handle(request, env, url, live);
     } catch (error) {
       console.error(error);
       const page = await env.ASSETS.fetch(
         new Request(new URL('/500.html', request.url)),
       );
-      return new Response(page.body, {
+      response = new Response(page.body, {
         status: 500,
         headers: {
           'content-type': 'text/html; charset=utf-8',
@@ -185,5 +190,8 @@ export default {
         },
       });
     }
+    return live
+      ? response
+      : withHeaders(response, (h) => h.set('x-robots-tag', 'noindex'));
   },
 };

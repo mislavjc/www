@@ -1,10 +1,9 @@
 import assert from 'node:assert/strict';
-import { describe, it } from 'vite-plus/test';
+import { afterEach, describe, it, vi } from 'vite-plus/test';
 
 import worker, { type Env } from '../worker/index';
 import {
   proxy,
-  rewriteCookie,
   rewriteHtml,
   rewriteLocation,
   siteOf,
@@ -99,11 +98,21 @@ describe('rewriteHtml', () => {
 });
 
 describe('header rewrites', () => {
-  it('pins cookies to this origin', () => {
-    assert.equal(
-      rewriteCookie('sid=1; Domain=.stamped.today; Path=/app; HttpOnly'),
-      'sid=1; HttpOnly; Path=/',
+  it('discards upstream cookies even on redirects', async () => {
+    const res = await proxy(
+      request('/__site/stamped/'),
+      { id: 'stamped', path: '/' },
+      async () =>
+        new Response(null, {
+          status: 302,
+          headers: {
+            'set-cookie': 'sid=1; Domain=.stamped.today; Path=/app; HttpOnly',
+            location: '/app',
+          },
+        }),
     );
+    assert.equal(res.headers.get('set-cookie'), null);
+    assert.equal(res.headers.get('location'), '/__site/stamped/app');
   });
 
   it('keeps same-site redirects on the proxy', () => {
@@ -143,7 +152,7 @@ describe('header rewrites', () => {
 });
 
 describe('proxy', () => {
-  it('drops frame headers, rewrites HTML and cookies, and never forwards our origin', async () => {
+  it('drops frame headers and credentials in both directions while rewriting HTML', async () => {
     let seen: Request | undefined;
     const fetcher = (async (input: RequestInfo | URL, init?: RequestInit) => {
       seen = new Request(input, init);
@@ -151,6 +160,8 @@ describe('proxy', () => {
         'content-type': 'text/html; charset=utf-8',
         'x-frame-options': 'DENY',
         'content-security-policy': "frame-ancestors 'none'",
+        'www-authenticate': 'Basic realm="upstream"',
+        'clear-site-data': '"cookies"',
       });
       headers.append('set-cookie', 'a=1; Domain=doseg.hr');
       headers.append('set-cookie', 'b=2; Path=/x');
@@ -164,6 +175,9 @@ describe('proxy', () => {
         headers: {
           referer: `${ORIGIN}/doseg`,
           cookie: 'a=1',
+          Authorization: 'Bearer test',
+          'proxy-authorization': 'Basic test',
+          'accept-language': 'hr',
           'cf-connecting-ip': '1.2.3.4',
         },
       }),
@@ -173,14 +187,16 @@ describe('proxy', () => {
 
     assert.equal(seen?.url, 'https://doseg.hr/a');
     assert.equal(seen?.headers.get('referer'), 'https://doseg.hr/');
-    assert.equal(seen?.headers.get('cookie'), 'a=1');
+    assert.equal(seen?.headers.get('cookie'), null);
+    assert.equal(seen?.headers.get('authorization'), null);
+    assert.equal(seen?.headers.get('proxy-authorization'), null);
+    assert.equal(seen?.headers.get('accept-language'), 'hr');
     assert.equal(seen?.headers.get('cf-connecting-ip'), null);
     assert.equal(res.headers.get('x-frame-options'), null);
     assert.equal(res.headers.get('content-security-policy'), null);
-    assert.deepEqual(res.headers.getSetCookie(), [
-      'a=1; Path=/',
-      'b=2; Path=/',
-    ]);
+    assert.deepEqual(res.headers.getSetCookie(), []);
+    assert.equal(res.headers.get('www-authenticate'), null);
+    assert.equal(res.headers.get('clear-site-data'), null);
     const body = await res.text();
     assert.ok(body.includes('history.replaceState'));
     assert.ok(body.includes('<a href="/a">'));
@@ -200,6 +216,104 @@ describe('proxy', () => {
 });
 
 describe('worker', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('keeps HTML, Markdown, error pages and redirects private off the production origin', async () => {
+    for (const [stage, host] of [
+      ['pr-15', ORIGIN],
+      ['production', 'https://portfolio.mislavjc.workers.dev'],
+      ['production', 'https://www.mislavjc.com'],
+      ['production', 'https://mislavjc.com.example.org'],
+      ['production', 'http://mislavjc.com'],
+      ['production', ORIGIN],
+    ]) {
+      for (const [path, accept, status] of [
+        ['/', 'text/html', 200],
+        ['/about', 'text/markdown', 200],
+        ['/about.md', '*/*', 200],
+        ['/missing', 'text/markdown', 404],
+        ['/missing', 'text/html', 404],
+        ['/about', 'application/json', 406],
+        ['/projects', '*/*', 301],
+      ] as const) {
+        const res = await worker.fetch(
+          new Request(host + path, { headers: { accept } }),
+          env(stage),
+        );
+        assert.equal(res.status, status);
+        assert.equal(
+          res.headers.get('x-robots-tag'),
+          stage === 'production' && host === ORIGIN ? null : 'noindex',
+        );
+      }
+    }
+  });
+
+  it('only proxies analytics script and events on the production apex', async () => {
+    const upstream = vi.fn(async () => new Response('tracked'));
+    vi.stubGlobal('fetch', upstream);
+    for (const [stage, host] of [
+      ['production', 'https://portfolio.mislavjc.workers.dev'],
+      ['pr-15', ORIGIN],
+    ]) {
+      const off = env(stage);
+      const script = await worker.fetch(new Request(host + '/js/pa.js'), off);
+      assert.equal(await script.text(), '');
+      assert.equal(script.headers.get('cache-control'), 'no-store');
+      const event = await worker.fetch(
+        new Request(host + '/api/event', { method: 'POST' }),
+        off,
+      );
+      assert.equal(event.status, 202);
+    }
+    assert.equal(upstream.mock.calls.length, 0);
+    assert.equal(
+      await (
+        await worker.fetch(request('/js/pa.js'), env('production'))
+      ).text(),
+      'tracked',
+    );
+    assert.equal(
+      await (
+        await worker.fetch(
+          request('/api/event', { method: 'POST' }),
+          env('production'),
+        )
+      ).text(),
+      'tracked',
+    );
+    assert.equal(upstream.mock.calls.length, 2);
+  });
+
+  it('strips credentials on escaped requests routed through a service binding too', async () => {
+    const res = await worker.fetch(
+      request('/nested', {
+        headers: {
+          referer: `${ORIGIN}/__site/logokod/`,
+          cookie: 'portfolio=1',
+          authorization: 'Bearer test',
+        },
+      }),
+      {
+        ...env('production'),
+        LOGOKOD: {
+          fetch: async (req) => {
+            assert.equal(req.headers.has('cookie'), false);
+            assert.equal(req.headers.has('authorization'), false);
+            return new Response('nested', {
+              headers: { 'set-cookie': 'sid=1; Path=/' },
+            });
+          },
+        },
+      },
+    );
+    assert.equal(await res.text(), 'nested');
+    assert.equal(res.headers.has('set-cookie'), false);
+    assert.equal(res.headers.get('x-robots-tag'), 'noindex');
+  });
+
   it('serves the prerendered page with Vary: Accept and a Markdown link', async () => {
     const res = await worker.fetch(request('/about'), env());
     assert.equal(await res.text(), '<html>about</html>');
