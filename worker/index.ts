@@ -35,8 +35,9 @@ const REDIRECTS: Record<string, string> = {
 };
 
 const fetcherFor = (id: SiteId, env: Env): typeof fetch => {
-  const binding = id === 'logokod' ? env.LOGOKOD : undefined;
-  if (!binding) return fetch;
+  if (id !== 'logokod') return fetch;
+  const binding = env.LOGOKOD;
+  if (!binding) return async () => new Response('Not found', { status: 404 });
   return (input, init) => binding.fetch(new Request(input, init));
 };
 

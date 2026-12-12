@@ -99,11 +99,18 @@ export function Constellator({
 }
 
 function Capture({ id, src }: { id: ProjectId; src: string }) {
-  const name = projects.find((p) => p.id === id)!.name;
   if (id === 'photography') return <div className="gallery-preview" />;
+  const { name, url } = projects.find((p) => p.id === id)!;
+  const image = <img src={src} alt={name + ' website'} decoding="async" />;
   return (
     <div className="scr-cap">
-      <img src={src} alt={name + ' website'} decoding="async" />
+      {id === 'logokod' && !LIVE[id] ? (
+        <a href={url} target="_blank" rel="noreferrer">
+          {image}
+        </a>
+      ) : (
+        image
+      )}
     </div>
   );
 }

@@ -1,20 +1,27 @@
 name: Deploy production
 
 on:
+  workflow_call:
   workflow_dispatch:
+
 permissions:
   contents: read
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
+    if: >-
+      github.repository == 'mislavjc/www' && github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     environment: production
     concurrency:
       group: deploy-production
-      cancel-in-progress: false
+      queue: max
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.3.11
@@ -22,9 +29,31 @@ jobs:
         with:
           node-version-file: .node-version
           cache: true
-      - run: vp check
-      - run: vp test
-      - run: bun run deploy:production -- --yes --no-input
+      - name: Verify manual release
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          vp check
+          vp test
+          bun run build
+      - name: Check main after acquiring the deployment lock
+        id: head
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          main=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')
+          test -n "$main"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          if [ "$main" = "$GITHUB_SHA" ]; then
+            echo "current=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Skipping $GITHUB_SHA: main is now $main." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Deploy production
+        if: steps.head.outputs.current == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PRODUCTION_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.PRODUCTION_CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Missing production environment token}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Missing production environment account ID}"
+          bun run deploy:production -- --yes --no-input
