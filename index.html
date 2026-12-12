@@ -71,7 +71,6 @@ html.live #root{opacity:1}
 html.broken #hud,html.broken #ui,html.broken .hb-wrap,html.broken .stage-body:has(.pb) .sys{display:none}html.broken #root{opacity:1}html.broken #root canvas{visibility:hidden}
 html.bare .top,html.bare .caption,html.bare .foot,html.bare #ui,html.bare #hud,html.bare .hb-wrap{display:none}
 html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-height:0;height:100vh}html.bare .stage-body{top:0}
-.foot{display:flex;justify-content:space-between;gap:16px;padding:18px 32px calc(18px + env(safe-area-inset-bottom));color:var(--ui-quiet);font-size:var(--ui-font-size);line-height:20px}
 .foot a{color:var(--ui-foreground);text-underline-offset:3px;border-radius:2px}.foot a:focus-visible{outline:2px solid var(--ui-ring);outline-offset:3px}@media (hover:hover) and (pointer:fine){.foot a:hover{color:var(--ui-primary)}}
 .sys{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50% 0;z-index:5;display:flex;align-items:center;gap:2px;max-width:calc(100% - 24px);padding:4px;border-radius:calc(var(--ui-radius) + 4px);background:var(--ui-background);box-shadow:var(--ui-shadow);font-size:var(--ui-font-size);line-height:18px;white-space:nowrap}
 .sys span,.sys output{padding:0 10px 0 8px;color:var(--ui-muted-foreground)}
@@ -90,7 +89,6 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
   .top{padding:16px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
   .meta{font-size:12px;line-height:17px}
   .stage{flex:none;min-height:0;height:100svh}
-  .foot{padding:14px 16px calc(14px + env(safe-area-inset-bottom));font-size:12px}
 }
 @media (pointer:coarse) and (max-height:540px){
   .stage{flex:none;min-height:0;height:100svh}
