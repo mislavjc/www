@@ -45,14 +45,26 @@ const BACK = ['M15 5 8 12l7 7'],
 function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
   const ref = useRef<HTMLIFrameElement>(null),
     [ok, setOk] = useState(false),
+    [waitingForNav, setWaitingForNav] = useState(id === 'photography'),
     [loaded, setLoaded] = useState<boolean | null>(null);
   useEffect(() => {
     void prepareSites().then(() => setOk(true));
   }, []);
+  useEffect(() => {
+    if (!ok || !waitingForNav || loaded === false) return;
+    const start = performance.now();
+    const timer = setInterval(() => {
+      const bar = ref.current?.contentDocument?.querySelector('nav');
+      if ((bar && Number(getComputedStyle(bar).opacity) > 0.9) || performance.now() - start > (loaded ? 800 : 8000))
+        setWaitingForNav(false);
+    }, 50);
+    return () => clearInterval(timer);
+  }, [ok, waitingForNav, loaded]);
+  const preview = loaded !== false && (id === 'photography' ? waitingForNav : loaded === null);
   // eslint-disable-next-line react/iframe-missing-sandbox -- same-origin through our proxy and hooked by attach(); see Screen.tsx
   return (
     <>
-      {loaded === null && (
+      {preview && (
         <output className="pb-loading">
           <span className="sr-only">Loading {MURL[id]}</span>
           <img
@@ -75,7 +87,8 @@ function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
           className="pb-live"
           src={liveSrc(id)}
           title={site[id].title}
-          style={loaded === false ? { visibility: 'hidden' } : undefined}
+          inert={waitingForNav}
+          style={loaded === false ? { visibility: 'hidden' } : waitingForNav ? { opacity: 0 } : undefined}
           onLoad={() => {
             setLoaded(attach(ref.current!, id, () => {}));
             onReady();

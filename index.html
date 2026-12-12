@@ -176,12 +176,20 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
       var path = location.pathname;
       d.title = path === '/' ? homeTitle : (path === '/passport' ? 'Passport' : 'Projects') + ' · ' + homeTitle;
       poster();
+      po.querySelector('output').textContent = path === '/' || path === '/passport' ? '' : 'Loading projects…';
     }
     function openEarly(event) {
       if (window.__app || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
       var link = event.target.closest('a[data-place]');
-      if (!link) return;
-      var path = link.pathname;
+      var path = link && link.pathname;
+      if (!path && event.currentTarget === po && phone.matches && location.pathname === '/') {
+        var box = po.getBoundingClientRect(), portrait = box.width < box.height;
+        var w = portrait ? 600 : 1920, h = portrait ? 1500 : 600, scale = Math.max(box.width / w, box.height / h);
+        var x = (event.clientX - box.left - box.width / 2) / scale + w / 2;
+        var y = (event.clientY - box.top - box.height / 2) / scale + h / 2;
+        if (portrait ? x >= 32 && x <= 539 && y >= 500 && y <= 780 : x >= 714 && x <= 1206 && y >= 153 && y <= 428)
+          path = '/photography';
+      }
       if (path !== '/passport' && !(phone.matches && /^\/(photography|doseg|stamped|logokod|acj|constellator|cadro)$/.test(path))) return;
       event.preventDefault();
       if (location.pathname !== path) history.pushState(null, '', path + location.search + location.hash);
@@ -189,6 +197,7 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
       st.scrollIntoView({ block: 'start', behavior: path === '/passport' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     }
     top.addEventListener('click', openEarly);
+    po.addEventListener('click', openEarly);
     addEventListener('popstate', earlyRoute);
   }
 })();

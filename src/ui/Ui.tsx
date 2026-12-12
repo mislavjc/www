@@ -147,8 +147,18 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     if (!atScreen) return;
     const stage = document.getElementById('stage')!;
     const r = stage.getBoundingClientRect();
-    if (r.top < -2 || r.bottom > innerHeight + 2)
-      stage.scrollIntoView({ block: 'start', behavior: entering && !reduced() ? 'smooth' : 'instant' });
+    if (r.top >= -2 && r.bottom <= innerHeight + 2) return;
+    const smooth = entering && !reduced();
+    const from = scrollY;
+    stage.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'instant' });
+    if (!smooth) return;
+    const restore = () => {
+      requestAnimationFrame(() => {
+        if (nav.get().at !== 'screen') scrollTo({ top: from, behavior: 'instant' });
+      });
+    };
+    addEventListener('popstate', restore, true);
+    return () => removeEventListener('popstate', restore, true);
   }, [atScreen]);
   const bspread = useRoom((s) => s.bspread);
   const atBinder = (here.at === 'photos' || here.at === 'print') && (place.at === 'photos' || place.at === 'print');
