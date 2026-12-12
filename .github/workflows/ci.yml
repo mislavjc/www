@@ -44,8 +44,3 @@ jobs:
           path: dist/
           if-no-files-found: error
           retention-days: 1
-
-  production:
-    needs: check
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mislavjc/www'
-    uses: ./.github/workflows/deploy-production.yml

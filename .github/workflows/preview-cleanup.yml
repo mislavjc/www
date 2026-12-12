@@ -1,0 +1,49 @@
+name: Delete Worker Preview
+
+on:
+  workflow_run:
+    workflows: [Preview closed]
+    types: [completed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  cleanup:
+    if: >-
+      github.repository == 'mislavjc/www' && github.ref == 'refs/heads/main' &&
+      github.event.workflow_run.path == '.github/workflows/preview-closed.yml' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    environment: Preview
+    concurrency:
+      group: deploy-${{ github.event.workflow_run.display_title }}
+      queue: max
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Confirm closed PR in this repository
+        id: closed
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ github.event.workflow_run.display_title }}
+        run: |
+          [[ "$TITLE" =~ ^pr-([1-9][0-9]*)$ ]]
+          number=${BASH_REMATCH[1]}
+          closed=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$number" \
+            --jq 'select(.state == "closed" and .base.ref == "main" and .head.repo.full_name == "mislavjc/www") | .number')
+          if [[ "$closed" == "$number" ]]; then
+            echo "pr=$number" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Delete only this preview
+        if: steps.closed.outputs.pr != ''
+        env:
+          PR: ${{ steps.closed.outputs.pr }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.PREVIEW_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.PREVIEW_CLOUDFLARE_ACCOUNT_ID }}
+        run: python3 scripts/preview.py delete
