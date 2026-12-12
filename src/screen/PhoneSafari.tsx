@@ -177,7 +177,9 @@ export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: (
           <LivePhone id={active} onReady={onReady} />
         ) : (
           <div className="pb-cap">
-            <img src={'/sites/m/' + active + '.webp'} alt={p.name + ' website'} />
+            <a href={p.url} target="_blank" rel="noreferrer">
+              <img src={'/sites/m/' + active + '.webp'} alt={'Open ' + p.name} onLoad={onReady} />
+            </a>
           </div>
         )}
       </div>

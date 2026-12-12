@@ -33,52 +33,19 @@ jobs:
       - name: Test
         run: vp test
       - name: Build
+        env:
+          VITE_PR_PREVIEW: ${{ github.event_name == 'pull_request' }}
         run: bun run build
+      - name: Save static preview files
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.base.ref == 'main'
+        uses: actions/upload-artifact@v4
+        with:
+          name: preview-${{ github.run_attempt }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 1
 
   production:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'mislavjc/www'
     uses: ./.github/workflows/deploy-production.yml
-
-  # A Worker per pull request (stage pr-<n>) when the repo has Cloudflare credentials. Without them the job only says so.
-  preview:
-    needs: check
-    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-    runs-on: ubuntu-latest
-    concurrency:
-      group: deploy-pr-${{ github.event.pull_request.number }}
-      cancel-in-progress: false
-    env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      ALCHEMY_STAGE: pr-${{ github.event.pull_request.number }}
-    steps:
-      - name: Check for Cloudflare credentials
-        id: creds
-        run: |
-          if [ -n "$CLOUDFLARE_API_TOKEN" ] && [ -n "$CLOUDFLARE_ACCOUNT_ID" ]; then
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-            echo "Skipping the preview deploy: set the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets." >> "$GITHUB_STEP_SUMMARY"
-          fi
-      - if: steps.creds.outputs.ok == 'true'
-        uses: actions/checkout@v4
-      - if: steps.creds.outputs.ok == 'true'
-        uses: oven-sh/setup-bun@v2
-        with:
-          bun-version: 1.3.11
-      - if: steps.creds.outputs.ok == 'true'
-        uses: voidzero-dev/setup-vp@v1.22.1
-        with:
-          node-version-file: .node-version
-          cache: true
-      - name: Deploy preview
-        if: steps.creds.outputs.ok == 'true'
-        shell: bash
-        run: bun run deploy -- --yes --no-input | tee deploy.log
-      - name: Summary
-        if: steps.creds.outputs.ok == 'true'
-        run: |
-          echo "Preview stage \`$ALCHEMY_STAGE\`:" >> "$GITHUB_STEP_SUMMARY"
-          grep -Eo 'https://[a-z0-9.-]+\.workers\.dev' deploy.log | sort -u >> "$GITHUB_STEP_SUMMARY" || true

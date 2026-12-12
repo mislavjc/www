@@ -12,7 +12,7 @@ export const LIVE: Partial<Record<ProjectId, string>> = {
   photography: 'photos.mislavjc.com',
   cadro: 'cadro.us',
   acj: 'acj-aims.hr',
-  logokod: 'logokod.hr',
+  logokod: import.meta.env.VITE_PR_PREVIEW === 'true' ? undefined : 'logokod.hr',
 };
 export const liveSrc = (id: ProjectId) => `/__site/${id}/`;
 

@@ -48,21 +48,33 @@ comparisons, `?screen=css3d` to exercise the Safari path, and `window.__app.perf
 
 ## Deploy
 
-Alchemy stores state in Cloudflare. A push to `main` that passes CI deploys the tested commit to the live
+Alchemy stores production state in Cloudflare. A push to `main` that passes CI deploys the tested commit to the live
 Worker. For a manual retry, run **Actions → Deploy production → Run workflow** on `main`. It runs checks,
 tests and a build first. Both paths share one queue and skip outdated commits just before deployment.
 Alchemy rebuilds from that SHA. A push during an upload won't interrupt it.
 
-### Credentials
+### Previews
+
+CI uploads only `dist/` for same-repository PRs targeting `main`. Fork PRs run checks only.
+After CI passes, **Actions → Worker Preview** checks the open PR's SHA and publishes the static files with
+the Worker and Alchemy config from `main`. PR changes to Worker code or infrastructure aren't previewed.
+Logokod appears as a linked capture instead of a live service binding.
+
+The job summary links to `pr-<number>` and its pinned deployment on `www-review`. These public URLs
+are noindex, not private. Each run uses fresh local state. Closing the PR deletes its Preview by API,
+not the parent Worker. Publish and cleanup share a queue per PR.
+
+### Setup
 
 - Restrict the GitHub `production` environment to the `main` branch. Store `PRODUCTION_CLOUDFLARE_API_TOKEN`
   and `PRODUCTION_CLOUDFLARE_ACCOUNT_ID` **only** there. For unattended releases, omit required reviewers.
   Alchemy needs Workers Scripts Edit, Secrets Store Edit and Account Settings Read, not DNS or route access.
-- Same-repository PRs use repository secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` for
-  `pr-<n>` Workers. Closing the PR destroys its preview. Fork PRs only run checks. Never leave a production-capable
-  token in repository secrets. Rotate any shared token and isolate preview access before enabling releases.
-  An account-wide Workers edit token in the production account can change production regardless of stage.
-  Without preview credentials CI skips previews.
+- Restrict `Preview` to `main` too. Store `PREVIEW_CLOUDFLARE_API_TOKEN` and `PREVIEW_CLOUDFLARE_ACCOUNT_ID`
+  only there. Use an account-owned **Individual Workers Editor** token scoped to `www-review` alone.
+  Never put either environment's credentials in repository secrets.
+- The `www-review` parent needs a deployed 404-only module and both workers.dev and Preview URLs enabled.
+  Keep it free of routes, domains and service bindings. `CLOUDFLARE_WORKERS_SUBDOMAIN=mislavjc` avoids
+  account-wide discovery. No shared Alchemy state or Secrets Store access is needed for previews.
 
 ### Verify and roll back
 
