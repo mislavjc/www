@@ -666,11 +666,12 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
   });
   let prev: Place | null = null,
     openOnApproach = false;
-  function openPassport() {
+  function openPassport(initial = false) {
     if (!openOnApproach) return;
     openOnApproach = false;
     if (store.get().spread || e.passport.waiting || e.passport.spread) return;
-    e.passport.go(1);
+    e.passport.go(1, initial);
+    if (initial) e.passport.update(true);
     store.set({ spread: 1 });
   }
 
@@ -719,7 +720,7 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
         void records.loadCovers?.();
       }
       if (place.at === 'screen') monitor.setInteractive(true);
-      openPassport();
+      openPassport(!was);
       if (place.at === 'photos' && e.binder.idx === 0) {
         e.binder.go(1);
         store.set({ bspread: 1 });

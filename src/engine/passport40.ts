@@ -271,7 +271,7 @@ export class Passport40 {
     this.hit.scale.x = W * (1 + o);
     this.hit.position.x = (W * (1 - o)) / 2;
   }
-  update(): boolean {
+  update(instant = this.reduced): boolean {
     const now = clock.now();
     if (this.pending !== null) this.release();
     if (!this.busy) {
@@ -296,7 +296,7 @@ export class Passport40 {
     // never settle and the book would keep rendering. A leaf at rest on its target has no speed.
     this.states.forEach((st, i) => {
       if (!st.settled) {
-        if (this.reduced) {
+        if (instant) {
           this.states[i] = restState(st.target);
           this.leaves[i].apply(this.states[i]);
           return;
@@ -308,7 +308,7 @@ export class Passport40 {
     });
     this.cull();
     const target = this.states[0].theta / Math.PI;
-    this.open = this.reduced ? target : THREE.MathUtils.damp(this.open, target, 14, dt);
+    this.open = instant ? target : THREE.MathUtils.damp(this.open, target, 14, dt);
     if (Math.abs(target - this.open) < 1e-4) this.open = target;
     this.layout(ease(Math.min(1, this.open * 1.6)));
     return true;
