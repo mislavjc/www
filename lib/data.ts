@@ -179,17 +179,3 @@ export const projects = [
 
 // Config
 export const currentLocation = 'Zagreb';
-
-// Helper to get the most recent past concert
-export function getLastConcert() {
-  const now = new Date();
-  const pastConcerts = concerts
-    .filter((c) => new Date(c.date) <= now)
-    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-  return pastConcerts[0] || concerts[concerts.length - 1];
-}
-
-// Helper to get the current/featured project (first one with highlight or just first)
-export function getCurrentProject() {
-  return projects.find((p) => p.highlight) || projects[0];
-}

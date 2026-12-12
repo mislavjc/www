@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Mislav Jovanic</title>
+<meta name="description" content="I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between." />
+<link rel="canonical" href="https://mislavjc.com/" />
+<meta property="og:type" content="website" />
+<meta property="og:site_name" content="Mislav Jovanic" />
+<meta property="og:title" content="Mislav Jovanic" />
+<meta property="og:description" content="I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between." />
+<meta property="og:url" content="https://mislavjc.com/" />
+<meta property="og:image" content="https://mislavjc.com/og-image.jpg" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:type" content="image/jpeg" />
+<meta property="og:image:alt" content="A heap of green passport stamps under the sentence: I’m Mislav, a software engineer in Zagreb." />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:site" content="@mislavjc" />
+<meta name="twitter:creator" content="@mislavjc" />
+<meta name="twitter:title" content="Mislav Jovanic" />
+<meta name="twitter:description" content="I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between." />
+<meta name="twitter:image" content="https://mislavjc.com/og-image.jpg" />
+<meta name="twitter:image:alt" content="A heap of green passport stamps under the sentence: I’m Mislav, a software engineer in Zagreb." />
+<link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
+<meta name="room-model" content="/assets/room/room.glb" />
+<style>
+@font-face{font-family:"Inter Intro";font-weight:400;src:url("/src/intro.woff2?inline") format("woff2")}
+@font-face{font-family:"Inter Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/inter-latin-wght-normal.woff2) format("woff2-variations");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Inter Fallback";src:local("Arial"),local("Helvetica Neue"),local("Helvetica");size-adjust:107.12%;ascent-override:90.44%;descent-override:22.52%;line-gap-override:0%}
+/* UI SDK tokens are the site's: type, colour, radius and elevation every control reads; the site names alias them */
+:root{--ui-background:#fff;--ui-foreground:#111;--ui-muted:#F4F3F0;--ui-muted-foreground:#737373;--ui-border:#E4E3DF;--ui-input:#5A5A5A;--ui-primary:#002FA7;--ui-primary-foreground:#fff;--ui-ring:var(--ui-foreground);--ui-ring-border:var(--ui-foreground);--ui-radius:10px;--ui-spacing:4px;--ui-font-size:13px;--ui-line-height:1.4;--ui-font-sans:"Inter Variable","Inter Fallback",system-ui,sans-serif;--ui-shadow:0 0 0 1px rgb(0 0 0/.06),0 2px 4px rgb(0 0 0/.06),0 10px 24px -8px rgb(0 0 0/.18);--ink:var(--ui-foreground);--mute:var(--ui-muted-foreground);--ikb:var(--ui-primary);--e2:var(--ui-shadow);--e1:0 0 0 1px rgb(0 0 0/.06),0 1px 3px rgb(0 0 0/.08),0 4px 10px -4px rgb(0 0 0/.12);--ui-press:color-mix(in oklch,var(--ui-muted),var(--ui-foreground) 5%);--ui-quiet:#5A5A5A;--cap-h:0px;--hl:1px;--img-line:rgb(0 0 0/.1)}
+@media (min-resolution:2dppx){:root{--hl:.5px}}
+/* the room at night: white surfaces over a dark scene separate on their own; depth shadows turn to one soft lift */
+html[data-night]{--e1:0 0 0 1px rgb(255 255 255/.08),0 6px 16px -6px rgb(0 0 0/.55);--ui-shadow:0 0 0 1px rgb(255 255 255/.08),0 12px 28px -8px rgb(0 0 0/.6)}
+*{box-sizing:border-box}
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
+html,body{margin:0;background:var(--ui-background);color:var(--ink);font-family:var(--ui-font-sans);font-size:14px;line-height:24px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overscroll-behavior-y:none}
+a{color:inherit}
+.top{display:grid;grid-template-columns:minmax(0,860px) max-content;justify-content:space-between;gap:32px;padding:28px 32px 36px;font-family:"Inter Intro",var(--ui-font-sans)}
+.text p,.text h1{font:inherit;margin:0 0 12px;text-wrap:pretty}
+.text p:last-child{margin-bottom:0}
+.meta{display:flex;flex-direction:column;align-items:flex-end;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.w{transition:color 150ms ease-out;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-skip-ink:auto;border-radius:2px}
+.w[aria-current]{color:var(--ikb)}
+.w:focus-visible{outline:2px solid var(--ui-ring);outline-offset:3px}
+@media (hover:hover) and (pointer:fine){.w:hover{color:var(--ikb)}}
+.page{display:flex;flex-direction:column;min-height:100dvh}
+.page main{display:flex;flex-direction:column;flex:1}
+.stage{position:relative;isolation:isolate;flex:1;min-height:480px}
+.caption{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.stage-body{position:absolute;left:0;right:0;top:var(--cap-h);bottom:0;overflow:hidden;background:#8d8378}
+.poster{position:absolute;inset:0;background:#8d8378}
+.poster img{display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.poster .detail{position:absolute;inset:0;image-rendering:auto}
+html:not(.broken) .poster{z-index:2}
+.poster .sys{padding:10px 14px;width:max-content;white-space:normal}
+.poster .sys:empty,html.live .poster .sys,html.broken .poster .sys,.stage-body:has(.hb-wrap) .poster .sys{display:none}
+html.live .poster{opacity:0;pointer-events:none}
+#screen-layer{opacity:0;visibility:hidden}html.live #screen-layer.placed{opacity:1;visibility:visible}
+#root{position:absolute;inset:0;opacity:0}
+html.live #root{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+  html.live .poster{transition:opacity 420ms cubic-bezier(.5,0,.5,1)}
+  .poster .detail{transition:opacity 420ms cubic-bezier(.5,0,.5,1)}
+  @starting-style{.poster .detail{opacity:0}}
+  #screen-layer{transition:opacity 180ms ease-out}
+}
+html.broken #hud,html.broken #ui,html.broken .hb-wrap,html.broken .stage-body:has(.pb) .sys{display:none}html.broken #root{opacity:1}html.broken #root canvas{visibility:hidden}
+html.bare .top,html.bare .caption,html.bare .foot,html.bare #ui,html.bare #hud,html.bare .hb-wrap{display:none}
+html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-height:0;height:100vh}html.bare .stage-body{top:0}
+.foot{display:flex;justify-content:space-between;gap:16px;padding:18px 32px calc(18px + env(safe-area-inset-bottom));color:var(--ui-quiet);font-size:var(--ui-font-size);line-height:20px}
+.foot a{color:var(--ui-foreground);text-underline-offset:3px;border-radius:2px}.foot a:focus-visible{outline:2px solid var(--ui-ring);outline-offset:3px}@media (hover:hover) and (pointer:fine){.foot a:hover{color:var(--ui-primary)}}
+.sys{position:absolute;left:50%;bottom:max(14px,env(safe-area-inset-bottom));translate:-50% 0;z-index:5;display:flex;align-items:center;gap:2px;max-width:calc(100% - 24px);padding:4px;border-radius:calc(var(--ui-radius) + 4px);background:var(--ui-background);box-shadow:var(--ui-shadow);font-size:var(--ui-font-size);line-height:18px;white-space:nowrap}
+.sys span,.sys output{padding:0 10px 0 8px;color:var(--ui-muted-foreground)}
+.sys a,.sys button{display:flex;align-items:center;height:32px;padding:0 12px;border:0;border-radius:var(--ui-radius);background:var(--ui-muted);color:var(--ui-foreground);font:inherit;text-decoration:none;cursor:pointer;transition:background-color 120ms ease-out,scale 120ms ease-out}
+.sys a:active,.sys button:active{background:var(--ui-press);scale:.97}
+.sys a:focus-visible,.sys button:focus-visible{outline:2px solid var(--ui-ring);outline-offset:-2px}
+@media (hover:hover){.sys a:hover,.sys button:hover{background:var(--ui-press)}}
+@media (hover:none){.sys a,.sys button{height:44px;padding:0 16px}}
+.sys-path{overflow-wrap:anywhere}
+@media (max-width:899px){
+  .top{grid-template-columns:minmax(0,1fr);gap:12px}
+  .meta{order:-1;flex-direction:row;justify-content:space-between;flex-wrap:wrap;column-gap:12px}
+}
+@media (max-width:759px){
+  html,body{line-height:23px}
+  .top{padding:16px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
+  .meta{font-size:12px;line-height:17px}
+  .stage{flex:none;min-height:0;height:100svh}
+  .foot{padding:14px 16px calc(14px + env(safe-area-inset-bottom));font-size:12px}
+}
+@media (pointer:coarse) and (max-height:540px){
+  .stage{flex:none;min-height:0;height:100svh}
+  .top{padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
+}
+</style>
+</head>
+<body>
+<div class="page">
+<header class="top" id="top">
+<div class="text">
+<!--sentence-->
+<h1>I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between.</h1>
+<p>Founding engineer at <a class="w" href="https://preview.io" target="_blank" rel="noreferrer" data-id="preview">Preview.io</a>, four teams <a class="w" href="https://www.linkedin.com/in/mislavjc" target="_blank" rel="noreferrer" data-id="before">before that</a>. On the screen: <a class="w" href="/photography" data-place data-id="photography">Photography</a>, <a class="w" href="/doseg" data-place data-id="doseg">Doseg</a>, <a class="w" href="/stamped" data-place data-id="stamped">stamped.today</a>, <a class="w" href="/logokod" data-place data-id="logokod">Logokod</a>, <a class="w" href="/acj" data-place data-id="acj">ACJ AIMS</a>, <a class="w" href="/constellator" data-place data-id="constellator">Constellator</a>, <a class="w" href="/cadro" data-place data-id="cadro">Cadro</a>. On the shelf, my <a class="w" href="/top-artists" data-place data-id="artists">top artists</a>. On the table, a <a class="w" href="/passport" data-place data-id="passport">passport</a> 54 countries in, and the Fuji that never leaves my side, which took all <a class="w" href="/photographs" data-place data-id="photos">3,262 photographs</a>.</p>
+<!--/sentence-->
+</div>
+<div class="meta"><span>mislavjc.com</span><span>Last updated 11 Dec 2026</span></div>
+</header>
+<main>
+<section class="stage" id="stage" aria-label="Mislav's room" aria-describedby="room-instructions">
+<span id="room-instructions" hidden>The keys shown in the bar below move between places; Escape goes back.</span>
+<h2 class="caption" id="caption"><span>At the desk</span></h2>
+<div class="stage-body" id="stage-body">
+<div class="poster" id="poster"><img alt="" fetchpriority="high"><output class="sys"></output></div>
+<div id="root"></div>
+</div>
+</section>
+</main>
+</div>
+<footer class="foot"><div class="ft"><div class="ft-line"><span class="ft-clip"><span class="ft-links"><span class="ft-i"><a class="w" href="mailto:m@mislavjc.com">m@mislavjc.com</a></span><span class="ft-i"><a class="w" href="https://github.com/mislavjc" target="_blank" rel="noreferrer">GitHub</a></span><span class="ft-i"><a class="w" href="https://x.com/mislavjc" target="_blank" rel="noreferrer">X</a></span><span class="ft-i"><a class="w" href="https://www.linkedin.com/in/mislavjc" target="_blank" rel="noreferrer">LinkedIn</a></span><span class="ft-i"><a class="w" href="https://instagram.com/mislavjc" target="_blank" rel="noreferrer">Instagram</a></span></span></span><span class="ft-clip"><span class="ft-end"><span class="ft-i ft-when"><time class="ft-time" id="ft-time"></time> <span class="ft-long">in </span>Zagreb</span><a class="ft-i ft-top" href="#top" aria-label="Back to top"><span class="ft-long">Back to top</span><span class="ft-short">Top</span></a></span></span></div><div class="ft-drift" aria-hidden="true"><picture><source media="(max-width: 759px)" srcset="/foot/poster-phone.webp"><img class="ft-poster" src="/foot/poster-desk.webp" alt="" decoding="async" loading="lazy"></picture></div></div><script>document.getElementById("ft-time").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Zagreb",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date())</script></footer>
+<script>
+(function () {
+  if (/[?&]bare/.test(location.search)) document.documentElement.className = 'bare';
+  var d = document, top = d.getElementById('top'), st = d.getElementById('stage'), po = d.getElementById('poster');
+  po.addEventListener('click', function () {
+    po.querySelector('output').textContent = 'Loading room… Tap again once controls appear.';
+  }, { once: true });
+  var body = d.getElementById('stage-body'), image = po.querySelector('img'), detail;
+  image.onload = function () {
+    if (location.pathname !== '/' || window.__ready) return;
+    var still = detail = new Image();
+    still.className = 'detail';
+    still.alt = '';
+    still.src = image.src.replace('/poster/desk-', '/poster/detail-desk-');
+    still.decode().then(function () {
+      if (still === detail && !window.__ready) po.appendChild(still);
+    }).catch(function () {});
+  };
+  // the room's own day or night (engine/daylight.ts, the same sun): past civil dusk the still is the night one
+  var now = Date.now(), at = new URLSearchParams(location.search).get('at');
+  if (at) {
+    var time = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zagreb',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(now).split(':');
+    var wanted = at.split(':');
+    now += ((wanted[0]-time[0])*3600 + ((wanted[1]||0)-time[1])*60 - time[2])*1000;
+  }
+  var t = now / 864e5 - 10957.5, R = Math.PI / 180, g = (357.529 + .98560028 * t) * R, L = (280.459 + .98564736 * t + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * R, e = (23.439 - 3.6e-7 * t) * R;
+  var ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dc = Math.asin(Math.sin(e) * Math.sin(L)), h = (((18.697374558 + 24.06570982441908 * t) % 24 + 24) % 24 * 15 + 15.98) * R - ra;
+  var el = Math.asin(Math.sin(45.81 * R) * Math.sin(dc) + Math.cos(45.81 * R) * Math.cos(dc) * Math.cos(h)) / R, md = (location.search.match(/[?&]mode=(day|night)/) || [])[1];
+  var night = md ? md === 'night' : el < -3.4;
+  if (night) po.style.backgroundColor = '#49271d';
+  function poster() {
+    if (d.documentElement.classList.contains('live')) return;
+    var p = location.pathname.split('/')[1];
+    var view = p === 'top-artists' ? 'shelf' : /^(table|passport|photographs)$/.test(p) ? p : 'desk';
+    var aspect = body.clientWidth / body.clientHeight;
+    var wide = {passport:4/3,photographs:1.72,table:2.8}[view];
+    var framing = aspect < 1 ? 'port' : aspect >= wide ? 'wide' : 'land';
+    var k = view + '-' + framing + (night ? '-night' : '');
+    var src = '/poster/' + k + '.webp?retro';
+    if (image.getAttribute('src') === src) return;
+    po.querySelector('output').textContent = '';
+    if (detail) detail.remove();
+    detail = null;
+    image.src = src;
+  }
+  poster(); addEventListener('resize', poster);
+  addEventListener('room-place', poster);
+  if (location.pathname === '/') {
+    var homeTitle = d.title;
+    function bookRoute() {
+      if (window.__app) return;
+      var book = location.pathname === '/passport';
+      d.title = book ? 'Passport · ' + homeTitle : homeTitle;
+      poster();
+    }
+    var passport = top.querySelector('a[data-id="passport"]');
+    function openBook(event) {
+      if (window.__app || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      if (location.pathname !== '/passport') history.pushState(null, '', '/passport' + location.search + location.hash);
+      bookRoute();
+      st.scrollIntoView({ block: 'start' });
+    }
+    passport.addEventListener('click', openBook);
+    addEventListener('popstate', function () {
+      passport.removeEventListener('click', openBook);
+      bookRoute();
+    });
+  }
+})();
+</script>
+<script type="module" src="/src/main.tsx"></script>
+</body>
+</html>

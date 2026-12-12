@@ -1,6 +1,3 @@
-import assert from 'node:assert/strict';
-import { describe, it } from 'vite-plus/test';
-
 import { concerts } from 'lib/data';
 import { buildLlmsTxt } from 'lib/llms';
 import { buildMarkdown, notFoundMarkdown } from 'lib/markdown';
@@ -13,6 +10,8 @@ import {
   SITE_URL,
 } from 'lib/site';
 import { musicContent, travelContent } from 'lib/site-content';
+import assert from 'node:assert/strict';
+import { describe, it } from 'vite-plus/test';
 
 describe('normalizeMarkdownPath', () => {
   it('strips the .md suffix', () => {

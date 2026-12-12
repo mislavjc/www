@@ -1,7 +1,6 @@
+import { appendVaryAccept, notAcceptableBody, preferredType } from 'lib/accept';
 import assert from 'node:assert/strict';
 import { describe, it } from 'vite-plus/test';
-
-import { appendVaryAccept, notAcceptableBody, preferredType } from 'lib/accept';
 
 describe('preferredType', () => {
   it('defaults to HTML when no Accept header is sent', () => {

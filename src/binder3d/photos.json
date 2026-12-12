@@ -1,0 +1,122 @@
+[
+  {
+    "n": 1,
+    "id": "00000000-0000-735a-bd53-6883e66c2112",
+    "alt": "A camel caravan on a dune ridge in sand haze",
+    "a": 1.5,
+    "place": "Merzouga, Morocco",
+    "date": "8 Mar 2025",
+    "dateTime": "2025-03-08T16:53:06Z",
+    "face": "f1"
+  },
+  {
+    "n": 2,
+    "id": "00000000-0000-749a-8572-6f0ccf96dce5",
+    "alt": "A cliff edge vanishing into sea fog",
+    "a": 0.6667,
+    "place": null,
+    "date": "16 Sep 2025",
+    "dateTime": "2025-09-16T19:49:06.190+01:00",
+    "face": "b1"
+  },
+  {
+    "n": 3,
+    "id": "00000000-0000-74ae-85c1-17f8341e9c42",
+    "alt": "A long bridge dissolving into haze above brown hills",
+    "a": 0.6667,
+    "place": "Tung Chung, Lantau",
+    "date": "19 Feb 2026",
+    "dateTime": "2026-02-19T16:40:32.120+08:00",
+    "face": "f2"
+  },
+  {
+    "n": 4,
+    "id": "00000000-0000-7c2b-8776-e303bc99f6aa",
+    "alt": "A cream facade with triangular windows and raked piers",
+    "a": 0.6667,
+    "place": null,
+    "date": "30 Nov 2025",
+    "dateTime": "2025-11-30T14:41:53.110+01:00",
+    "face": "b2"
+  },
+  {
+    "n": 5,
+    "id": "00000000-0000-7467-8592-2a174494c286",
+    "alt": "A folded concrete cathedral against a pale sky",
+    "a": 0.6667,
+    "place": "San Francisco",
+    "date": "22 Mar 2026",
+    "dateTime": "2026-03-22T16:50:10.400-07:00",
+    "face": "f3"
+  },
+  {
+    "n": 6,
+    "id": "00000000-0000-775c-9a09-95bfbf802e6a",
+    "alt": "A pier corner and a ferry in harbour haze",
+    "a": 1.5,
+    "place": "Hong Kong",
+    "date": "24 Feb 2026",
+    "dateTime": "2026-02-24T16:23:22.270+08:00",
+    "face": "f4"
+  },
+  {
+    "n": 7,
+    "id": "00000000-0000-7357-ad29-d96395727d86",
+    "alt": "A convex road mirror in mountain fog",
+    "a": 0.6667,
+    "place": "Jinguashi, Taiwan",
+    "date": "28 Feb 2026",
+    "dateTime": "2026-02-28T16:30:01.410+08:00",
+    "face": "b4"
+  },
+  {
+    "n": 8,
+    "id": "00000000-0000-7ba4-8084-edfdbecff648",
+    "alt": "A spiral staircase seen from below",
+    "a": 0.6667,
+    "place": null,
+    "date": "27 Jun 2025",
+    "dateTime": "2025-06-27T18:23:18+02:00",
+    "face": "f5"
+  },
+  {
+    "n": 9,
+    "id": "00000000-0000-7fbb-91e7-fd8677b435ea",
+    "alt": "Two concrete towers and their bridge, seen from directly below",
+    "a": 1.5,
+    "place": "Belgrade",
+    "date": "14 Nov 2025",
+    "dateTime": "2025-11-14T16:15:51.310+01:00",
+    "face": "f6"
+  },
+  {
+    "n": 10,
+    "id": "00000000-0000-7d5b-a60d-bd751759f7a3",
+    "alt": "Two kayaks on dark rippled water, from above",
+    "a": 0.6667,
+    "place": null,
+    "date": "14 Mar 2026",
+    "dateTime": "2026-03-14T18:51:02.040-05:00",
+    "face": "b6"
+  },
+  {
+    "n": 11,
+    "id": "00000000-0000-7a82-921b-119583753e4e",
+    "alt": "Birds scattered across power lines on a grey sky",
+    "a": 0.6667,
+    "place": "Amsterdam",
+    "date": "8 Mar 2026",
+    "dateTime": "2026-03-08T12:50:18.070+01:00",
+    "face": "f7"
+  },
+  {
+    "n": 12,
+    "id": "00000000-0000-73be-93c5-1ce12a81798b",
+    "alt": "Two figures walking into a pale low-tide shore at golden hour",
+    "a": 0.6667,
+    "place": "Carmel-by-the-Sea",
+    "date": "4 Apr 2026",
+    "dateTime": "2026-04-04T19:09:45.850-07:00",
+    "face": "f8"
+  }
+]

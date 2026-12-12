@@ -1,0 +1,401 @@
+{
+ "note": "three.js PerspectiveCamera(fov_vertical_deg, aspect, near, far) at position + quaternion (Y-up metres; Blender (x,y,z) -> three (x,z,-y)). fov/aspect cover the full image incl. overscan; landscape images are 3400x1600 = 2880x1600 stage + 260 px each side (use camera.setViewOffset(3400,1600,260,0,2880,1600) for the stage). Exposure: renderer.toneMapping = AgXToneMapping, toneMappingExposure = 2^exposure_ev (day -1.3, night +0.1).",
+ "exposure_ev": {
+  "day": -1.3,
+  "night": 0.1
+ },
+ "cameras": {
+  "desk_f01_landscape": {
+   "resolution": [
+    3400,
+    1600
+   ],
+   "overscan_px": {
+    "x": 260,
+    "y": 0,
+    "note": "stage frame = this image cropped by x px left/right and y px top/bottom; same intrinsics"
+   },
+   "intrinsics_px": {
+    "fx": 2240.0,
+    "fy": 2240.0,
+    "cx": 1700.0,
+    "cy": 800.0
+   },
+   "lens_mm": 28.0,
+   "sensor_width_mm": 36,
+   "fstop": 2.0,
+   "focus_distance_m": 1.0143,
+   "three": {
+    "fov_vertical_deg": 39.30765,
+    "aspect": 2.125,
+    "position": [
+     -1.42,
+     1.2,
+     -1.8
+    ],
+    "quaternion_xyzw": [
+     -0.0366796,
+     -0.7061548,
+     -0.0366796,
+     0.7061548
+    ],
+    "up": "Y"
+   },
+   "blender": {
+    "location": [
+     -1.42,
+     1.8,
+     1.2
+    ],
+    "rotation_euler_xyz_rad": [
+     1.467004,
+     -0.0,
+     -1.570796
+    ],
+    "up": "Z"
+   },
+   "exposure_ev": -1.3,
+   "probe": "desk",
+   "matches_render": "renders/WWW-6/round12/final2/landscape/tod/afternoon-f01.{jpg,webp,avif}"
+  },
+  "shelf_f60_landscape": {
+   "resolution": [
+    3400,
+    1600
+   ],
+   "overscan_px": {
+    "x": 260,
+    "y": 0,
+    "note": "stage frame = this image cropped by x px left/right and y px top/bottom; same intrinsics"
+   },
+   "intrinsics_px": {
+    "fx": 1680.0,
+    "fy": 1680.0,
+    "cx": 1700.0,
+    "cy": 800.0
+   },
+   "lens_mm": 21.0,
+   "sensor_width_mm": 36,
+   "fstop": 5.6,
+   "focus_distance_m": 1.8502,
+   "three": {
+    "fov_vertical_deg": 50.92669,
+    "aspect": 2.125,
+    "position": [
+     -0.05,
+     1.03,
+     -1.8
+    ],
+    "quaternion_xyzw": [
+     -0.0,
+     -0.7071068,
+     0.0,
+     0.7071068
+    ],
+    "up": "Y"
+   },
+   "blender": {
+    "location": [
+     -0.05,
+     1.8,
+     1.03
+    ],
+    "rotation_euler_xyz_rad": [
+     1.570796,
+     -0.0,
+     -1.570796
+    ],
+    "up": "Z"
+   },
+   "exposure_ev": -1.3,
+   "probe": "shelf",
+   "matches_render": "renders/WWW-6/round12/final2/landscape/tod/afternoon-f60.{jpg,webp,avif}"
+  },
+  "deskdown_end_landscape": {
+   "resolution": [
+    3400,
+    1600
+   ],
+   "overscan_px": {
+    "x": 260,
+    "y": 0,
+    "note": "stage frame = this image cropped by x px left/right and y px top/bottom; same intrinsics"
+   },
+   "intrinsics_px": {
+    "fx": 2080.0,
+    "fy": 2080.0,
+    "cx": 1700.0,
+    "cy": 800.0
+   },
+   "lens_mm": 26.0,
+   "sensor_width_mm": 36,
+   "fstop": 4.0,
+   "focus_distance_m": 0.8809,
+   "three": {
+    "fov_vertical_deg": 42.07502,
+    "aspect": 2.125,
+    "position": [
+     -1.3,
+     1.42,
+     -1.8
+    ],
+    "quaternion_xyzw": [
+     -0.2962488,
+     -0.6420566,
+     -0.2962488,
+     0.6420566
+    ],
+    "up": "Y"
+   },
+   "blender": {
+    "location": [
+     -1.3,
+     1.8,
+     1.42
+    ],
+    "rotation_euler_xyz_rad": [
+     0.706199,
+     0.0,
+     -1.570796
+    ],
+    "up": "Z"
+   },
+   "exposure_ev": -1.3,
+   "probe": "desk",
+   "matches_render": "renders/WWW-6/round12/final2/desk-down/landscape/desk-down-plate.{jpg,webp,avif}"
+  },
+  "desk_f01_portrait": {
+   "resolution": [
+    1290,
+    2796
+   ],
+   "overscan_px": null,
+   "intrinsics_px": {
+    "fx": 1576.667,
+    "fy": 1576.667,
+    "cx": 645.0,
+    "cy": 1398.0
+   },
+   "lens_mm": 44.0,
+   "sensor_width_mm": 36,
+   "fstop": 2.0,
+   "focus_distance_m": 1.1459,
+   "three": {
+    "fov_vertical_deg": 83.12557,
+    "aspect": 0.4613733905579399,
+    "position": [
+     -1.55,
+     1.22,
+     -1.8
+    ],
+    "quaternion_xyzw": [
+     -0.0272911,
+     -0.7065799,
+     -0.0272911,
+     0.7065799
+    ],
+    "up": "Y"
+   },
+   "blender": {
+    "location": [
+     -1.55,
+     1.8,
+     1.22
+    ],
+    "rotation_euler_xyz_rad": [
+     1.493586,
+     -0.0,
+     -1.570796
+    ],
+    "up": "Z"
+   },
+   "exposure_ev": -1.3,
+   "probe": "desk",
+   "matches_render": "renders/WWW-6/round12/final2/portrait/tod/afternoon-f01.{jpg,webp,avif}"
+  },
+  "shelf_f60_portrait": {
+   "resolution": [
+    1290,
+    2796
+   ],
+   "overscan_px": null,
+   "intrinsics_px": {
+    "fx": 895.833,
+    "fy": 895.833,
+    "cx": 645.0,
+    "cy": 1398.0
+   },
+   "lens_mm": 25.0,
+   "sensor_width_mm": 36,
+   "fstop": 5.6,
+   "focus_distance_m": 1.2402,
+   "three": {
+    "fov_vertical_deg": 114.6968,
+    "aspect": 0.4613733905579399,
+    "position": [
+     0.56,
+     1.02,
+     -1.8
+    ],
+    "quaternion_xyzw": [
+     -0.0,
+     -0.7071068,
+     0.0,
+     0.7071068
+    ],
+    "up": "Y"
+   },
+   "blender": {
+    "location": [
+     0.56,
+     1.8,
+     1.02
+    ],
+    "rotation_euler_xyz_rad": [
+     1.570796,
+     -0.0,
+     -1.570796
+    ],
+    "up": "Z"
+   },
+   "exposure_ev": -1.3,
+   "probe": "shelf",
+   "matches_render": "renders/WWW-6/round12/final2/portrait/tod/afternoon-f60.{jpg,webp,avif}"
+  },
+  "deskdown_end_portrait": {
+   "resolution": [
+    1290,
+    2796
+   ],
+   "overscan_px": null,
+   "intrinsics_px": {
+    "fx": 1003.333,
+    "fy": 1003.333,
+    "cx": 645.0,
+    "cy": 1398.0
+   },
+   "lens_mm": 28.0,
+   "sensor_width_mm": 36,
+   "fstop": 4.0,
+   "focus_distance_m": 0.822,
+   "three": {
+    "fov_vertical_deg": 108.6666,
+    "aspect": 0.4613733905579399,
+    "position": [
+     -0.88,
+     1.55,
+     -1.8
+    ],
+    "quaternion_xyzw": [
+     -0.3643867,
+     -0.6059887,
+     -0.3643867,
+     0.6059888
+    ],
+    "up": "Y"
+   },
+   "blender": {
+    "location": [
+     -0.88,
+     1.8,
+     1.55
+    ],
+    "rotation_euler_xyz_rad": [
+     0.488033,
+     0.0,
+     -1.570796
+    ],
+    "up": "Z"
+   },
+   "exposure_ev": -1.3,
+   "probe": "desk",
+   "matches_render": "renders/WWW-6/round12/final2/desk-down/portrait/desk-down-plate.{jpg,webp,avif}"
+  },
+  "clock_closeup": {
+   "resolution": [
+    900,
+    900
+   ],
+   "overscan_px": null,
+   "intrinsics_px": {
+    "fx": 1250.0,
+    "fy": 1250.0,
+    "cx": 450,
+    "cy": 450
+   },
+   "lens_mm": 50,
+   "sensor_width_mm": 36,
+   "fstop": null,
+   "focus_distance_m": 0.55,
+   "three": {
+    "fov_vertical_deg": 39.5978,
+    "aspect": 1.0,
+    "position": [
+     1.39,
+     1.25,
+     -2.96
+    ],
+    "quaternion_xyzw": [
+     0,
+     -0.7071068,
+     0,
+     0.7071068
+    ],
+    "up": "Y"
+   },
+   "blender": {
+    "location": [
+     1.39,
+     2.96,
+     1.25
+    ]
+   },
+   "exposure_ev": -1.3,
+   "probe": "desk",
+   "matches_render": "none (Braun BC26W close-up, 55 cm in front of the clock)"
+  },
+  "x100_closeup": {
+   "resolution": [
+    900,
+    900
+   ],
+   "overscan_px": null,
+   "intrinsics_px": {
+    "fx": 1250.0,
+    "fy": 1250.0,
+    "cx": 450,
+    "cy": 450
+   },
+   "lens_mm": 50,
+   "sensor_width_mm": 36,
+   "fstop": null,
+   "focus_distance_m": 0.403,
+   "three": {
+    "fov_vertical_deg": 39.5978,
+    "aspect": 1.0,
+    "position": [
+     -0.8,
+     1.0,
+     -2.02
+    ],
+    "quaternion_xyzw": [
+     -0.2295354,
+     -0.5900267,
+     -0.1798861,
+     0.7528765
+    ],
+    "up": "Y"
+   },
+   "blender": {
+    "location": [
+     -0.8,
+     2.02,
+     1.0
+    ]
+   },
+   "exposure_ev": -1.3,
+   "probe": "desk",
+   "matches_render": "none (Fujifilm X100VI close-up from the chair side, ~40 cm)"
+  }
+ }
+}

@@ -1,0 +1,225 @@
+/* the prompt bar: one quiet white bar along the bottom of the stage, Inter at the UI's 13 px */
+.hb-wrap {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+  padding: 0 max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
+}
+.hb {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  padding: 0;
+  border-radius: calc(var(--ui-radius) + 4px);
+  background: var(--ui-background);
+  box-shadow: var(--ui-shadow);
+  pointer-events: auto;
+  max-width: 100%;
+  overflow: hidden;
+  font-size: var(--ui-font-size);
+  line-height: 18px;
+  color: var(--ui-foreground);
+  transition: opacity 160ms ease-out;
+}
+.hb-at {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 12px 0 10px;
+  height: 32px;
+  color: var(--ui-muted-foreground);
+  white-space: nowrap;
+  border-right: var(--hl) solid var(--ui-border);
+  margin-right: 2px;
+}
+.hb-at::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ui-primary);
+  flex: none;
+}
+.hb-p {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 11px 0 6px;
+  border: 0;
+  border-radius: var(--ui-radius);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    background-color 120ms ease-out,
+    scale 120ms ease-out;
+}
+.hb-p {
+  position: relative;
+}
+.hb-p::after {
+  content: '';
+  position: absolute;
+  inset: -4px -1px;
+}
+.hb-p:focus-visible {
+  outline: 2px solid var(--ui-ring);
+  outline-offset: -2px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .hb-p:hover {
+    background: var(--ui-muted);
+  }
+}
+.hb-p:active,
+.hb-p[data-pressed] {
+  background: var(--ui-press);
+  scale: 0.97;
+}
+.hb-p.k-up {
+  color: var(--ui-quiet);
+}
+.hb-p kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: calc(var(--ui-radius) - 4px);
+  background: var(--ui-muted);
+  box-shadow:
+    inset 0 -1px 0 rgb(0 0 0/0.08),
+    0 0 0 var(--hl) rgb(0 0 0/0.12);
+  font: 500 12px/1 var(--ui-font-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ui-quiet);
+  transition:
+    translate 90ms ease-out,
+    box-shadow 90ms ease-out;
+}
+.hb-p:active kbd,
+.hb-p[data-pressed] kbd {
+  translate: 0 1px;
+  box-shadow:
+    inset 0 1px 1px rgb(0 0 0/0.1),
+    0 0 0 var(--hl) rgb(0 0 0/0.14);
+}
+.hb-p.k-pick {
+  color: var(--ui-muted-foreground);
+}
+/* the row the bar measures: max-content, centred; leaving items are taken out of flow against the shell itself, which
+   holds its width until they're gone, so they never shift */
+.hb-in {
+  position: static;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  padding: 4px;
+  width: max-content;
+}
+/* holding a thing: just the way out, quieter (same height, so nothing jumps between states) */
+.hb.held .hb-p {
+  color: var(--ui-quiet);
+}
+/* in between places: one pill, the key that started it turning into the arrow, then where you're going */
+.hb-go {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 32px;
+  padding: 0 12px 0 6px;
+  white-space: nowrap;
+  color: var(--ui-foreground);
+}
+.hb-glyph {
+  display: inline-grid;
+  min-width: 22px;
+  height: 22px;
+}
+.hb-glyph kbd {
+  grid-area: 1/1;
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: calc(var(--ui-radius) - 4px);
+  background: var(--ui-muted);
+  box-shadow:
+    inset 0 -1px 0 rgb(0 0 0/0.08),
+    0 0 0 var(--hl) rgb(0 0 0/0.12);
+  font: 500 12px/1 var(--ui-font-sans);
+  color: var(--ui-quiet);
+}
+.hb-glyph kbd[data-pressed] {
+  box-shadow:
+    inset 0 1px 1px rgb(0 0 0/0.1),
+    0 0 0 var(--hl) rgb(0 0 0/0.14);
+  translate: 0 1px;
+}
+.hb-dest {
+  display: inline-grid;
+}
+.hb-dest > span {
+  grid-area: 1/1;
+}
+/* touch: no key glyphs; labels are the buttons, 44 px tall */
+@media (hover: none), (any-pointer: coarse), (max-width: 599px) {
+  .hb-in {
+    gap: 4px;
+  }
+  .hb-at {
+    height: 44px;
+    padding: 0 10px 0 8px;
+  }
+  .hb-p {
+    height: 44px;
+    padding: 0 clamp(6px, calc(8vw - 19px), 14px);
+    min-width: 44px;
+    justify-content: center;
+    background: var(--ui-muted);
+  }
+  .hb-p.k-up {
+    background: transparent;
+  }
+  .hb-go {
+    height: 44px;
+    padding: 0 16px 0 10px;
+  }
+  .hb-glyph,
+  .hb-p kbd {
+    display: none;
+  }
+  .hb-go::before {
+    content: '→';
+    color: var(--ui-muted-foreground);
+  }
+}
+@media (max-width: 639px) {
+  .hb-at {
+    display: none;
+  }
+}
+/* seated at a site on a phone, the Safari layer's own ✕ is the way out; the bar would sit on its toolbar */
+.stage-body:has(.pb) .hb-wrap {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-p:active,
+  .hb-p[data-pressed] {
+    scale: none;
+  }
+}

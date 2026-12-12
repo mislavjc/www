@@ -1,0 +1,146 @@
+import { ORDER, site } from './SafariTabs';
+import { projects, type ProjectId } from './data';
+import { Constellator, selectTab } from './Screen';
+import { nav } from '../nav';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { LIVE, attach, liveSrc, prepareSites, useLiveUrl } from './live';
+import { PAGE_CSS } from '../engine/page';
+import { Toolbar, ToolbarButton, ToolbarLink } from '@ui-sdk/react/toolbar';
+
+// Phones, seated at the screen: the prototype's iOS Safari layer over the stage (the monitor's macOS page is unreadable
+// at phone size). The page is the site's mobile capture or the live compact Constellator; the bottom bar has the URL,
+// ‹ › to the neighbouring tabs, back to the desk and the real site.
+const MURL: Record<ProjectId, string> = {
+  stamped: 'stamped.today',
+  doseg: 'doseg.hr',
+  constellator: 'mislavjc.com/constellator',
+  photography: 'photography.mislavjc.com',
+  cadro: 'cadro.us',
+  acj: 'acj-aims.hr',
+  logokod: 'logokod.hr',
+};
+const G = ({ d }: { d: string[] }) => (
+  <svg
+    width={24}
+    height={24}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={1.8}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+  >
+    {d.map((x) => (
+      <path key={x} d={x} />
+    ))}
+  </svg>
+);
+const BACK = ['M15 5 8 12l7 7'],
+  FWD = ['M9 5l7 7-7 7'],
+  SHARE = ['M8.5 9.5H6.5v10.5h11V9.5h-2', 'M12 3.5v11', 'M8.5 7 12 3.5 15.5 7'],
+  DONE = ['M6 6l12 12M18 6 6 18'];
+
+function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
+  const ref = useRef<HTMLIFrameElement>(null),
+    [ok, setOk] = useState(false),
+    [loaded, setLoaded] = useState<boolean | null>(null);
+  useEffect(() => {
+    void prepareSites().then(() => setOk(true));
+  }, []);
+  // eslint-disable-next-line react/iframe-missing-sandbox -- same-origin through our proxy and hooked by attach(); see Screen.tsx
+  return (
+    <>
+      {loaded === null && <output className="pb-loading">{MURL[id]}…</output>}
+      {loaded === false && (
+        <div className="pb-cap">
+          <a href={projects.find((p) => p.id === id)!.url} target="_blank" rel="noreferrer">
+            <img src={'/sites/m/' + id + '.webp'} alt={'Open ' + site[id].title} />
+          </a>
+        </div>
+      )}
+      {ok && (
+        <iframe
+          ref={ref}
+          className="pb-live"
+          src={liveSrc(id)}
+          title={site[id].title}
+          style={loaded === false ? { visibility: 'hidden' } : undefined}
+          onLoad={() => {
+            setLoaded(attach(ref.current!, id, () => {}));
+            onReady();
+          }}
+        />
+      )}
+    </>
+  );
+}
+
+export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: () => void }) {
+  const browser = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const stage = document.getElementById('stage')!;
+    const panel = browser.current!;
+    const r = stage.getBoundingClientRect();
+    if (r.top < -2 || r.bottom > innerHeight + 2) stage.scrollIntoView({ block: 'start', behavior: 'instant' });
+    panel.focus({ preventScroll: true });
+    return () => {
+      if (panel.contains(document.activeElement)) stage.focus({ preventScroll: true });
+    };
+  }, []);
+  const i = ORDER.indexOf(active),
+    p = projects.find((x) => x.id === active)!;
+  const addr = useLiveUrl(active, MURL[active]);
+  const go = (d: number) => {
+    const n = ORDER[i + d];
+    if (n) selectTab(n);
+  };
+  return (
+    <section className="pb" data-project={active} aria-label="Projects" tabIndex={-1} ref={browser}>
+      <div className="pb-page">
+        {active === 'constellator' ? (
+          <>
+            <style>{PAGE_CSS}</style>
+            <Constellator active compact onChange={() => {}} />
+          </>
+        ) : LIVE[active] ? (
+          <LivePhone key={active} id={active} onReady={onReady} />
+        ) : (
+          <div className="pb-cap" key={active}>
+            <img src={'/sites/m/' + active + '.webp'} alt={p.name + ' website'} />
+          </div>
+        )}
+      </div>
+      <div className="pb-bar">
+        <Toolbar className="pb-pills" aria-label="Tabs">
+          <ToolbarButton className="pb-icon" aria-label="Previous tab" disabled={i <= 0} onClick={() => go(-1)}>
+            <G d={BACK} />
+          </ToolbarButton>
+          <div className="pb-pill" aria-live="polite" aria-atomic="true">
+            <img src={site[active].fav} alt="" width={14} height={14} />
+            <span>{addr}</span>
+          </div>
+          <ToolbarButton
+            className="pb-icon"
+            aria-label="Next tab"
+            disabled={i >= ORDER.length - 1}
+            onClick={() => go(1)}
+          >
+            <G d={FWD} />
+          </ToolbarButton>
+        </Toolbar>
+        <Toolbar className="pb-tools" aria-label="Browser">
+          <ToolbarButton className="pb-icon" aria-label="Back to the desk" onClick={() => nav.up()}>
+            <G d={DONE} />
+          </ToolbarButton>
+          <span className="pb-count" aria-label={`Tab ${i + 1} of ${ORDER.length}`}>
+            {i + 1}/{ORDER.length}
+          </span>
+          <ToolbarLink className="pb-icon" href={p.url} target="_blank" rel="noreferrer" aria-label={'Open ' + p.name}>
+            <G d={SHARE} />
+          </ToolbarLink>
+        </Toolbar>
+      </div>
+    </section>
+  );
+}
