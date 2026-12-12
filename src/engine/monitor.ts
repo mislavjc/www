@@ -79,6 +79,12 @@ export class Monitor {
       .scr{width:${PAGE_W}px;height:${PAGE_H}px;overflow:hidden;background:#F2F2F4}
       #screen-layer .scr{position:absolute;left:0;top:0;transform-origin:0 0;backface-visibility:hidden}
       .scr.dim{pointer-events:none}
+      #screen-layer .scr.dim{opacity:.76}
+      html[data-night] #screen-layer .scr.dim{opacity:.69}
+      .scr.dim::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:10;
+        background:linear-gradient(112deg,rgba(232,241,255,.14),transparent 36%),linear-gradient(0deg,rgba(42,24,12,.065),transparent 45%);
+        box-shadow:inset 0 0 12px rgba(0,0,0,.28)}
+      @media(prefers-reduced-motion:no-preference){#screen-layer .scr{transition:opacity 260ms ease-out}}
       #screen-layer .scr:not(.dim){pointer-events:auto}`;
     document.head.appendChild(st);
     const [w, h] = size;

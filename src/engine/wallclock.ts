@@ -2,7 +2,6 @@ import * as THREE from 'three';
 
 // Mislav's Braun BC26 on the wall, on his time: Europe/Zagreb, whatever the visitor's zone. Hands are WWW-6's
 // clock_hour / clock_minute / clock_second (pivots at the dial centre, modelled pointing at 12). Only rotations change;
-// the second hand sweeps (quartz sweep, no tick). World asks for a frame ~20x a second only while the dial is on screen.
 const ZONE = 'Europe/Zagreb';
 const fmt = new Intl.DateTimeFormat('en-US', {
   timeZone: ZONE,

@@ -87,7 +87,8 @@ export class RestDof {
   set(on: boolean) {
     if (on && this.target === 0) {
       this.target = 1;
-      this.t0 = clock.now();
+      this.t0 = clock.now() - (this.t0 === 0 ? 300 : 0);
+      this.amount = Math.min(1, (clock.now() - this.t0) / 300);
     }
     if (!on) {
       this.target = 0;

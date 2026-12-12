@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { pageLoader } from './ktx2';
 import { BASE } from './config';
 import { PIVOT_Y } from './book';
 
@@ -11,13 +11,6 @@ const loader = new THREE.ImageBitmapLoader().setOptions({
 });
 // page art is KTX2 (Basis ETC1S): transcoded in a worker straight to the GPU's compressed format, so a page that
 // arrives mid-flip costs no image decode and a ~1/8 upload. The transcoder only loads when the passport first opens.
-let ktx2: KTX2Loader | null = null;
-export function initKtx2(gl: THREE.WebGLRenderer) {
-  if (!ktx2) {
-    ktx2 = new KTX2Loader().setTranscoderPath(BASE + 'basis/').setWorkerLimit(2);
-    ktx2.detectSupport(gl);
-  }
-}
 const cache = new Map<string, Promise<THREE.Texture>>();
 // every image ships as AVIF with a WebP fallback; one 1x1 decode decides which
 const avif = new Promise<boolean>((res) => {
@@ -37,7 +30,7 @@ export function tex(url: string, srgb = true, repeat = false) {
     p = avif
       .then((ok) => loader.loadAsync(BASE + (ok ? url.replace(/\.webp$/, '.avif') : url)))
       .then((bmp) => {
-        const t = new THREE.Texture(bmp as ImageBitmap);
+        const t = new THREE.Texture(bmp);
         t.flipY = false;
         t.needsUpdate = true;
         t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
@@ -187,21 +180,22 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
   return { coverOut, coverIn: page('ic', 'l'), backOut, coverEdge, pageEdge, page };
 }
 
-// page artwork: KTX2, fetched lazily (from the first open) nearest-first, then kept: compressed, all 14 pages are
-// ~25 MB of GPU memory on desktop and ~11 MB on phones, and nothing is ever re-uploaded or recompiled while turning
+// page artwork: compressed, fetched nearest-first and kept for return visits
 const art = new Map<string, Promise<THREE.Texture>>();
 export function pageArt(id: string, mobile: boolean, gl: THREE.WebGLRenderer) {
-  let p = art.get(id);
+  const file = `pages/${id}${mobile ? '@m' : ''}.ktx2`;
+  let p = art.get(file);
   if (!p) {
-    initKtx2(gl);
-    p = ktx2!.loadAsync(BASE + `pages/${id}${mobile ? '@m' : ''}.ktx2`).then((t) => {
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 8;
-      t.minFilter = THREE.LinearMipmapLinearFilter;
-      gl.initTexture(t); // upload now, while the book is idle, not on the frame that first shows it
-      return t;
-    });
-    art.set(id, p);
+    p = pageLoader(gl)
+      .loadAsync(BASE + file)
+      .then((t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 8;
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+        gl.initTexture(t); // upload now, while the book is idle, not on the frame that first shows it
+        return t;
+      });
+    art.set(file, p);
   }
   return p;
 }

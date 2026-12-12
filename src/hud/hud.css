@@ -3,12 +3,13 @@
   position: absolute;
   left: 0;
   right: 0;
-  bottom: max(14px, env(safe-area-inset-bottom));
+  bottom: 0;
   z-index: 5;
   display: flex;
   justify-content: center;
   pointer-events: none;
-  padding: 0 12px;
+  padding: 0 max(12px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+    max(12px, env(safe-area-inset-left));
 }
 .hb {
   position: relative;
@@ -58,6 +59,8 @@
   font: inherit;
   white-space: nowrap;
   cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
   -webkit-tap-highlight-color: transparent;
   transition:
     background-color 120ms ease-out,
@@ -75,7 +78,7 @@
   outline: 2px solid var(--ui-ring);
   outline-offset: -2px;
 }
-@media (hover: hover) {
+@media (hover: hover) and (pointer: fine) {
   .hb-p:hover {
     background: var(--ui-muted);
   }
@@ -174,7 +177,7 @@
   grid-area: 1/1;
 }
 /* touch: no key glyphs; labels are the buttons, 44 px tall */
-@media (hover: none) {
+@media (hover: none), (any-pointer: coarse), (max-width: 599px) {
   .hb-in {
     gap: 4px;
   }
@@ -184,7 +187,9 @@
   }
   .hb-p {
     height: 44px;
-    padding: 0 14px;
+    padding: 0 clamp(6px, calc(8vw - 19px), 14px);
+    min-width: 44px;
+    justify-content: center;
     background: var(--ui-muted);
   }
   .hb-p.k-up {
@@ -194,7 +199,8 @@
     height: 44px;
     padding: 0 16px 0 10px;
   }
-  .hb-glyph {
+  .hb-glyph,
+  .hb-p kbd {
     display: none;
   }
   .hb-go::before {
@@ -202,14 +208,18 @@
     color: var(--ui-muted-foreground);
   }
 }
-@media (max-width: 520px) {
+@media (max-width: 639px) {
   .hb-at {
     display: none;
   }
 }
 /* seated at a site on a phone, the Safari layer's own ✕ is the way out; the bar would sit on its toolbar */
-@media (max-width: 759px) {
-  .hb-wrap[data-at='screen'] {
-    display: none;
+.stage-body:has(.pb) .hb-wrap {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hb-p:active,
+  .hb-p[data-pressed] {
+    scale: none;
   }
 }

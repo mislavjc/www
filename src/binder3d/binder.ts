@@ -80,6 +80,8 @@ const _plane = new THREE.Plane(),
 const board = (w: number, h: number) => new RoundedBoxGeometry(w, TB, h, 2, TB * 0.48);
 const noRays = () => {};
 export class Binder {
+  private readonly reduced =
+    matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).has('reduced');
   group = new THREE.Group();
   private book = new THREE.Group();
   idx = 0;
@@ -90,6 +92,7 @@ export class Binder {
   private leaves: LeafGeo[];
   private states: LeafState[];
   private want: number[];
+  private turning = false;
   private shapes: ReturnType<LeafGeo['apply']>[] = [];
   private leafMats: THREE.Material[][] = [];
   private applied: number[] = [];
@@ -253,12 +256,15 @@ export class Binder {
     return SPREADS.length - 1;
   }
   get busy() {
-    return this.states.some((s) => !s.settled) || this.ls.to !== this.ls.x || Math.abs(this.ls.v) > 1e-3;
+    return this.turning || this.ls.to !== this.ls.x || Math.abs(this.ls.v) > 1e-3;
   }
   go(k: number) {
     k = Math.max(0, Math.min(this.count, k));
     if (this.lifted != null) this.putBack();
+    if (this.idx === k) return;
     this.idx = k;
+    this.turning = true;
+    this.trimPrints();
     this.want = this.states.map((_, i) => (i === 0 ? (k > 0 ? Math.PI : 0) : i < k ? Math.PI : 0));
     if (k > 0) this.stream(k);
   }
@@ -274,7 +280,7 @@ export class Binder {
   // intent: the spread being opened first, then its neighbours (page art is kept once loaded)
   stream(k: number) {
     const ids: string[] = [];
-    for (const d of [0, 1, -1, 2]) {
+    for (const d of this.idx === 0 ? [0] : [0, 1, -1]) {
       const s = SPREADS[k + d];
       if (s && k + d > 0) for (const f of [s.L, s.R]) if (f) ids.push(f);
     }
@@ -286,44 +292,75 @@ export class Binder {
         this.onArt?.();
       });
     }
-    for (const n of SPREADS[k]?.n ?? []) void this.printTex(n);
   }
-  // lift prints are prefetched with their spread and uploaded while the binder is idle, so a lift never stalls
+  private prints = new Map<number, THREE.Texture<ImageBitmap>>();
+  private decoding = new Set<number>();
+  private trimPrints() {
+    for (const [n, t] of this.prints) {
+      if (SPREADS[this.idx].n.includes(n) || this.liftMat.map === t) continue;
+      this.prints.delete(n);
+      this.uploads = this.uploads.filter((u) => u.t !== t);
+      t.dispose();
+      t.image.close();
+    }
+  }
   private printTex(n: number) {
-    const p = tex(`prints/${String(n).padStart(2, '0')}${this.mobile ? '@m' : ''}.webp`);
-    void p.then((t) => {
-      if (!this.uploaded.has(t)) {
-        this.uploaded.add(t);
+    if (this.prints.has(n) || this.decoding.has(n)) return;
+    this.decoding.add(n);
+    void tex(`prints/${String(n).padStart(2, '0')}${this.mobile ? '@m' : ''}.webp`).then(
+      (t) => {
+        this.decoding.delete(n);
+        if (!SPREADS[this.idx].n.includes(n)) {
+          t.image.close();
+          return;
+        }
+        this.prints.set(n, t);
+        if (this.lifted === n) {
+          this.liftMat.map = t;
+          this.liftReady = true;
+        }
         this.uploads.push({ t });
         this.onArt?.();
-      }
-    });
-    return p;
+      },
+      () => this.decoding.delete(n),
+    );
   }
-  private uploaded = new WeakSet<THREE.Texture>();
   private drainUploads(moving: boolean) {
-    const s = SPREADS[this.idx],
-      now = new Set([s?.L, s?.R]);
+    const s = SPREADS[this.idx];
     for (let k = 0; k < this.uploads.length; k++) {
       const u = this.uploads[k];
-      if (moving && !(u.face && now.has(u.face))) continue;
+      if (moving && !(u.face && (u.face === s.L || u.face === s.R))) continue;
       this.uploads.splice(k, 1);
       this.gl.initTexture(u.t);
       if (u.face) this.faceMats.get(u.face)!.map = u.t;
-      return true;
+      break;
     }
-    return false;
+    return this.uploads.length > 0;
   }
 
   // ---- per frame ------------------------------------------------------------------------------------------------
   step(dt: number, camera: THREE.PerspectiveCamera) {
     dt = Math.min(dt, 1 / 20);
+    const wasTurning = this.turning;
+    if (wasTurning) {
+      this.turning = this.stepPages(dt);
+      if (!this.turning) for (const n of SPREADS[this.idx].n) this.printTex(n);
+    }
+    const lifting = this.stepLift(dt, camera);
+    const pending = this.drainUploads(this.turning || lifting);
+    return wasTurning || lifting || pending;
+  }
+  private stepPages(dt: number) {
     const st = this.states,
       cov = st[0];
     // ordering: sleeves only move while the cover is out of their way, and a multi-page jump fans out one sleeve
     // after the other; the cover only closes once every sleeve is home
     for (let i = 0; i < st.length; i++) {
       const w = this.want[i];
+      if (this.reduced) {
+        if (st[i].theta !== w) st[i] = restState(w);
+        continue;
+      }
       if (i === 0) {
         if (w === 0 && st.slice(1).some((s) => s.theta > 0.3)) continue;
       } else if (w === Math.PI) {
@@ -346,10 +383,7 @@ export class Binder {
     }
     this.pose();
     this.cull();
-    moving = this.stepLift(dt, camera) || moving;
-    const pending = this.want.some((w, i) => st[i].target !== w);
-    const up = this.drainUploads(moving || pending);
-    return moving || pending || up || this.uploads.length > 0;
+    return moving || this.want.some((w, i) => st[i].target !== w);
   }
   // only faces that can be seen are drawn: a resting sleeve shows one face, and only on top of its stack; buried
   // sleeves keep their edge strip (the stack's thickness). r1 drew all 16 full faces on top of each other.
@@ -494,21 +528,16 @@ export class Binder {
     this.hole.position.copy(this.from.p).setY(this.from.p.y - 0.00005);
     this.hole.rotation.set(0, (-sl.rot * Math.PI) / 180, 0);
     this.hole.scale.set(this.lift.scale.x - 0.0004, 1, this.lift.scale.y - 0.0004);
-    this.liftMat.map = LIFT_PH;
-    this.liftReady = false;
-    void this.printTex(n).then((t) => {
-      if (this.ls.n === n) {
-        this.liftMat.map = t;
-        this.liftReady = true;
-        this.onArt?.();
-      }
-    });
+    this.liftMat.map = this.prints.get(n) ?? LIFT_PH;
+    this.liftReady = this.prints.has(n);
+    this.printTex(n);
     return true;
   }
   putBack() {
     if (this.lifted != null) {
       this.ls.to = 0;
       this.lifted = null;
+      if (this.ls.x === 0) this.liftMat.map = LIFT_PH;
     }
   }
   private stepLift(dt: number, cam: THREE.PerspectiveCamera) {
@@ -518,6 +547,8 @@ export class Binder {
       return false;
     }
     // critically damped spring on the lift fraction: interruptible both ways, carries its speed
+    const moving = L.x !== L.to || L.v !== 0;
+    if (this.reduced) L.x = L.to;
     const w = LIFT_W;
     L.v += (w * w * (L.to - L.x) - 2 * w * L.v) * dt;
     L.x += L.v * dt;
@@ -527,8 +558,7 @@ export class Binder {
     }
     const t = Math.max(0, Math.min(1, L.x));
     this.lift.visible = this.liftReady && t > 0.001;
-    this.hole.visible = t > 0.001;
-    this.dim.visible = t > 0.001;
+    this.hole.visible = this.dim.visible = this.lift.visible;
     // target: square to the camera, filling ~70% of the view height or ~84% of its width, raised a little so the
     // host's controls and caption below stay clear
     this.group.updateWorldMatrix(true, false);
@@ -566,7 +596,8 @@ export class Binder {
       this.lift.visible = this.dim.visible = this.hole.visible = false;
       this.liftMat.map = LIFT_PH;
       this.liftReady = false;
+      this.trimPrints();
     }
-    return true;
+    return moving;
   }
 }

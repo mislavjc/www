@@ -1,5 +1,4 @@
 import { Suspense, useEffect } from 'react';
-import { materialsOf } from './engine/guards';
 import { RoomBoundary, BrokenPill, breakRoom } from './system/Broken';
 import * as THREE from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
@@ -34,33 +33,35 @@ function Ready() {
           requestAnimationFrame(w);
         }),
     });
-    // reveal only when the first frame is whole: every shader compiled, every texture uploaded (so nothing hitches
-    // the first time it comes into view, the records included) and the passport's cover art in. Until then the
-    // poster, a still of this same frame, holds the stage.
     let gone = false;
-    void engine!.ready.then(() => {
-      gl.compile(scene, camera);
-      scene.traverse((o) => {
-        for (const mat of materialsOf(o))
-          for (const t of Object.values(mat)) if (t instanceof THREE.Texture) gl.initTexture(t);
-      });
-      invalidate();
-      requestAnimationFrame(() =>
-        requestAnimationFrame(() => {
-          if (gone) return;
-          gone = true;
-          perf.tti = performance.now() - T0;
-          performance.mark('first-interactive-frame');
-          document.documentElement.classList.add('live');
-          Object.assign(window, { __ready: true });
-          // the first spread streams in while nobody's looking, so the first open never waits
-          const idle =
-            (window as unknown as { requestIdleCallback?: (f: () => void, o?: object) => void }).requestIdleCallback ??
-            ((f: () => void) => setTimeout(f, 1200));
-          idle(() => engine?.passport.loadPages(), { timeout: 2500 });
-        }),
-      );
-    });
+    const world = engine!;
+    const compile = gl.extensions.has('KHR_parallel_shader_compile')
+      ? gl.compileAsync(scene, camera)
+      : gl.compile(scene, camera);
+    void Promise.all([world.ready, compile])
+      .then(() => {
+        if (gone) return;
+        world.drawable = true;
+        invalidate();
+        requestAnimationFrame(() =>
+          requestAnimationFrame(() => {
+            if (gone || document.documentElement.classList.contains('broken')) return;
+            perf.tti = performance.now() - T0;
+            performance.mark('first-interactive-frame');
+            document.documentElement.classList.add('live');
+            Object.assign(window, { __ready: true });
+            // the first spread streams in while nobody's looking, so the first open never waits
+            const idle =
+              (window as unknown as { requestIdleCallback?: (f: () => void, o?: object) => void })
+                .requestIdleCallback ?? ((f: () => void) => setTimeout(f, 1200));
+            idle(() => world.passport.loadPages(), { timeout: 2500 });
+          }),
+        );
+      })
+      .catch(breakRoom);
+    return () => {
+      gone = true;
+    };
   }, [invalidate, gl, scene, camera]);
   return null;
 }

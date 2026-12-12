@@ -46,11 +46,10 @@ export const pageGrade = { value: PAGE_GRADE.day.clone() };
 export const setPageNight = (n: number) => pageGrade.value.lerpVectors(PAGE_GRADE.day, PAGE_GRADE.night, n);
 const KNEE = 0.38,
   SHOULDER = 0.55;
-const gradedMats: THREE.MeshStandardMaterial[] = [];
+const noRays = () => {};
 function graded<T extends THREE.Material>(m: T): T {
   if (m.userData.graded) return m;
   m.userData.graded = true;
-  gradedMats.push(m as unknown as THREE.MeshStandardMaterial);
   const prev = m.onBeforeCompile.bind(m),
     prevKey = m.customProgramCacheKey.bind(m);
   m.onBeforeCompile = (sh, r) => {
@@ -78,6 +77,8 @@ void main() {`,
 }
 
 export class Passport40 {
+  private readonly reduced =
+    matchMedia('(prefers-reduced-motion: reduce)').matches || new URLSearchParams(location.search).has('reduced');
   group = new THREE.Group();
   book = new THREE.Group();
   spread = 0;
@@ -92,7 +93,10 @@ export class Passport40 {
   private last = 0;
   private pagesWanted = false;
   private pageMats = new Map<string, THREE.MeshStandardMaterial[]>();
+  private faces: THREE.MeshStandardMaterial[][] = [];
   private fetched = new Set<string>();
+  private queue: string[] = [];
+  private loading = 0;
   // resolves once the cover art is on the GPU: the room isn't revealed before, so the book is never seen blank
   ready: Promise<void>;
   hit: THREE.Mesh;
@@ -127,6 +131,7 @@ export class Passport40 {
     const backMats = [graded(mats.page('ib', 'r')), mats.backOut, mats.coverEdge.clone()].map((m) =>
       bendMaterial(m, this.back.U),
     );
+    this.faces = [...leafMats, backMats];
     // the room is graded by exposure (2^-1.3), not WWW-40's plate gain: lift the book's probe response to match
     for (const m of [...leafMats.flat(), ...backMats] as THREE.MeshStandardMaterial[]) m.envMapIntensity *= envBoost;
     const add = (id: string, mat: THREE.MeshStandardMaterial) => {
@@ -140,16 +145,17 @@ export class Passport40 {
     add('ib', backMats[0]);
     this.leaves.forEach((l, i) => {
       const m = new THREE.Mesh(l.geo, leafMats[i]);
+      m.raycast = noRays;
       m.customDepthMaterial = l.depth;
       m.frustumCulled = false;
       this.book.add(m);
     });
     const bm = new THREE.Mesh(this.back.geo, backMats);
+    bm.raycast = noRays;
     bm.customDepthMaterial = this.back.depth;
     bm.frustumCulled = false;
     this.book.add(bm);
-    this.back.apply(restState());
-    this.leaves.forEach((l, i) => l.apply(this.states[i]));
+    this.cull();
     // the leaves are bent on the GPU, so their geometry can't be picked: an invisible proxy that tracks the book's
     // footprint (one page closed, the spread open) can. Invisible meshes still raycast and never render or outline.
     this.hit = new THREE.Mesh(new THREE.BoxGeometry(1, 0.006, H), new THREE.MeshBasicMaterial());
@@ -159,39 +165,41 @@ export class Passport40 {
     this.book.add(this.hit);
     this.layout(0);
   }
+  private cull() {
+    const right = this.states.findIndex((s) => s.settled && s.theta === 0);
+    const left = this.states.findLastIndex((s) => s.settled && s.theta === Math.PI);
+    this.states.forEach((s, i) => {
+      this.faces[i][0].visible = !s.settled || i === right;
+      this.faces[i][1].visible = !s.settled || i === left;
+    });
+    this.faces[BACK][0].visible = right === -1;
+    this.faces[BACK][1].visible = false;
+  }
   // nearest spread first, two pages at a time
   private stream(idx: number) {
-    const order: string[] = [];
-    for (let d = 0; d < SPREADS.length; d++)
-      for (const k of [idx + d, idx - d]) {
-        const sp = SPREADS[k];
-        if (k >= 1 && sp) {
-          if (sp.L) order.push(sp.L);
-          if (sp.R) order.push(sp.R);
-        }
-      }
-    const queue = order.filter((id, i) => order.indexOf(id) === i && !this.fetched.has(id) && this.pageMats.has(id));
-    const next = () => {
-      const id = queue.shift();
-      if (!id) return;
+    this.queue.length = 0;
+    for (const k of this.spread === 0 && this.pending === null ? [idx] : [idx, idx + 1, idx - 1]) {
+      const sp = SPREADS[k];
+      if (!sp) continue;
+      for (const id of [sp.L, sp.R]) if (id && !this.fetched.has(id)) this.queue.push(id);
+    }
+    this.pump();
+  }
+  private pump() {
+    while (this.loading < 2 && this.queue.length) {
+      const id = this.queue.shift()!;
+      this.loading++;
       this.fetched.add(id);
-      pageArt(id, this.mobile, this.gl).then(
-        (t) => {
-          this.pageMats.get(id)!.forEach((m) => setPageArt(m, t));
-          this.loaded.add(id);
-          this.release();
-          this.onArt?.();
-          next();
-        },
-        () => {
-          this.loaded.add(id);
-          this.release();
-          next();
-        },
-      );
-    };
-    next();
-    next();
+      const finish = (t?: THREE.Texture) => {
+        this.loading--;
+        if (t) this.pageMats.get(id)!.forEach((m) => setPageArt(m, t));
+        this.loaded.add(id);
+        this.release();
+        if (this.spread > 0) this.onArt?.();
+        this.pump();
+      };
+      void pageArt(id, this.mobile, this.gl).then(finish, () => finish());
+    }
   }
   onArt: (() => void) | null = null;
   loadPages() {
@@ -227,11 +235,13 @@ export class Passport40 {
       return;
     }
     this.pending = null;
+    if (k === 0) this.queue.length = 0;
     if (k === this.spread) return;
     this.spread = k;
     this.states.forEach((st, i) => {
       const t = i < k ? Math.PI : 0;
-      if (st.target !== t && st.settled) {
+      if (st.target === t) return;
+      if (st.settled && !this.reduced) {
         const dir = t > st.theta ? 1 : -1;
         st.wv += dir * 9;
         st.omega += dir * 2.5;
@@ -245,7 +255,7 @@ export class Passport40 {
     // reopening while the cover waits to close (back to 0, then on again before the leaves are home) cancels the wait,
     // or the cover would close over the spread just asked for
     if (k > 0) this.coverHold = false;
-    if (k === 0 && this.states.slice(1).some((x) => x.theta > 0.05)) {
+    if (!this.reduced && k === 0 && this.states.slice(1).some((x) => x.theta > 0.05)) {
       this.states[0].target = Math.PI;
       this.coverHold = true;
     }
@@ -294,20 +304,27 @@ export class Passport40 {
     // never settle and the book would keep rendering. A leaf at rest on its target has no speed.
     this.states.forEach((st, i) => {
       if (!st.settled) {
+        if (this.reduced) {
+          this.states[i] = restState(st.target);
+          this.leaves[i].apply(this.states[i]);
+          return;
+        }
         if (st.T === 0 && Math.abs(st.target - st.theta) <= 1e-4) st.omega = 0;
         stepLeaf(st, dt, i === 0);
+        this.leaves[i].apply(st);
       }
-      this.leaves[i].apply(st, 0);
     });
+    this.cull();
     const target = this.states[0].theta / Math.PI;
-    this.open += (target - this.open) * Math.min(1, dt * 6);
+    this.open += (target - this.open) * (this.reduced ? 1 : Math.min(1, dt * 6));
     if (Math.abs(target - this.open) < 1e-4) this.open = target;
     this.layout(ease(Math.min(1, this.open * 1.6)));
     return true;
   }
   // the pages are lit by the day probe at any hour (their night look is a grade, above)
   pinEnv(env: THREE.Texture) {
-    for (const m of gradedMats) {
+    for (const m of this.faces.flat()) {
+      if (!m.userData.graded) continue;
       m.envMap = env;
       m.needsUpdate = true;
     }

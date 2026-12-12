@@ -14,8 +14,7 @@ import { motion } from 'motion/react';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { Tooltip, TooltipContent, createTooltipController } from '@ui-sdk/react/tooltip';
 import { PhoneSafari } from '../screen/PhoneSafari';
-import { useTab } from '../screen/Screen';
-import { PHONE } from '../engine/page';
+import { usePhoneScreen, useTab } from '../screen/Screen';
 
 // the scene's hover label: one shared tooltip, anchored to the point over the hovered object the frame loop projects
 const tagTip = createTooltipController<string>();
@@ -123,6 +122,7 @@ export function Ui() {
   const atPassport = here.at === 'passport' && place.at === 'passport';
   const atRecord = here.at === 'record' && place.at === 'record';
   const tab = useTab();
+  const phone = usePhoneScreen();
   const tagId = ht && !rec ? ht.id : null;
   useEffect(() => {
     if (!tagId) {
@@ -139,22 +139,36 @@ export function Ui() {
       domRefs.tagMoved = null;
     };
   }, [tagId]);
-  const atScreen = here.at === 'screen' && place.at === 'screen';
+  const atScreen = phone && place.at === 'screen';
   const bspread = useRoom((s) => s.bspread);
   const atBinder = (here.at === 'photos' || here.at === 'print') && (place.at === 'photos' || place.at === 'print');
   const pr = place.at === 'print' ? PHOTO(place.n) : null;
 
   useEffect(() => {
+    const stage = document.getElementById('stage')!;
+    stage.tabIndex = -1;
+    if (nav.get().at !== 'desk' && scrollY === 0 && stage.getBoundingClientRect().bottom > innerHeight + 2)
+      stage.scrollIntoView({ block: 'start', behavior: 'instant' });
+    const stageY = () => stage.getBoundingClientRect().top + scrollY;
+    let previousY = stageY();
+    const align = () => {
+      const nextY = stageY();
+      if (Math.abs(previousY - scrollY) <= 2 && Math.abs(nextY - scrollY) > 2)
+        scrollTo({ top: nextY, behavior: 'instant' });
+      previousY = nextY;
+    };
+    const resize = new ResizeObserver(align);
+    resize.observe(document.getElementById('top')!);
+    addEventListener('resize', align);
     // the sentence names the places: its links move the camera instead of loading a page
     const onClick = (e: MouseEvent) => {
       const a = (e.target as HTMLElement).closest?.<HTMLAnchorElement>('a[data-place]');
       if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
       e.preventDefault();
       nav.go(parse(new URL(a.href)));
-      const st = document.getElementById('stage')!,
-        r = st.getBoundingClientRect();
+      const r = stage.getBoundingClientRect();
       if (r.top < -2 || r.bottom > innerHeight + 2)
-        st.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
+        stage.scrollIntoView({ behavior: reduced() ? 'auto' : 'smooth', block: 'start' });
     };
     const mark = () =>
       document.querySelectorAll<HTMLAnchorElement>('a[data-place]').forEach((a) => {
@@ -169,22 +183,23 @@ export function Ui() {
     const off = nav.subscribe(mark);
     // in a book (passport, binder, a lifted print), a horizontal swipe across the stage turns a page (left: next, right: back); the click that
     // follows a swipe is ignored by the scene (it moved more than 6 px)
-    let sx: number | null = null,
-      sy = 0;
+    let start: PointerEvent | null = null;
     const cv = () => document.querySelector('#root canvas');
     const inBook = () => {
       const a = nav.get().at;
       return a === 'passport' || a === 'photos' || a === 'print';
     };
     const onDown = (e: PointerEvent) => {
-      sx = inBook() && e.target === cv() ? e.clientX : null;
-      sy = e.clientY;
+      start = e.isPrimary && e.button === 0 && inBook() && e.target === cv() ? e : null;
+    };
+    const cancel = () => {
+      start = null;
     };
     const onUp = (e: PointerEvent) => {
-      if (sx === null) return;
-      const dx = e.clientX - sx,
-        dy = e.clientY - sy;
-      sx = null;
+      if (start?.pointerId !== e.pointerId) return;
+      const dx = e.clientX - start.clientX,
+        dy = e.clientY - start.clientY;
+      cancel();
       if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         const d = dx < 0 ? 1 : -1,
           a = nav.get().at;
@@ -195,11 +210,15 @@ export function Ui() {
     };
     addEventListener('pointerdown', onDown);
     addEventListener('pointerup', onUp);
+    addEventListener('pointercancel', cancel);
     document.addEventListener('click', onClick);
     return () => {
+      resize.disconnect();
+      removeEventListener('resize', align);
       off();
       removeEventListener('pointerdown', onDown);
       removeEventListener('pointerup', onUp);
+      removeEventListener('pointercancel', cancel);
       document.removeEventListener('click', onClick);
     };
   }, []);
@@ -299,7 +318,7 @@ export function Ui() {
           </>
         )}
       </Toolbar>
-      {PHONE && <PhoneSafari active={tab} on={atScreen} />}
+      {atScreen && createPortal(<PhoneSafari active={tab} />, document.getElementById('stage-body')!)}
       <Hud />
       {/* PROTOTYPE nav-hud (?nav=a|b|c|d): one mount block, delete with the decision */}
     </div>

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { isMesh, isPhysical, standardOf } from '../engine/guards';
 import * as THREE from 'three';
 import { useFrame, useLoader, useThree, type ThreeEvent } from '@react-three/fiber';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { nav, usePlace, same, type Place } from '../nav';
@@ -73,7 +73,13 @@ function pm0(gl: THREE.WebGLRenderer, t: THREE.Texture) {
 }
 // Day and night by the Zagreb sun: one uniform mixes the two lightmap sets, the exposure follows in stops (day −1.3 EV,
 // night +0.1, camera.json), the probe swaps halfway, the lamp's halo grows. Re-read every minute, eased over 2 s.
-export type DayNight = { ready: Promise<void>; n: number };
+export type DayNight = { ready: Promise<void>; n: number; sharpen: () => void };
+const fetchNight = () => Promise.all([nightMaps(), new HDRLoader().loadAsync(ROOM + 'probe-desk-night.hdr')]);
+let nightAssets: ReturnType<typeof fetchNight> | undefined;
+if (BAKED && nightness() > 0) {
+  nightAssets = fetchNight();
+  void nightAssets.catch(() => {});
+}
 const NIGHT_OUT = 0.08;
 const idle = (f: () => void) =>
   (
@@ -96,10 +102,20 @@ function dayNight(
 ): DayNight {
   const atl = patchDayNight(root),
     halo = root.getObjectByName('lamp-halo'),
-    aniso = gl.capabilities.getMaxAnisotropy();
-  // the lightmaps are seen at grazing angles (the shelf boards): the GPU's full anisotropy on every one
-  for (const list of Object.values(atl))
-    for (const { mat } of list) if (mat.emissiveMap) mat.emissiveMap.anisotropy = aniso;
+    aniso = Math.min(gl.capabilities.getMaxAnisotropy(), coarse ? 4 : 8);
+  const day = new Map<string, THREE.Texture>();
+  for (const [a, list] of Object.entries(atl)) {
+    const t = list[0].mat.emissiveMap!;
+    t.anisotropy = aniso;
+    day.set(a, t);
+    for (const { mat } of list) mat.emissiveMap = t;
+  }
+  const atlasTexture = (a: string, img: ImageBitmap) => {
+    const t = day.get(a)!.clone();
+    t.source = new THREE.Source(img);
+    t.needsUpdate = true;
+    return t;
+  };
   // the windows at night: the street near black, the glass a faint cool sky instead of a bright reflection
   const glass: THREE.MeshPhysicalMaterial[] = [];
   root.traverse((o) => {
@@ -114,16 +130,12 @@ function dayNight(
     raf = 0;
   const load = () =>
     (loading ??= (async () => {
-      const [maps, hdr] = await Promise.all([nightMaps(), new HDRLoader().loadAsync(ROOM + 'probe-desk-night.hdr')]);
+      const [maps, hdr] = await (nightAssets ??= fetchNight());
       for (const [a, list] of Object.entries(atl)) {
         const m = maps[a];
         if (!m) continue;
+        const t = atlasTexture(a, m.img);
         for (const { mat, map, k } of list) {
-          if (map.value.userData?.hi) continue;
-          const t = mat.emissiveMap!.clone();
-          t.source = new THREE.Source(m.img);
-          t.needsUpdate = true;
-          gl.initTexture(t);
           map.value = t;
           k.value = (m.strength / (mat.emissiveIntensity || 1)) * (a === 'outside' ? NIGHT_OUT : 1);
         }
@@ -131,6 +143,10 @@ function dayNight(
       nightEnv = pm0(gl, hdr);
     })());
   const apply = (n: number) => {
+    if (cur < 0 || (cur === 1) !== (n === 1)) {
+      for (const [a, list] of Object.entries(atl))
+        for (const { mat, map } of list) mat.emissiveMap = n === 1 ? map.value : day.get(a)!;
+    }
     cur = n;
     uNight.value = n;
     gl.toneMappingExposure = 2 ** (-1.3 + 1.4 * n);
@@ -160,14 +176,18 @@ function dayNight(
   };
   const set = (n: number) => {
     to = n;
-    if (n > 0) void load().then(ease);
+    if (n > 0)
+      void load()
+        .then(ease)
+        .catch((err: unknown) => console.warn('Night lighting', err));
     else ease();
   };
-  // at load: wait for the night set only when it's needed now; otherwise fetch it once the room is idle
-  const ready = to > 0 ? load().then(() => apply(to)) : Promise.resolve(apply(0));
-  if (to === 0) setTimeout(() => load(), 8000);
-  // desktop: the shelf and the records get WWW-6's 4096 atlases (day and night), swapped in once the room is up and idle.
-  // Phones, narrow windows and small-memory machines stay on the 2048 set in room.glb
+  const ready =
+    to > 0
+      ? load()
+          .then(() => apply(to))
+          .catch(() => apply(0))
+      : Promise.resolve(apply(0));
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory;
   const big =
     innerWidth >= 1024 &&
@@ -175,44 +195,33 @@ function dayNight(
     (mem === undefined || mem >= 4) &&
     !new URLSearchParams(location.search).has('lm2k');
   const swap4k = async () => {
+    await ready;
+    const mode = cur > 0.5 ? 'night' : 'day';
     const info = (await (await fetchOk(ROOM + 'lightmaps.json')).json()) as Record<
       'day' | 'night',
       Record<string, { file_4k?: string }>
     >;
-    const hi = await Promise.all(
-      ['shelf', 'records']
-        .filter((a) => atl[a] && info.day[a]?.file_4k && info.night[a]?.file_4k)
-        .map(
-          async (a) =>
-            [a, await bitmap(ROOM + info.day[a].file_4k!), await bitmap(ROOM + info.night[a].file_4k!)] as const,
-        ),
-    );
-    await load();
-    for (const [a, day, night] of hi)
+    for (const a of ['records', 'shelf']) {
+      const file = info[mode][a]?.file_4k;
+      if (!file || !atl[a]) continue;
+      const t = atlasTexture(a, await bitmap(ROOM + file));
+      await new Promise<void>((resolve) => idle(resolve));
+      const old = mode === 'day' ? day.get(a)! : atl[a][0].map.value;
+      if (mode === 'day') day.set(a, t);
       for (const { mat, map } of atl[a]) {
-        const d = mat.emissiveMap!.clone();
-        d.source = new THREE.Source(day);
-        d.anisotropy = aniso;
-        d.needsUpdate = true;
-        gl.initTexture(d);
-        mat.emissiveMap = d;
-        const n = d.clone();
-        n.source = new THREE.Source(night);
-        n.userData = { hi: true };
-        n.needsUpdate = true;
-        gl.initTexture(n);
-        map.value = n;
+        if (mode === 'night') map.value = t;
+        if (mat.emissiveMap === old) mat.emissiveMap = t;
       }
-    gl.shadowMap.needsUpdate = true;
-    invalidate();
+      old.dispose();
+      invalidate();
+    }
   };
-  // a failed 4k fetch keeps the 2048 set
-  if (big)
-    void ready.then(() =>
-      idle(() => {
-        void swap4k().catch((err: unknown) => console.warn('4k lightmaps', err));
-      }),
-    );
+  let sharp = false;
+  const sharpen = () => {
+    if (!big || sharp) return;
+    sharp = true;
+    void swap4k().catch((err: unknown) => console.warn('4k lightmaps', err));
+  };
   if (!clock.fixed)
     setInterval(() => {
       const n = nightness();
@@ -220,6 +229,7 @@ function dayNight(
     }, 60_000);
   const dn: DayNight = {
     ready,
+    sharpen,
     get n() {
       return cur;
     },
@@ -228,6 +238,7 @@ function dayNight(
   return dn;
 }
 export interface Engine {
+  drawable: boolean;
   ready: Promise<unknown>;
   clock: WallClock | null;
   room: Room;
@@ -288,21 +299,17 @@ function poseFor(p: Place, e: Engine, aspect: number): Pose {
     }
     case 'photos':
     case 'print': {
-      // the open binder: both sleeves of the spread (it opens to the room's -z, so the spread's centre sits left of the
-      // closed binder's); portrait: the right-hand sleeve, the left one running off the edge
       const g = e.binder.group,
         c = g.getWorldPosition(new THREE.Vector3());
-      c.add(new THREE.Vector3(aspect < 1 ? 0 : -0.105, 0, 0).applyQuaternion(g.quaternion));
+      c.add(new THREE.Vector3(-0.105, 0, 0).applyQuaternion(g.quaternion));
       const dir = new THREE.Vector3(-0.42, 1, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y + Math.PI / 2);
-      return framePose(c, dir, aspect < 1 ? 0.105 : 0.215, 0.125, aspect, 30);
+      return framePose(c, dir, 0.215, 0.125, aspect, aspect < 1 ? 50 : 30);
     }
     case 'passport': {
       const g = e.passport.group,
         c = g.getWorldPosition(new THREE.Vector3());
-      // portrait: one page at a time, the right-hand page centred with the left one running off the edge
-      if (aspect < 1) c.add(new THREE.Vector3(0.044, 0, 0).applyQuaternion(g.quaternion));
       const dir = new THREE.Vector3(-0.42, 1, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y + Math.PI / 2);
-      return framePose(c, dir, aspect < 1 ? 0.06 : 0.1, 0.075, aspect, 30);
+      return framePose(c, dir, 0.1, 0.075, aspect, 30);
     }
   }
 }
@@ -322,11 +329,28 @@ const under = (o: THREE.Object3D | null, root: THREE.Object3D) => {
   return false;
 };
 
+class RoomLoader extends GLTFLoader {
+  override load(
+    url: string,
+    onLoad: (model: GLTF) => void,
+    onProgress?: (event: ProgressEvent) => void,
+    onError?: (error: unknown) => void,
+  ) {
+    if (!url.endsWith('.bin')) return super.load(url, onLoad, onProgress, onError);
+    void fetchOk(url)
+      .then((r) => new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
+      .then((data) => this.parseAsync(data, ROOM))
+      .then(onLoad)
+      .catch(() => super.load(ROOM + 'room.glb', onLoad, onProgress, onError));
+  }
+}
+
 export function World() {
-  const { gl, scene, camera, size, invalidate } = useThree();
+  const { gl, scene, camera, size, invalidate, viewport } = useThree();
   const cam = camera as THREE.PerspectiveCamera;
   // three's own loaders, not drei's useGLTF/Environment: those pull three-stdlib and gainmap-js (~80 kB gz) we don't use
-  const gltf = useLoader(GLTFLoader, BAKED ? ROOM + 'room.glb' : '/assets/records.glb', (l) => {
+  const model = document.querySelector<HTMLLinkElement>('#room-model')?.href ?? ROOM + 'room.glb';
+  const gltf = useLoader(RoomLoader, BAKED ? model : '/assets/records.glb', (l) => {
     l.setMeshoptDecoder(MeshoptDecoder);
   });
   const probe = useLoader(HDRLoader, BAKED ? ROOM + 'probe-desk-day.hdr' : '/assets/probe-desk.hdr');
@@ -346,6 +370,7 @@ export function World() {
     const records = BAKED
       ? new Records(room.shelf, null, BAKED_NAMES, (i) => SLEEVE_Q[i])
       : new Records(gltf.scene, room.shelf);
+    records.reduced = reduced;
     if (BAKED) {
       const meshes: THREE.Mesh[] = [];
       for (const n of ['static_walls', 'static_shelf'])
@@ -366,7 +391,7 @@ export function World() {
       records.patch = patch;
       const ck = coverKey(records, () => invalidate());
       records.cover = (i, k) => ck.set(i, k);
-      setTimeout(() => ck.load(), 4000);
+      records.loadCovers = ck.load;
     }
     if (BAKED) gl.toneMappingExposure = 2 ** -1.3; // camera.json exposure_ev (day)
     const passport = new Passport(gl, coarse, () => invalidate());
@@ -375,7 +400,9 @@ export function World() {
     passport.group.position.set(-0.5, 0.7405, -1.5);
     passport.group.rotation.y = -Math.PI / 2 + 0.16;
     // nothing that moves is in the bake: a soft contact shadow keeps the passport on the table
-    passport.group.add(blobShadow(0.105, 0.145, 0.55));
+    const shadow = blobShadow(0.105, 0.145, 0.55);
+    shadow.rotation.z = passport.book.rotation.y;
+    passport.group.add(shadow);
     // WWW-40's photo binder on spot_photos, turned like the passport (+x sleeves, -z head, read from the chair)
     const binder = new Binder(gl, coarse);
     binder.onArt = () => invalidate();
@@ -409,6 +436,7 @@ export function World() {
       }),
     );
     const x: Engine = {
+      drawable: false,
       ready: Promise.all([passport.ready, binder.ready, sleeves]),
       clock: WallClock.find(room.root),
       room,
@@ -558,6 +586,7 @@ export function World() {
     const was = prev.current;
     prev.current = place;
     const { rig, records, passport, monitor } = e;
+    e.seatT = clock.now();
     store.set({ hover: null });
     if (was?.at === 'record' && !(place.at === 'record')) {
       const r = records.out;
@@ -593,6 +622,10 @@ export function World() {
     }
     const arrive = () => {
       nav.arrived(place);
+      if (place.at === 'shelf' || place.at === 'record') {
+        e.daynight?.sharpen();
+        void records.loadCovers?.();
+      }
       if (place.at === 'screen') monitor.setInteractive(true);
       // arriving opens the book, unless a turn asked for during the move is already on its way (keep that one)
       if (place.at === 'passport' && store.get().spread === 0 && !passport.waiting && passport.spread === 0) {
@@ -617,8 +650,6 @@ export function World() {
     invalidate();
   }, [place]); // eslint-disable-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
 
-  // the clock's sweep: ~20 frames a second, only while its dial is in view, the stage is on screen and the tab is
-  // visible. Otherwise the room renders nothing at rest.
   useEffect(() => {
     const wc = e.clock;
     if (!wc || clock.fixed) return;
@@ -632,7 +663,7 @@ export function World() {
     if (st) io!.observe(st);
     const id = setInterval(() => {
       if (stageOn && document.visibilityState === 'visible' && wc.onScreen(cam)) invalidate();
-    }, 50);
+    }, 1000);
     return () => {
       clearInterval(id);
       io?.disconnect();
@@ -641,9 +672,12 @@ export function World() {
 
   // resize: re-fit the resting pose (fov cover-fit, portrait cameras below 1:1)
   useEffect(() => {
-    e.outline.setSize(size.width * gl.getPixelRatio(), size.height * gl.getPixelRatio());
-    e.dof?.setSize(Math.round(size.width * gl.getPixelRatio()), Math.round(size.height * gl.getPixelRatio()));
-    if (!e.rig.moving) e.rig.set(poseFor(nav.get(), e, aspect));
+    e.outline.setSize(size.width * viewport.dpr, size.height * viewport.dpr);
+    e.dof?.setSize(Math.round(size.width * viewport.dpr), Math.round(size.height * viewport.dpr));
+    const arrive = e.rig.moving ? e.rig.onArrive : null;
+    e.rig.set(poseFor(nav.get(), e, aspect));
+    if (e.records.out && nav.get().at === 'record') e.records.pull(e.records.out, cam, aspect);
+    arrive?.();
     invalidate();
   }, [size.width, size.height]); // eslint-disable-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
 
@@ -651,15 +685,20 @@ export function World() {
   const box = useMemo(() => new THREE.Box3(), []),
     v = useMemo(() => new THREE.Vector3(), []);
   const fade = useRef(0);
+  const missed = useRef(0);
   const _near = useMemo(() => new THREE.Vector3(-0.075, 0, 0), []);
   const _bnear = useMemo(() => new THREE.Vector3(-0.105, 0, 0.125), []);
   const place2d = (el: HTMLElement, w: THREE.Vector3, gap: number) => {
     w.project(cam);
-    const x = THREE.MathUtils.clamp(((w.x + 1) / 2) * size.width, 120, size.width - 120),
+    const x =
+        coarse || aspect < 1
+          ? size.width / 2
+          : THREE.MathUtils.clamp(((w.x + 1) / 2) * size.width, 120, size.width - 120),
       y = Math.min(((1 - w.y) / 2) * size.height + gap, size.height - ui2d.bottom);
     el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) translate(-50%, 0)`;
   };
   useFrame(() => {
+    if (!e.drawable) return;
     const { rig, records, passport, monitor, outline } = e;
     const camMoving = rig.update();
     // seated, the page shows its true colours: the room-matched tint goes to white and the glass reflection fades out
@@ -667,9 +706,9 @@ export function World() {
       seatGo = Math.abs(seatTo - e.seat) > 0.002;
     if (seatGo || e.seat !== seatTo) {
       const now = clock.now(),
-        dt = Math.min(1 / 20, Math.max(0, (now - (e.seatT ?? now)) / 1000));
+        dt = Math.max(0, (now - (e.seatT ?? now)) / 1000);
       e.seatT = now;
-      e.seat = seatGo ? e.seat + (seatTo - e.seat) * Math.min(1, dt * 6) : seatTo;
+      e.seat = seatGo && !reduced ? THREE.MathUtils.damp(e.seat, seatTo, 8, dt) : seatTo;
       (e.glare.material as THREE.MeshStandardMaterial).opacity = 1 - e.seat;
       e.glare.visible = e.seat < 0.995;
       const sm = e.room.screen.material as THREE.MeshBasicMaterial;
@@ -689,7 +728,10 @@ export function World() {
     if (passport.waiting !== store.get().turning) store.set({ turning: passport.waiting });
     if (pp) {
       const sh = passport.group.getObjectByName('contact-shadow');
-      if (sh) sh.scale.x = 1 + passport.openness;
+      if (sh) {
+        sh.scale.x = 1 + passport.openness;
+        sh.rotation.z = passport.book.rotation.y;
+      }
     }
     if (rec || pp || bm) gl.shadowMap.needsUpdate = true;
     const hov = store.hovered();
@@ -718,7 +760,10 @@ export function World() {
       box.setFromObject(records.out.group);
       place2d(domRefs.rec, v.set(records.out.group.position.x, box.min.y, records.out.group.position.z), 16);
     }
-    monitor.sync(cam, size.width, size.height);
+    const hiddenScreen =
+      !rig.moving && (at === 'shelf' || at === 'record' || at === 'passport' || at === 'photos' || at === 'print');
+    if (monitor.mode !== 'hic' && monitor.layer.hidden !== hiddenScreen) monitor.layer.hidden = hiddenScreen;
+    if (!hiddenScreen) monitor.sync(cam, size.width, size.height);
     const dof = e.dof;
     // depth of field at rest: on the screen at the desk; on a pulled record, stronger and with the room dimmed behind
     const out = records.out,
@@ -732,6 +777,15 @@ export function World() {
     }
     dof?.set(!camMoving && (atRec || (nav.here().at === 'desk' && nav.get().at === 'desk')));
     const moving = seatGo || camMoving || rec || pp || bm || fading || !!dof?.fading;
+    const active = rig.moving || rec || pp || bm;
+    if (active && perf.was && performance.now() - perf.last > 24) missed.current++;
+    if (!active) missed.current = 0;
+    const dpr = viewport.dpr;
+    const target =
+      active && !clock.fixed && !q.has('dpr') && !atRec
+        ? Math.min(dpr, Math.sqrt((missed.current >= 3 ? 540000 : 1350000) / (size.width * size.height)))
+        : dpr;
+    if (gl.getPixelRatio() !== target) gl.setDrawingBufferSize(size.width, size.height, target);
     perf.frame(
       moving,
       () => {
@@ -795,7 +849,7 @@ export function World() {
   // under a still finger reads as a drag) and hit-tests the release, where the thing has scrolled away from the
   // finger. So the scene takes its clicks from its own press and release, in client coordinates.
   const ray = useMemo(() => new THREE.Raycaster(), []);
-  const pressAt = useRef<{ x: number; y: number; obj: THREE.Object3D; target: EventTarget | null } | null>(null);
+  const pressAt = useRef<{ x: number; y: number; obj: THREE.Object3D; id: number } | null>(null);
   // what a click at this point does inside a book, from the book's own geometry (the same answer drives the cursor):
   // a page turns that way (split at the spine, out past the edges), a print lifts, anything else goes up. The leaves
   // are bent on the GPU, so the test is on the book's page plane with a margin, never on a mesh that lags the curl.
@@ -851,7 +905,13 @@ export function World() {
     const up = (n: PointerEvent) => {
       const d = pressAt.current;
       pressAt.current = null;
-      if (!d || n.button > 0 || Math.hypot(n.clientX - d.x, n.clientY - d.y) > 6) return;
+      if (
+        !d ||
+        d.id !== n.pointerId ||
+        n.button > 0 ||
+        Math.hypot(n.clientX - d.x, n.clientY - d.y) > (n.pointerType === 'touch' ? 10 : 6)
+      )
+        return;
       clicks.handled = performance.now();
       pick(d.obj, n);
     };
@@ -867,9 +927,15 @@ export function World() {
     };
     const late = (n: PointerEvent) => {
       const cur = pressAt.current;
-      if (n.button > 0 || (cur && (targetOf(cur.obj) || under(cur.obj, e.passport.group)))) return;
+      if (
+        !n.isPrimary ||
+        n.target !== gl.domElement ||
+        n.button > 0 ||
+        (cur && (targetOf(cur.obj) || under(cur.obj, e.passport.group)))
+      )
+        return;
       const t = performance.now(),
-        recent = scrolls.filter((x) => t - x.t < 800);
+        recent = scrolls.filter((x) => t - x.t < 180).slice(-4);
       if (!recent.length || (n.target as Element).closest?.('a,button,input,textarea,select,[role=button],.card'))
         return;
       const r = gl.domElement.getBoundingClientRect(),
@@ -883,31 +949,39 @@ export function World() {
           new THREE.Vector2(((n.clientX - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1),
           cam,
         );
-        const hit = ray.intersectObjects([e.room.root, e.passport.group], true).find((h) => h.object.visible);
+        const hit = ray
+          .intersectObjects([e.room.root, e.passport.group, e.binder.group], true)
+          .find((h) => h.object.visible || h.object === e.passport.hit || h.object === e.bhit);
         if (!hit || (!targetOf(hit.object) && !under(hit.object, e.passport.group))) continue;
-        pressAt.current = { x: n.clientX, y: n.clientY, obj: hit.object, target: n.target };
+        pressAt.current = { x: n.clientX, y: n.clientY, obj: hit.object, id: n.pointerId };
         (window as unknown as { __press?: string }).__press = 'late:' + (targetOf(hit.object)?.id ?? hit.object.name);
-        n.preventDefault();
         return;
       }
     };
+    const cancel = () => {
+      pressAt.current = null;
+    };
+    addEventListener('pointercancel', cancel, true);
+    addEventListener('blur', cancel);
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('pointerdown', late);
     addEventListener('pointerup', up, true);
     return () => {
+      removeEventListener('pointercancel', cancel, true);
+      removeEventListener('blur', cancel);
       removeEventListener('pointerup', up, true);
       removeEventListener('pointerdown', late);
       removeEventListener('scroll', onScroll);
     };
   });
   const onDown = (ev: ThreeEvent<PointerEvent>) => {
-    if (ev.nativeEvent.button > 0) return;
+    if (ev.nativeEvent.button > 0 || !ev.nativeEvent.isPrimary) return;
     ev.stopPropagation();
     pressAt.current = {
       x: ev.nativeEvent.clientX,
       y: ev.nativeEvent.clientY,
       obj: ev.object,
-      target: ev.nativeEvent.target,
+      id: ev.nativeEvent.pointerId,
     };
     (window as unknown as { __press?: string }).__press = targetOf(ev.object)?.id ?? ev.object.name;
   };

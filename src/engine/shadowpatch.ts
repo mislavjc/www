@@ -10,7 +10,7 @@ const N = 8;
 export class ShadowPatch {
   min = Array.from({ length: N }, () => new THREE.Vector3(1e3, 1e3, 1e3));
   max = Array.from({ length: N }, () => new THREE.Vector3(-1e3, -1e3, -1e3));
-  k = new Float32Array(N);
+  private active = { value: false };
   private uK = { value: Array.from({ length: N }, () => 0) };
   constructor(
     meshes: THREE.Mesh[],
@@ -20,11 +20,12 @@ export class ShadowPatch {
       uPatchMin: { value: this.min },
       uPatchMax: { value: this.max },
       uPatchK: this.uK,
+      uPatchActive: this.active,
       uPatchF: { value: feather },
     };
     const mats = new Set(meshes.flatMap(standardOf));
     for (const mat of mats) {
-      if (!mat.emissiveMap || mat.userData.shadowPatch) continue;
+      if (!mat.emissiveMap || mat.userData.shadowPatch || !/taupe_trowel|melamine/.test(mat.name)) continue;
       mat.userData.shadowPatch = true;
       const prev = mat.onBeforeCompile.bind(mat);
       mat.onBeforeCompile = (sh, r) => {
@@ -37,13 +38,13 @@ export class ShadowPatch {
             '#include <worldpos_vertex>\nvPW = (modelMatrix * vec4(transformed, 1.0)).xyz;',
           );
         sh.fragmentShader =
-          `varying vec3 vPW; uniform vec3 uPatchMin[${N}]; uniform vec3 uPatchMax[${N}]; uniform float uPatchK[${N}]; uniform vec3 uPatchF;\n` +
+          `varying vec3 vPW; uniform bool uPatchActive; uniform vec3 uPatchMin[${N}]; uniform vec3 uPatchMax[${N}]; uniform float uPatchK[${N}]; uniform vec3 uPatchF;\n` +
           sh.fragmentShader.replace(
             '#include <emissivemap_fragment>',
             `
 #ifdef USE_EMISSIVEMAP
-  vec4 emissiveColor = texture2D( emissiveMap, vEmissiveMapUv );
-  {
+  #include <room_light>
+  if (uPatchActive) {
     vec3 dpx = dFdx(vPW), dpy = dFdy(vPW);
     vec2 dux = dFdx(vEmissiveMapUv), duy = dFdy(vEmissiveMapUv);
     float ga = dot(dpx, dpx), gb = dot(dpx, dpy), gc = dot(dpy, dpy), det = ga * gc - gb * gb;
@@ -58,13 +59,13 @@ export class ShadowPatch {
       vec3 dl = vec3(0.0, 0.0, zl - vPW.z), dr = vec3(0.0, 0.0, zr - vPW.z);
       vec2 sl = vec2(gc * dot(dpx, dl) - gb * dot(dpy, dl), ga * dot(dpy, dl) - gb * dot(dpx, dl)) / det;
       vec2 sr = vec2(gc * dot(dpx, dr) - gb * dot(dpy, dr), ga * dot(dpy, dr) - gb * dot(dpx, dr)) / det;
-      vec3 cl = textureGrad(emissiveMap, vEmissiveMapUv + dux * sl.x + duy * sl.y, dux, duy).rgb;
-      vec3 cr = textureGrad(emissiveMap, vEmissiveMapUv + dux * sr.x + duy * sr.y, dux, duy).rgb;
+      vec3 cl = roomLight(vEmissiveMapUv + dux * sl.x + duy * sl.y, dux, duy);
+      vec3 cr = roomLight(vEmissiveMapUv + dux * sr.x + duy * sr.y, dux, duy);
       float s = clamp((vPW.z - zl) / (zr - zl), 0.0, 1.0);
-      emissiveColor.rgb = mix(emissiveColor.rgb, mix(cl, cr, s), w);
+      bakedLight = mix(bakedLight, mix(cl, cr, s), w);
     }
   }
-  totalEmissiveRadiance *= emissiveColor.rgb;
+  totalEmissiveRadiance *= bakedLight;
 #endif`,
           );
       };
@@ -78,5 +79,6 @@ export class ShadowPatch {
   }
   set(i: number, k: number) {
     this.uK.value[i] = k;
+    this.active.value = this.uK.value.some((amount) => amount > 0);
   }
 }

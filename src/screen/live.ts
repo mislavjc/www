@@ -16,7 +16,7 @@ export const LIVE: Partial<Record<ProjectId, string>> = {
 };
 export const liveSrc = (id: ProjectId) => `/__site/${id}/`;
 
-// the room's first frame is on screen (App adds html.live): nothing live loads before it
+// The desktop monitor waits for the room's first frame; an opened phone project can start sooner.
 export const firstPaint = new Promise<void>((res) => {
   const ck = () => {
     if (document.documentElement.classList.contains('live')) {
@@ -29,8 +29,7 @@ export const firstPaint = new Promise<void>((res) => {
   ck();
 });
 
-export const swReady: Promise<void> = (async () => {
-  await firstPaint;
+async function registerSites() {
   if (!('serviceWorker' in navigator) || new URLSearchParams(location.search).has('nolive')) return;
   try {
     const r = await navigator.serviceWorker.register('/__site-sw.js', { scope: '/__site/' });
@@ -49,7 +48,10 @@ export const swReady: Promise<void> = (async () => {
   } catch (e) {
     console.warn('site worker', e);
   }
-})();
+}
+let registration: Promise<void> | undefined;
+export const prepareSites = () => (registration ??= registerSites());
+export const swReady = firstPaint.then(prepareSites);
 
 // what each tab's address bar shows: the site's host and the path the visitor navigated to inside it
 const urls: Partial<Record<ProjectId, string>> = {};
@@ -73,13 +75,15 @@ export const useLiveUrl = (id: ProjectId, fallback: string) =>
 // scrolling from chaining out into the page around the stage
 export function attach(frame: HTMLIFrameElement, id: ProjectId, changed: () => void) {
   const w = frame.contentWindow as (Window & typeof globalThis) | null;
-  if (!w) return;
+  if (!w) return false;
   let d: Document;
   try {
     d = w.document;
   } catch {
-    return;
+    return false;
   }
+  const entry = w.performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
+  if (entry && entry.responseStatus >= 400) return false;
   const host = LIVE[id]!;
   const read = () => {
     const p = w.location.pathname.replace(/^\/__site\/[a-z]+/, '') || '/';
@@ -124,4 +128,5 @@ export function attach(frame: HTMLIFrameElement, id: ProjectId, changed: () => v
     else window.open(u.href, '_blank', 'noopener');
   });
   read();
+  return true;
 }

@@ -5,6 +5,7 @@ import { buildLlmsTxt } from 'lib/llms';
 import { buildMarkdown, notFoundMarkdown } from 'lib/markdown';
 import { DOCS } from 'lib/pages';
 import { absoluteUrl, markdownPath, SITE_PAGES, SITE_URL } from 'lib/site';
+import { createHash } from 'node:crypto';
 // Runs after `vp build` (with bun, for the lib/* path aliases). Turns the one-page room build into a crawlable static
 // site for Workers static assets:
 //   - one HTML file per room URL (<path>.html, so /about is served without a trailing-slash redirect) (same app shell, its own title, description, canonical and social tags)
@@ -12,6 +13,7 @@ import { absoluteUrl, markdownPath, SITE_PAGES, SITE_URL } from 'lib/site';
 //   - sitemap.xml, robots.txt and _headers (cache rules)
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
+import { gzipSync } from 'node:zlib';
 
 (globalThis as { location?: unknown }).location ??= { search: '' };
 const { byId } = await import('../src/content.ts');
@@ -45,7 +47,21 @@ type Room = {
   description: string;
   index: boolean;
 };
-const shell = readFileSync(join(DIST, 'index.html'), 'utf8');
+const model = '/assets/room/room.glb';
+const compressed = gzipSync(readFileSync(join(DIST, model)), { level: 9 });
+const digest = createHash('sha256')
+  .update(compressed)
+  .digest('hex')
+  .slice(0, 16);
+const packedModel = `/_app/room-${digest}.bin`;
+writeFileSync(join(DIST, packedModel), compressed);
+const shell = readFileSync(join(DIST, 'index.html'), 'utf8')
+  .replace(model, packedModel)
+  .replace(
+    /<link rel="stylesheet" crossorigin href="\/(_app\/[\w.-]+\.css)">/g,
+    (_, file: string) =>
+      `<style>${readFileSync(join(DIST, file), 'utf8')}</style>`,
+  );
 const homeDescription =
   /<meta name="description" content="([^"]*)"/.exec(shell)?.[1] ?? '';
 const item = (id: string) => byId[id];

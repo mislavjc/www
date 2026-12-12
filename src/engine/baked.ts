@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { isPhysical, standardOf } from './guards';
 import type { Room } from './room';
 import { lampHalo } from './room';
+import { uNight } from './daylight';
 
 // WWW-6's real-time export (handoffs/realtime-room): static meshes carry Cycles-baked radiance as emissive
 // (atlas on uv1, emissiveStrength = HDR headroom); metals, glass, the screen and the lamp globe stay real-time and
@@ -27,6 +28,51 @@ export const BAKED_NAMES = (i: number) => ({
   extra: i === 6 ? 'poly_sleeve_6' : '',
 });
 
+const finish: Record<string, string> = {
+  rt_alu: `
+      float arm = smoothstep(0.748, 0.763, vProp.y);
+      float bend = smoothstep(-0.422, -0.333, vProp.x);
+      float occlusion = mix(0.26 * bend, 0.47 * smoothstep(0.754, 0.88, vProp.y), arm);
+      outgoingLight *= 1.0 - occlusion;
+      outgoingLight += vec3(0.052, 0.065, 0.088) * (1.0 - arm) * (1.0 - bend) * (1.0 + 0.35 * uRoomNight);`,
+  rt_alu_dark: `
+      float base = 1.0 - smoothstep(0.75, 0.83, vProp.y);
+      outgoingLight *= 1.0 - 0.54 * smoothstep(0.76, 0.872, vProp.y);
+      outgoingLight += vec3(0.05, 0.07, 0.1) * base * (0.45 + uRoomNight);`,
+  rt_x100_silver: `
+      float top = smoothstep(0.739, 0.819, vProp.y);
+      outgoingLight *= mix(0.52, 1.18, top);
+      outgoingLight += vec3(0.026, 0.036, 0.052) * top * uRoomNight;`,
+  rt_fire_opal: `
+      float facing = max(dot(normal, normalize(vViewPosition)), 0.0);
+      outgoingLight *= mix(vec3(0.94, 0.58, 0.34), vec3(2.2, 1.9, 1.6), facing * facing);`,
+  rt_dune_anod: `
+      float bulb = max(1.184 - vProp.y, 0.0);
+      outgoingLight += vec3(1.2, 0.43, 0.09) / (1.0 + 125.0 * bulb * bulb);`,
+  rt_galv: `
+      float board = abs(fract(vProp.y / 0.35 + 0.5) - 0.5);
+      outgoingLight *= 0.55 + 0.45 * smoothstep(0.0, 0.16, board);`,
+};
+
+function finishProp(mat: THREE.MeshStandardMaterial) {
+  const code = finish[mat.name];
+  if (!code || mat.userData.finish) return;
+  mat.userData.finish = true;
+  mat.onBeforeCompile = (sh) => {
+    sh.uniforms.uRoomNight = uNight;
+    sh.vertexShader =
+      'varying vec3 vProp;\n' +
+      sh.vertexShader.replace(
+        '#include <worldpos_vertex>',
+        '#include <worldpos_vertex>\nvProp = (modelMatrix * vec4(transformed, 1.0)).xyz;',
+      );
+    sh.fragmentShader =
+      'varying vec3 vProp;\nuniform float uRoomNight;\n' +
+      sh.fragmentShader.replace('#include <opaque_fragment>', code + '\n#include <opaque_fragment>');
+  };
+  mat.customProgramCacheKey = () => mat.name;
+}
+
 export function buildBaked(scene: THREE.Group): Room {
   const root = new THREE.Group();
   root.name = 'room-baked';
@@ -36,6 +82,7 @@ export function buildBaked(scene: THREE.Group): Room {
   scene.traverse((o) => byName.set(o.name, o));
   scene.traverse((o) => {
     for (const mat of standardOf(o)) {
+      finishProp(mat);
       mat.dithering = true; // 8-bit lightmaps x headroom band on the dark walls; dither the output
       // the lightmaps are seen at grazing angles (the shelf boards): full anisotropy (three clamps it to the GPU's max)
       if (mat.emissiveMap) mat.emissiveMap.anisotropy = 16;
@@ -48,7 +95,13 @@ export function buildBaked(scene: THREE.Group): Room {
         mat.roughness = 0.08;
         mat.depthWrite = false;
         mat.envMapIntensity = 1.6;
-        mat.userData.glass = true;
+        mat.userData.glass = mat.name === 'rt_glass';
+        if (mat.name === 'rt_glass_x100_ovf') {
+          mat.color.set('#264359');
+          mat.opacity = 0.35;
+          mat.roughness = 0.035;
+          mat.envMapIntensity = 3;
+        }
       }
     }
   });

@@ -82,18 +82,18 @@ export function coverKey(records: Records, invalidate: () => void) {
   const load = () =>
     (loading ??= Promise.all(
       keys.map(async (k) => {
-        const bmp = await loader.loadAsync(`${ROOM}covers/${k.i}.webp`);
+        const bmp = await loader.loadAsync(`${ROOM}covers/${k.i}.webp`).catch(() => null);
+        if (!bmp) return;
         const t = new THREE.Texture(bmp);
         t.flipY = false;
         t.needsUpdate = true;
         t.colorSpace = THREE.SRGBColorSpace;
         t.anisotropy = 8;
         k.map.value = t;
+        apply(k);
+        if (k.e > 0) invalidate();
       }),
-    ).then(() => {
-      for (const k of keys) apply(k);
-      invalidate();
-    }));
+    ).then(() => {}));
   (window as unknown as { __covers?: () => boolean }).__covers = () => keys.every((k) => k.map.value);
   return {
     load,

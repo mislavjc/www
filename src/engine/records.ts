@@ -38,6 +38,8 @@ const GLB_NAMES = (i: number) => ({
 const UPRIGHT = new THREE.Quaternion(0, -Math.SQRT1_2, 0, Math.SQRT1_2); // sleeve face toward -X, no lean
 
 export class Records {
+  loadCovers?: () => Promise<void>;
+  reduced = false;
   recs: Rec[] = [];
   out: Rec | null = null;
   // set by World for the baked room: fills in a lifted record's Cycles shadow on the wall and board
@@ -161,11 +163,16 @@ export class Records {
     if (r.disc) r.out.p.addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion), -size * 0.17);
     r.out.q.copy(UPRIGHT);
     this.aim(r, 1);
+    if (this.reduced || r.k === 1) {
+      r.k = 1;
+      r.v = 0;
+      this.pose(r);
+    }
     this.out = r;
   }
   put(r: Rec, instant = false) {
     this.aim(r, 0);
-    if (instant) {
+    if (instant || this.reduced) {
       r.k = 0;
       r.v = 0;
       this.pose(r);
@@ -174,8 +181,8 @@ export class Records {
   }
   private aim(r: Rec, t: number) {
     if (r.target !== t) {
-      r.target = t;
       if (!this.busy) this.last = clock.now();
+      r.target = t;
     }
   }
   get busy() {
@@ -189,7 +196,7 @@ export class Records {
       this.last = now;
       return false;
     }
-    let dt = Math.min(1 / 20, Math.max(0, (now - this.last) / 1000));
+    const dt = Math.min(0.15, Math.max(0, (now - this.last) / 1000));
     this.last = now;
     const w = 10;
     for (const r of this.recs) {

@@ -108,7 +108,7 @@ export function Stamps() {
     const io = new IntersectionObserver(
       ([en]) => {
         visible = en.isIntersecting;
-        if (visible && !img) {
+        if (visible && !img && fine.matches && !still.matches) {
           const i = new Image();
           scale = dpr > 1.25 ? 2 : 1;
           i.src = `/foot/stamps@${scale}x.webp`;
@@ -128,7 +128,7 @@ export function Stamps() {
           }
         }
       },
-      { rootMargin: '400px 0px' },
+      { rootMargin: '0px' },
     );
     io.observe(el);
     const ro = new ResizeObserver(() => size());
@@ -152,7 +152,14 @@ export function Stamps() {
     <div className="ft-drift" ref={box} aria-hidden="true">
       <picture>
         <source media="(max-width: 759px)" srcSet="/foot/poster-phone.webp" />
-        <img className="ft-poster" src="/foot/poster-desk.webp" alt="" decoding="async" loading="lazy" />
+        <img
+          className="ft-poster"
+          src="/foot/poster-desk.webp"
+          alt=""
+          decoding="async"
+          loading="lazy"
+          fetchPriority="low"
+        />
       </picture>
       <canvas ref={cv} />
     </div>

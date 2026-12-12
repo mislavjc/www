@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { pageLoader } from '../passport40/ktx2';
 import { BASE } from './config';
 
 // images decode off the main thread (createImageBitmap), so nothing that lands stalls a frame
@@ -8,22 +8,15 @@ const loader = new THREE.ImageBitmapLoader().setOptions({
   premultiplyAlpha: 'none',
   colorSpaceConversion: 'none',
 });
-const cache = new Map<string, Promise<THREE.Texture>>();
-export function tex(url: string, srgb = true, repeat = false) {
-  let p = cache.get(url);
-  if (!p) {
-    p = loader.loadAsync(url.startsWith('/') ? url : BASE + url).then((bmp) => {
-      const t = new THREE.Texture(bmp);
-      t.flipY = false;
-      t.needsUpdate = true;
-      t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-      t.anisotropy = 8;
-      if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
-      return t;
-    });
-    cache.set(url, p);
-  }
-  return p;
+export async function tex(url: string, srgb = true, repeat = false) {
+  const bmp = await loader.loadAsync(url.startsWith('/') ? url : BASE + url);
+  const t = new THREE.Texture(bmp);
+  t.flipY = false;
+  t.needsUpdate = true;
+  t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+  t.anisotropy = 8;
+  if (repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
 }
 const px = (r: number, g: number, b: number, srgb: boolean) => {
   const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1);
@@ -37,7 +30,6 @@ const CARD = px(29, 28, 26, true),
 
 export interface Mats {
   cloth: THREE.MeshStandardMaterial;
-  clothIn: THREE.MeshStandardMaterial;
   metal: THREE.MeshStandardMaterial;
   sleeveEdge: THREE.MeshStandardMaterial;
   labelOut: THREE.MeshStandardMaterial;
@@ -59,21 +51,15 @@ export function makeMats(mobile: boolean, onCover: () => void): Mats {
     metalness: 0,
   });
   cloth.normalScale.set(0.55, 0.55);
-  const clothIn = cloth.clone();
   let n = 0;
   const one = () => {
     if (++n === 2) onCover();
   };
   void Promise.all([tex('cloth.webp', true, true), tex('cloth_n.webp', false, true)]).then(([a, nn]) => {
-    for (const mat of [cloth, clothIn]) {
-      const ra = a.clone(),
-        rn = nn.clone();
-      ra.repeat.set(6.4, 6.4);
-      rn.repeat.set(6.4, 6.4);
-      ra.needsUpdate = rn.needsUpdate = true;
-      mat.map = ra;
-      mat.normalMap = rn;
-    }
+    a.repeat.set(6.4, 6.4);
+    nn.repeat.set(6.4, 6.4);
+    cloth.map = a;
+    cloth.normalMap = nn;
     one();
   });
   const metal = new THREE.MeshStandardMaterial({ color: '#d9d6d0', metalness: 1, roughness: 0.28 });
@@ -105,35 +91,31 @@ export function makeMats(mobile: boolean, onCover: () => void): Mats {
       mat.customProgramCacheKey = () => 'sleeve';
       const mm = mat;
       void film.then((t) => {
-        const r = t.clone();
-        r.repeat.set(1.4, 1.7);
-        r.needsUpdate = true;
-        mm.normalMap = r;
+        t.repeat.set(1.4, 1.7);
+        mm.normalMap = t;
       });
       faces.set(id, mat);
     }
     return mat;
   };
-  return { cloth, clothIn, metal, sleeveEdge, labelOut, labelIn, face, blank: face('blank') };
+  return { cloth, metal, sleeveEdge, labelOut, labelIn, face, blank: face('blank') };
 }
 
 // sleeve art: KTX2 (Basis ETC1S), fetched on intent nearest-first and kept, uploaded while the binder is idle
-let ktx2: KTX2Loader | null = null;
 const art = new Map<string, Promise<THREE.Texture>>();
 export function faceArt(id: string, mobile: boolean, gl: THREE.WebGLRenderer) {
-  let p = art.get(id);
+  const file = `pages/${id}${mobile ? '@m' : ''}.ktx2`;
+  let p = art.get(file);
   if (!p) {
-    if (!ktx2) {
-      ktx2 = new KTX2Loader().setTranscoderPath('/passport3d/basis/').setWorkerLimit(2);
-      ktx2.detectSupport(gl);
-    }
-    p = ktx2.loadAsync(BASE + `pages/${id}${mobile ? '@m' : ''}.ktx2`).then((t) => {
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 4;
-      t.minFilter = THREE.LinearMipmapLinearFilter;
-      return t; // the binder uploads it (Binder.drainUploads): one per frame, never mid-turn unless it's on screen
-    });
-    art.set(id, p);
+    p = pageLoader(gl)
+      .loadAsync(BASE + file)
+      .then((t) => {
+        t.colorSpace = THREE.SRGBColorSpace;
+        t.anisotropy = 4;
+        t.minFilter = THREE.LinearMipmapLinearFilter;
+        return t; // the binder uploads it (Binder.drainUploads): one per frame, never mid-turn unless it's on screen
+      });
+    art.set(file, p);
   }
   return p;
 }

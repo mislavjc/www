@@ -81,8 +81,10 @@ export function lampHalo(at: THREE.Vector3) {
   c.width = c.height = 128;
   const g = c.getContext('2d')!,
     gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-  gr.addColorStop(0, 'rgba(255,150,90,0.55)');
-  gr.addColorStop(0.25, 'rgba(255,120,60,0.22)');
+  gr.addColorStop(0, 'rgba(255,205,135,0.48)');
+  gr.addColorStop(0.12, 'rgba(255,155,85,0.29)');
+  gr.addColorStop(0.25, 'rgba(255,120,60,0.13)');
+  gr.addColorStop(0.55, 'rgba(255,100,38,0.04)');
   gr.addColorStop(1, 'rgba(255,90,30,0)');
   g.fillStyle = gr;
   g.fillRect(0, 0, 128, 128);

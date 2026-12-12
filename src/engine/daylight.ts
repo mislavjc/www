@@ -45,6 +45,27 @@ export function nightness(t = now()) {
 export const uNight = { value: 0 };
 const BLACK = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1);
 BLACK.needsUpdate = true;
+const radiance = `
+uniform float uNight;
+uniform sampler2D uNightMap;
+uniform float uNightK;
+vec3 roomLight(vec2 uv, vec2 dx, vec2 dy) {
+  if (uNight <= 0.0) return textureGrad(emissiveMap, uv, dx, dy).rgb;
+  vec3 night = textureGrad(uNightMap, uv, dx, dy).rgb * uNightK;
+  float bounce = min(night.r * emissive.r, 0.11);
+  night += vec3(-0.045, 0.069, 0.092) * bounce / max(emissive.r, 0.001);
+  #ifdef ROOM_RECORD
+    float value = dot(night * emissive, vec3(0.213, 0.715, 0.072));
+    night *= 1.0 + 0.85 / (1.0 + 14.0 * value);
+  #endif
+  if (uNight >= 1.0) return night;
+  vec3 day = textureGrad(emissiveMap, uv, dx, dy).rgb;
+  vec3 light = max(exp2(mix(log2(day + 1e-5), log2(night + 1e-5), uNight)) - 1e-5, 0.0);
+  float sunset = 4.0 * uNight * (1.0 - uNight);
+  vec3 tint = mix(vec3(0.86, 0.98, 1.24), vec3(1.28, 1.03, 0.8), smoothstep(0.24, 1.5, day.g * emissive.g));
+  return light * mix(vec3(1.0), tint, sunset);
+}
+`;
 export function patchDayNight(root: THREE.Object3D) {
   const mats = new Map<THREE.MeshStandardMaterial, string>();
   root.traverse((o) => {
@@ -62,20 +83,24 @@ export function patchDayNight(root: THREE.Object3D) {
       k = { value: 1 };
     const prev = mat.onBeforeCompile.bind(mat),
       prevKey = mat.customProgramCacheKey?.bind(mat);
+    const matte =
+      mat.roughness >= 0.55 && !mat.transparent && mat.color.getHex() === 0 && a !== 'table' && a !== 'x100';
     mat.onBeforeCompile = (sh, r) => {
       prev?.call(mat, sh, r);
       Object.assign(sh.uniforms, { uNight, uNightMap: map, uNightK: k });
-      let f = sh.fragmentShader.replace(
-        '#include <emissivemap_fragment>',
-        '#ifdef USE_EMISSIVEMAP\n  vec4 emissiveColor = texture2D( emissiveMap, vEmissiveMapUv );\n  totalEmissiveRadiance *= emissiveColor.rgb;\n#endif',
-      );
-      f = f.replace(
-        'totalEmissiveRadiance *= emissiveColor.rgb;',
-        'totalEmissiveRadiance *= uNight <= 0.0 ? emissiveColor.rgb : uNight >= 1.0 ? texture2D(uNightMap, vEmissiveMapUv).rgb * uNightK : exp(mix(log(emissiveColor.rgb + 1e-3), log(texture2D(uNightMap, vEmissiveMapUv).rgb * uNightK + 1e-3), uNight));',
-      );
-      sh.fragmentShader = 'uniform float uNight; uniform sampler2D uNightMap; uniform float uNightK;\n' + f;
+      const sample = `vec3 bakedLight = roomLight(vEmissiveMapUv, dFdx(vEmissiveMapUv), dFdy(vEmissiveMapUv));`;
+      let f = sh.fragmentShader
+        .replace('void main() {', radiance + '\nvoid main() {')
+        .replace('#include <emissivemap_fragment>', `${sample}\n totalEmissiveRadiance *= bakedLight;`)
+        .replace('#include <room_light>', sample);
+      if (matte)
+        f = f.replace(
+          /#include <lights_physical_fragment>[\s\S]*?#include <opaque_fragment>/,
+          'vec3 outgoingLight = totalEmissiveRadiance;\n#include <opaque_fragment>',
+        );
+      sh.fragmentShader = a === 'records' ? '#define ROOM_RECORD\n' + f : f;
     };
-    const key = (prevKey?.() ?? '') + '|daynight';
+    const key = (prevKey?.() ?? '') + (matte ? '|matte' : '|daynight') + (a === 'records' ? '|record' : '');
     mat.customProgramCacheKey = () => key;
     mat.needsUpdate = true;
     (out[a] ??= []).push({ mat, map, k });

@@ -1,4 +1,13 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import { ORDER, SafariDesk, site, type TabParts } from './SafariTabs';
 import { projects, type ProjectId } from './data';
@@ -6,6 +15,13 @@ import { nav, usePlace } from '../nav';
 import { mountPage } from '../engine/page';
 import { clock } from '../engine/clock';
 import { LIVE, attach, liveSrc, swReady, useLiveUrl } from './live';
+
+const phoneQuery = matchMedia('(max-width: 759px), (pointer: coarse) and (max-height: 540px)');
+const subscribe = (notify: () => void) => {
+  phoneQuery.addEventListener('change', notify);
+  return () => phoneQuery.removeEventListener('change', notify);
+};
+export const usePhoneScreen = () => useSyncExternalStore(subscribe, () => phoneQuery.matches);
 
 // The monitor: macOS with Safari (WWW-9's SafariDesk, 1600x900 CSS px), six project tabs, the address bar showing the
 // URL, and the page inside. It renders into the DOM element the room draws onto the screen (HTML-in-canvas), so the
@@ -92,36 +108,64 @@ function Capture({ id, src }: { id: ProjectId; src: string }) {
   );
 }
 
-// the site itself, live: same-origin through the proxy, so HTML-in-canvas paints it and forwards input to it. Chrome
-// repaints the element image on DOM changes in our document, not inside a frame, so while the tab is on screen the
-// frame is repainted every frame when seated (scrolling, hover, its own animations) and twice a second at the desk.
 function Live({ id, active, onChange }: { id: ProjectId; active: boolean; onChange: () => void }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [ok, setOk] = useState(false);
-  const seated = usePlace().at === 'screen';
+  const place = usePlace().at;
+  const [load, setLoad] = useState(0);
   useEffect(() => {
     void swReady.then(() => setOk(true));
   }, []);
   useEffect(() => {
-    if (!active || !ok) return;
+    const frame = ref.current;
+    if (!active || !frame || !ok || !load || (place !== 'desk' && place !== 'screen')) return;
+    if (place === 'screen') frame.focus({ preventScroll: true });
+    const doc = frame.contentDocument;
+    if (!doc || clock.fixed || !frame.closest('canvas')) return;
     let raf = 0,
-      t = 0;
-    // a fixed-clock recorder steps frames itself (its __step asks for the paint), so no free-running pump then
-    if (seated) {
-      if (!clock.fixed) {
-        const f = () => {
-          onChange();
-          raf = requestAnimationFrame(f);
-        };
-        raf = requestAnimationFrame(f);
-      }
-      ref.current?.focus({ preventScroll: true });
-    } else if (!clock.fixed) t = window.setInterval(onChange, 500);
+      until = 0;
+    const draw = () => {
+      raf = 0;
+      if (document.hidden) return;
+      onChange();
+      if (
+        performance.now() < until ||
+        Array.from(doc.querySelectorAll('video')).some((video) => !video.paused && !video.ended)
+      )
+        raf = requestAnimationFrame(draw);
+    };
+    const refresh = () => {
+      if (!raf) raf = requestAnimationFrame(draw);
+    };
+    const interact = () => {
+      until = performance.now() + 320;
+      refresh();
+    };
+    const changes = new MutationObserver(refresh);
+    changes.observe(doc, { subtree: true, childList: true, characterData: true, attributes: true });
+    const abort = new AbortController();
+    for (const type of [
+      'scroll',
+      'pointermove',
+      'pointerup',
+      'keydown',
+      'input',
+      'transitionrun',
+      'animationstart',
+      'animationend',
+      'load',
+      'playing',
+      'seeked',
+    ])
+      doc.addEventListener(type, interact, { capture: true, passive: true, signal: abort.signal });
+    document.addEventListener('visibilitychange', refresh, { signal: abort.signal });
+    refresh();
     return () => {
       cancelAnimationFrame(raf);
-      clearInterval(t);
+      changes.disconnect();
+      abort.abort();
     };
-  }, [active, ok, seated, onChange]);
+  }, [active, ok, load, place, onChange]);
   // until the frame has loaded, the site's own capture stands in (Photography is the tab at the desk on a cold load:
   // the monitor is never blank while the live site arrives)
   const [loaded, setLoaded] = useState(false);
@@ -140,7 +184,11 @@ function Live({ id, active, onChange }: { id: ProjectId; active: boolean; onChan
           src={liveSrc(id)}
           title={site[id].title}
           onLoad={() => {
-            attach(ref.current!, id, onChange);
+            if (!attach(ref.current!, id, onChange)) {
+              setLoaded(false);
+              return;
+            }
+            setLoad((n) => n + 1);
             setTimeout(() => setLoaded(true), 400);
           }}
         />
@@ -171,27 +219,39 @@ function Pages({ active, onChange }: { active: ProjectId; onChange: () => void }
 
 function Screen({ onChange }: { onChange: () => void }) {
   const active = useTab();
+  const phone = usePhoneScreen();
+  const seated = usePlace().at === 'screen';
   useLayoutEffect(() => {
     onChange();
   });
   const addr = useLiveUrl(active, site[active].url);
   return (
     <ActiveTab.Provider value={active}>
-      <SafariDesk
-        tabs={ORDER}
-        active={active}
-        addr={addr}
-        bar={false}
-        parts={PARTS}
-        page={<Pages active={active} onChange={onChange} />}
-      />
+      <div inert={phone} style={{ display: 'contents' }}>
+        <SafariDesk
+          tabs={ORDER}
+          active={active}
+          addr={addr}
+          bar={false}
+          parts={PARTS}
+          page={
+            phone && seated ? (
+              <div className="scr-page">
+                <Capture id={active} src={'/sites/' + active + '.webp'} />
+              </div>
+            ) : (
+              <Pages active={active} onChange={onChange} />
+            )
+          }
+        />
+      </div>
     </ActiveTab.Provider>
   );
 }
 
 const CSS = `
 .scr .saf-tab{user-select:none}
-.scr .saf-tab[aria-selected=false]:hover{background:#E3E3E6 !important;color:#1D1D1F !important}
+@media (hover:hover) and (pointer:fine){.scr .saf-tab[aria-selected=false]:hover{background:#E3E3E6 !important;color:#1D1D1F !important}}
 .scr-page{position:absolute;inset:0}
 .scr-page > div{position:absolute;inset:0}
 .scr-cap{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:#fff}

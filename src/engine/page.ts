@@ -17,7 +17,6 @@ const PASSES = [
 const fmt = (n: number) => n.toLocaleString('en-US');
 
 // the monitor shows macOS Safari at 1600x900 CSS px (WWW-9's SafariDesk); phones seat into an iOS Safari layer instead
-export const PHONE = typeof matchMedia !== 'undefined' && matchMedia('(max-width: 759px)').matches;
 export const PAGE_W = 1600,
   PAGE_H = 900;
 export const PAGE_CSS = `

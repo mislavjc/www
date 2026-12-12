@@ -32,7 +32,6 @@ const IN_OUT = [0.65, 0, 0.35, 1] as const;
 // a fixed-clock recorder steps frames itself: an onUpdate keeps Motion on its JS driver (rAF, which the recorder's fake
 // clock advances) instead of WAAPI, whose timeline runs on wall time
 const JS = clock.fixed ? () => {} : undefined;
-const touch = matchMedia('(hover: none)').matches;
 const DEST: Record<Place['at'], string> = {
   desk: 'Desk',
   shelf: 'Records',
@@ -127,9 +126,9 @@ function Bar() {
   const el = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const ro = new ResizeObserver(() => {
-      ui2d.bottom = (el.current ? el.current.offsetHeight + 14 : 0) + 64;
+      ui2d.bottom = (el.current?.offsetHeight ?? 0) + 64;
     });
-    if (el.current) ro.observe(el.current);
+    if (el.current) ro.observe(el.current, { box: 'border-box' });
     return () => {
       ro.disconnect();
       ui2d.bottom = 64;
@@ -304,7 +303,7 @@ function Bar() {
                         if (e.pointerType === 'mouse' && p.kind === 'in') light(null);
                       }}
                     >
-                      {!touch && <kbd aria-hidden="true">{p.key}</kbd>}
+                      <kbd aria-hidden="true">{p.key}</kbd>
                       <span>{p.label}</span>
                     </ToolbarButton>
                   )),

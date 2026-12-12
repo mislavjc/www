@@ -2,8 +2,9 @@ import { ORDER, site } from './SafariTabs';
 import { projects, type ProjectId } from './data';
 import { Constellator, selectTab } from './Screen';
 import { nav } from '../nav';
-import { useEffect, useRef, useState } from 'react';
-import { LIVE, attach, liveSrc, swReady, useLiveUrl } from './live';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { LIVE, attach, liveSrc, prepareSites, useLiveUrl } from './live';
+import { PAGE_CSS } from '../engine/page';
 import { Toolbar, ToolbarButton, ToolbarLink } from '@ui-sdk/react/toolbar';
 
 // Phones, seated at the screen: the prototype's iOS Safari layer over the stage (the monitor's macOS page is unreadable
@@ -42,23 +43,47 @@ const BACK = ['M15 5 8 12l7 7'],
 
 function LivePhone({ id }: { id: ProjectId }) {
   const ref = useRef<HTMLIFrameElement>(null),
-    [ok, setOk] = useState(false);
+    [ok, setOk] = useState(false),
+    [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    void swReady.then(() => setOk(true));
+    void prepareSites().then(() => setOk(true));
   }, []);
   // eslint-disable-next-line react/iframe-missing-sandbox -- same-origin through our proxy and hooked by attach(); see Screen.tsx
-  return ok ? (
-    <iframe
-      ref={ref}
-      className="pb-live"
-      src={liveSrc(id)}
-      title={site[id].title}
-      onLoad={() => attach(ref.current!, id, () => {})}
-    />
-  ) : null;
+  return (
+    <>
+      {!loaded && (
+        <div className="pb-cap">
+          <img src={'/sites/m/' + id + '.webp'} alt={site[id].title} />
+        </div>
+      )}
+      {ok && (
+        <iframe
+          ref={ref}
+          className="pb-live"
+          src={liveSrc(id)}
+          title={site[id].title}
+          style={loaded ? undefined : { visibility: 'hidden' }}
+          onLoad={() => {
+            setLoaded(attach(ref.current!, id, () => {}));
+          }}
+        />
+      )}
+    </>
+  );
 }
 
-export function PhoneSafari({ active, on }: { active: ProjectId; on: boolean }) {
+export function PhoneSafari({ active }: { active: ProjectId }) {
+  const browser = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const stage = document.getElementById('stage')!;
+    const panel = browser.current!;
+    const r = stage.getBoundingClientRect();
+    if (r.top < -2 || r.bottom > innerHeight + 2) stage.scrollIntoView({ block: 'start', behavior: 'instant' });
+    panel.focus({ preventScroll: true });
+    return () => {
+      if (panel.contains(document.activeElement)) stage.focus({ preventScroll: true });
+    };
+  }, []);
   const i = ORDER.indexOf(active),
     p = projects.find((x) => x.id === active)!;
   const addr = useLiveUrl(active, MURL[active]);
@@ -67,11 +92,14 @@ export function PhoneSafari({ active, on }: { active: ProjectId; on: boolean }) 
     if (n) selectTab(n);
   };
   return (
-    <div className={'pb' + (on ? ' on' : '')} aria-hidden={!on} inert={!on || undefined}>
+    <section className="pb" aria-label="Projects" tabIndex={-1} ref={browser}>
       <div className="pb-page">
         {active === 'constellator' ? (
-          <Constellator active={on} compact onChange={() => {}} />
-        ) : LIVE[active] && on ? (
+          <>
+            <style>{PAGE_CSS}</style>
+            <Constellator active compact onChange={() => {}} />
+          </>
+        ) : LIVE[active] ? (
           <LivePhone key={active} id={active} />
         ) : (
           <div className="pb-cap" key={active}>
@@ -84,7 +112,7 @@ export function PhoneSafari({ active, on }: { active: ProjectId; on: boolean }) 
           <ToolbarButton className="pb-icon" aria-label="Previous tab" disabled={i <= 0} onClick={() => go(-1)}>
             <G d={BACK} />
           </ToolbarButton>
-          <div className="pb-pill">
+          <div className="pb-pill" aria-live="polite" aria-atomic="true">
             <img src={site[active].fav} alt="" width={14} height={14} />
             <span>{addr}</span>
           </div>
@@ -109,6 +137,6 @@ export function PhoneSafari({ active, on }: { active: ProjectId; on: boolean }) 
           </ToolbarLink>
         </Toolbar>
       </div>
-    </div>
+    </section>
   );
 }
