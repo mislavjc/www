@@ -80,6 +80,18 @@ export function siteOf(request: Request): { id: SiteId; path: string } | null {
 /** The site's HTML, kept on the proxy: its own absolute links become relative, and the prefix drops before boot. */
 export function rewriteHtml(html: string, id: SiteId): string {
   const host = bareHost(SITES[id]);
+  if (id === 'photography')
+    html = html
+      .replace(
+        /(\s(?:src|href)=["'])\/gallery\/([\w.-]+\.js)(?=["'?])/g,
+        '$1/__site/photography/__gallery/$2',
+      )
+      .replace(
+        /<head[^>]*>/i,
+        (head) =>
+          head +
+          '<style>#title{mix-blend-mode:normal!important;color:CanvasText!important;text-shadow:0 0 3px Canvas}</style>',
+      );
   const boot =
     "<script>history.replaceState(history.state,'',(location.pathname.replace(/^\\/__site\\/[a-z]+/,'')||'/')+location.search+location.hash)</script>";
   return html
@@ -111,6 +123,8 @@ export function upstreamUrl(
   path: string,
 ): { origin: string; url: string } {
   let origin: string = SITES[id];
+  if (id === 'photography' && path.startsWith('/__gallery/'))
+    path = path.replace('/__gallery/', '/gallery/');
   let rest = path;
   const sub = /^\/__host\/([a-z0-9.-]+)(\/.*)$/.exec(path);
   const domain = bareHost(origin);
@@ -161,6 +175,8 @@ export async function proxy(
   const location = upstream.headers.get('location');
   if (location) out.set('location', rewriteLocation(location, url, id, origin));
   out.set('cache-control', upstream.headers.get('cache-control') ?? 'no-store');
+  if (id === 'photography' && path.startsWith('/__gallery/'))
+    out.set('cache-control', 'no-store');
   out.set('x-robots-tag', 'noindex');
 
   const type = upstream.headers.get('content-type') ?? '';

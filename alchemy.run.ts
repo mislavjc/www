@@ -40,7 +40,10 @@ export const Website = Cloudflare.Website.StaticSite('Website', {
   command: 'bun run build',
   outdir: 'dist',
   main: './worker/index.ts',
-  compatibility: { date: '2026-12-01' },
+  compatibility: {
+    date: '2026-12-01',
+    flags: ['global_fetch_strictly_public'],
+  },
   env: {
     STAGE,
     // Logokod runs on a workers.dev URL in this same account, which a Worker cannot fetch (error 1042), so the proxy

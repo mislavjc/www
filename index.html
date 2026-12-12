@@ -166,7 +166,7 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
     if (touchLand) framing = 'touch';
     po.toggleAttribute('data-touch-land', touchLand);
     var k = view + '-' + framing + (night ? '-night' : '');
-    var src = '/poster/' + k + '.webp?retro3';
+    var src = '/poster/' + k + '.webp?' + (view === 'desk' ? 'gallery' : 'retro3');
     if (image.getAttribute('src') === src) return;
     po.querySelector('output').textContent = '';
     if (detail) detail.remove();

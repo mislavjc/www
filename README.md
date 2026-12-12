@@ -46,6 +46,11 @@ loader at the same URL. The original GLB remains the development and compatibili
 Network panel shows one model request, not both. Use `?mode=day`, `?mode=night` or `?at=HH:MM` (Zagreb) for
 comparisons, `?screen=css3d` to exercise the Safari path, and `window.__app.perf.stats()` for moving-frame timings.
 
+Keep `global_fetch_strictly_public` enabled so Photography goes through the public Worker route, not its
+underlying origin. The proxy normalizes the gallery title's blend mode before first paint: `difference`
+in the embedded gallery crashes Chrome's HTML-in-canvas renderer. Test changes to the embed with
+`?screen=hic` on a compatible Chromium build, including a round trip to Doseg.
+
 ## Deploy
 
 State is kept in the Cloudflare account (`Cloudflare.state()`), as on Logokod, so CI and local deploys share it.
