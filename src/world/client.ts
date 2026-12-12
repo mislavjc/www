@@ -48,7 +48,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
     place: nav.get(),
     search: location.search,
     hic: HIC_OK,
-    model: document.querySelector<HTMLLinkElement>('#room-model')?.href ?? '/assets/room/room.glb',
+    model: document.querySelector<HTMLMetaElement>('meta[name="room-model"]')?.content ?? '/assets/room/room.glb',
     phone: phoneQuery.matches,
     coarse: matchMedia('(pointer: coarse)').matches,
     fine: matchMedia('(pointer: fine)').matches,

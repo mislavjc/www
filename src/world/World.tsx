@@ -1,6 +1,6 @@
 import { isMesh, isPhysical, standardOf } from '../engine/guards';
 import * as THREE from 'three';
-import { GLTFLoader, type GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { same, parent, type Place } from '../places';
@@ -72,7 +72,6 @@ async function swapSleeve(group: THREE.Object3D, url: string) {
   });
 }
 
-// the scene's own click (World) tells the canvas's missed-click handler (App) it was taken
 // the probe, prefiltered once (cached per texture)
 const pmCache = new WeakMap<THREE.Texture, THREE.Texture>();
 function pm0(gl: THREE.WebGLRenderer, t: THREE.Texture) {
@@ -329,28 +328,8 @@ const under = (o: THREE.Object3D | null, root: THREE.Object3D) => {
   return false;
 };
 
-class RoomLoader extends GLTFLoader {
-  onModel?: () => void;
-  override load(
-    url: string,
-    onLoad: (model: GLTF) => void,
-    onProgress?: (event: ProgressEvent) => void,
-    onError?: (error: unknown) => void,
-  ) {
-    if (!url.endsWith('.bin')) return super.load(url, onLoad, onProgress, onError);
-    void fetchOk(url)
-      .then((r) => new Response(r.body!.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())
-      .then((data) => {
-        this.onModel?.();
-        return this.parseAsync(data, ROOM);
-      })
-      .then(onLoad)
-      .catch(() => super.load(ROOM + 'room.glb', onLoad, onProgress, onError));
-  }
-}
-
 const inB = (p: Place | null) => p?.at === 'photos' || p?.at === 'print';
-export async function start(init: Start, send: Send) {
+export async function start(init: Start, send: Send, model?: Promise<Response>) {
   const { canvas, coarse, hic: HIC_OK } = init;
   const reduced = init.reduced || q.has('reduced');
   let size = init.size,
@@ -412,15 +391,24 @@ export async function start(init: Start, send: Send) {
       frame();
     });
   };
-  const l = new RoomLoader();
-  l.setMeshoptDecoder(MeshoptDecoder);
-  l.onModel = () => {
-    prepareCover(coarse);
-    if (nav.get().at === 'passport') for (const id of ['ic', 'p1']) void pageArt(id, coarse, gl).catch(() => {});
+  const loadRoom = async () => {
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    if (!BAKED) return loader.loadAsync('/assets/records.glb');
+    if (!init.model.endsWith('.bin')) return loader.loadAsync(init.model);
+    try {
+      const response = await (model ?? fetchOk(init.model));
+      if (!response.ok || !response.body) throw new Error(`Room: ${response.status}`);
+      const data = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      prepareCover(coarse);
+      if (nav.get().at === 'passport') for (const id of ['ic', 'p1']) void pageArt(id, coarse, gl).catch(() => {});
+      return await loader.parseAsync(data, ROOM);
+    } catch {
+      return loader.loadAsync(ROOM + 'room.glb');
+    }
   };
 
   const [gltf, probe] = await Promise.all([
-    l.loadAsync(BAKED ? init.model : '/assets/records.glb'),
+    loadRoom(),
     new HDRLoader().loadAsync(BAKED ? ROOM + 'probe-desk-day.hdr' : '/assets/probe-desk.hdr'),
   ]);
   const e = build();
@@ -1078,9 +1066,9 @@ export async function start(init: Start, send: Send) {
       case 'resize':
         if (size.width !== event.size.width || size.height !== event.size.height || size.dpr !== event.size.dpr)
           resize(event.size);
-        else {
+        else if (size.bottom !== event.size.bottom) {
           size = event.size;
-          invalidate();
+          if (inB(current) || current.at === 'passport' || current.at === 'record') invalidate();
         }
         break;
       case 'picture':

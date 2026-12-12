@@ -14,13 +14,18 @@ self.addEventListener(
     }
     options.search = init.search;
     options.reduced = init.reduced;
+    const model =
+      init.model.endsWith('.bin') && !new URLSearchParams(init.search).has('placeholder')
+        ? fetch(init.model)
+        : undefined;
+    void model?.catch(() => {});
     const queue: Input[] = [];
     let receive = (event: Input): void => {
       queue.push(event);
     };
     self.addEventListener('message', ({ data }: MessageEvent<Input>) => receive(data));
     void import('./World')
-      .then(({ start }) => start(init, send))
+      .then(({ start }) => start(init, send, model))
       .then((dispatch) => {
         receive = dispatch;
         queue.forEach((event) => dispatch(event));
