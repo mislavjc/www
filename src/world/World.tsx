@@ -20,6 +20,7 @@ import { buildPlaceholder, type Room } from '../engine/room';
 import { buildBaked, BAKED_NAMES, SLEEVE_Q, ROOM, nightMaps } from '../engine/baked';
 import { nightness, patchDayNight, uNight } from '../engine/daylight';
 import { blobShadow } from '../engine/shadow';
+import { deskTools } from '../engine/deskTools';
 import { Records } from '../engine/records';
 import { Passport40 as Passport, setPageNight } from '../engine/passport40';
 import { prepareCover, pageArt } from '../passport40/materials';
@@ -106,6 +107,7 @@ function dayNight(
   scene: THREE.Scene,
   root: THREE.Object3D,
   dayEnv: THREE.Texture,
+  tools: ReturnType<typeof deskTools>,
   invalidate: () => void,
   send: Send,
   coarse: boolean,
@@ -162,6 +164,7 @@ function dayNight(
     uNight.value = n;
     gl.toneMappingExposure = 2 ** (-1.3 + 1.4 * n);
     setPageNight(n);
+    tools.light(n);
     scene.environment = n > 0.5 && nightEnv ? nightEnv : dayEnv;
     if (halo) halo.scale.setScalar(1.5 * (1 + 0.3 * n));
     send({ type: 'night', value: n > 0.5 });
@@ -410,12 +413,14 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
     }
   };
 
-  const [gltf, probe] = await Promise.all([
+  const assets = Promise.all([
     loadRoom(),
     new HDRLoader().loadAsync(BAKED ? ROOM + 'probe-desk-day.hdr' : '/assets/probe-desk.hdr'),
   ]);
+  const tools = deskTools();
+  const [gltf, probe] = await assets;
   const e = build();
-  scene.add(e.room.root, e.passport.group, e.binder.group);
+  scene.add(e.room.root, e.passport.group, e.binder.group, tools.group);
   function build(): Engine {
     const constrained = adaptive && softwareGL(gl);
     const room = BAKED ? buildBaked(gltf.scene) : buildPlaceholder(coarse);
@@ -523,12 +528,14 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
     scene.environment = pm0(gl, probe);
     scene.environmentIntensity = +(q.get('env') ?? (BAKED ? 1 : 0.55));
     passport.pinEnv(scene.environment);
+    tools.material.envMap = scene.environment;
     if (BAKED) {
       x.daynight = dayNight(
         gl,
         scene,
         room.root,
         pm0(gl, probe),
+        tools,
         invalidate,
         send,
         coarse,
