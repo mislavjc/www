@@ -55,22 +55,24 @@ function graded<T extends THREE.Material>(m: T): T {
   m.onBeforeCompile = (sh, r) => {
     prev(sh, r);
     sh.uniforms.uPageGrade = pageGrade;
+    sh.uniforms.uPageExposure = {
+      get value() {
+        return r.toneMappingExposure;
+      },
+    };
     sh.fragmentShader = sh.fragmentShader
       .replace(
         'void main() {',
         `uniform vec3 uPageGrade;
+uniform float uPageExposure;
 vec3 pageGradeMap( vec3 color ) {
-#ifdef TONE_MAPPING
-  vec3 c = color * toneMappingExposure * uPageGrade;
-#else
-  vec3 c = color * uPageGrade;
-#endif
+  vec3 c = color * uPageGrade * uPageExposure;
   vec3 s = ${KNEE.toFixed(3)} + ${SHOULDER.toFixed(3)} * ( 1.0 - exp( -( c - ${KNEE.toFixed(3)} ) / ${SHOULDER.toFixed(3)} ) );
   return mix( c, s, step( vec3( ${KNEE.toFixed(3)} ), c ) );
 }
 void main() {`,
       )
-      .replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = pageGradeMap( gl_FragColor.rgb );');
+      .replace('#include <tonemapping_fragment>', 'gl_FragColor = vec4(pageGradeMap(gl_FragColor.rgb), 2.0);');
   };
   m.customProgramCacheKey = () => prevKey() + '|pagegrade';
   return m;

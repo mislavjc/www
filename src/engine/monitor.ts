@@ -167,7 +167,6 @@ export class Monitor {
   private changed() {
     if (this.mode === 'hic') (this.renderer.domElement as HicCanvas).requestPaint?.();
     else if (this.mode === 'snap') void this.snap();
-    else this.invalidate();
   }
   private upload() {
     const c = this.renderer.domElement as HicCanvas,

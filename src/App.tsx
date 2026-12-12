@@ -36,9 +36,11 @@ function Ready() {
     });
     let gone = false;
     const world = engine!;
+    if (world.dof) gl.setRenderTarget(world.dof.rt);
     const compile = gl.extensions.has('KHR_parallel_shader_compile')
       ? gl.compileAsync(scene, camera)
       : gl.compile(scene, camera);
+    gl.setRenderTarget(null);
     void Promise.all([world.ready, compile])
       .then(() => {
         if (gone) return;
@@ -85,7 +87,7 @@ export function App() {
             dpr={Math.min(devicePixelRatio, q.has('dpr') ? +q.get('dpr')! : 2)}
             shadows="variance"
             camera={{ fov: 40, near: 0.03, far: 30 }}
-            gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }}
+            gl={{ antialias: q.has('nodof'), powerPreference: 'high-performance', stencil: false }}
             onCreated={({ gl, scene }) => {
               gl.toneMapping = THREE.AgXToneMapping;
               gl.toneMappingExposure = +(q.get('exp') ?? 1);

@@ -21,10 +21,11 @@ export class RestDof {
   constructor(
     public focus = 1.01,
     public maxPx = 6,
+    constrained = false,
   ) {
     this.rt = new THREE.WebGLRenderTarget(2, 2, {
       type: THREE.HalfFloatType,
-      samples: 4,
+      samples: constrained ? 0 : 4,
       depthTexture: new THREE.DepthTexture(2, 2),
     });
     this.mat = new THREE.ShaderMaterial({
@@ -86,10 +87,10 @@ export class RestDof {
     this.base = this.maxPx * Math.min(w / 1440, (h * 1.8) / 1440);
   }
   // on: at rest in the desk view
-  set(on: boolean) {
+  set(on: boolean, instant: boolean) {
     if (on && this.target === 0) {
       this.target = 1;
-      this.t0 = clock.now() - (this.t0 === 0 ? 300 : 0);
+      this.t0 = clock.now() - (instant || this.t0 === 0 ? 300 : 0);
       this.amount = Math.min(1, (clock.now() - this.t0) / 300);
     }
     if (!on) {
@@ -100,15 +101,8 @@ export class RestDof {
   get fading() {
     return this.target === 1 && this.amount < 1;
   }
-  render(
-    gl: THREE.WebGLRenderer,
-    scene: THREE.Scene,
-    cam: THREE.PerspectiveCamera,
-    screen: boolean,
-    moving: boolean,
-  ): boolean {
-    if (!this.target && !screen) return false;
-    const target = moving && !this.target ? this.motion : this.rt;
+  render(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera, moving: boolean) {
+    const target = moving ? this.motion : this.rt;
     if (target === this.motion) {
       gl.getDrawingBufferSize(this.size);
       target.setSize(this.size.x, this.size.y);
@@ -126,6 +120,5 @@ export class RestDof {
     gl.render(scene, cam);
     gl.setRenderTarget(null);
     gl.render(this.qs, this.qc);
-    return true;
   }
 }

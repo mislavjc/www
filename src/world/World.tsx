@@ -30,6 +30,17 @@ import { phoneQuery } from '../screen/Screen';
 const q = new URLSearchParams(location.search);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || q.has('reduced');
 const coarse = matchMedia('(pointer: coarse)').matches;
+const adaptive = !clock.fixed && !q.has('dpr');
+function softwareGL(gl: THREE.WebGLRenderer) {
+  const ctx = gl.getContext();
+  const debug = ctx.getExtension('WEBGL_debug_renderer_info');
+  return (
+    !!debug &&
+    /software rasterizer|swiftshader|llvmpipe|softpipe|microsoft basic render/i.test(
+      String(ctx.getParameter(debug.UNMASKED_RENDERER_WEBGL)),
+    )
+  );
+}
 export const BAKED = !q.has('placeholder');
 // sleeve art overrides, applied before the first frame: WWW-6 is re-exporting the "E" sleeve (room.glb carries a
 // wrong cover with text on it); once they name the clean file it goes here, e.g. { 6: '/assets/room/sleeve_6.webp' }.
@@ -240,6 +251,7 @@ function dayNight(
 }
 export interface Engine {
   drawable: boolean;
+  software: boolean;
   ready: Promise<unknown>;
   clock: WallClock | null;
   room: Room;
@@ -367,6 +379,7 @@ export function World() {
     }
   }, []); // eslint-disable-line react/memo-dependencies, react-hooks/exhaustive-deps -- the room is built once per canvas
   function build(): Engine {
+    const constrained = adaptive && softwareGL(gl);
     const room = BAKED ? buildBaked(gltf.scene) : buildPlaceholder(coarse);
     const records = BAKED
       ? new Records(room.shelf, null, BAKED_NAMES, (i) => SLEEVE_Q[i])
@@ -412,7 +425,7 @@ export function World() {
     // picking and the hover outline: r2's binder.hit, one invisible box over the closed binder or the open spread that
     // follows the cover (every other binder mesh ignores rays)
     const bhit = binder.hit;
-    const mode = (q.get('screen') as ScreenMode) ?? (HIC_OK ? 'hic' : 'css3d');
+    const mode = (q.get('screen') as ScreenMode) ?? (HIC_OK && !constrained ? 'hic' : 'css3d');
     const monitor = new Monitor(gl, room.screen, room.screenSize, mode === 'hic' && !HIC_OK ? 'css3d' : mode, () =>
       invalidate(),
     );
@@ -438,6 +451,7 @@ export function World() {
     );
     const x: Engine = {
       drawable: false,
+      software: constrained,
       ready: Promise.all([passport.ready, binder.ready, sleeves]),
       clock: WallClock.find(room.root),
       room,
@@ -450,7 +464,7 @@ export function World() {
       seat: 0,
       rig: new Rig(cam),
       outline: new Outline(gl),
-      dof: q.has('nodof') ? null : new RestDof(1.01, 7),
+      dof: q.has('nodof') ? null : new RestDof(1.01, 7, constrained),
     };
     const panel = room.screen.material as THREE.MeshBasicMaterial;
     panel.onBeforeCompile = (sh) => {
@@ -673,7 +687,10 @@ export function World() {
         })
       : null;
     if (st) io!.observe(st);
+    let last = clock.now();
     const id = setInterval(() => {
+      if (e.software && clock.now() - last < 10000) return;
+      last = clock.now();
       if (stageOn && document.visibilityState === 'visible' && wc.onScreen(cam)) invalidate();
     }, 1000);
     return () => {
@@ -685,7 +702,6 @@ export function World() {
   // resize: re-fit the resting pose (fov cover-fit, portrait cameras below 1:1)
   useEffect(() => {
     e.outline.setSize(size.width * viewport.dpr, size.height * viewport.dpr);
-    e.dof?.setSize(Math.round(size.width * viewport.dpr), Math.round(size.height * viewport.dpr));
     const arrive = e.rig.moving ? e.rig.onArrive : null;
     e.rig.set(poseFor(nav.get(), e, aspect));
     if (e.records.out && nav.get().at === 'record') e.records.pull(e.records.out, cam, aspect);
@@ -698,6 +714,7 @@ export function World() {
     v = useMemo(() => new THREE.Vector3(), []);
   const fade = useRef(0);
   const missed = useRef(0);
+  const slow = useRef(0);
   const _near = useMemo(() => new THREE.Vector3(-0.075, 0, 0), []);
   const _bnear = useMemo(() => new THREE.Vector3(-0.105, 0, 0.125), []);
   const place2d = (el: HTMLElement, w: THREE.Vector3, gap: number) => {
@@ -751,6 +768,7 @@ export function World() {
     const hov = store.hovered();
     outline.selected = hov ? [hov.outline ?? hov.object] : [];
     const want = hov ? 1 : 0;
+    if (e.software) fade.current = want;
     const fading = fade.current !== want;
     if (fading) fade.current = want ? Math.min(1, fade.current + 0.2) : Math.max(0, fade.current - 0.25);
     outline.amount = fade.current;
@@ -778,8 +796,7 @@ export function World() {
       box.setFromObject(records.out.group);
       place2d(domRefs.rec, v.set(records.out.group.position.x, box.min.y, records.out.group.position.z), 16);
     }
-    const hiddenScreen =
-      !rig.moving && (at === 'shelf' || at === 'record' || at === 'passport' || at === 'photos' || at === 'print');
+    const hiddenScreen = !rig.moving && (at === 'shelf' || at === 'record' || at === 'print');
     if (hiddenScreen && monitor.mode !== 'hic') monitor.layer.hidden = true;
     if (!hiddenScreen) monitor.sync(cam, size.width, size.height);
     const dof = e.dof;
@@ -793,22 +810,29 @@ export function World() {
       dof.boost = atRec ? 2.6 : 1;
       dof.dim = atRec ? 0.4 : 0;
     }
-    dof?.set(!camMoving && (atRec || (nav.here().at === 'desk' && nav.get().at === 'desk')));
-    const moving = seatGo || camMoving || rec || pp || bm || fading || !!dof?.fading;
     const active = rig.moving || rec || pp || bm;
-    if (active && perf.was && performance.now() - perf.last > 24) missed.current++;
-    if (!active) missed.current = 0;
+    if (active && perf.was && !document.hidden) {
+      const elapsed = performance.now() - perf.last;
+      if (elapsed > 24) missed.current++;
+      if (slow.current < 4) slow.current = elapsed > 90 ? slow.current + 1 : 0;
+    } else {
+      missed.current = 0;
+      slow.current = 0;
+    }
+    dof?.set(!camMoving && !active && (atRec || (nav.here().at === 'desk' && at === 'desk')), e.software);
+    const moving = seatGo || camMoving || rec || pp || bm || fading || !!dof?.fading;
     const dpr = viewport.dpr;
+    const pixels =
+      e.software || slow.current >= 4 ? (active ? 125000 : 840000) : missed.current >= 3 ? 540000 : 1350000;
     const target =
-      active && !clock.fixed && !q.has('dpr') && !atRec
-        ? Math.min(dpr, Math.sqrt((missed.current >= 3 ? 540000 : 1350000) / (size.width * size.height)))
-        : dpr;
+      adaptive && (active || e.software) ? Math.min(dpr, Math.sqrt(pixels / (size.width * size.height))) : dpr;
     if (gl.getPixelRatio() !== target) gl.setDrawingBufferSize(size.width, size.height, target);
+    if (dof && !active) dof.setSize(gl.domElement.width, gl.domElement.height);
     perf.frame(
       moving,
       () => {
-        const screen = at === 'screen' || (at === 'desk' && (!rig.moving || nav.here().at === 'screen'));
-        if (!dof?.render(gl, scene, cam, screen, rig.moving)) gl.render(scene, cam);
+        if (dof) dof.render(gl, scene, cam, active);
+        else gl.render(scene, cam);
         outline.render(scene, cam);
       },
       gl,

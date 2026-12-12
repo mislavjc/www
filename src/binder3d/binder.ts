@@ -206,7 +206,14 @@ export class Binder {
       toneMapped: false,
       depthTest: false,
       transparent: true,
+      blending: THREE.NoBlending,
     });
+    this.liftMat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        '#include <opaque_fragment>\ngl_FragColor.a = 2.0;',
+      );
+    };
     this.lift = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), this.liftMat);
     this.lift.visible = false;
     this.lift.renderOrder = 20;
@@ -597,7 +604,7 @@ export class Binder {
     this.lift.quaternion.slerpQuaternions(fromQ, camQ, Math.min(1, e * 1.15));
     // a touch of tilt at rest, like a print held in the hand
     this.lift.rotateZ(0.012 * e);
-    (this.dim.material as THREE.MeshBasicMaterial).opacity = DIM * e;
+    (this.dim.material as THREE.MeshBasicMaterial).opacity = 1 - (1 - DIM * e) ** 2.2;
     this.dim.position
       .copy(cam.position)
       .addScaledVector(_fwd, d * 1.6)
