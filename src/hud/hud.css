@@ -333,6 +333,9 @@
   padding-inline: 4px;
 }
 @media (max-width: 350px) {
+  .phone-hud {
+    padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
+  }
   .phone-hud[data-at='print'] .phone-back {
     padding-inline: 6px;
     gap: 2px;
