@@ -160,13 +160,13 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
     var p = location.pathname.split('/')[1];
     var view = p === 'top-artists' ? 'shelf' : /^(table|passport|photographs)$/.test(p) ? p : 'desk';
     var aspect = body.clientWidth / body.clientHeight;
-    var wide = {passport:4/3,photographs:1.72,table:2.8}[view];
+    var wide = {passport:4/3,photographs:1.72,table:3.05}[view];
     var framing = aspect < 1 ? 'port' : aspect >= wide ? 'wide' : 'land';
     var touchLand = phone.matches && view === 'desk' && aspect >= 1;
     if (touchLand) framing = 'touch';
     po.toggleAttribute('data-touch-land', touchLand);
     var k = view + '-' + framing + (night ? '-night' : '');
-    var src = '/poster/' + k + '.webp?retro2';
+    var src = '/poster/' + k + '.webp?retro3';
     if (image.getAttribute('src') === src) return;
     po.querySelector('output').textContent = '';
     if (detail) detail.remove();
@@ -193,7 +193,7 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
         var w = portrait ? 600 : 1920, h = portrait ? 1500 : 900, scale = Math.max(box.width / w, image.getBoundingClientRect().height / h);
         var x = (event.clientX - box.left - box.width / 2) / scale + w / 2;
         var y = (event.clientY - box.top - (portrait ? box.height / 2 : 0)) / scale + (portrait ? h / 2 : 0);
-        if (portrait ? x >= 20 && x <= 546 && y >= 440 && y <= 729 : x >= 730 && x <= 1190 && y >= 76 && y <= 333)
+        if (portrait ? x >= 60 && x <= 540 && y >= 464 && y <= 731 : x >= 730 && x <= 1190 && y >= 76 && y <= 333)
           path = '/photography';
       }
       if (path !== '/passport' && !(phone.matches && /^\/(photography|doseg|stamped|logokod|acj|constellator|cadro)$/.test(path))) return;

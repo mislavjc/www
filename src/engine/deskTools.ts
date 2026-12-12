@@ -72,7 +72,7 @@ export function deskTools() {
   }
 
   slab(0, 0, 278.9, depth, 9, 0, 1.8, '#a4a6a9');
-  const pad = 139.45 + 14 + 80;
+  const pad = -(139.45 + 14 + 80);
   slab(pad, 0, 160, depth, 10, 0, 2.1, '#c6c8cb');
   slab(pad, 0, 158.6, depth - 1.4, 9.4, 1.9, 3.1, '#f0f1f3');
 
@@ -138,7 +138,7 @@ export function deskTools() {
   const group = new THREE.Group();
   group.name = 'magic-keyboard-and-trackpad';
   group.rotation.y = -Math.PI / 2;
-  group.position.set(-0.646, 0.7405, -1.861);
+  group.position.set(-0.646, 0.7405, -1.8);
   const shadow = blobShadow(0.19, 0.134);
   shadow.position.x = pad / 1000;
   group.add(mesh, blobShadow(0.332, 0.134), shadow);

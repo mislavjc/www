@@ -267,12 +267,10 @@ export interface Engine {
   outline: Outline;
   dof: RestDof | null;
 }
-// where the binder lies: WWW-40's spot_photos height and turn, moved to the passport's depth and 0.48 m left of it (on
-// spot_photos itself it sat 0.16 m nearer the camera, half out of the desk and table frames)
-const BINDER_AT: [number, number, number] = [-0.67, BINDER_ROOM.position[1], -2.15];
+const BINDER_AT: [number, number, number] = [-0.67, BINDER_ROOM.position[1], -2.26];
 
 // how wide the table view frames (half-width, m): both objects, side by side along the table
-const TABLE_W = { landscape: 0.56, portrait: 0.5 };
+const TABLE_W = { landscape: 0.61, portrait: 0.54 };
 function poseFor(p: Place, e: Engine, aspect: number): Pose {
   switch (p.at) {
     case 'desk':
@@ -298,7 +296,7 @@ function poseFor(p: Place, e: Engine, aspect: number): Pose {
             TABLE_W.portrait,
             0.3,
             aspect,
-            70,
+            74,
           )
         : framePose(c, new THREE.Vector3(-0.62, 1, 0), TABLE_W.landscape, 0.2, aspect, 38);
     }

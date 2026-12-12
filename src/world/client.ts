@@ -31,11 +31,15 @@ export function pickDesk(event: MouseEvent) {
     ? (event.clientY - box.top) / scale
     : (event.clientY - box.top - box.height / 2) / scale + height / 2;
   const inside = (l: number, t: number, r: number, b: number) => x >= l && x <= r && y >= t && y <= b;
-  if (portrait ? inside(20, 440, 546, 729) : inside(730, 76, 1190, 333)) nav.go(deskTargets.monitor.go);
-  else if (portrait ? inside(442, 785, 585, 884) : inside(1118, 403, 1235, 457)) nav.go(deskTargets.passport.go);
-  else if (portrait ? inside(0, 763, 115, 970) : inside(697, 364, 798, 433) || inside(530, 428, 764, 549))
+  if (portrait ? inside(60, 464, 540, 731) : inside(730, 76, 1190, 333)) nav.go(deskTargets.monitor.go);
+  else if (portrait ? inside(448, 785, 583, 870) : inside(1118, 403, 1235, 457)) nav.go(deskTargets.passport.go);
+  else if (
+    portrait
+      ? inside(23, 756, 151, 843) || inside(0, 818, 23, 883)
+      : inside(697, 364, 798, 433) || inside(428, 428, 680, 549)
+  )
     nav.go(deskTargets.photos.go);
-  else if (portrait ? inside(71, 333, 516, 440) : inside(734, 0, 1185, 76)) nav.go(deskTargets.shelf.go);
+  else if (portrait ? inside(84, 360, 516, 464) : inside(734, 0, 1185, 76)) nav.go(deskTargets.shelf.go);
 }
 export const ui2d = {
   get bottom() {
