@@ -273,7 +273,7 @@ export class Binder {
     if (this.idx === k) return;
     this.idx = k;
     this.turning = true;
-    this.trimPrints();
+    this.finishReturn();
     this.want = this.states.map((_, i) => (i === 0 ? (k > 0 ? Math.PI : 0) : i < k ? Math.PI : 0));
     if (k > 0) this.stream(k);
   }
@@ -554,6 +554,13 @@ export class Binder {
       if (this.ls.x === 0) this.liftMat.map = LIFT_PH;
     }
   }
+  private finishReturn() {
+    this.ls.x = this.ls.v = this.ls.to = 0;
+    this.lift.visible = this.dim.visible = this.hole.visible = false;
+    this.liftMat.map = LIFT_PH;
+    this.liftReady = false;
+    this.trimPrints();
+  }
   private stepLift(dt: number, cam: THREE.PerspectiveCamera) {
     const L = this.ls;
     if (L.x === 0 && L.to === 0 && L.v === 0) {
@@ -611,12 +618,7 @@ export class Binder {
       .applyMatrix4(_inv);
     this.dim.quaternion.copy(camQ);
     this.dim.scale.setScalar(d * 1.6 * vh * Math.max(1, aspect) * 2.4);
-    if (L.x === 0 && L.to === 0) {
-      this.lift.visible = this.dim.visible = this.hole.visible = false;
-      this.liftMat.map = LIFT_PH;
-      this.liftReady = false;
-      this.trimPrints();
-    }
+    if (L.x === 0 && L.to === 0) this.finishReturn();
     return moving;
   }
 }

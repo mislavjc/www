@@ -70,7 +70,7 @@ export function makeMats(mobile: boolean, onCover: () => void): Mats {
     labelOut.map = t;
     one();
   }, one);
-  void tex('label_in.webp').then(
+  void tex('label-photos.webp').then(
     (t) => {
       labelIn.map = t;
     },
