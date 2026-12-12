@@ -20,12 +20,22 @@ self.addEventListener(
         : undefined;
     void model?.catch(() => {});
     const queue: Input[] = [];
+    let warmPassport: (() => void) | undefined;
     let receive = (event: Input): void => {
+      if (event.type === 'place') {
+        init.place = event.place;
+        if (event.place.at === 'passport') warmPassport?.();
+        return;
+      }
       queue.push(event);
     };
     self.addEventListener('message', ({ data }: MessageEvent<Input>) => receive(data));
     void import('./World')
-      .then(({ start }) => start(init, send, model))
+      .then(({ start }) =>
+        start(init, send, model, (warm) => {
+          warmPassport = warm;
+        }),
+      )
       .then((dispatch) => {
         receive = dispatch;
         queue.forEach((event) => dispatch(event));

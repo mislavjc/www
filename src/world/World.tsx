@@ -329,7 +329,7 @@ const under = (o: THREE.Object3D | null, root: THREE.Object3D) => {
 };
 
 const inB = (p: Place | null) => p?.at === 'photos' || p?.at === 'print';
-export async function start(init: Start, send: Send, model?: Promise<Response>) {
+export async function start(init: Start, send: Send, model?: Promise<Response>, onWarm?: (warm: () => void) => void) {
   const { canvas, coarse, hic: HIC_OK } = init;
   const reduced = init.reduced || q.has('reduced');
   let size = init.size,
@@ -391,6 +391,11 @@ export async function start(init: Start, send: Send, model?: Promise<Response>) 
       frame();
     });
   };
+  const warmPassport = () => {
+    for (const id of ['ic', 'p1']) void pageArt(id, coarse, gl).catch(() => {});
+  };
+  onWarm?.(warmPassport);
+  if (init.place.at === 'passport') warmPassport();
   const loadRoom = async () => {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     if (!BAKED) return loader.loadAsync('/assets/records.glb');
@@ -400,7 +405,6 @@ export async function start(init: Start, send: Send, model?: Promise<Response>) 
       if (!response.ok || !response.body) throw new Error(`Room: ${response.status}`);
       const data = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
       prepareCover(coarse);
-      if (nav.get().at === 'passport') for (const id of ['ic', 'p1']) void pageArt(id, coarse, gl).catch(() => {});
       return await loader.parseAsync(data, ROOM);
     } catch {
       return loader.loadAsync(ROOM + 'room.glb');
@@ -1033,7 +1037,7 @@ export async function start(init: Start, send: Send, model?: Promise<Response>) 
     }
   };
 
-  enter(current);
+  enter(init.place);
   resize(size);
   if (e.dof) gl.setRenderTarget(e.dof.rt);
   const compile = gl.extensions.has('KHR_parallel_shader_compile')
