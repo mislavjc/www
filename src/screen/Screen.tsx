@@ -102,7 +102,7 @@ export function Constellator({
 function Capture({ id, src }: { id: ProjectId; src: string }) {
   const name = projects.find((p) => p.id === id)!.name;
   return (
-    <div className="scr-cap" aria-label={site[id].title + ' (capture)'}>
+    <div className="scr-cap">
       <img src={src} alt={name + ' website'} decoding="async" />
     </div>
   );
@@ -115,7 +115,7 @@ function Live({ id, active, onChange }: { id: ProjectId; active: boolean; onChan
   const [doc, setDoc] = useState<Document | null>(null);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => {
-    if (place === 'passport' || ok) return;
+    if (place !== 'screen' || !active || ok) return;
     let cancelled = false;
     void swReady.then(() => {
       if (!cancelled) setOk(true);
@@ -123,7 +123,7 @@ function Live({ id, active, onChange }: { id: ProjectId; active: boolean; onChan
     return () => {
       cancelled = true;
     };
-  }, [place, ok]);
+  }, [active, place, ok]);
   useEffect(() => {
     const frame = ref.current;
     if (!active || !frame || !loaded || !doc || (place !== 'desk' && place !== 'screen')) return;

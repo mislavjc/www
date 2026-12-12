@@ -125,7 +125,7 @@ function Bar() {
     if (!travel) setFrom(null);
   }, [travel]);
   // the room's own controls (record pill, passport) keep clear of the bar
-  const el = useRef<HTMLDivElement>(null);
+  const el = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const ro = new ResizeObserver(() => {
       ui2d.bottom = (el.current?.offsetHeight ?? 0) + 64;
@@ -205,12 +205,12 @@ function Bar() {
   const sameLabel = hand.current != null && from?.label === dest;
   return (
     <MotionConfig transition={MORPH} reducedMotion="never">
-      <div className="hb-wrap" ref={el} data-at={place.at} data-travel={travel || undefined}>
+      <nav className="hb-wrap" aria-label="Room" ref={el} data-at={place.at} data-travel={travel || undefined}>
         <Toolbar
           aria-label="What you can do here"
           loop={false}
           render={
-            <motion.nav
+            <motion.div
               onUpdate={JS}
               className={'hb' + (held && !travel ? ' held' : '') + (travel ? ' go' : '')}
               initial={false}
@@ -315,7 +315,7 @@ function Bar() {
             </AnimatePresence>
           </div>
         </Toolbar>
-      </div>
+      </nav>
     </MotionConfig>
   );
 }

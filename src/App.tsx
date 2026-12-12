@@ -101,7 +101,6 @@ export function App() {
               )
                 nav.up();
             }}
-            aria-label="Mislav's room. The keys shown in the bar below move between places; Escape goes back."
           >
             <Suspense fallback={null}>
               <World />
