@@ -50,7 +50,15 @@ function CardInner({ it }: { it: Item }) {
   if (it.kind === 'site')
     return (
       <>
-        <Img bare className="card-thumb" src={'/thumbs/' + it.id + '.jpg'} sizes={320} alt="" />
+        <Img
+          bare
+          className="card-thumb"
+          src={
+            it.id === 'photography' ? new URL('../screen/gallery.webp', import.meta.url).href : `/thumbs/${it.id}.jpg`
+          }
+          sizes={320}
+          alt=""
+        />
         <Body it={it} />
       </>
     );
