@@ -1,8 +1,7 @@
 import { isMesh, isPhysical, standardOf } from '../engine/guards';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { roomLoader } from './model';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { same, parent, type Place } from '../places';
 import { createRoom, deskTargets, type SceneTarget as Target } from './state';
 import {
@@ -397,7 +396,7 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
   onWarm?.(warmPassport);
   if (init.place.at === 'passport') warmPassport();
   const loadRoom = async () => {
-    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const loader = roomLoader();
     if (!BAKED) return loader.loadAsync('/assets/records.glb');
     if (!init.model.endsWith('.bin')) return loader.loadAsync(init.model);
     try {
