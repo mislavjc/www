@@ -520,7 +520,9 @@ export function World() {
         sub: '54 countries',
         object: passport.group,
         outline: passport.hit,
-        go: { at: 'table' },
+        get go(): Place {
+          return { at: phoneQuery.matches ? 'passport' : 'table' };
+        },
       }),
       store.register({
         id: 'tpassport',
