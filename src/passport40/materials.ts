@@ -19,8 +19,8 @@ const avif = new Promise<boolean>((res) => {
     return;
   }
   const i = new Image();
-  i.onload = () => res(i.width === 1);
-  i.onerror = () => res(false);
+  i.addEventListener('load', () => res(i.width === 1), { once: true });
+  i.addEventListener('error', () => res(false), { once: true });
   i.src =
     'data:image/avif;base64,AAAAHGZ0eXBhdmlmAAAAAG1pZjFhdmlmbWlhZgAAANZtZXRhAAAAAAAAACFoZGxyAAAAAAAAAABwaWN0AAAAAAAAAAAAAAAAAAAAACJpbG9jAAAAAERAAAEAAQAAAAAA+gABAAAAAAAAAB0AAAAjaWluZgAAAAAAAQAAABVpbmZlAgAAAAABAABhdjAxAAAAAA5waXRtAAAAAAABAAAAVmlwcnAAAAA4aXBjbwAAAAxhdjFDgSACAAAAABRpc3BlAAAAAAAAAAEAAAABAAAAEHBpeGkAAAAAAwgICAAAABZpcG1hAAAAAAAAAAEAAQOBAgMAAAAlbWRhdBIACgc4AAaQENBpMhAZQmMEwAA0AACQQMkcYIpq';
 });
@@ -28,7 +28,11 @@ export function tex(url: string, srgb = true, repeat = false) {
   let p = cache.get(url);
   if (!p) {
     p = avif
-      .then((ok) => loader.loadAsync(BASE + (ok ? url.replace(/\.webp$/, '.avif') : url)))
+      .then((ok) =>
+        ok
+          ? loader.loadAsync(BASE + url.replace(/\.webp$/, '.avif')).catch(() => loader.loadAsync(BASE + url))
+          : loader.loadAsync(BASE + url),
+      )
       .then((bmp) => {
         const t = new THREE.Texture(bmp);
         t.flipY = false;
@@ -107,6 +111,7 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
       coverOut.needsUpdate = true;
       onLoad();
     },
+    onLoad,
   );
   const backOut = new THREE.MeshPhysicalMaterial({
     color: base,
@@ -119,12 +124,15 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
   const coverEdge = new THREE.MeshStandardMaterial({ color: silver ? '#19181b' : '#232b3d', roughness: 0.74 }); // the board edge is where the coating wears first
   const pageEdge = new THREE.MeshStandardMaterial({ color: PAPER.clone().multiplyScalar(0.98), roughness: 0.95 });
   // paper grain for every page, loaded with the cover (46 KB): the material never changes once built
-  const grain = tex('paper_n.webp', false, true).then((n) => {
-    const nn = n.clone();
-    nn.repeat.set(3, 4.3);
-    nn.needsUpdate = true;
-    return nn;
-  });
+  const grain = tex('paper_n.webp', false, true).then(
+    (n) => {
+      const nn = n.clone();
+      nn.repeat.set(3, 4.3);
+      nn.needsUpdate = true;
+      return nn;
+    },
+    () => FLAT,
+  );
   const pages = new Map<string, THREE.MeshStandardMaterial>();
   const page = (id: string, side: 'r' | 'l') => {
     const key = id + side;

@@ -243,12 +243,31 @@ html.bare .pb {
   overflow: hidden;
   background: var(--ui-background);
 }
+.pb[data-project='photography'] {
+  max-width: 740px;
+  margin-inline: auto;
+}
+@media (max-width: 359px) {
+  .pb[data-project='photography'] .pb-live {
+    width: 118%;
+    height: 118%;
+    transform-origin: top left;
+    transform: scale(0.84746);
+  }
+}
 .pb-page > div {
   position: absolute;
   inset: 0;
 }
 .pb-cap {
   overflow-y: auto;
+}
+.pb-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--ui-quiet);
 }
 .pb-page .cst.phone {
   grid-template-columns: minmax(0, 1fr);
@@ -303,7 +322,7 @@ html.bare .pb {
   width: 100%;
   height: 100%;
   border: 0;
-  background: #fff;
+  background: transparent;
 }
 .pb-bar {
   flex: none;

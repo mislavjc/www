@@ -16,7 +16,7 @@ import { mountPage } from '../engine/page';
 import { clock } from '../engine/clock';
 import { LIVE, attach, liveSrc, swReady, useLiveUrl } from './live';
 
-const phoneQuery = matchMedia('(max-width: 759px), (pointer: coarse) and (max-height: 540px)');
+export const phoneQuery = matchMedia('(max-width: 759px), (pointer: coarse) and (max-height: 540px)');
 const subscribe = (notify: () => void) => {
   phoneQuery.addEventListener('change', notify);
   return () => phoneQuery.removeEventListener('change', notify);
@@ -112,16 +112,16 @@ function Live({ id, active, onChange }: { id: ProjectId; active: boolean; onChan
   const ref = useRef<HTMLIFrameElement>(null);
   const [ok, setOk] = useState(false);
   const place = usePlace().at;
-  const [load, setLoad] = useState(0);
+  const [doc, setDoc] = useState<Document | null>(null);
+  const [loaded, setLoaded] = useState(false);
   useEffect(() => {
     void swReady.then(() => setOk(true));
   }, []);
   useEffect(() => {
     const frame = ref.current;
-    if (!active || !frame || !ok || !load || (place !== 'desk' && place !== 'screen')) return;
+    if (!active || !frame || !loaded || !doc || (place !== 'desk' && place !== 'screen')) return;
     if (place === 'screen') frame.focus({ preventScroll: true });
-    const doc = frame.contentDocument;
-    if (!doc || clock.fixed || !frame.closest('canvas')) return;
+    if (clock.fixed || !frame.closest('canvas')) return;
     let raf = 0,
       until = 0;
     const draw = () => {
@@ -165,10 +165,14 @@ function Live({ id, active, onChange }: { id: ProjectId; active: boolean; onChan
       changes.disconnect();
       abort.abort();
     };
-  }, [active, ok, load, place, onChange]);
+  }, [active, loaded, doc, place, onChange]);
   // until the frame has loaded, the site's own capture stands in (Photography is the tab at the desk on a cold load:
   // the monitor is never blank while the live site arrives)
-  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    if (!doc) return;
+    const timer = setTimeout(() => setLoaded(true), 400);
+    return () => clearTimeout(timer);
+  }, [doc]);
   useEffect(() => {
     if (loaded) onChange();
   }, [loaded, onChange]);
@@ -180,16 +184,16 @@ function Live({ id, active, onChange }: { id: ProjectId; active: boolean; onChan
         <iframe
           ref={ref}
           className="scr-live"
-          style={loaded ? undefined : { position: 'absolute', inset: 0, opacity: 0 }}
+          style={loaded ? undefined : { position: 'absolute', inset: 0, visibility: 'hidden' }}
           src={liveSrc(id)}
           title={site[id].title}
           onLoad={() => {
             if (!attach(ref.current!, id, onChange)) {
               setLoaded(false);
+              setDoc(null);
               return;
             }
-            setLoad((n) => n + 1);
-            setTimeout(() => setLoaded(true), 400);
+            setDoc(ref.current!.contentDocument);
           }}
         />
       )}

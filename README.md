@@ -17,7 +17,7 @@ sites), and the project sites play live on the monitor through a same-origin pro
 ## Layout
 
 ```
-index.html, src/, public/   the room app, synced from the Portfolio crew's handoff (do not edit here; see below)
+index.html, src/, public/   the room app, static scene and page assets
 lib/                        site identity and the text content (notes, about, contact, privacy), Markdown and llms.txt
 scripts/prerender.ts        after vp build: per-route HTML with its own meta, text pages, sitemap, robots, _headers
 worker/                     the Cloudflare Worker
@@ -35,14 +35,16 @@ bun run build     # dist/
 bun run dev:cf    # alchemy dev: the Worker and assets locally (needs a Cloudflare profile)
 ```
 
-## Room app sync
+## Room assets
 
-`src/`, `public/` and `index.html` come from `~/.capy/drive/captain-portfolio/handoffs/` (the WWW-44 room app, WWW-6's baked
-room assets and WWW-39's 404 page and icons). Pull a new pass with:
+The repository is the source of truth. The original `sync:handoff` import predates the renderer and phone changes;
+running it over the app would overwrite them. Review new bake files individually and refresh the matching day/night
+stills in `public/poster/` when lighting or camera framing changes.
 
-```bash
-bun run sync:handoff   # copies, then formats with vp fmt
-```
+`bun run build` packs the GLB into a content-hashed gzip stream under `/_app/` and points the room preload and
+loader at the same URL. The original GLB remains the development and compatibility fallback. Verify that the
+Network panel shows one model request, not both. Use `?mode=day`, `?mode=night` or `?at=HH:MM` (Zagreb) for
+comparisons, `?screen=css3d` to exercise the Safari path, and `window.__app.perf.stats()` for moving-frame timings.
 
 ## Deploy
 

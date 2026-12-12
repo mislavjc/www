@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { PAGE_CSS, PAGE_W, PAGE_H } from './page';
 import { mountScreen } from '../screen/Screen';
+import { nav } from '../nav';
 
 export type ScreenMode = 'hic' | 'snap' | 'css3d';
 export const HIC_OK =
@@ -60,6 +61,7 @@ export class Monitor {
   snapMs: number[] = [];
   private quad = [new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2(), new THREE.Vector2()];
   private corners: THREE.Vector3[];
+  private openScreen?: HTMLButtonElement;
 
   private snapPending = false;
   private lastSnap = 0;
@@ -141,6 +143,16 @@ export class Monitor {
       this.el.style.visibility = 'hidden';
       (document.getElementById('stage-body') ?? document.body).appendChild(this.layer);
       this.layer.appendChild(this.el);
+      if (matchMedia('(pointer: coarse)').matches) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.setAttribute('aria-label', 'Open projects');
+        button.style.cssText =
+          'position:absolute;inset:0;pointer-events:auto;touch-action:manipulation;background:none;border:0';
+        button.addEventListener('click', () => nav.go({ at: 'screen', tab: 'photography' }));
+        this.layer.appendChild(button);
+        this.openScreen = button;
+      }
       if (mode === 'snap') this.el.style.opacity = '0';
     }
     this.el.className = 'scr';
@@ -256,16 +268,17 @@ export class Monitor {
     const q = this.quad;
     const area = (q[1].x - q[0].x) * (q[3].y - q[0].y) - (q[1].y - q[0].y) * (q[3].x - q[0].x);
     const visible = !behind && area > 0;
+    if (this.openScreen) this.openScreen.hidden = !visible || (nav.get().at !== 'desk' && nav.get().at !== 'table');
+    if (this.mode !== 'hic') this.layer.hidden = !visible;
+    if (!visible) return;
     const m = homography(PAGE_W, PAGE_H, q);
     if (this.mode === 'hic') {
-      if (visible)
-        (this.renderer.domElement as HicCanvas).updateElementGeometry(this.el, { canvasTransform: new DOMMatrix(m) });
+      (this.renderer.domElement as HicCanvas).updateElementGeometry(this.el, { canvasTransform: new DOMMatrix(m) });
     } else {
-      this.el.style.visibility = visible ? 'visible' : 'hidden';
-      if (visible) {
-        this.el.style.transform = `matrix3d(${m.map((x) => +x.toFixed(6)).join(',')})`;
-        this.layer.classList.add('placed');
-      }
+      this.layer.style.clipPath = `polygon(${q.map(({ x, y }) => `${x.toFixed(2)}px ${y.toFixed(2)}px`).join(',')})`;
+      this.el.style.visibility = 'visible';
+      this.el.style.transform = `matrix3d(${m.map((x) => +x.toFixed(7)).join(',')})`;
+      this.layer.classList.add('placed');
     }
   }
 }

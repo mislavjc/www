@@ -3,9 +3,11 @@ import { clock } from './clock';
 
 // Depth of field for the desk view only, and only on frames rendered at rest: the scene goes to an HDR target with
 // depth, then one full-screen gather (golden-angle disc, background and foreground by their own CoC) tone-maps it
-// out. Moves stay a single plain pass, so DoF never costs a moving frame; it fades in over 300 ms after arrival.
+// out. Moves use the same HDR programs but skip MSAA and the gather until the 300 ms fade after arrival.
 export class RestDof {
   rt: THREE.WebGLRenderTarget;
+  private motion = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType });
+  private size = new THREE.Vector2();
   private mat: THREE.ShaderMaterial;
   private qs = new THREE.Scene();
   private qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
@@ -48,7 +50,7 @@ export class RestDof {
           return clamp(abs(d - uFocus) / d * 1.6, 0.0, 1.0) * uMax * uAmt;
         }
         void main() {
-          float c0 = coc(vUv);
+          float c0 = uAmt > 0.0 ? coc(vUv) : 0.0;
           vec4 s0 = texture2D(tColor, vUv); vec3 acc = s0.rgb; float w = 1.0;
           // a pulled record's cover marks itself in alpha (1 + its pull): its colour is already the cover's own, so it
           // skips the tone curve (engine/coverkey.ts)
@@ -98,17 +100,29 @@ export class RestDof {
   get fading() {
     return this.target === 1 && this.amount < 1;
   }
-  render(gl: THREE.WebGLRenderer, scene: THREE.Scene, cam: THREE.PerspectiveCamera): boolean {
-    if (this.target === 0) return false;
-    this.amount = Math.min(1, (clock.now() - this.t0) / 300);
+  render(
+    gl: THREE.WebGLRenderer,
+    scene: THREE.Scene,
+    cam: THREE.PerspectiveCamera,
+    screen: boolean,
+    moving: boolean,
+  ): boolean {
+    if (!this.target && !screen) return false;
+    const target = moving && !this.target ? this.motion : this.rt;
+    if (target === this.motion) {
+      gl.getDrawingBufferSize(this.size);
+      target.setSize(this.size.x, this.size.y);
+    }
+    this.amount = this.target ? Math.min(1, (clock.now() - this.t0) / 300) : 0;
     const u = this.mat.uniforms;
+    u.tColor.value = target.texture;
     u.uAmt.value = this.amount;
     u.uFocus.value = this.focus;
     u.uMax.value = this.base * this.boost;
     u.uDim.value = this.dim;
     u.uNear.value = cam.near;
     u.uFar.value = cam.far;
-    gl.setRenderTarget(this.rt);
+    gl.setRenderTarget(target);
     gl.render(scene, cam);
     gl.setRenderTarget(null);
     gl.render(this.qs, this.qc);

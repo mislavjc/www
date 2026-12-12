@@ -167,7 +167,7 @@ export async function proxy(
 
   const type = upstream.headers.get('content-type') ?? '';
   const body =
-    type.startsWith('text/html') && request.method !== 'HEAD'
+    upstream.ok && type.startsWith('text/html') && request.method !== 'HEAD'
       ? rewriteHtml(await upstream.text(), id)
       : upstream.body;
   const empty =

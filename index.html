@@ -39,7 +39,7 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;scrol
 html,body{margin:0;background:var(--ui-background);color:var(--ink);font-family:var(--ui-font-sans);font-size:14px;line-height:24px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overscroll-behavior-y:none}
 a{color:inherit}
 .top{display:grid;grid-template-columns:minmax(0,860px) 1fr;gap:32px;padding:28px 32px 36px}
-.text p{margin:0 0 12px;text-wrap:pretty}
+.text p,.text h1{font:inherit;margin:0 0 12px;text-wrap:pretty}
 .text p:last-child{margin-bottom:0}
 .meta{display:flex;flex-direction:column;align-items:flex-end;color:var(--mute);font-variant-numeric:tabular-nums}
 .w{transition:color 150ms ease-out;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-skip-ink:auto;border-radius:2px}
@@ -52,12 +52,12 @@ a{color:inherit}
 .poster{position:absolute;inset:0;background-repeat:no-repeat;background-position:center;background-size:auto 100%;transition:opacity 240ms ease-out}
 .poster.port{background-size:100% auto}
 .poster i{position:absolute;inset:0;background:inherit;filter:blur(14px);transform:scale(1.08)}
-.poster b{position:absolute;inset:0;background:inherit;background-image:var(--hi,none)}
+.poster b{position:absolute;inset:0;background:inherit;background-size:cover;background-image:var(--hi,none)}
 html.live .poster{opacity:0;pointer-events:none}
 #screen-layer{opacity:0;visibility:hidden;transition:opacity 240ms ease-out}html.live #screen-layer.placed{opacity:1;visibility:visible}
 #root{position:absolute;inset:0;opacity:0;transition:opacity 240ms ease-out}
 html.live #root{opacity:1}
-html.broken #hud,html.broken #ui{display:none}html.broken #root{opacity:1}html.broken #root canvas{visibility:hidden}
+html.broken #hud,html.broken #ui,html.broken .hb-wrap,html.broken .stage-body:has(.pb) .sys{display:none}html.broken #root{opacity:1}html.broken #root canvas{visibility:hidden}
 html.bare .top,html.bare .caption,html.bare .foot,html.bare #ui,html.bare #hud,html.bare .hb-wrap{display:none}
 html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{height:100vh}html.bare .stage-body{top:0}
 .foot{display:flex;justify-content:space-between;gap:16px;padding:18px 32px calc(18px + env(safe-area-inset-bottom));color:var(--ui-quiet);font-size:var(--ui-font-size);line-height:20px}
@@ -88,14 +88,14 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{height:100vh}ht
 <header class="top" id="top">
 <div class="text">
 <!--sentence-->
-<p>I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between.</p>
+<h1>I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between.</h1>
 <p>Founding engineer at <a class="w" href="https://preview.io" target="_blank" rel="noreferrer" data-id="preview">Preview.io</a>, four teams <a class="w" href="https://www.linkedin.com/in/mislavjc" target="_blank" rel="noreferrer" data-id="before">before that</a>. On the screen: <a class="w" href="/photography" data-place data-id="photography">Photography</a>, <a class="w" href="/doseg" data-place data-id="doseg">Doseg</a>, <a class="w" href="/stamped" data-place data-id="stamped">stamped.today</a>, <a class="w" href="/logokod" data-place data-id="logokod">Logokod</a>, <a class="w" href="/acj" data-place data-id="acj">ACJ AIMS</a>, <a class="w" href="/constellator" data-place data-id="constellator">Constellator</a>, <a class="w" href="/cadro" data-place data-id="cadro">Cadro</a>. On the shelf, my <a class="w" href="/top-artists" data-place data-id="artists">top artists</a>. On the table, a <a class="w" href="/passport" data-place data-id="passport">passport</a> 54 countries in, and the Fuji that never leaves my side, which took all <a class="w" href="/photographs" data-place data-id="photos">3,262 photographs</a>.</p>
 <!--/sentence-->
 </div>
 <div class="meta"><span>mislavjc.com</span><span>Last updated 11 Dec 2026</span></div>
 </header>
 <section class="stage" id="stage" aria-label="Mislav's room">
-<div class="caption" id="caption"><span>At the desk</span></div>
+<h2 class="caption" id="caption"><span>At the desk</span></h2>
 <div class="stage-body" id="stage-body">
 <div class="poster" id="poster"><i></i><b></b></div>
 <div id="root"></div>

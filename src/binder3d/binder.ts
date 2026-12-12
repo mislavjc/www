@@ -86,6 +86,8 @@ export class Binder {
   private book = new THREE.Group();
   idx = 0;
   lifted: number | null = null;
+  printReserve = 0.14;
+  printBottom = 0;
   ready: Promise<void>;
   onArt?: () => void;
   private mats: Mats;
@@ -287,10 +289,13 @@ export class Binder {
     for (const id of ids) {
       if (this.fetched.has(id) || !this.faceMats.has(id)) continue;
       this.fetched.add(id);
-      void faceArt(id, this.mobile, this.gl).then((t) => {
-        this.uploads.push({ t, face: id });
-        this.onArt?.();
-      });
+      void faceArt(id, this.mobile, this.gl).then(
+        (t) => {
+          this.uploads.push({ t, face: id });
+          this.onArt?.();
+        },
+        () => this.fetched.delete(id),
+      );
     }
   }
   private prints = new Map<number, THREE.Texture<ImageBitmap>>();
@@ -340,7 +345,7 @@ export class Binder {
 
   // ---- per frame ------------------------------------------------------------------------------------------------
   step(dt: number, camera: THREE.PerspectiveCamera) {
-    dt = Math.min(dt, 1 / 20);
+    dt = Math.min(dt, 0.15);
     const wasTurning = this.turning;
     if (wasTurning) {
       this.turning = this.stepPages(dt);
@@ -372,8 +377,10 @@ export class Binder {
       }
     }
     let moving = false;
+    const steps = Math.max(1, Math.ceil(dt * 60));
     st.forEach((s, i) => {
-      if (!s.settled || s.target !== s.theta) moving = stepLeaf(s, dt, i === 0) || moving;
+      for (let j = 0; j < steps && (!s.settled || s.target !== s.theta); j++) stepLeaf(s, dt / steps, i === 0);
+      if (!s.settled) moving = true;
     });
     for (let i = 0; i < NLEAF; i++) {
       const s = st[i + 1];
@@ -550,8 +557,11 @@ export class Binder {
     const moving = L.x !== L.to || L.v !== 0;
     if (this.reduced) L.x = L.to;
     const w = LIFT_W;
-    L.v += (w * w * (L.to - L.x) - 2 * w * L.v) * dt;
-    L.x += L.v * dt;
+    const offset = L.x - L.to,
+      velocity = L.v + w * offset,
+      decay = Math.exp(-w * dt);
+    L.x = L.to + (offset + velocity * dt) * decay;
+    L.v = (L.v - w * velocity * dt) * decay;
     if (Math.abs(L.to - L.x) < 1e-4 && Math.abs(L.v) < 1e-3) {
       L.x = L.to;
       L.v = 0;
@@ -567,12 +577,14 @@ export class Binder {
       aspect = cam.aspect;
     const sw = this.lift.scale.x,
       sh = this.lift.scale.y;
-    const d = Math.max(sh / (0.7 * vh), sw / (0.84 * vh * aspect));
+    const available = 1 - this.printReserve;
+    const d = Math.max(sh / (Math.min(0.7, available - 0.08) * vh), sw / (0.84 * vh * aspect));
+    this.printBottom = available / 2 + (sh + 0.012 * sw) / (2 * vh * d);
     cam.getWorldDirection(_fwd);
     const toP = _v
       .copy(cam.position)
       .addScaledVector(_fwd, d)
-      .addScaledVector(_up.set(0, 1, 0).applyQuaternion(cam.quaternion), vh * d * 0.07)
+      .addScaledVector(_up.set(0, 1, 0).applyQuaternion(cam.quaternion), (vh * d * this.printReserve) / 2)
       .applyMatrix4(_inv);
     const camQ = _q.copy(cam.quaternion).premultiply(_q2.setFromRotationMatrix(_m.extractRotation(_inv)));
     // from: the slot (binder space -> group space)

@@ -83,7 +83,12 @@ export function attach(frame: HTMLIFrameElement, id: ProjectId, changed: () => v
     return false;
   }
   const entry = w.performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
-  if (entry && entry.responseStatus >= 400) return false;
+  if (
+    d.contentType !== 'text/html' ||
+    w.location.pathname.startsWith('/__site/') ||
+    (entry && entry.responseStatus >= 400)
+  )
+    return false;
   const host = LIVE[id]!;
   const read = () => {
     const p = w.location.pathname.replace(/^\/__site\/[a-z]+/, '') || '/';

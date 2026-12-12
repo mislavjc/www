@@ -41,19 +41,22 @@ const BACK = ['M15 5 8 12l7 7'],
   SHARE = ['M8.5 9.5H6.5v10.5h11V9.5h-2', 'M12 3.5v11', 'M8.5 7 12 3.5 15.5 7'],
   DONE = ['M6 6l12 12M18 6 6 18'];
 
-function LivePhone({ id }: { id: ProjectId }) {
+function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
   const ref = useRef<HTMLIFrameElement>(null),
     [ok, setOk] = useState(false),
-    [loaded, setLoaded] = useState(false);
+    [loaded, setLoaded] = useState<boolean | null>(null);
   useEffect(() => {
     void prepareSites().then(() => setOk(true));
   }, []);
   // eslint-disable-next-line react/iframe-missing-sandbox -- same-origin through our proxy and hooked by attach(); see Screen.tsx
   return (
     <>
-      {!loaded && (
+      {loaded === null && <output className="pb-loading">{MURL[id]}…</output>}
+      {loaded === false && (
         <div className="pb-cap">
-          <img src={'/sites/m/' + id + '.webp'} alt={site[id].title} />
+          <a href={projects.find((p) => p.id === id)!.url} target="_blank" rel="noreferrer">
+            <img src={'/sites/m/' + id + '.webp'} alt={'Open ' + site[id].title} />
+          </a>
         </div>
       )}
       {ok && (
@@ -62,9 +65,10 @@ function LivePhone({ id }: { id: ProjectId }) {
           className="pb-live"
           src={liveSrc(id)}
           title={site[id].title}
-          style={loaded ? undefined : { visibility: 'hidden' }}
+          style={loaded === false ? { visibility: 'hidden' } : undefined}
           onLoad={() => {
             setLoaded(attach(ref.current!, id, () => {}));
+            onReady();
           }}
         />
       )}
@@ -72,7 +76,7 @@ function LivePhone({ id }: { id: ProjectId }) {
   );
 }
 
-export function PhoneSafari({ active }: { active: ProjectId }) {
+export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: () => void }) {
   const browser = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const stage = document.getElementById('stage')!;
@@ -92,7 +96,7 @@ export function PhoneSafari({ active }: { active: ProjectId }) {
     if (n) selectTab(n);
   };
   return (
-    <section className="pb" aria-label="Projects" tabIndex={-1} ref={browser}>
+    <section className="pb" data-project={active} aria-label="Projects" tabIndex={-1} ref={browser}>
       <div className="pb-page">
         {active === 'constellator' ? (
           <>
@@ -100,7 +104,7 @@ export function PhoneSafari({ active }: { active: ProjectId }) {
             <Constellator active compact onChange={() => {}} />
           </>
         ) : LIVE[active] ? (
-          <LivePhone key={active} id={active} />
+          <LivePhone key={active} id={active} onReady={onReady} />
         ) : (
           <div className="pb-cap" key={active}>
             <img src={'/sites/m/' + active + '.webp'} alt={p.name + ' website'} />

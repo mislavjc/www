@@ -61,7 +61,7 @@ export function makeMats(mobile: boolean, onCover: () => void): Mats {
     cloth.map = a;
     cloth.normalMap = nn;
     one();
-  });
+  }, one);
   const metal = new THREE.MeshStandardMaterial({ color: '#d9d6d0', metalness: 1, roughness: 0.28 });
   const sleeveEdge = new THREE.MeshStandardMaterial({ color: '#2a2927', roughness: 0.3 });
   const labelOut = new THREE.MeshStandardMaterial({ map: px(237, 232, 220, true), roughness: 0.9 });
@@ -69,13 +69,16 @@ export function makeMats(mobile: boolean, onCover: () => void): Mats {
   void tex('label_out.webp').then((t) => {
     labelOut.map = t;
     one();
-  });
-  void tex('label_in.webp').then((t) => {
-    labelIn.map = t;
-  });
+  }, one);
+  void tex('label_in.webp').then(
+    (t) => {
+      labelIn.map = t;
+    },
+    () => {},
+  );
   // a sleeve face: the card and print under clear PVC. Low roughness and a soft film ripple give the plastic its
   // sheen off the probe's window lobe; the art (KTX2) is swapped into `map` when it lands.
-  const film = tex('film_n.webp', false, true);
+  const film = tex('film_n.webp', false, true).catch(() => FLAT);
   const faces = new Map<string, THREE.MeshStandardMaterial>();
   const face = (id: string) => {
     let mat = faces.get(id);
@@ -116,6 +119,7 @@ export function faceArt(id: string, mobile: boolean, gl: THREE.WebGLRenderer) {
         return t; // the binder uploads it (Binder.drainUploads): one per frame, never mid-turn unless it's on screen
       });
     art.set(file, p);
+    void p.catch(() => art.delete(file));
   }
   return p;
 }

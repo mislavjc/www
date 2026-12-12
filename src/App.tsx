@@ -1,4 +1,5 @@
-import { Suspense, useEffect } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import { usePhoneScreen } from './screen/Screen';
 import { RoomBoundary, BrokenPill, breakRoom } from './system/Broken';
 import * as THREE from 'three';
 import { Canvas, useThree } from '@react-three/fiber';
@@ -6,7 +7,7 @@ import { World } from './world/World';
 import { Ui } from './ui/Ui';
 import { flip } from './actions';
 import { SPREAD_COUNT, pageGrade } from './engine/passport40';
-import { nav } from './nav';
+import { nav, usePlace } from './nav';
 import { perf } from './perf';
 import { clock } from './engine/clock';
 import { engine, clicks } from './world/World';
@@ -67,42 +68,51 @@ function Ready() {
 }
 
 export function App() {
+  const place = usePlace();
+  const phone = usePhoneScreen();
+  const waiting = phone && place.at === 'screen' && place.tab !== 'constellator';
+  const [started, setStarted] = useState(!waiting);
+  useEffect(() => {
+    if (!waiting) setStarted(true);
+  }, [waiting]);
   return (
     <>
       <RoomBoundary>
-        <Canvas
-          id="c"
-          frameloop="demand"
-          dpr={Math.min(devicePixelRatio, q.has('dpr') ? +q.get('dpr')! : 2)}
-          shadows="variance"
-          camera={{ fov: 40, near: 0.03, far: 30 }}
-          gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }}
-          onCreated={({ gl, scene }) => {
-            gl.toneMapping = THREE.AgXToneMapping;
-            gl.toneMappingExposure = +(q.get('exp') ?? 1);
-            gl.shadowMap.autoUpdate = false;
-            gl.shadowMap.needsUpdate = true;
-            scene.background = new THREE.Color('#2b241f');
-            gl.domElement.addEventListener('webglcontextlost', breakRoom);
-          }}
-          onPointerMissed={(e) => {
-            if (
-              e.type === 'click' &&
-              performance.now() - clicks.handled > 400 &&
-              !engine?.monitor.el.contains(e.target as Node)
-            )
-              nav.up();
-          }}
-          aria-label="Mislav's room. The keys shown in the bar below move between places; Escape goes back."
-        >
-          <Suspense fallback={null}>
-            <World />
-            <Ready />
-          </Suspense>
-        </Canvas>
+        {started && (
+          <Canvas
+            id="c"
+            frameloop="demand"
+            dpr={Math.min(devicePixelRatio, q.has('dpr') ? +q.get('dpr')! : 2)}
+            shadows="variance"
+            camera={{ fov: 40, near: 0.03, far: 30 }}
+            gl={{ antialias: true, powerPreference: 'high-performance', stencil: false }}
+            onCreated={({ gl, scene }) => {
+              gl.toneMapping = THREE.AgXToneMapping;
+              gl.toneMappingExposure = +(q.get('exp') ?? 1);
+              gl.shadowMap.autoUpdate = false;
+              gl.shadowMap.needsUpdate = true;
+              scene.background = new THREE.Color('#2b241f');
+              gl.domElement.addEventListener('webglcontextlost', breakRoom);
+            }}
+            onPointerMissed={(e) => {
+              if (
+                e.type === 'click' &&
+                performance.now() - clicks.handled > 400 &&
+                !engine?.monitor.el.contains(e.target as Node)
+              )
+                nav.up();
+            }}
+            aria-label="Mislav's room. The keys shown in the bar below move between places; Escape goes back."
+          >
+            <Suspense fallback={null}>
+              <World />
+              <Ready />
+            </Suspense>
+          </Canvas>
+        )}
       </RoomBoundary>
       <BrokenPill />
-      <Ui />
+      <Ui onProjectReady={() => setStarted(true)} />
     </>
   );
 }

@@ -136,6 +136,11 @@ const roomHtml = (room: Room) => {
     /<title>[^<]*<\/title>/,
     `<title>${esc(room.title)}</title>`,
   );
+  if (sites.some((site) => room.path === `/${site}`))
+    html = html.replaceAll(
+      'as="fetch" crossorigin fetchpriority="low"',
+      'as="fetch" crossorigin fetchpriority="low" media="(min-width: 760px) and (min-height: 541px)"',
+    );
   html = set(
     html,
     /(<meta name="description" content=")[^"]*"/,

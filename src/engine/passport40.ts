@@ -287,7 +287,8 @@ export class Passport40 {
       this.last = now;
       return false;
     }
-    const dt = Math.min(1 / 30, Math.max(0, (now - this.last) / 1000));
+    const dt = Math.min(0.15, Math.max(0, (now - this.last) / 1000));
+    const steps = Math.max(1, Math.ceil(dt * 60));
     this.last = now;
     if (this.coverHold) {
       const st = this.states;
@@ -310,13 +311,13 @@ export class Passport40 {
           return;
         }
         if (st.T === 0 && Math.abs(st.target - st.theta) <= 1e-4) st.omega = 0;
-        stepLeaf(st, dt, i === 0);
+        for (let j = 0; j < steps && !st.settled; j++) stepLeaf(st, dt / steps, i === 0);
         this.leaves[i].apply(st);
       }
     });
     this.cull();
     const target = this.states[0].theta / Math.PI;
-    this.open += (target - this.open) * (this.reduced ? 1 : Math.min(1, dt * 6));
+    this.open = this.reduced ? target : THREE.MathUtils.damp(this.open, target, 8, dt);
     if (Math.abs(target - this.open) < 1e-4) this.open = target;
     this.layout(ease(Math.min(1, this.open * 1.6)));
     return true;

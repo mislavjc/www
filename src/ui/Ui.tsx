@@ -101,7 +101,7 @@ const arrows = (turn: (d: number, src: PageSource) => void) => (e: React.Keyboar
   e.stopPropagation();
   turn(e.key === 'ArrowRight' ? 1 : -1, e.repeat ? 'repeat' : 'key');
 };
-export function Ui() {
+export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
   const place = usePlace();
   const here = useHere();
   const hover = useRoom((s) => s.hover);
@@ -318,7 +318,8 @@ export function Ui() {
           </>
         )}
       </Toolbar>
-      {atScreen && createPortal(<PhoneSafari active={tab} />, document.getElementById('stage-body')!)}
+      {atScreen &&
+        createPortal(<PhoneSafari active={tab} onReady={onProjectReady} />, document.getElementById('stage-body')!)}
       <Hud />
       {/* PROTOTYPE nav-hud (?nav=a|b|c|d): one mount block, delete with the decision */}
     </div>

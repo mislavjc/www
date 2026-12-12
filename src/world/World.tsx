@@ -25,6 +25,7 @@ import { ShadowPatch } from '../engine/shadowpatch';
 import { flip, turnBinder } from '../actions';
 import { WallClock, zagrebLabel } from '../engine/wallclock';
 import { coverKey } from '../engine/coverkey';
+import { phoneQuery } from '../screen/Screen';
 
 const q = new URLSearchParams(location.search);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches || q.has('reduced');
@@ -76,7 +77,7 @@ function pm0(gl: THREE.WebGLRenderer, t: THREE.Texture) {
 export type DayNight = { ready: Promise<void>; n: number; sharpen: () => void };
 const fetchNight = () => Promise.all([nightMaps(), new HDRLoader().loadAsync(ROOM + 'probe-desk-night.hdr')]);
 let nightAssets: ReturnType<typeof fetchNight> | undefined;
-if (BAKED && nightness() > 0) {
+if (BAKED && nightness() > 0 && !(phoneQuery.matches && nav.get().at === 'screen')) {
   nightAssets = fetchNight();
   void nightAssets.catch(() => {});
 }
@@ -303,7 +304,7 @@ function poseFor(p: Place, e: Engine, aspect: number): Pose {
         c = g.getWorldPosition(new THREE.Vector3());
       c.add(new THREE.Vector3(-0.105, 0, 0).applyQuaternion(g.quaternion));
       const dir = new THREE.Vector3(-0.42, 1, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), g.rotation.y + Math.PI / 2);
-      return framePose(c, dir, 0.215, 0.125, aspect, aspect < 1 ? 50 : 30);
+      return framePose(c, dir, aspect < 1 ? 0.232 : 0.215, 0.125, aspect, aspect < 1 ? 50 : 30);
     }
     case 'passport': {
       const g = e.passport.group,
@@ -450,6 +451,17 @@ export function World() {
       rig: new Rig(cam),
       outline: new Outline(gl),
       dof: q.has('nodof') ? null : new RestDof(1.01, 7),
+    };
+    const panel = room.screen.material as THREE.MeshBasicMaterial;
+    panel.onBeforeCompile = (sh) => {
+      sh.uniforms.uSeat = {
+        get value() {
+          return x.seat;
+        },
+      };
+      sh.fragmentShader =
+        'uniform float uSeat;\n' +
+        sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a += uSeat;');
     };
     // Cycles' HDR probe at the passport spot, prefiltered once: the room's only ambient light
     scene.environment = pm0(gl, probe);
@@ -612,7 +624,7 @@ export function World() {
         store.set({ bspread: k });
       }
     }
-    if (place.at === 'table') e.binder.stream(1);
+    if (place.at === 'table' || (place.at === 'photos' && !e.binder.idx)) e.binder.stream(1);
     monitor.setInteractive(false);
     const to = poseFor(place, e, aspect);
     if (place.at === 'record') {
@@ -701,6 +713,7 @@ export function World() {
     if (!e.drawable) return;
     const { rig, records, passport, monitor, outline } = e;
     const camMoving = rig.update();
+    cam.updateMatrixWorld();
     // seated, the page shows its true colours: the room-matched tint goes to white and the glass reflection fades out
     const seatTo = nav.get().at === 'screen' ? 1 : 0,
       seatGo = Math.abs(seatTo - e.seat) > 0.002;
@@ -718,11 +731,12 @@ export function World() {
     const rec = records.update(),
       pp = passport.update();
     const bnow = clock.now(),
-      bdt = Math.min(1 / 20, Math.max(0, (bnow - (e.binderT ?? bnow)) / 1000));
+      bdt = perf.was ? Math.max(0, (bnow - (e.binderT ?? bnow)) / 1000) : 1 / 60;
     e.binderT = bnow;
     const np = nav.get();
     if (np.at === 'print' && e.binder.lifted !== np.n && !e.binder.busy && BSPREADS[e.binder.idx]?.n.includes(np.n))
       e.binder.liftN(np.n);
+    e.binder.printReserve = Math.min(0.6, (Math.max(ui2d.bottom, coarse ? 150 : 120) + 12) / size.height);
     const bm = e.binder.step(bdt, cam);
     // a turn waiting on its pages shows in the controls (the turn is kept, never dropped)
     if (passport.waiting !== store.get().turning) store.set({ turning: passport.waiting });
@@ -754,7 +768,11 @@ export function World() {
     // controls sit just under their object: the passport's near edge, the pulled record's bottom edge
     const at = nav.get().at;
     if (domRefs.pp && at === 'passport') place2d(domRefs.pp, v.copy(passport.group.position).add(_near), 14);
-    if (domRefs.bp && (at === 'photos' || at === 'print'))
+    if (domRefs.bp && at === 'print') {
+      const y = Math.min(size.height - ui2d.bottom, size.height * e.binder.printBottom + 12);
+      domRefs.bp.style.transform = `translate(${size.width / 2}px, ${y}px) translate(-50%, 0)`;
+    }
+    if (domRefs.bp && at === 'photos')
       place2d(domRefs.bp, v.copy(_bnear).applyQuaternion(e.binder.group.quaternion).add(e.binder.group.position), 14);
     if (domRefs.rec && at === 'record' && records.out) {
       box.setFromObject(records.out.group);
@@ -762,7 +780,7 @@ export function World() {
     }
     const hiddenScreen =
       !rig.moving && (at === 'shelf' || at === 'record' || at === 'passport' || at === 'photos' || at === 'print');
-    if (monitor.mode !== 'hic' && monitor.layer.hidden !== hiddenScreen) monitor.layer.hidden = hiddenScreen;
+    if (hiddenScreen && monitor.mode !== 'hic') monitor.layer.hidden = true;
     if (!hiddenScreen) monitor.sync(cam, size.width, size.height);
     const dof = e.dof;
     // depth of field at rest: on the screen at the desk; on a pulled record, stronger and with the room dimmed behind
@@ -789,7 +807,8 @@ export function World() {
     perf.frame(
       moving,
       () => {
-        if (!dof?.render(gl, scene, cam)) gl.render(scene, cam);
+        const screen = at === 'screen' || (at === 'desk' && (!rig.moving || nav.here().at === 'screen'));
+        if (!dof?.render(gl, scene, cam, screen, rig.moving)) gl.render(scene, cam);
         outline.render(scene, cam);
       },
       gl,
