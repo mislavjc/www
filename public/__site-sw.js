@@ -2,7 +2,7 @@
 // (so its router sees its real paths), so every same-origin request from that page, and any request to the site's own
 // origin, is routed back under the prefix here. Which site a page belongs to is recorded when it is navigated to and
 // kept in the Cache API, so it survives the worker being stopped.
-const SITES = { stamped: 'stamped.today', doseg: 'doseg.hr', photography: 'photos.mislavjc.com', cadro: 'cadro.us', acj: 'acj-aims.hr' };
+const SITES = { stamped: 'stamped.today', doseg: 'doseg.hr', photography: 'photos.mislavjc.com', cadro: 'cadro.us', acj: 'acj-aims.hr', logokod: 'logokod.hr' };
 const owner = new Map();
 const idOf = (p) => { const m = p.match(/^\/__site\/([a-z]+)(\/|$)/); return m && SITES[m[1]] ? m[1] : null; };
 const remember = async (cid, id) => { owner.set(cid, id); (await caches.open('__site-owner')).put('/__owner/' + cid, new Response(id)); };
