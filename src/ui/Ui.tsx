@@ -168,21 +168,24 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
       stage.scrollIntoView({ block: 'start', behavior: 'instant' });
     const stageY = () => stage.getBoundingClientRect().top + scrollY;
     let previousY = stageY();
-    let alignmentFrame = 0;
+    let width = innerWidth;
+    let pinned = Math.abs(previousY - scrollY) <= 2;
+    const rememberScroll = () => {
+      if (width === innerWidth) pinned = Math.abs(previousY - scrollY) <= 2;
+    };
     const align = () => {
       const nextY = stageY();
-      if (Math.abs(previousY - scrollY) <= 2 && Math.abs(nextY - scrollY) > 2) {
-        const from = scrollY;
-        cancelAnimationFrame(alignmentFrame);
-        alignmentFrame = requestAnimationFrame(() => {
-          if (Math.abs(from - scrollY) <= 2) scrollTo({ top: stageY(), behavior: 'instant' });
-        });
-      }
+      const rotated = width !== innerWidth;
+      if ((Math.abs(previousY - scrollY) <= 2 || (rotated && pinned)) && Math.abs(nextY - scrollY) > 2)
+        scrollTo({ top: nextY, behavior: 'instant' });
+      width = innerWidth;
       previousY = nextY;
+      rememberScroll();
     };
     const resize = new ResizeObserver(align);
     resize.observe(document.getElementById('top')!);
     addEventListener('resize', align);
+    addEventListener('scroll', rememberScroll, { passive: true });
     // the sentence names the places: its links move the camera instead of loading a page
     const onClick = (e: MouseEvent) => {
       const a = (e.target as HTMLElement).closest?.<HTMLAnchorElement>('a[data-place]');
@@ -242,7 +245,7 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     poster.addEventListener('click', pickDesk);
     return () => {
       resize.disconnect();
-      cancelAnimationFrame(alignmentFrame);
+      removeEventListener('scroll', rememberScroll);
       removeEventListener('resize', align);
       off();
       removeEventListener('pointerdown', onDown);

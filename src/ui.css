@@ -277,11 +277,26 @@ html.bare .pb {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: var(--ui-background);
+  background: var(--ui-background) center top / 100% auto no-repeat;
   pointer-events: none;
-  display: grid;
-  place-items: center;
-  color: var(--ui-muted-foreground);
+}
+.pb[data-project='photography'] .pb-loading {
+  background-image: url('./screen/placeholders/photography.webp');
+}
+.pb[data-project='doseg'] .pb-loading {
+  background-image: url('./screen/placeholders/doseg.webp');
+}
+.pb[data-project='stamped'] .pb-loading {
+  background-image: url('./screen/placeholders/stamped.webp');
+}
+.pb[data-project='logokod'] .pb-loading {
+  background-image: url('./screen/placeholders/logokod.webp');
+}
+.pb[data-project='acj'] .pb-loading {
+  background-image: url('./screen/placeholders/acj.webp');
+}
+.pb[data-project='cadro'] .pb-loading {
+  background-image: url('./screen/placeholders/cadro.webp');
 }
 .pb-loading img {
   position: absolute;

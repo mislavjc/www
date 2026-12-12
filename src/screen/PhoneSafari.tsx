@@ -89,7 +89,7 @@ function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
     <>
       {preview && (
         <output className="pb-loading">
-          <span>Loading {MURL[id]}…</span>
+          <span className="sr-only">Loading {MURL[id]}…</span>
           <img alt="" src={previewSrc(id)} />
         </output>
       )}
