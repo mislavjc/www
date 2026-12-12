@@ -8,6 +8,7 @@ import { LIVE, attach, liveSrc, prepareSites, resetLiveUrl, useLiveUrl } from '.
 import { PAGE_CSS } from '../engine/page';
 import { Toolbar, ToolbarButton, ToolbarLink } from '@ui-sdk/react/toolbar';
 import { Icon } from '../ui/Icon';
+import { Photography } from './Photography';
 
 const previewSrc = (id: ProjectId) => `/sites/m/${id}-preview.webp`;
 const MURL: Record<ProjectId, string> = {
@@ -67,11 +68,7 @@ function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
     let frame = 0;
     const timer = setInterval(() => {
       const doc = ref.current?.contentDocument;
-      const bar = doc?.querySelector('nav');
-      const visible =
-        id === 'photography'
-          ? bar && Number(getComputedStyle(bar).opacity) > 0.9
-          : doc?.readyState !== 'loading' && doc?.body?.innerText.trim();
+      const visible = doc?.readyState !== 'loading' && doc?.body?.innerText.trim();
       if (visible || (loaded && performance.now() - start > 800)) {
         clearInterval(timer);
         frame = requestAnimationFrame(() => setWaiting(false));
@@ -82,7 +79,7 @@ function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
       clearInterval(timer);
       cancelAnimationFrame(frame);
     };
-  }, [ok, waiting, loaded, id]);
+  }, [ok, waiting, loaded]);
   const preview = loaded !== false && waiting;
   // eslint-disable-next-line react/iframe-missing-sandbox -- same-origin through our proxy and hooked by attach(); see Screen.tsx
   return (
@@ -136,7 +133,7 @@ export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: (
   const [direction, setDirection] = useState(0);
   useEffect(() => {
     for (const id of [ORDER[i - 1], ORDER[i + 1]]) {
-      if (!id || !LIVE[id]) continue;
+      if (!id || !LIVE[id] || id === 'photography') continue;
       const image = new Image();
       image.fetchPriority = 'low';
       image.src = previewSrc(id);
@@ -173,6 +170,8 @@ export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: (
             <style>{PAGE_CSS}</style>
             <Constellator active compact onChange={() => {}} />
           </>
+        ) : active === 'photography' ? (
+          <Photography onReady={onReady} />
         ) : LIVE[active] ? (
           <LivePhone id={active} onReady={onReady} />
         ) : (

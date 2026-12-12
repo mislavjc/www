@@ -12,6 +12,38 @@ import {
 
 const ORIGIN = 'https://mislavjc.com';
 
+it('disables the archive title blend before Chrome can paint a Photography iframe into the monitor', () => {
+  const html =
+    '<head><style>#title{color:white;mix-blend-mode:difference}</style></head>';
+  const result = rewriteHtml(html, 'photography');
+  assert.match(
+    result,
+    /#title\{mix-blend-mode:normal!important;color:CanvasText!important/,
+  );
+  assert.ok(result.indexOf('normal!important') < result.indexOf('difference'));
+  assert.ok(!rewriteHtml(html, 'doseg').includes('normal!important'));
+});
+
+it('isolates gallery modules from the old four-hour cache, including relative imports', async () => {
+  const html =
+    '<head><link href="/gallery/about.js"><script src="/gallery/main.js"></script></head>';
+  const rewritten = rewriteHtml(html, 'photography');
+  const base = '/__site/photography/__gallery/';
+  assert.ok(rewritten.includes(`src="${base}main.js"`));
+  assert.ok(rewritten.includes(`href="${base}about.js"`));
+  assert.ok(!rewriteHtml(html, 'doseg').includes(base));
+  const imported = new URL('./about.js', ORIGIN + base + 'main.js');
+  const req = new Request(imported);
+  const response = await proxy(req, siteOf(req)!, async (url) => {
+    assert.equal(url, 'https://photos.mislavjc.com/gallery/about.js');
+    return new Response('export {}', {
+      headers: { 'cache-control': 'public, max-age=14400' },
+    });
+  });
+  assert.equal(response.headers.get('cache-control'), 'no-store');
+  assert.equal(await response.text(), 'export {}');
+});
+
 const request = (path: string, init: RequestInit = {}) =>
   new Request(`${ORIGIN}${path}`, init);
 

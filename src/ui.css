@@ -258,14 +258,6 @@ html.bare .pb {
     opacity: 0.65;
   }
 }
-@media (max-width: 359px) {
-  .pb[data-project='photography'] .pb-live {
-    width: 118%;
-    height: 118%;
-    transform-origin: top left;
-    transform: scale(0.84746);
-  }
-}
 .pb-page > div {
   position: absolute;
   inset: 0;
@@ -280,8 +272,30 @@ html.bare .pb {
   background: var(--ui-background) center top / 100% auto no-repeat;
   pointer-events: none;
 }
-.pb[data-project='photography'] .pb-loading {
-  background-image: url('./screen/placeholders/photography.webp');
+.gallery-preview {
+  background: white;
+  background-image: url('./screen/gallery.webp'), url('./screen/desk-soft.webp');
+  background-size: 1600px 755px;
+  background-repeat: no-repeat;
+}
+.pb .gallery-preview {
+  background-image: url('./screen/gallery-phone.webp'), url('./screen/gallery-soft.webp');
+  background-size: 800px 1050px;
+}
+.gallery-failed {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  background: white;
+  color: #1d1d1f;
+  font-size: 16px;
+}
+.scr .gallery-failed {
+  font-size: 24px;
+}
+.gallery-failed a {
+  padding: 14px;
+  text-decoration: underline;
 }
 .pb[data-project='doseg'] .pb-loading {
   background-image: url('./screen/placeholders/doseg.webp');
