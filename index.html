@@ -38,10 +38,10 @@ html[data-night]{--e1:0 0 0 1px rgb(255 255 255/.08),0 6px 16px -6px rgb(0 0 0/.
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
 html,body{margin:0;background:var(--ui-background);color:var(--ink);font-family:var(--ui-font-sans);font-size:14px;line-height:24px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overscroll-behavior-y:none}
 a{color:inherit}
-.top{display:grid;grid-template-columns:minmax(0,860px) 1fr;gap:32px;padding:28px 32px 36px}
+.top{display:grid;grid-template-columns:minmax(0,860px) max-content;justify-content:space-between;gap:32px;padding:28px 32px 36px}
 .text p,.text h1{font:inherit;margin:0 0 12px;text-wrap:pretty}
 .text p:last-child{margin-bottom:0}
-.meta{display:flex;flex-direction:column;align-items:flex-end;color:var(--mute);font-variant-numeric:tabular-nums}
+.meta{display:flex;flex-direction:column;align-items:flex-end;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .w{transition:color 150ms ease-out;color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;text-decoration-skip-ink:auto;border-radius:2px}
 .w[aria-current]{color:var(--ikb)}
 .w:focus-visible{outline:2px solid var(--ui-ring);outline-offset:3px}
@@ -73,10 +73,14 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{height:100vh}ht
 @media (hover:hover){.sys a:hover,.sys button:hover{background:var(--ui-press)}}
 @media (hover:none){.sys a,.sys button{height:44px;padding:0 16px}}
 .sys-path{overflow-wrap:anywhere}
+@media (max-width:899px){
+  .top{grid-template-columns:minmax(0,1fr);gap:12px}
+  .meta{order:-1;flex-direction:row;justify-content:space-between;flex-wrap:wrap;column-gap:12px}
+}
 @media (max-width:759px){
   html,body{line-height:23px}
-  .top{grid-template-columns:1fr;gap:12px;padding:16px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
-  .meta{order:-1;flex-direction:row;justify-content:space-between;font-size:12px;line-height:17px}
+  .top{padding:16px max(16px,env(safe-area-inset-right)) 24px max(16px,env(safe-area-inset-left))}
+  .meta{font-size:12px;line-height:17px}
   .stage{height:100svh}
   .foot{padding:14px 16px calc(14px + env(safe-area-inset-bottom));font-size:12px}
 }
