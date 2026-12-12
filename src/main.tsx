@@ -15,7 +15,6 @@ flushSync(() => {
   cap.textContent = '';
   root.render(<App />);
 });
-// the prompt bar and the room's keys: keys from the first paint, the bar once the room is up
 installKeys();
 {
   const el = document.createElement('div');

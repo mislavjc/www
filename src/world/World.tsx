@@ -4,7 +4,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { same, parent, type Place } from '../places';
-import { createRoom, type SceneTarget as Target } from './state';
+import { createRoom, deskTargets, type SceneTarget as Target } from './state';
 import {
   options,
   type Input,
@@ -543,34 +543,9 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
     const { room, records, passport } = e;
     const x100 = room.root.getObjectByName('cam_x100vi') ?? null;
     const items: Target[] = [
-      {
-        id: 'shelf',
-        in: 'desk',
-        order: 0,
-        label: 'Records',
-        sub: 'Top artists',
-        object: room.shelf,
-        go: { at: 'shelf' },
-      },
-      {
-        id: 'monitor',
-        in: 'desk',
-        order: 1,
-        label: 'Projects',
-        sub: 'Photography',
-        object: room.monitor,
-        go: { at: 'screen', tab: 'photography' },
-      },
-      {
-        id: 'passport',
-        in: 'desk',
-        order: 2,
-        label: 'Passport',
-        sub: '54 countries',
-        object: passport.group,
-        outline: passport.hit,
-        go: { at: 'passport' },
-      },
+      { ...deskTargets.shelf, object: room.shelf },
+      { ...deskTargets.monitor, object: room.monitor },
+      { ...deskTargets.passport, object: passport.group, outline: passport.hit },
       {
         id: 'tpassport',
         in: 'table',
@@ -582,14 +557,9 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
       },
       // at the desk the binder lies below the frame: the camera that took the photographs stands in for it there
       {
-        id: 'photos',
-        in: 'desk',
-        order: 3,
-        label: 'Photos',
-        sub: '12 prints',
+        ...deskTargets.photos,
         object: x100 ?? e.binder.group,
         outline: x100 ? undefined : e.bhit,
-        go: { at: 'photos' },
       },
       {
         id: 'tphotos',

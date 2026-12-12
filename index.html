@@ -53,15 +53,18 @@ a{color:inherit}
 .stage-body{position:absolute;left:0;right:0;top:var(--cap-h);bottom:0;overflow:hidden;background:#8d8378}
 .poster{position:absolute;inset:0;background:#8d8378}
 .poster img{display:block;width:100%;height:100%;object-fit:cover;image-rendering:pixelated}
+.poster .detail{position:absolute;inset:0;image-rendering:auto}
 html:not(.broken) .poster{z-index:2}
 .poster .sys{padding:10px 14px;width:max-content;white-space:normal}
-.poster .sys:empty,html.live .poster .sys,html.broken .poster .sys{display:none}
+.poster .sys:empty,html.live .poster .sys,html.broken .poster .sys,.stage-body:has(.hb-wrap) .poster .sys{display:none}
 html.live .poster{opacity:0;pointer-events:none}
 #screen-layer{opacity:0;visibility:hidden}html.live #screen-layer.placed{opacity:1;visibility:visible}
 #root{position:absolute;inset:0;opacity:0}
 html.live #root{opacity:1}
 @media(prefers-reduced-motion:no-preference){
   html.live .poster{transition:opacity 420ms cubic-bezier(.5,0,.5,1)}
+  .poster .detail{transition:opacity 420ms cubic-bezier(.5,0,.5,1)}
+  @starting-style{.poster .detail{opacity:0}}
   #screen-layer{transition:opacity 180ms ease-out}
 }
 html.broken #hud,html.broken #ui,html.broken .hb-wrap,html.broken .stage-body:has(.pb) .sys{display:none}html.broken #root{opacity:1}html.broken #root canvas{visibility:hidden}
@@ -124,7 +127,17 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
   po.addEventListener('click', function () {
     po.querySelector('output').textContent = 'Loading room… Tap again once controls appear.';
   }, { once: true });
-  var body = d.getElementById('stage-body'), image = po.querySelector('img');
+  var body = d.getElementById('stage-body'), image = po.querySelector('img'), detail;
+  image.onload = function () {
+    if (location.pathname !== '/' || window.__ready) return;
+    var still = detail = new Image();
+    still.className = 'detail';
+    still.alt = '';
+    still.src = image.src.replace('/poster/desk-', '/poster/detail-desk-');
+    still.decode().then(function () {
+      if (still === detail && !window.__ready) po.appendChild(still);
+    }).catch(function () {});
+  };
   // the room's own day or night (engine/daylight.ts, the same sun): past civil dusk the still is the night one
   var now = Date.now(), at = new URLSearchParams(location.search).get('at');
   if (at) {
@@ -146,7 +159,11 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
     var framing = aspect < 1 ? 'port' : aspect >= wide ? 'wide' : 'land';
     var k = view + '-' + framing + (night ? '-night' : '');
     var src = '/poster/' + k + '.webp?retro';
-    if (image.getAttribute('src') !== src) image.src = src;
+    if (image.getAttribute('src') === src) return;
+    po.querySelector('output').textContent = '';
+    if (detail) detail.remove();
+    detail = null;
+    image.src = src;
   }
   poster(); addEventListener('resize', poster);
   addEventListener('room-place', poster);

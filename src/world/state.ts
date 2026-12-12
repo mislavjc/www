@@ -16,6 +16,19 @@ export interface SceneTarget extends Target {
   object: THREE.Object3D;
   outline?: THREE.Object3D;
 }
+export const deskTargets = {
+  shelf: { id: 'shelf', in: 'desk', order: 0, label: 'Records', sub: 'Top artists', go: { at: 'shelf' } },
+  monitor: {
+    id: 'monitor',
+    in: 'desk',
+    order: 1,
+    label: 'Projects',
+    sub: 'Photography',
+    go: { at: 'screen', tab: 'photography' },
+  },
+  passport: { id: 'passport', in: 'desk', order: 2, label: 'Passport', sub: '54 countries', go: { at: 'passport' } },
+  photos: { id: 'photos', in: 'desk', order: 3, label: 'Photos', sub: '12 prints', go: { at: 'photos' } },
+} satisfies Record<string, Target>;
 type State<T extends Target> = {
   targets: T[];
   hover: string | null;

@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react';
-import { createRoom } from './world/state';
+import { createRoom, deskTargets } from './world/state';
 export type { Target } from './world/state';
 
 export const room = createRoom();
+room.set({ targets: Object.values(deskTargets) });
 export function useRoom<T>(sel: (s: ReturnType<typeof room.get>) => T): T {
   return useSyncExternalStore(room.subscribe, () => sel(room.get()));
 }

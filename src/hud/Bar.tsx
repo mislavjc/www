@@ -320,8 +320,8 @@ function Bar() {
   );
 }
 
-// the bar waits for the room (no prompts over the poster), then sits in the stage
 export default function Hud() {
+  const place = usePlace();
   const [live, setLive] = useState(() => document.documentElement.classList.contains('live'));
   useEffect(() => {
     if (live) return;
@@ -335,5 +335,5 @@ export default function Hud() {
     return () => mo.disconnect();
   }, [live]);
   const host = document.getElementById('stage-body');
-  return live && host ? createPortal(<Bar />, host) : null;
+  return host && (live || place.at === 'desk') ? createPortal(<Bar />, host) : null;
 }

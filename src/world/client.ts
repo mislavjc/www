@@ -7,12 +7,29 @@ import { perf } from '../perf';
 import { breakRoom } from '../system/Broken';
 import { HIC_OK, Monitor } from '../engine/monitor';
 import { phoneQuery } from '../screen/Screen';
+import { deskTargets } from './state';
 import type { Dispatch, Input, Output, Start } from './protocol';
 
 const q = new URLSearchParams(location.search);
 const t0 = performance.now();
 let bottom = 64;
 let resized = () => {};
+function pickDesk(event: MouseEvent) {
+  if (nav.get().at !== 'desk' || document.documentElement.classList.contains('live')) return;
+  const box = (event.currentTarget as HTMLElement).getBoundingClientRect();
+  const portrait = box.width < box.height;
+  const width = portrait ? 600 : 1920;
+  const height = portrait ? 1500 : 600;
+  const scale = Math.max(box.width / width, box.height / height);
+  const x = (event.clientX - box.left - box.width / 2) / scale + width / 2;
+  const y = (event.clientY - box.top - box.height / 2) / scale + height / 2;
+  const inside = (l: number, t: number, r: number, b: number) => x >= l && x <= r && y >= t && y <= b;
+  if (portrait ? inside(32, 500, 539, 780) : inside(714, 153, 1206, 428)) nav.go(deskTargets.monitor.go);
+  else if (portrait ? inside(445, 837, 590, 939) : inside(1137, 508, 1265, 572)) nav.go(deskTargets.passport.go);
+  else if (portrait ? inside(0, 815, 110, 1028) : inside(672, 467, 780, 540) || inside(538, 540, 738, 600))
+    nav.go(deskTargets.photos.go);
+  else if (portrait ? inside(80, 400, 510, 500) : inside(734, 32, 1185, 153)) nav.go(deskTargets.shelf.go);
+}
 export const ui2d = {
   get bottom() {
     return bottom;
@@ -186,6 +203,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
     if (!document.documentElement.classList.contains('live')) window.dispatchEvent(new Event('room-place'));
     dispatch({ type: 'place', place: nav.get() });
   });
+  document.getElementById('poster')?.addEventListener('click', pickDesk, { signal });
   resized = () => dispatch({ type: 'resize', size: size() });
   const resize = new ResizeObserver(resized);
   resize.observe(canvas);
