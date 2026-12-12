@@ -233,8 +233,14 @@ function Pages({ active, onChange }: { active: ProjectId; onChange: () => void }
 }
 
 function Screen({ onChange }: { onChange: () => void }) {
-  const active = useTab();
+  const tab = useTab();
   const phone = usePhoneScreen();
+  const covered = usePlace().at === 'screen' && phone;
+  const [deskTab, setDeskTab] = useState(tab);
+  useEffect(() => {
+    if (!covered) setDeskTab(tab);
+  }, [covered, tab]);
+  const active = covered ? deskTab : tab;
   useLayoutEffect(() => {
     onChange();
   });
