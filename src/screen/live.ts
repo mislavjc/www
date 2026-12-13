@@ -16,6 +16,13 @@ export const LIVE: Partial<Record<ProjectId, string>> = {
   logokod: import.meta.env.VITE_PR_PREVIEW === 'true' ? undefined : 'logokod.hr',
 };
 export const liveSrc = (id: ProjectId) => `/__site/${id}/`;
+export function reloadSrc(id: ProjectId) {
+  const host = LIVE[id];
+  const addr = urls[id];
+  if (!host || !addr) return liveSrc(id);
+  const url = new URL(`https://${addr}`);
+  return `/__site/${id}${url.pathname}${url.search}${url.hash}`;
+}
 
 // The desktop monitor waits for the room's first frame; an opened phone project can start sooner.
 export const firstPaint = new Promise<void>((res) => {
@@ -74,6 +81,20 @@ export const useLiveUrl = (id: ProjectId, fallback: string) =>
     () => urls[id] ?? fallback,
   );
 
+export function safariShortcut(e: KeyboardEvent, monitor: Element | null) {
+  if (!monitor || !e.metaKey || e.altKey || e.ctrlKey || e.shiftKey || e.defaultPrevented || e.isComposing) return;
+  const key = e.key.toLowerCase();
+  if (key !== 'r' && key !== 'l') return;
+  const control = monitor.querySelector<HTMLElement>(key === 'r' ? '.saf-tools button' : '.saf-tools input');
+  if (!control) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  if (control instanceof HTMLInputElement) {
+    control.focus({ preventScroll: true });
+    control.select();
+  } else control.click();
+}
+
 // hook a loaded frame: keep the address bar in step with its navigation, give Escape back to the room, and keep its
 // scrolling from chaining out into the page around the stage
 export function attach(frame: HTMLIFrameElement, id: ProjectId, changed: () => void) {
@@ -95,7 +116,7 @@ export function attach(frame: HTMLIFrameElement, id: ProjectId, changed: () => v
   const host = LIVE[id]!;
   const read = () => {
     const p = w.location.pathname.replace(/^\/__site\/[a-z]+/, '') || '/';
-    set(id, host + (p === '/' ? '' : p) + w.location.search);
+    set(id, host + (p === '/' ? '' : p) + w.location.search + w.location.hash);
     changed();
   };
   for (const k of ['pushState', 'replaceState'] as const) {
@@ -108,6 +129,7 @@ export function attach(frame: HTMLIFrameElement, id: ProjectId, changed: () => v
   w.addEventListener('popstate', read);
   w.addEventListener('hashchange', read);
   w.addEventListener('keydown', (e) => {
+    safariShortcut(e, frame.closest('.scr:not([inert])'));
     if (e.key === 'Escape' && !e.defaultPrevented) {
       e.preventDefault();
       nav.up();
@@ -193,7 +215,8 @@ export function useMonitorPaint(ref: RefObject<HTMLIFrameElement | null>, doc: D
   useEffect(() => {
     const frame = ref.current;
     if (!onChange || !frame || !doc || (place !== 'desk' && place !== 'screen')) return;
-    if (place === 'screen' && !document.activeElement?.matches('.saf-tab')) frame.focus({ preventScroll: true });
+    if (place === 'screen' && !document.activeElement?.closest('.saf-tab, .saf-tools'))
+      frame.focus({ preventScroll: true });
     if (clock.fixed || !frame.closest('canvas')) return;
     let raf = 0,
       until = 0;

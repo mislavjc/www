@@ -82,3 +82,85 @@ test('Photography stays interactive inside HTML-in-canvas', async ({
   await page.keyboard.press('Escape');
   await expect(page.locator('html.live [data-at="desk"]')).toBeVisible();
 });
+
+for (const screen of ['css3d', 'hic']) {
+  test(`Safari search and reload stay inside the monitor (${screen})`, async ({
+    page,
+  }) => {
+    const paths: string[] = [];
+    await page.route('**/__site/doseg/map*', (route) => {
+      paths.push(route.request().url());
+      if (paths.length === 2)
+        return route.fulfill({ status: 503, body: 'Unavailable' });
+      return route.fulfill({
+        contentType: 'text/html',
+        body: `<script>history.replaceState(null,'','/map?stop=2#south')</script><p>Map loaded</p>`,
+      });
+    });
+    await page.addInitScript(() => {
+      window.open = (url, target, features) => {
+        Object.assign(window, { opened: [String(url), target, features] });
+        return null;
+      };
+    });
+    await page.goto(`/constellator?screen=${screen}&mode=day&reduced`);
+    const address = page.getByRole('combobox', {
+      name: 'Search projects or enter an address',
+    });
+    const reload = page.getByRole('button', { name: 'Reload this page' });
+    const opened = () =>
+      page.evaluate(() => (window as Window & { opened?: string[] }).opened);
+    await expect(address).toBeVisible();
+    const historyLength = await page.evaluate(() => history.length);
+    await page
+      .getByRole('button', { name: 'Search projects or the web' })
+      .click();
+    await expect(address).toBeFocused();
+    await page.keyboard.type('rstfp');
+    await expect(address).toHaveValue('rstfp');
+    await page.keyboard.press('Escape');
+    await expect(address).toHaveValue('mislavjc.com/constellator');
+    await expect(page).toHaveURL(/\/constellator\?/);
+    await address.click();
+    await page.keyboard.type('doseg.hr');
+    await expect(address).toHaveValue('doseg.hr');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/doseg\?/);
+    const map = page.frameLocator('iframe[title^="Doseg"]');
+    await map
+      .getByText('Doseg')
+      .evaluate(() => history.replaceState(null, '', '/map?stop=2#south'));
+    await expect(address).toHaveValue('doseg.hr/map?stop=2#south');
+    await reload.click();
+    await expect(map.getByText('Map loaded')).toBeVisible();
+    expect(paths).toHaveLength(1);
+    expect(paths[0]).toContain('/__site/doseg/map?stop=2');
+    await expect(address).toHaveValue('doseg.hr/map?stop=2#south');
+    await reload.focus();
+    await page.keyboard.press('Meta+r');
+    await expect(
+      page.getByText('Couldn’t load the live page.', { exact: false }),
+    ).toBeVisible();
+    await reload.click();
+    await expect(map.getByText('Map loaded')).toBeVisible();
+    expect(paths).toHaveLength(3);
+    await reload.focus();
+    await page.keyboard.press('Meta+l');
+    await expect(address).toBeFocused();
+    await address.fill('Zagreb & museums?');
+    expect(await opened()).toBeUndefined();
+    await page.keyboard.press('Enter');
+    expect(await opened()).toEqual([
+      'https://www.google.com/search?q=Zagreb%20%26%20museums%3F',
+      '_blank',
+      'noopener,noreferrer',
+    ]);
+    await expect(page).toHaveURL(/\/doseg\?/);
+    expect(await page.evaluate(() => history.length)).toBe(historyLength);
+    await address.fill('constell');
+    await page.getByRole('option', { name: /Constellator/ }).click();
+    await expect(page).toHaveURL(/\/constellator\?/);
+    await page.keyboard.press('Escape');
+    await expect(page.locator('html.live [data-at="desk"]')).toBeVisible();
+  });
+}
