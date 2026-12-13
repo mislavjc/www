@@ -67,11 +67,8 @@ export default defineConfig({
         rules: { 'typescript/no-unsafe-type-assertion': 'off' },
       },
       {
-        // The room app is synced from the crew's handoff (scripts/sync-handoff.mjs). It is React Three Fiber code: it
-        // mutates refs and three.js objects outside render by design and does not use the React Compiler, so the
-        // compiler-readiness rules are off. Fire-and-forget asset loads carry their own catch, and the unbound-method
-        // hits are this-free store/nav methods. Those, unused leftovers and a11y findings stay visible as warnings to be
-        // fixed upstream in the handoff rather than drifting here.
+        // The room mutates refs and three.js objects outside render and does not use the React Compiler.
+        // Keep warnings visible for asset loads, store/nav methods and accessibility.
         files: ['src/**'],
         rules: {
           'react/refs': 'off',
@@ -112,9 +109,8 @@ export default defineConfig({
     ignorePatterns: ['public/**', 'index.html', 'dist/**', '.alchemy/**'],
     overrides: [
       {
-        // The room app (synced from the crew's handoff) keeps its dense style and import order; module evaluation order
-        // matters there, so it is formatted at its own width and never import-sorted.
-        files: ['src/**', 'scripts/sync-handoff.mjs'],
+        // Preserve module evaluation order in the room app.
+        files: ['src/**'],
         options: { printWidth: 120 },
       },
       {

@@ -156,9 +156,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
         if (!engine) return;
         const { monitor } = engine;
         if (worker) {
-          perf.renders++;
-          perf.cpu.push(event.cpu);
-          if (event.interval !== undefined) perf.frames.push(event.interval);
+          perf.record(event.cpu, event.interval);
           perf.info = event.info;
         }
         engine.moving = event.moving;
@@ -197,8 +195,9 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
     }
   } else {
     void import('./World')
-      .then(({ start }) => start(init, receive))
+      .then(({ start }) => start({ ...init, signal }, receive))
       .then((run) => {
+        if (signal.aborted) return;
         dispatch = run;
         queue.forEach((event) => run(event));
       })
@@ -278,6 +277,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
   addEventListener('blur', () => pointer(new PointerEvent('pointercancel')), { signal });
   return () => {
     abort.abort();
+    dispatch = () => {};
     off();
     io.disconnect();
     resize.disconnect();

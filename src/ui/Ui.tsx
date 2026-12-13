@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { nav, phoneQuery, usePlace, useHere, parse, same, type Place } from '../nav';
-import { room, useRoom, domRefs } from '../store';
+import { room, useRoom, domRefs, type Target } from '../store';
 import { flip, cycleRecord, turnBinder, cyclePrint } from '../actions';
 import type { PageSource } from '../engine/pages';
 import { PHOTO, caption as printCaption } from '../binder3d/photos';
@@ -10,7 +10,7 @@ import { byId } from '../content';
 import { perf } from '../perf';
 import { engine, pickDesk } from '../world/client';
 import { Icon } from './Icon';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence } from 'motion/react';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { Tooltip, TooltipContent, createTooltipController } from '@ui-sdk/react/tooltip';
 import { PhoneSafari } from '../screen/PhoneSafari';
@@ -25,16 +25,9 @@ const tagAnchor = {
     return new DOMRect((c?.left ?? 0) + (p?.x ?? 0), (c?.top ?? 0) + (p?.y ?? 0), 0, 0);
   },
 };
-// the record pill and passport controls fade with Motion; the frame loop owns their transform
-const fade = (on: boolean) =>
-  on
-    ? { opacity: 1, visibility: 'visible' as const }
-    : { opacity: 0, transitionEnd: { visibility: 'hidden' as const } };
-const FADE = { duration: 0.2, ease: [0.23, 1, 0.32, 1] } as const;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-function useTitle(p: Place) {
-  const targets = useRoom((s) => s.targets);
+function placeTitle(p: Place, targets: Target[]) {
   switch (p.at) {
     case 'desk':
       return 'At the desk';
@@ -59,13 +52,12 @@ function useTitle(p: Place) {
   }
 }
 
-// where you are, and the one way up: always the first thing in the caption, always exactly one level
 function Caption() {
   const place = usePlace(),
     here = useHere();
   const spread = useRoom((s) => s.spread);
   const targets = useRoom((s) => s.targets);
-  const title = useTitle(place);
+  const title = placeTitle(place, targets);
   const moving = !same(place, here);
   const recs = targets.filter((t) => t.in === 'shelf');
   const pn =
@@ -93,37 +85,9 @@ function Caption() {
   );
 }
 
-// the pill's buttons take focus when clicked, and a toolbar moves focus between its buttons on ←/→: in a book the
-// arrows always turn the page, so the pill hands them to the same page model the room's keys use
-const arrows = (turn: (d: number, src: PageSource) => void) => (e: React.KeyboardEvent) => {
-  if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-  e.preventDefault();
-  e.stopPropagation();
-  turn(e.key === 'ArrowRight' ? 1 : -1, e.repeat ? 'repeat' : 'key');
-};
-export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
-  const place = usePlace();
-  const here = useHere();
+function SceneTooltip({ targets, disabled }: { targets: Target[]; disabled: boolean }) {
   const hover = useRoom((s) => s.hover);
-  const targets = useRoom((s) => s.targets);
-  const spread = useRoom((s) => s.spread);
-  const turning = useRoom((s) => s.turning);
-  const pp = useRef<HTMLDivElement>(null),
-    rc = useRef<HTMLDivElement>(null),
-    bp = useRef<HTMLDivElement>(null);
-  const cap = useRef(document.getElementById('caption'));
-  useEffect(() => {
-    domRefs.pp = pp.current;
-    domRefs.rec = rc.current;
-    domRefs.bp = bp.current;
-  }, []);
-  const ht = targets.find((t) => t.id === hover);
-  const rec = place.at === 'record' ? targets.find((t) => t.id === 'rec' + place.n) : null;
-  const phone = usePhoneScreen();
-  const atPassport = !phone && here.at === 'passport' && place.at === 'passport';
-  const atRecord = !phone && here.at === 'record' && place.at === 'record';
-  const tab = useTab();
-  const tagId = !phone && ht && !rec ? ht.id : null;
+  const tagId = !disabled && targets.some((t) => t.id === hover) ? hover : null;
   useEffect(() => {
     if (!tagId) {
       domRefs.tagMoved = null;
@@ -139,6 +103,51 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
       domRefs.tagMoved = null;
     };
   }, [tagId]);
+  return (
+    <Tooltip controller={tagTip} delay={0} closeDelay={0}>
+      <TooltipContent<string> className="tag" side="top" sideOffset={10} anchor={tagAnchor}>
+        {(st: { payload?: string }) => {
+          const t = targets.find((x) => x.id === st.payload);
+          return t ? (
+            <>
+              {t.label}
+              {t.sub && <small>{t.sub}</small>}
+            </>
+          ) : null;
+        }}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+// the pill's buttons take focus when clicked, and a toolbar moves focus between its buttons on ←/→: in a book the
+// arrows always turn the page, so the pill hands them to the same page model the room's keys use
+const arrows = (turn: (d: number, src: PageSource) => void) => (e: React.KeyboardEvent) => {
+  if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  e.preventDefault();
+  e.stopPropagation();
+  turn(e.key === 'ArrowRight' ? 1 : -1, e.repeat ? 'repeat' : 'key');
+};
+export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
+  const place = usePlace();
+  const here = useHere();
+  const targets = useRoom((s) => s.targets);
+  const spread = useRoom((s) => s.spread);
+  const turning = useRoom((s) => s.turning);
+  const pp = useRef<HTMLDivElement>(null),
+    rc = useRef<HTMLDivElement>(null),
+    bp = useRef<HTMLDivElement>(null);
+  const cap = useRef(document.getElementById('caption'));
+  useEffect(() => {
+    domRefs.pp = pp.current;
+    domRefs.rec = rc.current;
+    domRefs.bp = bp.current;
+  }, []);
+  const rec = place.at === 'record' ? targets.find((t) => t.id === 'rec' + place.n) : null;
+  const phone = usePhoneScreen();
+  const atPassport = !phone && here.at === 'passport' && place.at === 'passport';
+  const atRecord = !phone && here.at === 'record' && place.at === 'record';
+  const tab = useTab();
   const fallback = useRoom((s) => s.fallback);
   const atScreen = (phone || fallback) && place.at === 'screen';
   const previous = useRef(atScreen);
@@ -176,9 +185,12 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     };
     const align = () => {
       const nextY = stageY();
-      const rotatedProject =
-        width !== innerWidth && pinned && scrollY > 0 && phoneQuery.matches && nav.get().at === 'screen';
-      if ((Math.abs(previousY - scrollY) <= 2 || rotatedProject) && Math.abs(nextY - scrollY) > 2)
+      const rotated = width !== innerWidth && phoneQuery.matches && scrollY > 0;
+      const projectInView = nav.get().at === 'screen' && Math.abs(nextY - scrollY) < innerHeight / 2;
+      if (
+        (Math.abs(previousY - scrollY) <= 2 || (rotated && (pinned || projectInView))) &&
+        Math.abs(nextY - scrollY) > 2
+      )
         scrollTo({ top: nextY, behavior: 'instant' });
       width = innerWidth;
       previousY = nextY;
@@ -261,25 +273,13 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
   return (
     <div id="ui">
       {cap.current && createPortal(<Caption />, cap.current)}
-      <Tooltip controller={tagTip} delay={0} closeDelay={0}>
-        <TooltipContent<string> className="tag" side="top" sideOffset={10} anchor={tagAnchor}>
-          {(st: { payload?: string }) => {
-            const t = targets.find((x) => x.id === st.payload);
-            return t ? (
-              <>
-                {t.label}
-                {t.sub && <small>{t.sub}</small>}
-              </>
-            ) : null;
-          }}
-        </TooltipContent>
-      </Tooltip>
+      <SceneTooltip targets={targets} disabled={phone || !!rec} />
       <Toolbar
         ref={pp}
         aria-label="Passport pages"
         onKeyDownCapture={arrows(flip)}
         inert={!atPassport || undefined}
-        render={<motion.div className="ctl" initial={false} animate={fade(atPassport)} transition={FADE} />}
+        className="ctl"
       >
         <ToolbarButton
           aria-label={spread <= 1 ? 'Close the passport' : 'Previous page'}
@@ -300,7 +300,7 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
         aria-label="Records"
         onKeyDownCapture={arrows(cycleRecord)}
         inert={!atRecord || undefined}
-        render={<motion.div className="ctl" initial={false} animate={fade(atRecord)} transition={FADE} />}
+        className="ctl"
       >
         <ToolbarButton aria-label="Previous record" onClick={() => cycleRecord(-1)}>
           <Icon name="chevron-left" />
@@ -318,7 +318,7 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
         aria-label={pr ? 'Prints' : 'Binder pages'}
         onKeyDownCapture={arrows(place.at === 'print' ? cyclePrint : turnBinder)}
         inert={!atBinder || undefined}
-        render={<motion.div className="ctl" initial={false} animate={fade(atBinder)} transition={FADE} />}
+        className="ctl"
       >
         {pr && place.at === 'print' ? (
           <>

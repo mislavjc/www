@@ -17,7 +17,6 @@
     "test": "vp test",
     "test:browser": "playwright test -c tests/browser",
     "prepare": "vp config --no-agent",
-    "sync:handoff": "node scripts/sync-handoff.mjs && vp fmt",
     "verify:agents": "bun scripts/verify-agent-readiness.ts",
     "dev:cf": "alchemy dev",
     "deploy": "alchemy deploy",
@@ -26,14 +25,10 @@
     "destroy": "alchemy destroy"
   },
   "dependencies": {
-    "@react-three/drei": "10.7.9",
-    "@react-three/fiber": "9.8.2",
-    "@react-three/postprocessing": "3.2.2",
     "@ui-sdk/core": "0.1.0-beta.24",
     "@ui-sdk/react": "0.1.0-beta.24",
     "html2canvas-pro": "1.6.7",
     "motion": "15.0.2",
-    "postprocessing": "6.39.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "three": "0.187.0"

@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { FIELD, draw, layout } from './stamps';
 
-// The drift under the footer line. First paint is the poster (the same layout, rendered once by tools/footposter.mjs),
-// and it stays as the fallback; the canvas takes over once the atlas is decoded and the footer is near the screen.
+// The poster stays visible until the atlas is decoded and the footer is near the screen.
 const PHONE = () => matchMedia('(max-width: 759px)').matches;
 export function Stamps() {
   const box = useRef<HTMLDivElement>(null),
@@ -22,12 +21,24 @@ export function Stamps() {
       width = 0,
       raf = 0,
       visible = false,
+      loading = false,
       last = 0;
     let mouse: { x: number; y: number } | null = null;
     const still = matchMedia('(prefers-reduced-motion: reduce)'),
       fine = matchMedia('(hover: hover) and (pointer: fine)');
     const size = () => {
+      if (!img) return;
+      if (!visible) {
+        width = 0;
+        canvas.hidden = true;
+        delete el.dataset.live;
+        return;
+      }
+      canvas.hidden = false;
       const k: keyof typeof FIELD = PHONE() ? 'phone' : 'desk';
+      const ratio = Math.min(2, devicePixelRatio || 1);
+      const nextWidth = el.clientWidth;
+      if (k === kind && width === nextWidth && dpr === ratio) return;
       if (k !== kind) {
         kind = k;
         L = layout(k);
@@ -35,12 +46,10 @@ export function Stamps() {
         off = { dx: new Float32Array(L.length), dy: new Float32Array(L.length), da: new Float32Array(L.length) };
         vel = { dx: new Float32Array(L.length), dy: new Float32Array(L.length), da: new Float32Array(L.length) };
       }
-      dpr = Math.min(2, devicePixelRatio || 1);
-      width = el.clientWidth;
+      dpr = ratio;
+      width = nextWidth;
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(H * dpr);
-      canvas.style.height = H + 'px';
-      el.style.height = H + 'px';
       paint();
     };
     const paint = () => {
@@ -97,7 +106,7 @@ export function Stamps() {
       if (!raf && visible && img) raf = requestAnimationFrame(step);
     };
     const onMove = (e: PointerEvent) => {
-      if (e.pointerType !== 'mouse' || still.matches || !fine.matches) return;
+      if (!visible || !img || e.pointerType !== 'mouse' || still.matches || !fine.matches) return;
       const r = el.getBoundingClientRect();
       const inside = e.clientY > r.top - 40 && e.clientY < r.bottom + 40;
       const m = inside ? { x: e.clientX - r.left, y: e.clientY - r.top } : null;
@@ -108,43 +117,49 @@ export function Stamps() {
     const io = new IntersectionObserver(
       ([en]) => {
         visible = en.isIntersecting;
-        if (visible && !img && fine.matches && !still.matches) {
+        if (!visible) {
+          mouse = null;
+          cancelAnimationFrame(raf);
+          raf = last = 0;
+        } else if (img) {
+          size();
+          kick();
+        } else if (!loading && fine.matches && !still.matches) {
+          loading = true;
           const i = new Image();
-          scale = dpr > 1.25 ? 2 : 1;
+          scale = devicePixelRatio > 1.25 ? 2 : 1;
           i.src = `/foot/stamps@${scale}x.webp`;
           i.decoding = 'async';
           i.decode()
             .then(() => {
+              loading = false;
               img = i;
-              size();
+              if (visible) size();
             })
-            .catch(() => {});
-        }
-        if (!visible) {
-          mouse = null;
-          if (raf) {
-            cancelAnimationFrame(raf);
-            raf = 0;
-          }
+            .catch(() => {
+              loading = false;
+            });
         }
       },
       { rootMargin: '0px' },
     );
     io.observe(el);
-    const ro = new ResizeObserver(() => size());
+    const ro = new ResizeObserver(size);
     ro.observe(el);
     addEventListener('pointermove', onMove, { passive: true });
-    document.documentElement.addEventListener('pointerleave', () => {
+    const onLeave = () => {
       if (mouse) {
         mouse = null;
         kick();
       }
-    });
-    size();
+    };
+    document.documentElement.addEventListener('pointerleave', onLeave);
     return () => {
+      visible = false;
       io.disconnect();
       ro.disconnect();
       removeEventListener('pointermove', onMove);
+      document.documentElement.removeEventListener('pointerleave', onLeave);
       if (raf) cancelAnimationFrame(raf);
     };
   }, []);

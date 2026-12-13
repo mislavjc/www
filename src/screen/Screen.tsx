@@ -1,15 +1,6 @@
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  useSyncExternalStore,
-  type ReactNode,
-} from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
-import { ORDER, SafariDesk, site, type TabParts } from './SafariTabs';
+import { SafariDesk, site } from './SafariTabs';
 import { projects, type ProjectId } from './data';
 import { nav, phoneQuery, usePlace } from '../nav';
 import { mountPage } from '../engine/page';
@@ -22,11 +13,8 @@ const subscribe = (notify: () => void) => {
 };
 export const usePhoneScreen = () => useSyncExternalStore(subscribe, () => phoneQuery.matches);
 
-// The monitor: macOS with Safari (WWW-9's SafariDesk, 1600x900 CSS px), six project tabs, the address bar showing the
-// URL, and the page inside. It renders into the DOM element the room draws onto the screen (HTML-in-canvas), so the
-// tabs and pages are real DOM: clickable when seated, scrollable, repainted on change. Constellator is the live page
-// (our own DOM); the others are live sites through the proxy, each with a full-page capture: their sites can't be drawn into a canvas from an iframe
-// (cross-origin content is never painted into WebGL), so a capture is what HTML-in-canvas can show.
+// Safari is real DOM, drawn into the monitor or projected over it. Constellator runs here;
+// the other projects use same-origin frames through the proxy, with captures as fallbacks.
 export const tabOf = (p = nav.get()): ProjectId | null => (p.at === 'screen' ? p.tab : null);
 let lastTab: ProjectId = tabOf() ?? 'photography';
 export const selectTab = (t: ProjectId) =>
@@ -37,45 +25,6 @@ export function useTab() {
   if (t) lastTab = t;
   return t ?? lastTab;
 }
-
-// the tab strip as plain DOM with click handlers (WWW-9 used UI SDK Tabs; this keeps the same markup and look)
-// stable component identities: a new set per render would remount the pages (and reload the live frames) whenever the
-// address bar changes
-const ActiveTab = createContext<ProjectId>('photography');
-const PARTS: TabParts = {
-  Root: ({ children }) => <>{children}</>,
-  List: ({ children, style, className }) => (
-    <div role="tablist" aria-label="Projects" className={className} style={style}>
-      {children}
-    </div>
-  ),
-  Tab: function Tab({ children, style, className, value }) {
-    const active = useContext(ActiveTab);
-    return (
-      <div
-        role="tab"
-        aria-selected={value === active}
-        tabIndex={value === active ? 0 : -1}
-        className={className}
-        style={style}
-        onClick={() => selectTab(value as ProjectId)}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            selectTab(value as ProjectId);
-          }
-        }}
-      >
-        {children}
-      </div>
-    );
-  },
-  Panel: ({ children, style, className }) => (
-    <div role="tabpanel" className={className} style={style}>
-      {children}
-    </div>
-  ),
-};
 
 export function Constellator({
   active,
@@ -90,10 +39,11 @@ export function Constellator({
   const page = useRef<ReturnType<typeof mountPage> | null>(null);
   useEffect(() => {
     page.current = mountPage(ref.current!, onChange, compact);
-    return () => page.current?.stop();
   }, []); // eslint-disable-line react/exhaustive-effect-dependencies, react-hooks/exhaustive-deps
   useEffect(() => {
-    if (active) page.current?.run();
+    if (!active || !page.current) return;
+    page.current.run();
+    return page.current.stop;
   }, [active]);
   return <div ref={ref} />;
 }
@@ -168,7 +118,7 @@ function Live({ id, active, onChange }: { id: ProjectId; active: boolean; onChan
 function Pages({ active, onChange }: { active: ProjectId; onChange: () => void }) {
   const open = usePlace().at === 'screen';
   const [visited, setVisited] = useState<ProjectId[]>([active]);
-  useEffect(() => setVisited((v) => (v.includes(active) ? v : [...v, active])), [active]);
+  if (!visited.includes(active)) setVisited([...visited, active]);
   return (
     <>
       {visited.map((id) => (
@@ -206,31 +156,23 @@ function Screen({ onChange }: { onChange: () => void }) {
   });
   const addr = useLiveUrl(active, site[active].url);
   return (
-    <ActiveTab.Provider value={active}>
-      <div inert={phone} style={{ display: 'contents' }}>
-        <SafariDesk
-          tabs={ORDER}
-          active={active}
-          addr={addr}
-          bar={false}
-          parts={PARTS}
-          page={
-            phone && active !== 'constellator' ? (
-              <div className="scr-page">
-                <Capture id={active} src={'/sites/' + active + '.webp'} />
-              </div>
-            ) : (
-              <Pages active={active} onChange={onChange} />
-            )
-          }
-        />
-      </div>
-    </ActiveTab.Provider>
+    <div inert={phone} style={{ display: 'contents' }}>
+      <SafariDesk active={active} addr={addr} onSelect={selectTab}>
+        {phone && active !== 'constellator' ? (
+          <div className="scr-page">
+            <Capture id={active} src={'/sites/' + active + '.webp'} />
+          </div>
+        ) : (
+          <Pages active={active} onChange={onChange} />
+        )}
+      </SafariDesk>
+    </div>
   );
 }
 
 const CSS = `
 .scr .saf-tab{user-select:none}
+.scr .saf-tab:focus-visible{outline:2px solid #0A64D8;outline-offset:-2px}
 @media (hover:hover) and (pointer:fine){.scr .saf-tab[aria-selected=false]:hover{background:#E3E3E6 !important;color:#1D1D1F !important}}
 .scr-page{position:absolute;inset:0}
 .scr-page > div{position:absolute;inset:0}
@@ -248,8 +190,9 @@ export function mountScreen(el: HTMLElement, onChange: () => void) {
   const root = createRoot(el);
   root.render(<Screen onChange={onChange} />);
   return () => {
+    el.removeEventListener('scroll', onChange, true);
+    el.removeEventListener('load', onChange, true);
     st.remove();
     queueMicrotask(() => root.unmount());
   };
 }
-export type { ReactNode };

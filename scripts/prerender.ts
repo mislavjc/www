@@ -15,8 +15,8 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
-(globalThis as { location?: unknown }).location ??= { search: '' };
-const { byId } = await import('../src/content.ts');
+import { byId } from '../src/content';
+import { SITES } from '../src/places';
 
 const DIST = 'dist';
 /** Placeholder the Worker swaps for the requested path in 404.md. */
@@ -64,41 +64,31 @@ const shell = readFileSync(join(DIST, 'index.html'), 'utf8')
   );
 const homeDescription =
   /<meta name="description" content="([^"]*)"/.exec(shell)?.[1] ?? '';
-const item = (id: string) => byId[id];
-const sites = [
-  'photography',
-  'doseg',
-  'stamped',
-  'logokod',
-  'acj',
-  'constellator',
-  'cadro',
-] as const;
 
 const rooms: Room[] = [
   { path: '/', title: NAME, description: homeDescription, index: true },
-  ...sites.map((id) => ({
+  ...SITES.map((id) => ({
     path: `/${id}`,
     title: `Projects · ${NAME}`,
-    description: `${item(id).word}: ${item(id).extract ?? ''}`,
+    description: `${byId[id].word}: ${byId[id].extract ?? ''}`,
     index: true,
   })),
   {
     path: '/top-artists',
     title: `Top artists · ${NAME}`,
-    description: item('artists').extract ?? '',
+    description: byId.artists.extract ?? '',
     index: true,
   },
   ...Array.from({ length: 8 }, (_, i) => ({
     path: `/top-artists/${i + 1}`,
     title: `Top artists · ${NAME}`,
-    description: item('artists').extract ?? '',
+    description: byId.artists.extract ?? '',
     index: false,
   })),
   {
     path: '/table',
     title: `Table · ${NAME}`,
-    description: [item('passport').caption, item('photos').caption]
+    description: [byId.passport.caption, byId.photos.caption]
       .filter(Boolean)
       .join(' · '),
     index: true,
@@ -106,19 +96,19 @@ const rooms: Room[] = [
   {
     path: '/passport',
     title: `Passport · ${NAME}`,
-    description: item('passport').extract ?? '',
+    description: byId.passport.extract ?? '',
     index: true,
   },
   {
     path: '/photographs',
     title: `Photographs · ${NAME}`,
-    description: item('photos').meta ?? '',
+    description: byId.photos.meta ?? '',
     index: true,
   },
   ...Array.from({ length: 12 }, (_, i) => ({
     path: `/photographs/${i + 1}`,
     title: `Photographs · ${NAME}`,
-    description: item('photos').meta ?? '',
+    description: byId.photos.meta ?? '',
     index: false,
   })),
 ];
@@ -136,7 +126,7 @@ const roomHtml = (room: Room) => {
     /<title>[^<]*<\/title>/,
     `<title>${esc(room.title)}</title>`,
   );
-  if (sites.some((site) => room.path === `/${site}`))
+  if (SITES.some((site) => room.path === `/${site}`))
     html = html.replaceAll(
       'as="fetch" crossorigin fetchpriority="low"',
       'as="fetch" crossorigin fetchpriority="low" media="(min-width: 760px) and (min-height: 541px)"',

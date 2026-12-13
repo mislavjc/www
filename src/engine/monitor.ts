@@ -58,7 +58,11 @@ export class Monitor {
   snapMs: number[] = [];
   private openScreen?: HTMLButtonElement;
   private unmount: () => void;
+  private lifetime = new AbortController();
+  private style = document.createElement('style');
   dispose() {
+    this.lifetime.abort();
+    this.style.remove();
     this.layer.remove();
     this.unmount();
   }
@@ -78,8 +82,7 @@ export class Monitor {
     private dispatch: Dispatch,
     private worker: boolean,
   ) {
-    const st = document.createElement('style');
-    st.textContent =
+    this.style.textContent =
       PAGE_CSS +
       `
       #screen-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
@@ -93,7 +96,7 @@ export class Monitor {
         box-shadow:inset 0 0 12px rgba(0,0,0,.28)}
       @media(prefers-reduced-motion:no-preference){#screen-layer .scr{transition:opacity 260ms ease-out}}
       #screen-layer .scr:not(.dim){pointer-events:auto}`;
-    document.head.appendChild(st);
+    document.head.appendChild(this.style);
     this.el = document.createElement('div');
     this.layer = document.createElement('div');
     this.layer.id = 'screen-layer';
@@ -103,28 +106,28 @@ export class Monitor {
       c.setAttribute('content', 'drawable');
       this.el.setAttribute('drawable', '');
       c.appendChild(this.el);
-      c.addEventListener('paint', () => this.upload());
+      const { signal } = this.lifetime;
+      c.addEventListener('paint', () => this.upload(), { signal });
       // Chrome repaints the element image on DOM changes, but a CSS transition's later frames need asking for:
       // keep requesting paints while any transition or animation in the page runs
-      let running = 0;
+      let running = 0,
+        frame = 0;
       const pump = () => {
-        if (running > 0) {
-          c.requestPaint();
-          requestAnimationFrame(pump);
-        }
+        c.requestPaint();
+        frame = requestAnimationFrame(pump);
       };
-      this.el.addEventListener('transitionrun', () => {
+      const start = () => {
         if (running++ === 0) pump();
-      });
-      this.el.addEventListener('animationstart', () => {
-        if (running++ === 0) pump();
-      });
+      };
       const end = () => {
         running = Math.max(0, running - 1);
+        if (!running) cancelAnimationFrame(frame);
         c.requestPaint();
       };
+      signal.addEventListener('abort', () => cancelAnimationFrame(frame));
+      for (const ev of ['transitionrun', 'animationstart']) this.el.addEventListener(ev, start, { signal });
       for (const ev of ['transitionend', 'transitioncancel', 'animationend', 'animationcancel'])
-        this.el.addEventListener(ev, end);
+        this.el.addEventListener(ev, end, { signal });
     } else {
       // the overlay stays invisible until it sits on the screen quad and the room has painted (index.html: #screen-layer)
       this.el.style.visibility = 'hidden';
@@ -147,6 +150,7 @@ export class Monitor {
     this.setInteractive(false);
   }
   private changed() {
+    if (this.lifetime.signal.aborted) return;
     if (this.mode === 'hic') (this.canvas as HicCanvas).requestPaint?.();
     else if (this.mode === 'snap') void this.snap();
   }
@@ -172,7 +176,9 @@ export class Monitor {
     const wait = Math.max(0, 320 - (performance.now() - this.lastSnap));
     this.snapPending = true;
     await new Promise((r) => setTimeout(r, wait));
+    if (this.lifetime.signal.aborted) return;
     if (!this.h2c) this.h2c = (await import('html2canvas-pro')).default as never;
+    if (this.lifetime.signal.aborted) return;
     const t0 = performance.now();
     const canvas = await this.h2c(this.el, {
       backgroundColor: '#FAFAF9',
@@ -186,11 +192,14 @@ export class Monitor {
         e.style.transform = 'none';
       },
     });
+    if (this.lifetime.signal.aborted) return;
     this.snapMs.push(performance.now() - t0);
+    if (this.snapMs.length > 512) this.snapMs.shift();
     this.lastSnap = performance.now();
     this.snapPending = false;
 
     const image = await createImageBitmap(canvas, { imageOrientation: 'flipY' });
+    if (this.lifetime.signal.aborted) return image.close();
     this.dispatch({ type: 'picture', image, width: canvas.width, height: canvas.height }, [image]);
   }
   setInteractive(on: boolean) {

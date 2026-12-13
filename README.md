@@ -1,6 +1,6 @@
 # mislavjc.com
 
-Mislav's room: a real-time three.js scene (React Three Fiber) under a one-sentence header. Every place in the room is a URL
+Mislav's room: a real-time three.js scene under a one-sentence header. Every place in the room is a URL
 (`/`, `/top-artists`, `/top-artists/3`, `/table`, `/passport`, `/photographs`, `/doseg` and the other project
 sites), and the project sites play live on the monitor through a same-origin proxy.
 
@@ -45,11 +45,12 @@ VITE_PR_PREVIEW=true bun run build
 bun run test:browser
 ```
 
-Playwright serves `dist/` on port 5301. Touch tests run at 390×844 on Chromium and WebKit. The album test
+Playwright serves `dist/` on port 5301. Chromium and WebKit exercise touch input at 390×844, including
+a poster tap while the app module is held back and a rotation to 844×390 with Projects open. The album test
 steps the room's fixed clock so returning a print and turning the sleeve happen without an intervening animation
 frame. It compares the first frame of the turn to the same browser's open album and zoomed print, not a golden
-image. The fallback test denies WebGL and offscreen rendering. Desktop Chromium forces HTML-in-canvas and checks
-that the gallery accepts a real mouse click.
+image. The fallback test denies WebGL and offscreen rendering. Desktop Chromium checks gallery clicks and local
+context loss in HTML-in-canvas, and keyboard tab navigation and frame retention in CSS3D.
 
 The two external sites are local HTML fixtures passed through `rewriteHtml`. Photography includes a real print and
 the crash-triggering title blend mode. The room, renderer, browser service worker and controls are real. This does
@@ -57,14 +58,15 @@ not check upstream availability, Cloudflare routing or physical iPhone behavior.
 
 ## Room assets
 
-The repository is the source of truth. The original `sync:handoff` import predates the renderer and phone changes;
-running it over the app would overwrite them. Review new bake files individually and refresh the matching day/night
+The repository is the source of truth. Review new bake files individually and refresh the matching day/night
 stills in `public/poster/` when lighting or camera framing changes.
 
-`bun run build` packs the GLB into a content-hashed gzip stream under `/_app/` and points the room preload and
-loader at the same URL. The original GLB remains the development and compatibility fallback. Verify that the
+`bun run build` packs the GLB into a content-hashed gzip stream under `/_app/` and writes its URL to the
+`room-model` meta tag. The room worker starts fetching it before importing the renderer.
+The original GLB remains the development and compatibility fallback. Verify that the
 Network panel shows one model request, not both. Use `?mode=day`, `?mode=night` or `?at=HH:MM` (Zagreb) for
 comparisons, `?screen=css3d` to exercise the Safari path, and `window.__app.perf.stats()` for moving-frame timings.
+Each percentile uses the latest 600 samples of its series. Worker mode reports the last GPU time, not GPU percentiles.
 
 Keep `global_fetch_strictly_public` enabled so Photography goes through the public Worker route, not its
 underlying origin. The proxy normalizes the gallery title's blend mode before first paint: `difference`

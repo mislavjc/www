@@ -67,7 +67,7 @@ export function draw(
   });
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
-// the poster: the same drift at 2x on its own canvas (tools/footposter.mjs saves it as public/foot/poster-<kind>.webp)
+// the poster: the same drift at 2x on its own canvas (public/foot/poster-<kind>.webp)
 (window as unknown as { __footPoster?: (k: keyof typeof FIELD) => Promise<string> }).__footPoster = async (k) => {
   const f = FIELD[k],
     img = new Image();

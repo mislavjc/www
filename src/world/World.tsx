@@ -102,6 +102,11 @@ const fetchOk = async (url: string) => {
 };
 const bitmap = async (url: string) =>
   createImageBitmap(await (await fetchOk(url)).blob(), { imageOrientation: 'none' });
+function roomInterval(signal: AbortSignal | undefined, ms: number, tick: () => void) {
+  if (clock.fixed || signal?.aborted) return;
+  const id = setInterval(tick, ms);
+  signal?.addEventListener('abort', () => clearInterval(id), { once: true });
+}
 function dayNight(
   gl: THREE.WebGLRenderer,
   scene: THREE.Scene,
@@ -112,6 +117,7 @@ function dayNight(
   send: Send,
   coarse: boolean,
   bigScreen: boolean,
+  signal?: AbortSignal,
 ): DayNight {
   const atl = patchDayNight(root),
     halo = root.getObjectByName('lamp-halo'),
@@ -182,6 +188,7 @@ function dayNight(
       t0 = performance.now(),
       dur = cur < 0 ? 0 : 2000;
     const f = () => {
+      if (signal?.aborted) return;
       const k = dur ? Math.min(1, (performance.now() - t0) / dur) : 1;
       apply(from + (to - from) * k * k * (3 - 2 * k));
       if (k < 1) raf = requestAnimationFrame(f);
@@ -232,11 +239,10 @@ function dayNight(
     sharp = true;
     void swap4k().catch((err: unknown) => console.warn('4k lightmaps', err));
   };
-  if (!clock.fixed)
-    setInterval(() => {
-      const n = nightness();
-      if (Math.abs(n - to) > 0.002) set(n);
-    }, 60_000);
+  roomInterval(signal, 60_000, () => {
+    const n = nightness();
+    if (Math.abs(n - to) > 0.002) set(n);
+  });
   const dn: DayNight = {
     ready,
     set,
@@ -329,8 +335,13 @@ const under = (o: THREE.Object3D | null, root: THREE.Object3D) => {
 };
 
 const inB = (p: Place | null) => p?.at === 'photos' || p?.at === 'print';
-export async function start(init: Start, send: Send, model?: Promise<Response>, onWarm?: (warm: () => void) => void) {
-  const { canvas, coarse, hic: HIC_OK } = init;
+export async function start(
+  init: Start & { signal?: AbortSignal },
+  send: Send,
+  model?: Promise<Response>,
+  onWarm?: (warm: () => void) => void,
+) {
+  const { canvas, coarse, hic: HIC_OK, signal } = init;
   const reduced = init.reduced || q.has('reduced');
   let size = init.size,
     aspect = size.width / size.height,
@@ -377,18 +388,18 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
   gl.shadowMap.needsUpdate = true;
   gl.toneMapping = THREE.AgXToneMapping;
   gl.toneMappingExposure = +(q.get('exp') ?? 1);
-  canvas.addEventListener('webglcontextlost', () => send({ type: 'broken' }));
+  canvas.addEventListener('webglcontextlost', () => send({ type: 'broken' }), { signal });
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#2b241f');
   const cam = new THREE.PerspectiveCamera(40, aspect, 0.03, 30);
   let scheduled = false,
     started = false;
   const invalidate = () => {
-    if (!started || scheduled) return;
+    if (!started || scheduled || signal?.aborted) return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
-      frame();
+      if (!signal?.aborted) frame();
     });
   };
   const warmPassport = () => {
@@ -538,6 +549,7 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
         send,
         coarse,
         init.fine && size.width >= 1024,
+        signal,
       );
       x.ready = Promise.all([x.ready, x.daynight.ready]);
     }
@@ -717,14 +729,14 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
     gl.shadowMap.needsUpdate = true;
     invalidate();
   }
-  if (e.clock && !clock.fixed) {
+  if (e.clock) {
     const wc = e.clock;
     let lastTick = clock.now();
-    setInterval(() => {
+    roomInterval(signal, 1000, () => {
       if (e.software && clock.now() - lastTick < 10000) return;
       lastTick = clock.now();
       if (visible && wc.onScreen(cam)) invalidate();
-    }, 1000);
+    });
   }
   function frameRoom() {
     const { width, height, bottom } = size;
@@ -839,7 +851,6 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
     const hiddenScreen = !rig.moving && (at === 'shelf' || at === 'record' || at === 'print');
 
     const quad = hiddenScreen ? null : monitor.sync(cam, size.width, size.height);
-    const before = perf.frames.length;
     const dof = e.dof;
     // depth of field at rest: on the screen at the desk; on a pulled record, stronger and with the room dimmed behind
     const out = records.out,
@@ -868,7 +879,7 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
       adaptive && (active || e.software) ? Math.min(dpr, Math.sqrt(pixels / (size.width * size.height))) : dpr;
     if (gl.getPixelRatio() !== target) gl.setDrawingBufferSize(size.width, size.height, target);
     if (dof && !active) dof.setSize(gl.domElement.width, gl.domElement.height);
-    perf.frame(
+    const { cpu, interval } = perf.frame(
       moving,
       () => {
         if (dof) dof.render(gl, scene, cam, active);
@@ -887,13 +898,13 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
       interactive: monitor.interactive,
       moving,
       remaining: rig.moving ? Math.max(0, rig.t0 + rig.dur - clock.now()) : 0,
-      cpu: perf.cpu.at(-1) ?? 0,
-      interval: perf.frames.length > before ? perf.frames.at(-1) : undefined,
+      cpu,
+      interval,
       info: perf.info,
     });
   }
   const cursor = (value: string) => send({ type: 'cursor', value });
-  const onMove = (ev: Pointer, object: THREE.Object3D | null) => {
+  const onMove = (ev: Pointer) => {
     if (ev.pointerType !== 'mouse' || e.rig.moving) return;
     const at = nav.get().at;
     if (at === 'passport' || at === 'photos' || at === 'print') {
@@ -911,7 +922,7 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
       );
       return;
     }
-    const t = targetOf(object);
+    const t = targetOf(objectAt(ev));
     if ((t?.id ?? null) !== store.get().hover) {
       store.set({ hover: t?.id ?? null });
       invalidate();
@@ -927,6 +938,13 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
   };
 
   const ray = new THREE.Raycaster();
+  const objectAt = ({ clientX, clientY, rect: r }: Pointer) => {
+    ray.setFromCamera(
+      new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1),
+      cam,
+    );
+    return ray.intersectObjects([e.room.root, e.passport.group, e.binder.group], true)[0]?.object ?? null;
+  };
   let pressAt: { x: number; y: number; obj: THREE.Object3D | null; id: number } | null = null;
   // what a click at this point does inside a book, from the book's own geometry (the same answer drives the cursor):
   // a page turns that way (split at the spine, out past the edges), a print lifts, anything else goes up. The leaves
@@ -998,17 +1016,13 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
 
       return;
     }
-    const r = n.rect;
-    ray.setFromCamera(
-      new THREE.Vector2(((n.clientX - r.left) / r.width) * 2 - 1, -((n.clientY - r.top) / r.height) * 2 + 1),
-      cam,
-    );
-    const obj = ray.intersectObjects([e.room.root, e.passport.group, e.binder.group], true)[0]?.object ?? null;
-    if (n.kind === 'pointermove') return onMove(n, obj);
+    if (n.kind === 'pointermove') return onMove(n);
     if (!n.isPrimary || n.button > 0) return;
+    const obj = objectAt(n);
     pressAt = { x: n.clientX, y: n.clientY, obj, id: n.pointerId };
     if (targetOf(obj) || under(obj, e.passport.group)) return;
-    const recent = n.recent,
+    const r = n.rect,
+      recent = n.recent,
       seen = new Set<number>();
     for (let i = recent.length - 1; i >= 0; i--) {
       const y = n.clientY - recent[i];
@@ -1037,6 +1051,7 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
   gl.setRenderTarget(null);
   void Promise.all([e.ready, compile])
     .then(() => {
+      if (signal?.aborted) return;
       started = true;
       e.drawable = true;
       if (current.at === 'desk') e.passport.loadPages();
