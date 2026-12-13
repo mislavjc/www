@@ -179,6 +179,13 @@
     transform: none;
   }
 }
+.scr,
+.pb-page {
+  color-scheme: light;
+}
+html[data-night] .scr {
+  color: #111;
+}
 /* phones at the screen: the iOS Safari layer */
 .pb {
   transform-origin: 50% 40%;
@@ -212,7 +219,8 @@ html.bare .pb {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  background: var(--ui-background);
+  background: white;
+  color: #1d1d1f;
 }
 @media (prefers-reduced-motion: no-preference) {
   .pb-page[data-direction='1'] {
@@ -245,7 +253,7 @@ html.bare .pb {
   position: absolute;
   inset: 0;
   z-index: 1;
-  background: var(--ui-background) center top / 100% auto no-repeat;
+  background: white center top / 100% auto no-repeat;
   pointer-events: none;
 }
 .gallery-preview {
@@ -468,6 +476,24 @@ html.bare .pb {
   font-variant-numeric: tabular-nums;
   color: var(--ui-quiet);
 }
+html[data-night] .pb,
+html[data-night] .pb-bar {
+  background: var(--ui-background);
+  color: var(--ink);
+  border-color: var(--ui-border);
+  box-shadow: var(--ui-shadow);
+}
+html[data-night] .pb-pill {
+  background: var(--ui-muted);
+  box-shadow: var(--e1);
+}
+html[data-night] .pb-icon[data-disabled] {
+  color: var(--mute);
+  opacity: 0.5;
+}
+html[data-night] .pb-icon:active:not([data-disabled]) {
+  background-color: var(--ui-press);
+}
 @media (max-width: 389px) {
   .pb-pill {
     padding: 0 6px;
@@ -499,11 +525,18 @@ html.bare .pb {
   }
 }
 
-/* sentence previews: WWW-9's .card, unchanged */
+/* sentence previews */
 :root {
+  --card-surface: var(--ui-background);
   --hair: #d4d4d4;
   --ease-out: cubic-bezier(0.32, 0.72, 0, 1);
   --z-card: 60;
+}
+html[data-night] {
+  --card-surface: oklch(25% 0.004 85);
+  --hair: var(--ui-border);
+  --card-copy: var(--ui-quiet);
+  --card-divider: var(--hair);
 }
 @keyframes fade {
   from {
@@ -515,7 +548,7 @@ html.bare .pb {
   padding: 0;
   overflow: visible;
   z-index: var(--z-card);
-  background: #fff;
+  background: var(--card-surface);
   border: 1px solid var(--hair);
   border-radius: 4px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
@@ -583,7 +616,7 @@ html.bare .pb {
   object-fit: cover;
   object-position: top;
   border-radius: 3px 3px 0 0;
-  border-bottom: 1px solid #ebebeb;
+  border-bottom: 1px solid var(--card-divider, #ebebeb);
 }
 .card-body {
   display: flex;
@@ -601,7 +634,7 @@ html.bare .pb {
   margin: 0;
   font-size: 13px;
   line-height: 19px;
-  color: #333;
+  color: var(--card-copy, #333);
 }
 .card-body span {
   font-size: 12px;

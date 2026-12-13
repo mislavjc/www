@@ -24,9 +24,17 @@ const DIST = 'dist';
 export const NOT_FOUND_PATH = '__PATH__';
 const NAME = 'Mislav Jovanic';
 
+const theme = `<script>${readFileSync(join(DIST, 'theme.js'), 'utf8')}</script>
+<style>${readFileSync(join(DIST, 'theme.css'), 'utf8')}</style>`;
 const write = (path: string, body: string) => {
   const file = join(DIST, path);
   mkdirSync(dirname(file), { recursive: true });
+  if (path.endsWith('.html')) {
+    const assets =
+      '<script src="/theme.js"></script>\n<link rel="stylesheet" href="/theme.css">';
+    if (!body.includes(assets)) throw new Error(`Missing theme in ${path}`);
+    body = body.replace(assets, theme);
+  }
   writeFileSync(file, body);
 };
 
@@ -220,6 +228,7 @@ write('llms.txt', buildLlmsTxt());
 // The 404s: the Worker fills in the path of the Markdown one; the HTML one (WWW-39's page) gets the same recovery links.
 write('404.md', notFoundMarkdown(NOT_FOUND_PATH));
 const notFound = readFileSync(join(DIST, '404.html'), 'utf8');
+write('500.html', readFileSync(join(DIST, '500.html'), 'utf8'));
 write(
   '404.html',
   notFound.replace(

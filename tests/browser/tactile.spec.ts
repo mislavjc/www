@@ -2,6 +2,34 @@ import { expect } from '@playwright/test';
 
 import { button, test } from './room';
 
+test('Zagreb daylight reaches the shell, text and error pages before the room loads', async ({
+  page,
+}) => {
+  await page.route('**/_app/*.js', (route) => route.abort());
+  await page.clock.setFixedTime(new Date('2026-12-13T11:00:00Z'));
+  for (const [url, night] of [
+    ['/shows/22?mode=night&at=12:00', true],
+    ['/notes?at=00:30', true],
+    ['/about?at=12:00', false],
+    ['/contact?mode=day&at=00:30', false],
+    ['/privacy?mode=night', true],
+    ['/404?at=00:30', true],
+    ['/500?at=12:00', false],
+    ['/?at=16:15', false],
+    ['/?at=16:45', true],
+  ] as const) {
+    await page.goto(url);
+    await expect(page.locator('body')).toHaveCSS(
+      'background-color',
+      night ? 'rgb(25, 25, 24)' : 'rgb(255, 255, 255)',
+    );
+    await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute(
+      'content',
+      night ? '#191918' : '#ffffff',
+    );
+  }
+});
+
 test('artist tickets keep their own deep links and dates in the still room', async ({
   page,
 }) => {

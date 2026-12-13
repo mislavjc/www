@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/theme.css">
 <title>Not found · Mislav Jovanic</title>
 <meta name="robots" content="noindex" />
 <meta name="description" content="I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between." />
@@ -13,8 +15,6 @@
 /* UI SDK tokens are the site's: type, colour, radius and elevation every control reads; the site names alias them */
 :root{--ui-background:#fff;--ui-foreground:#111;--ui-muted:#F4F3F0;--ui-muted-foreground:#737373;--ui-border:#E4E3DF;--ui-input:#5A5A5A;--ui-primary:#002FA7;--ui-primary-foreground:#fff;--ui-ring:var(--ui-foreground);--ui-ring-border:var(--ui-foreground);--ui-radius:10px;--ui-spacing:4px;--ui-font-size:13px;--ui-line-height:1.4;--ui-font-sans:"Inter Variable","Inter Fallback",system-ui,sans-serif;--ui-shadow:0 0 0 1px rgb(0 0 0/.06),0 2px 4px rgb(0 0 0/.06),0 10px 24px -8px rgb(0 0 0/.18);--ink:var(--ui-foreground);--mute:var(--ui-muted-foreground);--ikb:var(--ui-primary);--e2:var(--ui-shadow);--e1:0 0 0 1px rgb(0 0 0/.06),0 1px 3px rgb(0 0 0/.08),0 4px 10px -4px rgb(0 0 0/.12);--ui-press:color-mix(in oklch,var(--ui-muted),var(--ui-foreground) 5%);--ui-quiet:#5A5A5A;--cap-h:0px;--top-h:240px;--hl:1px;--img-line:rgb(0 0 0/.1)}
 @media (min-resolution:2dppx){:root{--hl:.5px}}
-/* the room at night: white surfaces over a dark scene separate on their own; depth shadows turn to one soft lift */
-html[data-night]{--e1:0 0 0 1px rgb(255 255 255/.08),0 6px 16px -6px rgb(0 0 0/.55);--ui-shadow:0 0 0 1px rgb(255 255 255/.08),0 12px 28px -8px rgb(0 0 0/.6)}
 *{box-sizing:border-box}
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
 html,body{margin:0;background:var(--ui-background);color:var(--ink);font-family:var(--ui-font-sans);font-size:14px;line-height:24px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overscroll-behavior-y:none}
@@ -124,22 +124,18 @@ footer.foot{display:block;padding:0;font-size:inherit;color:inherit;overflow:hid
   var d = document, top = d.getElementById('top'), st = d.getElementById('stage'), po = d.getElementById('poster');
   var fit = function () { d.documentElement.style.setProperty('--top-h', top.offsetHeight + 'px'); };
   fit(); addEventListener('resize', fit);
-  var r = d.getElementById('stage-body').getBoundingClientRect(), port = r.width / r.height < 1;
-  var p = '';
-  var place = p === 'top-artists' ? 'shelf' : p === 'table' || p === 'passport' || p === 'photographs' ? 'table' : 'desk';
-  // the room's own day or night (engine/daylight.ts, the same sun): past civil dusk the still is the night one
-  var t = Date.now() / 864e5 - 10957.5, R = Math.PI / 180, g = (357.529 + .98560028 * t) * R, L = (280.459 + .98564736 * t + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * R, e = (23.439 - 3.6e-7 * t) * R;
-  var ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dc = Math.asin(Math.sin(e) * Math.sin(L)), h = (((18.697374558 + 24.06570982441908 * t) % 24 + 24) % 24 * 15 + 15.98) * R - ra;
-  var el = Math.asin(Math.sin(45.81 * R) * Math.sin(dc) + Math.cos(45.81 * R) * Math.cos(dc) * Math.cos(h)) / R, md = (location.search.match(/[?&]mode=(day|night)/) || [])[1];
-  var night = md ? md === 'night' : !/[?&]at=/.test(location.search) && el < -3.4;
-  var k = place + (port ? '-port' : '-land') + (night ? '-night' : '');
-  if (port) po.className = 'poster port';
-  if (LQ[k]) po.style.backgroundImage = 'url(' + LQ[k] + ')';
-  if (place === 'desk' && !p) {
+  function poster() {
+    var night = d.documentElement.hasAttribute('data-night');
+    var k = 'desk-' + (port ? 'port' : 'land') + (night ? '-night' : '');
     var src = '/poster/' + k + '.webp', im = new Image(), b = po.querySelector('b');
+    b.className = '';
+    po.style.backgroundImage = 'url(' + LQ[k] + ')';
     im.onload = function () { b.style.setProperty('--hi', 'url(' + src + ')'); b.className = 'in'; };
     im.fetchPriority = 'high'; im.src = src;
   }
+  var r = d.getElementById('stage-body').getBoundingClientRect(), port = r.width / r.height < 1;
+  if (port) po.className = 'poster port';
+  poster(); addEventListener('room-theme', poster);
 })();
 </script>
 <script>(function(){var d=document,pa=location.pathname;d.querySelectorAll('[data-path]').forEach(function(e){e.textContent=pa.length>40?pa.slice(0,39)+'…':pa});d.querySelectorAll('[data-reload]').forEach(function(a){a.addEventListener('click',function(e){e.preventDefault();location.reload()})})})()</script>

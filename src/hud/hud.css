@@ -1,4 +1,4 @@
-/* the prompt bar: one quiet white bar along the bottom of the stage, Inter at the UI's 13 px */
+/* the prompt bar: one quiet bar along the bottom of the stage, Inter at the UI's 13 px */
 .hb-wrap {
   position: absolute;
   left: 0;
@@ -260,9 +260,9 @@
     0 2px 7px rgb(0 0 0 / 14%);
 }
 html[data-night] .phone-row {
-  --paper: rgb(34 30 29 / 94%);
+  --paper: color-mix(in srgb, var(--ui-background) 94%, transparent);
   --press: rgb(255 255 255 / 12%);
-  color: #fbf8f4;
+  color: var(--ink);
 }
 html[data-night] .phone-row::before {
   box-shadow:
