@@ -21,7 +21,7 @@ index.html, src/, public/   the room app, static scene and page assets
 lib/                        site identity and the text content (notes, about, contact, privacy), Markdown and llms.txt
 scripts/prerender.ts        after vp build: per-route HTML with its own meta, text pages, sitemap, robots, _headers
 worker/                     the Cloudflare Worker
-tests/                      Vitest
+tests/                      Vitest and Playwright (tests/browser)
 ```
 
 ## Develop
@@ -34,6 +34,26 @@ vp test
 bun run build     # dist/
 bun run dev:cf    # alchemy dev: the Worker and assets locally (needs a Cloudflare profile)
 ```
+
+## Browser checks
+
+Run against the same production build used for PR previews:
+
+```bash
+bunx playwright install --with-deps --no-shell chromium webkit
+VITE_PR_PREVIEW=true bun run build
+bun run test:browser
+```
+
+Playwright serves `dist/` on port 5301. Touch tests run at 390×844 on Chromium and WebKit. The album test
+steps the room's fixed clock so returning a print and turning the sleeve happen without an intervening animation
+frame. It compares the first frame of the turn to the same browser's open album and zoomed print, not a golden
+image. The fallback test denies WebGL and offscreen rendering. Desktop Chromium forces HTML-in-canvas and checks
+that the gallery accepts a real mouse click.
+
+The two external sites are local HTML fixtures passed through `rewriteHtml`. Photography includes a real print and
+the crash-triggering title blend mode. The room, renderer, browser service worker and controls are real. This does
+not check upstream availability, Cloudflare routing or physical iPhone behavior.
 
 ## Room assets
 
