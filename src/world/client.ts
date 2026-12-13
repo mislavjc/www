@@ -195,8 +195,9 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
     }
   } else {
     void import('./World')
-      .then(({ start }) => start(init, receive))
+      .then(({ start }) => start({ ...init, signal }, receive))
       .then((run) => {
+        if (signal.aborted) return;
         dispatch = run;
         queue.forEach((event) => run(event));
       })
@@ -276,6 +277,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
   addEventListener('blur', () => pointer(new PointerEvent('pointercancel')), { signal });
   return () => {
     abort.abort();
+    dispatch = () => {};
     off();
     io.disconnect();
     resize.disconnect();

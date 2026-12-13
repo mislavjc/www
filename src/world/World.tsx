@@ -102,6 +102,11 @@ const fetchOk = async (url: string) => {
 };
 const bitmap = async (url: string) =>
   createImageBitmap(await (await fetchOk(url)).blob(), { imageOrientation: 'none' });
+function roomInterval(signal: AbortSignal | undefined, ms: number, tick: () => void) {
+  if (clock.fixed || signal?.aborted) return;
+  const id = setInterval(tick, ms);
+  signal?.addEventListener('abort', () => clearInterval(id), { once: true });
+}
 function dayNight(
   gl: THREE.WebGLRenderer,
   scene: THREE.Scene,
@@ -112,6 +117,7 @@ function dayNight(
   send: Send,
   coarse: boolean,
   bigScreen: boolean,
+  signal?: AbortSignal,
 ): DayNight {
   const atl = patchDayNight(root),
     halo = root.getObjectByName('lamp-halo'),
@@ -182,6 +188,7 @@ function dayNight(
       t0 = performance.now(),
       dur = cur < 0 ? 0 : 2000;
     const f = () => {
+      if (signal?.aborted) return;
       const k = dur ? Math.min(1, (performance.now() - t0) / dur) : 1;
       apply(from + (to - from) * k * k * (3 - 2 * k));
       if (k < 1) raf = requestAnimationFrame(f);
@@ -232,11 +239,10 @@ function dayNight(
     sharp = true;
     void swap4k().catch((err: unknown) => console.warn('4k lightmaps', err));
   };
-  if (!clock.fixed)
-    setInterval(() => {
-      const n = nightness();
-      if (Math.abs(n - to) > 0.002) set(n);
-    }, 60_000);
+  roomInterval(signal, 60_000, () => {
+    const n = nightness();
+    if (Math.abs(n - to) > 0.002) set(n);
+  });
   const dn: DayNight = {
     ready,
     set,
@@ -329,8 +335,13 @@ const under = (o: THREE.Object3D | null, root: THREE.Object3D) => {
 };
 
 const inB = (p: Place | null) => p?.at === 'photos' || p?.at === 'print';
-export async function start(init: Start, send: Send, model?: Promise<Response>, onWarm?: (warm: () => void) => void) {
-  const { canvas, coarse, hic: HIC_OK } = init;
+export async function start(
+  init: Start & { signal?: AbortSignal },
+  send: Send,
+  model?: Promise<Response>,
+  onWarm?: (warm: () => void) => void,
+) {
+  const { canvas, coarse, hic: HIC_OK, signal } = init;
   const reduced = init.reduced || q.has('reduced');
   let size = init.size,
     aspect = size.width / size.height,
@@ -377,18 +388,18 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
   gl.shadowMap.needsUpdate = true;
   gl.toneMapping = THREE.AgXToneMapping;
   gl.toneMappingExposure = +(q.get('exp') ?? 1);
-  canvas.addEventListener('webglcontextlost', () => send({ type: 'broken' }));
+  canvas.addEventListener('webglcontextlost', () => send({ type: 'broken' }), { signal });
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#2b241f');
   const cam = new THREE.PerspectiveCamera(40, aspect, 0.03, 30);
   let scheduled = false,
     started = false;
   const invalidate = () => {
-    if (!started || scheduled) return;
+    if (!started || scheduled || signal?.aborted) return;
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
-      frame();
+      if (!signal?.aborted) frame();
     });
   };
   const warmPassport = () => {
@@ -538,6 +549,7 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
         send,
         coarse,
         init.fine && size.width >= 1024,
+        signal,
       );
       x.ready = Promise.all([x.ready, x.daynight.ready]);
     }
@@ -717,14 +729,14 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
     gl.shadowMap.needsUpdate = true;
     invalidate();
   }
-  if (e.clock && !clock.fixed) {
+  if (e.clock) {
     const wc = e.clock;
     let lastTick = clock.now();
-    setInterval(() => {
+    roomInterval(signal, 1000, () => {
       if (e.software && clock.now() - lastTick < 10000) return;
       lastTick = clock.now();
       if (visible && wc.onScreen(cam)) invalidate();
-    }, 1000);
+    });
   }
   function frameRoom() {
     const { width, height, bottom } = size;
@@ -1039,6 +1051,7 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
   gl.setRenderTarget(null);
   void Promise.all([e.ready, compile])
     .then(() => {
+      if (signal?.aborted) return;
       started = true;
       e.drawable = true;
       if (current.at === 'desk') e.passport.loadPages();
