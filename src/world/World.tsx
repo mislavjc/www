@@ -789,7 +789,7 @@ export async function start(
   function frame() {
     let tag: Frame['tag'] = null,
       control: Frame['control'];
-    const place2d = (id: 'bp' | 'pp' | 'rec', w: THREE.Vector3, gap: number) => {
+    const place2d = (id: 'bp' | 'pp', w: THREE.Vector3, gap: number) => {
       w.project(cam);
       const x =
           coarse || aspect < 1
@@ -855,7 +855,6 @@ export async function start(
         y = Math.max(46, ((1 - v.y) / 2) * size.height);
       tag = { x, y };
     }
-    // controls sit just under their object: the passport's near edge, the pulled record's bottom edge
     const at = nav.get().at;
     if (at === 'passport') place2d('pp', v.copy(passport.group.position).add(_near), 14);
     if (at === 'print') {
@@ -864,10 +863,6 @@ export async function start(
     }
     if (at === 'photos')
       place2d('bp', v.copy(_bnear).applyQuaternion(e.binder.group.quaternion).add(e.binder.group.position), 14);
-    if (at === 'record' && records.out) {
-      box.setFromObject(records.out.group);
-      place2d('rec', v.set(records.out.group.position.x, box.min.y, records.out.group.position.z), 16);
-    }
     const hiddenScreen = !rig.moving && (at === 'shelf' || at === 'record' || at === 'print' || at === 'shows');
 
     const quad = hiddenScreen ? null : monitor.sync(cam, size.width, size.height);

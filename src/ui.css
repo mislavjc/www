@@ -93,12 +93,15 @@
   color: inherit;
   cursor: pointer;
   transition:
-    background-color 120ms ease-out,
-    transform 150ms ease-out,
-    opacity 150ms ease-out;
+    background-color 140ms ease-out,
+    opacity 140ms ease-out;
 }
 .ctl button:active:not([data-disabled]) {
-  transform: scale(0.97);
+  background-color: var(--ui-press);
+  transition-duration: 0ms;
+}
+.ctl button svg {
+  pointer-events: none;
 }
 .ctl button[data-disabled] {
   opacity: 0.28;
@@ -109,7 +112,7 @@
   outline-offset: -2px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .ctl button:hover:not([data-disabled]) {
+  .ctl button:hover:not(:active, [data-disabled]) {
     background: var(--ui-muted);
   }
 }
@@ -119,8 +122,20 @@
     height: 44px;
     flex: none;
   }
-  .ctl button:active:not([data-disabled]) {
-    background: var(--ui-muted);
+}
+.record-controls {
+  left: 50%;
+  top: auto;
+  bottom: calc(max(14px, env(safe-area-inset-bottom)) + 50px);
+  translate: -50% 0;
+  will-change: auto;
+}
+.record-controls .t {
+  width: 148px;
+}
+@media (any-pointer: coarse) {
+  .record-controls {
+    bottom: calc(max(14px, env(safe-area-inset-bottom)) + 62px);
   }
 }
 .ctl .count {
@@ -174,9 +189,6 @@
   }
   .tag:is([data-starting-style], [data-ending-style]) {
     scale: 1;
-  }
-  .ctl button:active:not([data-disabled]) {
-    transform: none;
   }
 }
 .scr,

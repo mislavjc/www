@@ -14,6 +14,5 @@ export const domRefs: {
   tagAt: { x: number; y: number } | null;
   tagMoved: (() => void) | null;
   pp: HTMLElement | null;
-  rec: HTMLElement | null;
   bp: HTMLElement | null;
-} = { tagAt: null, tagMoved: null, pp: null, rec: null, bp: null };
+} = { tagAt: null, tagMoved: null, pp: null, bp: null };

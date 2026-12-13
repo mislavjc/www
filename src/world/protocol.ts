@@ -58,7 +58,7 @@ export type Output =
   | {
       type: 'frame';
       tag: Point | null;
-      control?: { id: 'pp' | 'bp' | 'rec'; transform: string };
+      control?: { id: 'pp' | 'bp'; transform: string };
       quad: Point[] | null;
       interactive: boolean;
       moving: boolean;

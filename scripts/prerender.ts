@@ -26,6 +26,7 @@ const NAME = 'Mislav Jovanic';
 
 const theme = `<script>${readFileSync(join(DIST, 'theme.js'), 'utf8')}</script>
 <style>${readFileSync(join(DIST, 'theme.css'), 'utf8')}</style>`;
+const footer = `<script>${readFileSync(join(DIST, 'foot.js'), 'utf8')}</script>`;
 const write = (path: string, body: string) => {
   const file = join(DIST, path);
   mkdirSync(dirname(file), { recursive: true });
@@ -33,7 +34,9 @@ const write = (path: string, body: string) => {
     const assets =
       '<script src="/theme.js"></script>\n<link rel="stylesheet" href="/theme.css">';
     if (!body.includes(assets)) throw new Error(`Missing theme in ${path}`);
-    body = body.replace(assets, theme);
+    body = body
+      .replace(assets, theme)
+      .replace('<script src="/foot.js"></script>', footer);
   }
   writeFileSync(file, body);
 };

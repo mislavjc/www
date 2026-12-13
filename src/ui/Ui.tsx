@@ -150,12 +150,10 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
   const spread = useRoom((s) => s.spread);
   const turning = useRoom((s) => s.turning);
   const pp = useRef<HTMLDivElement>(null),
-    rc = useRef<HTMLDivElement>(null),
     bp = useRef<HTMLDivElement>(null);
   const cap = useRef(document.getElementById('caption'));
   useEffect(() => {
     domRefs.pp = pp.current;
-    domRefs.rec = rc.current;
     domRefs.bp = bp.current;
   }, []);
   const rec = place.at === 'record' ? targets.find((t) => t.id === 'rec' + place.n) : null;
@@ -382,11 +380,10 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
         </ToolbarButton>
       </Toolbar>
       <Toolbar
-        ref={rc}
         aria-label="Records"
         onKeyDownCapture={arrows(cycleRecord)}
         inert={!atRecord || undefined}
-        className="ctl"
+        className="ctl record-controls"
       >
         <ToolbarButton aria-label="Previous record" onClick={() => cycleRecord(-1)}>
           <Icon name="chevron-left" />

@@ -1,6 +1,42 @@
 import { expect } from '@playwright/test';
 
-import { button, test } from './room';
+import { browseRecords, button, test } from './room';
+
+test('record arrows stay put during presses, changes and wraparound', async ({
+  page,
+}) => {
+  await browseRecords(page, false);
+});
+
+test('Back to top smooths only its own jump and respects reduced motion', async ({
+  page,
+}) => {
+  await page.goto('/?mode=day');
+  await expect(page.locator('footer time[datetime]')).toBeAttached();
+  for (const reduced of [false, true]) {
+    await page.emulateMedia({
+      reducedMotion: reduced ? 'reduce' : 'no-preference',
+    });
+    const samples = await page.evaluate(async () => {
+      scrollTo(0, document.documentElement.scrollHeight);
+      const start = scrollY;
+      const positions: number[] = [];
+      document.querySelector<HTMLAnchorElement>('footer .ft-top')!.click();
+      while (scrollY && positions.length < 120) {
+        await new Promise(requestAnimationFrame);
+        positions.push(scrollY);
+      }
+      return { start, positions, end: scrollY };
+    });
+    expect(samples.start).toBeGreaterThan(0);
+    expect(samples.end).toBe(0);
+    expect(samples.positions.some((y) => y > 0 && y < samples.start)).toBe(
+      !reduced,
+    );
+    await expect(page).toHaveURL(/#top$/);
+    await expect(page.locator('html')).toHaveCSS('scroll-behavior', 'auto');
+  }
+});
 
 test('the footer links to Notes by keyboard before Back to top', async ({
   page,

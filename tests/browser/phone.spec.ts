@@ -1,7 +1,14 @@
 import { expect, type Page } from '@playwright/test';
 import { PNG } from 'pngjs';
 
-import { button, openPhoto, test } from './room';
+import { browseRecords, button, openPhoto, test } from './room';
+
+test('record arrows stay put through repeated taps on a narrow phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await browseRecords(page, true);
+});
 
 test('Notes stays beside Top when the narrow footer becomes interactive', async ({
   page,
