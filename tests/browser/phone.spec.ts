@@ -3,6 +3,36 @@ import { PNG } from 'pngjs';
 
 import { button, openPhoto, test } from './room';
 
+test('a cold poster tap survives startup and rotation', async ({ page }) => {
+  let release!: () => void;
+  const modules = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/_app/index-*.js', async (route) => {
+    await modules;
+    await route.continue();
+  });
+  await page.goto('/?mode=day', { waitUntil: 'commit' });
+  try {
+    await page.locator('#poster').tap({ position: { x: 195, y: 320 } });
+    await expect(page.locator('#poster output')).toHaveText(
+      'Loading projects…',
+    );
+    await expect(page).toHaveURL(/\/photography\?mode=day/);
+  } finally {
+    release();
+  }
+  await openPhoto(page);
+  await button(page, 'Next tab').tap();
+  await button(page, 'Previous tab').tap();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await openPhoto(page);
+  await expect(button(page, 'Back to the desk')).toBeInViewport();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await button(page, 'Back to the desk').tap();
+  await expect(button(page, 'Projects')).toBeInViewport();
+});
+
 async function bluePortraitPixels(page: Page) {
   const shot = await page.screenshot({
     clip: { x: 200, y: 340, width: 60, height: 80 },
