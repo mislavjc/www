@@ -682,7 +682,7 @@ export async function start(
     const was = prev;
     prev = place;
     tickets.show(place.at === 'shows' ? place.n : 0);
-    if (place.at === 'shows' && was?.at === 'shows') {
+    if ((place.at === 'shows' || place.at === 'screen') && was?.at === place.at) {
       if (!e.rig.moving) nav.arrived(place);
       invalidate();
       return;
@@ -722,7 +722,7 @@ export async function start(
       if (r) records.pull(r, c, aspect);
     }
     const arrive = () => {
-      nav.arrived(place.at === 'shows' ? current : place);
+      nav.arrived(place.at === 'shows' || place.at === 'screen' ? current : place);
       if (place.at === 'shelf' || place.at === 'record') {
         e.daynight?.sharpen();
         void records.loadCovers?.();

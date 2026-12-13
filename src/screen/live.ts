@@ -193,7 +193,7 @@ export function useMonitorPaint(ref: RefObject<HTMLIFrameElement | null>, doc: D
   useEffect(() => {
     const frame = ref.current;
     if (!onChange || !frame || !doc || (place !== 'desk' && place !== 'screen')) return;
-    if (place === 'screen') frame.focus({ preventScroll: true });
+    if (place === 'screen' && !document.activeElement?.matches('.saf-tab')) frame.focus({ preventScroll: true });
     if (clock.fixed || !frame.closest('canvas')) return;
     let raf = 0,
       until = 0;
