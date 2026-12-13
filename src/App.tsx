@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePhoneScreen } from './screen/Screen';
 import { RoomBoundary, StillRoom } from './system/Broken';
 import { Ui } from './ui/Ui';
@@ -23,14 +23,15 @@ export function App() {
   const fallback = useRoom((s) => s.fallback);
   const waiting = phone && place.at === 'screen' && place.tab !== 'constellator';
   const [started, setStarted] = useState(!waiting);
+  const start = useCallback(() => setStarted(true), []);
   useEffect(() => {
-    if (!waiting) setStarted(true);
-  }, [waiting]);
+    if (!waiting) start();
+  }, [waiting, start]);
   return (
     <>
       <RoomBoundary>{started && !fallback && <Canvas />}</RoomBoundary>
       {fallback && <StillRoom />}
-      <Ui onProjectReady={() => setStarted(true)} />
+      <Ui onProjectReady={start} />
     </>
   );
 }

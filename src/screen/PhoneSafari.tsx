@@ -4,7 +4,7 @@ import { Constellator, selectTab } from './Screen';
 import { nav } from '../nav';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useIsPresent, useReducedMotion } from 'motion/react';
-import { LIVE, attach, liveSrc, prepareSites, resetLiveUrl, useLiveUrl } from './live';
+import { LIVE, liveSrc, prepareSites, resetLiveUrl, useLiveUrl, watchPhoneSite } from './live';
 import { PAGE_CSS } from '../engine/page';
 import { Toolbar, ToolbarButton, ToolbarLink } from '@ui-sdk/react/toolbar';
 import { Icon } from '../ui/Icon';
@@ -42,75 +42,58 @@ const BACK = ['M15 5 8 12l7 7'],
   OPEN = ['M6 18 18 6', 'M7 6h11v11'];
 
 function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
-  const ref = useRef<HTMLIFrameElement>(null),
-    [ok, setOk] = useState(false),
-    [waiting, setWaiting] = useState(true),
-    [loaded, setLoaded] = useState<boolean | null>(null);
+  const ref = useRef<HTMLIFrameElement>(null);
+  const [state, setState] = useState<'starting' | 'loading' | 'live' | 'failed'>('starting');
+  const pending = state === 'starting' || state === 'loading';
   useLayoutEffect(() => resetLiveUrl(id), [id]);
   useEffect(() => {
+    if (!pending) {
+      onReady();
+      return;
+    }
     let cancelled = false;
+    const deadline = setTimeout(() => {
+      cancelled = true;
+      setState((s) => (s === 'live' ? s : 'failed'));
+    }, 8000);
     const ready = prepareSites();
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => {
-        void ready.then(() => {
-          if (!cancelled) setOk(true);
+        void ready.then((active) => {
+          if (!cancelled) setState(active ? 'loading' : 'failed');
         });
       });
     });
     return () => {
       cancelled = true;
+      clearTimeout(deadline);
       cancelAnimationFrame(frame);
     };
-  }, []);
-  useEffect(() => {
-    if (!ok || !waiting || loaded === false) return;
-    const start = performance.now();
-    let frame = 0;
-    const timer = setInterval(() => {
-      const doc = ref.current?.contentDocument;
-      const visible = doc?.readyState !== 'loading' && doc?.body?.innerText.trim();
-      if (visible || (loaded && performance.now() - start > 800)) {
-        clearInterval(timer);
-        frame = requestAnimationFrame(() => setWaiting(false));
-      }
-      if (performance.now() - start > 8000) clearInterval(timer);
-    }, 50);
-    return () => {
-      clearInterval(timer);
-      cancelAnimationFrame(frame);
-    };
-  }, [ok, waiting, loaded]);
-  const preview = loaded !== false && waiting;
+  }, [pending, onReady]);
+  const mounted = state === 'loading' || state === 'live';
+  useLayoutEffect(() => {
+    if (!mounted) return;
+    return watchPhoneSite(ref.current!, id, (live) => {
+      setState((s) => (s === 'failed' || !live ? 'failed' : 'live'));
+    });
+  }, [mounted, id]);
   // eslint-disable-next-line react/iframe-missing-sandbox -- same-origin through our proxy and hooked by attach(); see Screen.tsx
   return (
     <>
-      {preview && (
+      {pending && (
         <output className="pb-loading">
           <span className="sr-only">Loading {MURL[id]}…</span>
           <img alt="" src={previewSrc(id)} />
         </output>
       )}
-      {loaded === false && (
+      {state === 'failed' && (
         <div className="pb-cap">
           <a href={projects.find((p) => p.id === id)!.url} target="_blank" rel="noreferrer">
             <img src={'/sites/m/' + id + '.webp'} alt={'Open ' + site[id].title} />
           </a>
         </div>
       )}
-      {ok && (
-        <iframe
-          ref={ref}
-          className="pb-live"
-          src={liveSrc(id)}
-          title={site[id].title}
-          inert={preview}
-          style={loaded === false ? { visibility: 'hidden' } : undefined}
-          onLoad={() => {
-            setLoaded(attach(ref.current!, id, () => {}));
-            onReady();
-          }}
-        />
-      )}
+      {mounted && <iframe ref={ref} className="pb-live" src={liveSrc(id)} title={site[id].title} inert={pending} />}
     </>
   );
 }
@@ -177,7 +160,7 @@ export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: (
         ) : (
           <div className="pb-cap">
             <a href={p.url} target="_blank" rel="noreferrer">
-              <img src={'/sites/m/' + active + '.webp'} alt={'Open ' + p.name} onLoad={onReady} />
+              <img src={'/sites/m/' + active + '.webp'} alt={'Open ' + p.name} onLoad={onReady} onError={onReady} />
             </a>
           </div>
         )}

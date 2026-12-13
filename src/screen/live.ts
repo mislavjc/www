@@ -3,8 +3,8 @@ import { clock } from '../engine/clock';
 import type { ProjectId } from './data';
 import { nav, usePlace } from '../nav';
 
-// The five project sites, live. The preview serves each one same-origin under /__site/<id>/ (tools/proxy.mjs; the
-// production rewrite is in the report), with frame headers dropped, so the page can sit in an iframe inside the
+// The worker serves the project sites same-origin under /__site/<id>/ (worker/proxy.ts),
+// with frame headers dropped, so the page can sit in an iframe inside the
 // monitor's HTML-in-canvas element: Chrome paints same-origin frames into the canvas and forwards input to them.
 // A service worker (public/__site-sw.js) keeps each site's requests on its proxy; it must be active before a frame loads.
 export const LIVE: Partial<Record<ProjectId, string>> = {
@@ -137,6 +137,55 @@ export function attach(frame: HTMLIFrameElement, id: ProjectId, changed: () => v
   });
   read();
   return true;
+}
+
+export function watchPhoneSite(frame: HTMLIFrameElement, id: ProjectId, ready: (live: boolean) => void) {
+  let current: Document | undefined;
+  let revealed = false;
+  let raf = 0;
+  const check = () => {
+    raf = 0;
+    const body = current?.body;
+    if (current !== frame.contentDocument || !body?.getClientRects().length || !body.innerText.trim()) return;
+    revealed = true;
+    changes.disconnect();
+    ready(true);
+  };
+  const schedule = () => {
+    if (!raf) raf = requestAnimationFrame(check);
+  };
+  const changes = new MutationObserver(schedule);
+  const inspect = (load?: Event) => {
+    const doc = frame.contentDocument;
+    if (doc?.URL === 'about:blank' || (!load && (!doc || doc.readyState === 'loading'))) return;
+    clearInterval(probe);
+    if (doc === current) {
+      if (!revealed) schedule();
+      return;
+    }
+    changes.disconnect();
+    if (!doc || !attach(frame, id, () => {})) {
+      ready(false);
+      return;
+    }
+    current = doc;
+    if (revealed) return;
+    changes.observe(doc.documentElement, {
+      childList: true,
+      subtree: true,
+      characterData: true,
+      attributeFilter: ['hidden', 'class', 'style'],
+    });
+    schedule();
+  };
+  const probe = setInterval(inspect, 50);
+  frame.addEventListener('load', inspect);
+  return () => {
+    clearInterval(probe);
+    frame.removeEventListener('load', inspect);
+    changes.disconnect();
+    cancelAnimationFrame(raf);
+  };
 }
 
 export function useMonitorPaint(ref: RefObject<HTMLIFrameElement | null>, doc: Document | null, onChange?: () => void) {

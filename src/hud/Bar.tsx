@@ -12,6 +12,7 @@ import { room, useRoom } from '../store';
 import { ui2d, engine } from '../world/client';
 import { clock } from '../engine/clock';
 import { usePhoneScreen } from '../screen/Screen';
+import { firstPaint } from '../screen/live';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { ariaKeyshortcuts } from '@ui-sdk/react/shortcuts';
 import { prompts, holding, onPressed, runPrompt, sdkKey, AT, type Prompt } from './keys';
@@ -323,18 +324,10 @@ export default function Hud() {
   const place = usePlace();
   const phone = usePhoneScreen();
   const fallback = useRoom((s) => s.fallback);
-  const [live, setLive] = useState(() => document.documentElement.classList.contains('live'));
+  const [live, setLive] = useState(false);
   useEffect(() => {
-    if (live) return;
-    const mo = new MutationObserver(() => {
-      if (document.documentElement.classList.contains('live')) {
-        setLive(true);
-        mo.disconnect();
-      }
-    });
-    mo.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-    return () => mo.disconnect();
-  }, [live]);
+    void firstPaint.then(() => setLive(true));
+  }, []);
   const host = document.getElementById('stage-body');
   if (host && phone) {
     if (place.at === 'screen' || (fallback && place.at !== 'desk')) return null;

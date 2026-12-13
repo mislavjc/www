@@ -153,3 +153,126 @@ test('a returning print cannot cover the next sleeve', async ({ page }) => {
   await button(page, 'Previous sleeve').tap();
   await expect(page.locator('.phone-detail')).toHaveText('1 of 8');
 });
+
+test('delayed content becomes tappable before a stalled image loads', async ({
+  page,
+}) => {
+  const { rewriteHtml } = await import('../../worker/proxy');
+  await page.route('**/__site/doseg/hung.png', () => {});
+  await page.route('**/__site/doseg/', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: rewriteHtml(
+        `<html><head></head><body>
+          <img src="/__site/doseg/hung.png">
+          <button hidden onclick="this.textContent='Tapped'">Doseg</button>
+        </body></html>`,
+        'doseg',
+      ),
+    }),
+  );
+  await page.goto('/doseg', { waitUntil: 'domcontentloaded' });
+  const frame = page.frameLocator('.pb-live');
+  const action = frame.locator('button');
+  await expect(frame.locator('html')).toHaveCSS(
+    'overscroll-behavior',
+    'contain',
+  );
+  await action.evaluate(
+    () =>
+      new Promise((resolve) =>
+        requestAnimationFrame(() => requestAnimationFrame(resolve)),
+      ),
+  );
+  await expect(page.locator('.pb-loading')).toBeVisible();
+  await action.evaluate((el) => el.removeAttribute('hidden'));
+  await expect(page.locator('.pb-live:not([inert])')).toBeVisible({
+    timeout: 3000,
+  });
+  await action.tap();
+  await expect(action).toHaveText('Tapped');
+  expect(await action.evaluate(() => document.readyState)).toBe('interactive');
+  await expect(page.locator('#c')).toBeAttached({ timeout: 2500 });
+});
+
+async function expectDosegCapture(page: Page) {
+  await expect(page.locator('.pb-cap a')).toHaveAttribute(
+    'href',
+    'https://doseg.hr',
+    { timeout: 12000 },
+  );
+  await expect(page.locator('.pb-loading, .pb-live')).toHaveCount(0);
+  await expect(page.locator('#c')).toBeAttached();
+}
+
+test('stalled worker registration cannot block a phone deep link', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const register = navigator.serviceWorker.register.bind(
+      navigator.serviceWorker,
+    );
+    navigator.serviceWorker.register = async (...args) => {
+      await new Promise<void>((resolve) =>
+        window.addEventListener('release', () => resolve()),
+      );
+      return register(...args);
+    };
+  });
+  await page.goto('/doseg');
+  await expect(page.locator('.pb-loading')).toBeVisible();
+  await expect(page.locator('.pb-live, #c')).toHaveCount(0);
+  await expectDosegCapture(page);
+  await page.evaluate(() => window.dispatchEvent(new Event('release')));
+  await expect
+    .poll(() =>
+      page.evaluate(
+        async () =>
+          (await navigator.serviceWorker.getRegistration('/__site/'))?.active
+            ?.state,
+      ),
+    )
+    .toBe('activated');
+  await expectDosegCapture(page);
+});
+
+test('an unanswered proxy navigation gives way to the capture', async ({
+  page,
+}) => {
+  await page.route('**/__site/doseg/', () => {});
+  await page.goto('/doseg', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.pb-live[inert]')).toBeAttached();
+  await expectDosegCapture(page);
+});
+
+test('a failed proxy response falls back without waiting for the deadline', async ({
+  page,
+}) => {
+  await page.route('**/__site/doseg/', (route) =>
+    route.fulfill({
+      status: 502,
+      contentType: 'text/plain',
+      body: 'Unavailable',
+    }),
+  );
+  await page.goto('/doseg', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.pb-cap')).toBeVisible({ timeout: 4000 });
+  await expectDosegCapture(page);
+});
+
+test('leaving a stalled tab cancels its preview and deadline', async ({
+  page,
+}) => {
+  await page.route('**/__site/stamped/', () => {});
+  await page.goto('/doseg');
+  await expect(page.locator('.pb-live:not([inert])')).toBeVisible();
+  await button(page, 'Next tab').tap();
+  await expect(page.locator('.pb-live[inert]')).toBeAttached();
+  await button(page, 'Previous tab').tap();
+  await expect(page.locator('.pb-live:not([inert])')).toBeVisible();
+  await button(page, 'Next tab').tap();
+  await expect(page.locator('.pb-live[inert]')).toBeAttached();
+  await button(page, 'Back to the desk').tap();
+  await expect(button(page, 'Projects')).toBeVisible();
+  await expect(page.locator('.pb')).toHaveCount(0);
+});
