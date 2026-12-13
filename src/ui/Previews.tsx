@@ -1,6 +1,6 @@
 import { createPortal } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { useEffect, useLayoutEffect, useState, type ImgHTMLAttributes } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import {
   HoverCard,
   HoverCardArrow,
@@ -15,15 +15,6 @@ import { byId, type Item } from '../content';
 // pointer. Keyboard focus opens it too. Touch gets none (a tap follows the link). The words in the static shell are
 // swapped for identical triggers in place (display:contents wrappers), so nothing shifts.
 const W: Record<string, number> = { site: 320, object: 340, job: 290, social: 220, mail: 240 };
-const Img = ({
-  src,
-  alt,
-  sizes: _s,
-  bare: _b,
-  ...rest
-}: Omit<ImgHTMLAttributes<HTMLImageElement>, 'sizes' | 'alt'> & { alt: string; sizes?: number; bare?: boolean }) => (
-  <img src={src} alt={alt} decoding="async" {...rest} />
-);
 
 function Body({ it }: { it: Item }) {
   return (
@@ -41,7 +32,7 @@ function CardInner({ it }: { it: Item }) {
       <>
         <div className="card-thumbs">
           {it.thumbs.map((s) => (
-            <Img bare key={s} src={s} sizes={120} alt="" />
+            <img key={s} src={s} decoding="async" alt="" />
           ))}
         </div>
         <Body it={it} />
@@ -50,13 +41,12 @@ function CardInner({ it }: { it: Item }) {
   if (it.kind === 'site')
     return (
       <>
-        <Img
-          bare
+        <img
+          decoding="async"
           className="card-thumb"
           src={
             it.id === 'photography' ? new URL('../screen/gallery.webp', import.meta.url).href : `/thumbs/${it.id}.jpg`
           }
-          sizes={320}
           alt=""
         />
         <Body it={it} />
@@ -66,7 +56,7 @@ function CardInner({ it }: { it: Item }) {
     return (
       <div className="card-row">
         <div className="card-media" style={{ background: it.sideBg }}>
-          <Img bare src={it.side} sizes={it.id === 'globe' ? 84 : 72} alt="" className={'m-' + it.id} />
+          <img src={it.side} decoding="async" alt="" className={'m-' + it.id} />
         </div>
         <Body it={it} />
       </div>
