@@ -1,6 +1,7 @@
 import { nav, phoneQuery } from '../nav';
 import { roomPlace, same } from '../places';
 import { room, domRefs } from '../store';
+import { roomSound } from '../roomSound';
 import { cycleTicket, flip, turnBinder } from '../actions';
 import { clock } from '../engine/clock';
 import { zagrebLabel } from '../engine/zagreb';
@@ -52,6 +53,7 @@ export const ui2d = {
   },
 };
 export let engine: {
+  ticketCue: (n: number) => void;
   ticketDrag: (amount: number) => void;
   keys: (feedback: KeyFeedback) => void;
   moving: boolean;
@@ -88,6 +90,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
     reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
   };
   let worker: Worker | undefined;
+  let pendingTicket = 0;
   const queue: Input[] = [];
   let dispatch: Dispatch = (event) => queue.push(event);
   const steps: Array<() => void> = [];
@@ -126,6 +129,11 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
       case 'targets': {
         const monitor = new Monitor(canvas, event.mode, (msg, transfer) => dispatch(msg, transfer), !!worker);
         engine = {
+          ticketCue: (n) => {
+            if (!roomSound.enabled()) return;
+            if (init.reduced || q.has('reduced')) roomSound.play('ticket');
+            else pendingTicket = n;
+          },
           ticketDrag: (amount) => dispatch({ type: 'ticketDrag', amount }),
           keys: (feedback) => dispatch({ type: 'keys', feedback }),
           monitor,
@@ -159,6 +167,10 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
         break;
       case 'frame': {
         if (!engine) return;
+        if (pendingTicket && pendingTicket === event.ticket) {
+          pendingTicket = 0;
+          roomSound.play('ticket');
+        }
         const { monitor } = engine;
         if (worker) {
           perf.record(event.cpu, event.interval);
@@ -225,6 +237,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
       }),
   });
   const syncPlace = () => {
+    pendingTicket = 0;
     if (!document.documentElement.classList.contains('live')) window.dispatchEvent(new Event('room-place'));
     const place = nav.get();
     const next = roomPlace(place, phoneQuery.matches);

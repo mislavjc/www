@@ -8,6 +8,7 @@ import { Icon } from '../ui/Icon';
 import { ui2d } from '../world/client';
 import { keyHint, pickRecord, prompts, runPrompt } from './keys';
 import { shows } from '../tickets/shows';
+import { RoomSounds } from './RoomSounds';
 
 const backLabel = {
   shelf: 'Desk',
@@ -22,7 +23,7 @@ const backLabel = {
 export function PhoneBar({ live }: { live: boolean }) {
   const place = usePlace();
   const here = useHere();
-  const { targets, hover, spread, bspread, turning } = useRoom((state) => state);
+  const { targets, hover, spread, bspread, turning, fallback } = useRoom((state) => state);
   const bar = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const el = bar.current!;
@@ -143,6 +144,7 @@ export function PhoneBar({ live }: { live: boolean }) {
             </ToolbarButton>
           </>
         )}
+        {!fallback && <RoomSounds />}
       </Toolbar>
     </nav>
   );

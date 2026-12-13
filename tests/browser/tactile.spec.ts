@@ -129,6 +129,12 @@ test('room sounds require trusted opt-in and a ticket turn plays one short cue',
   await page.goto('/shows?mode=day&reduced');
   await expect(page.locator('html.live')).toBeVisible();
   const sound = button(page, 'Room sounds');
+  await expect(
+    page
+      .getByRole('toolbar', { name: 'What you can do here' })
+      .getByRole('button', { name: 'Room sounds' }),
+  ).toBeVisible();
+  await expect(sound.locator('svg')).toHaveAttribute('width', '16');
   const cues = () =>
     page.evaluate(
       () => (window as Window & { durations?: number[] }).durations,

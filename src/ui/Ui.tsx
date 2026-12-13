@@ -1,6 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
-import { Button } from '@ui-sdk/react/button';
-import { roomSound } from '../roomSound';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { nav, phoneQuery, usePlace, useHere, parse, same, type Place } from '../nav';
 import { room, useRoom, domRefs, type Target } from '../store';
@@ -144,34 +142,6 @@ const arrows = (turn: (d: number, src: PageSource) => void) => (e: React.Keyboar
   pressKey(e.nativeEvent);
   turn(e.key === 'ArrowRight' ? 1 : -1, e.repeat ? 'repeat' : 'key');
 };
-function RoomSounds() {
-  const on = useSyncExternalStore(roomSound.subscribe, roomSound.enabled);
-  useEffect(() => {
-    if (!on) return;
-    const off = nav.subscribe(roomSound.stopVinyl);
-    const arrived = nav.subscribeHere(() => {
-      if (nav.here().at === 'record') roomSound.play('vinyl');
-    });
-    return () => {
-      off();
-      arrived();
-      roomSound.mute();
-    };
-  }, [on]);
-  return (
-    <Button
-      className="room-sound"
-      type="button"
-      aria-label="Room sounds"
-      title={on ? 'Mute room sounds' : 'Enable room sounds'}
-      aria-pressed={on}
-      onClick={(e) => roomSound.toggle(e.nativeEvent)}
-    >
-      <Icon name={on ? 'sound' : 'muted'} size={18} />
-    </Button>
-  );
-}
-
 export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
   const place = usePlace();
   const here = useHere();
@@ -345,7 +315,6 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
 
   return (
     <div id="ui">
-      {!fallback && place.at !== 'screen' && <RoomSounds />}
       {cap.current && createPortal(<Caption />, cap.current)}
       <SceneTooltip targets={targets} disabled={phone || !!rec} />
       <Toolbar

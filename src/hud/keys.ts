@@ -269,7 +269,6 @@ export function keyHint(key: string) {
 export function pressKey(e: KeyboardEvent) {
   if (e.repeat) return;
   const key = fromEvent(e);
-  if (nav.get().at === 'desk') roomSound.play('key');
   held.set(e.code || key, key);
   engine?.keys({ kind: 'down', key });
 }
@@ -316,6 +315,7 @@ export function installKeys() {
       const p = live(place).find((x) => x.keys.includes(k));
       if (p && e.repeat && p.kind !== 'side') return;
       if (p) {
+        if (place.at === 'desk' && p.id !== 'monitor') roomSound.play('key');
         pressKey(e);
         runPrompt(p, e.repeat ? 'repeat' : 'key');
       }

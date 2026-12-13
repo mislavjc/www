@@ -68,7 +68,7 @@ export function ticketTurn(
     const queued = target !== turn.to && target !== turn.from;
     const dt = Math.max(0, (now - last) / 1000);
     last = now;
-    const rate = queued ? 40 : 15;
+    const rate = queued ? 36 : 13;
     const delta = turn.progress - goal;
     const v = turn.speed + rate * delta;
     const decay = Math.exp(-rate * dt);

@@ -18,6 +18,7 @@ import { ariaKeyshortcuts } from '@ui-sdk/react/shortcuts';
 import { prompts, holding, keyHint, onPressed, runPrompt, sdkKey, AT, type Prompt } from './keys';
 import { PHOTO } from '../binder3d/photos';
 import { PhoneBar } from './PhoneBar';
+import { RoomSounds } from './RoomSounds';
 import { shows } from '../tickets/shows';
 // oxlint-disable-next-line import/no-unassigned-import -- the stylesheet is a side-effect import
 import './hud.css';
@@ -79,7 +80,7 @@ const light = (id: string | null) => {
   room.set({ hover: id });
   (window as unknown as { __invalidate?: () => void }).__invalidate?.();
 };
-function Bar() {
+function Bar({ fallback }: { fallback: boolean }) {
   const place = usePlace(),
     here = useHere();
   useRoom((s) => s.hover);
@@ -317,6 +318,7 @@ function Bar() {
                 ]
               )}
             </AnimatePresence>
+            {!fallback && place.at !== 'screen' && <RoomSounds />}
           </div>
         </Toolbar>
       </nav>
@@ -337,5 +339,5 @@ export default function Hud() {
     if (place.at === 'screen' || (fallback && place.at !== 'desk')) return null;
     return createPortal(<PhoneBar live={live && !fallback} />, host);
   }
-  return host && ((live && !fallback) || place.at === 'desk') ? createPortal(<Bar />, host) : null;
+  return host && ((live && !fallback) || place.at === 'desk') ? createPortal(<Bar fallback={fallback} />, host) : null;
 }

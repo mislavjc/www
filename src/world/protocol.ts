@@ -57,6 +57,7 @@ export type Output =
   | { type: 'night'; value: boolean }
   | {
       type: 'frame';
+      ticket?: number;
       tag: Point | null;
       control?: { id: 'pp' | 'bp' | 'rec'; transform: string };
       quad: Point[] | null;

@@ -57,8 +57,8 @@ export function href(p: Place): string {
   }
 }
 export const same = (a: Place, b: Place) => href(a) === href(b);
-export const stepTicket = (n: number, d: number): Place => ({
-  at: 'shows',
+export const stepTicket = (n: number, d: number) => ({
+  at: 'shows' as const,
   n: ((n - 1 + d + shows.length) % shows.length) + 1,
 });
 export const roomPlace = (place: Place, phone: boolean): Place =>

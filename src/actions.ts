@@ -38,8 +38,9 @@ const ticketGate = repeatGate(240);
 export function cycleTicket(d: number, src: PageSource = 'button') {
   const p = nav.get();
   if (p.at !== 'shows' || !ticketGate(src)) return;
-  nav.go(stepTicket(p.n, d), 'replace');
-  roomSound.play('ticket');
+  const next = stepTicket(p.n, d);
+  nav.go(next, 'replace');
+  engine?.ticketCue(next.n);
 }
 // back from the first spread closes the book (it stays here, closed, until turned open again or left)
 export function flip(d: number, src: PageSource = 'button') {

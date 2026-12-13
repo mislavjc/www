@@ -95,11 +95,12 @@ function toggle(event: Event) {
 function play(cue: Cue) {
   const ctx = context;
   if (!ctx || ctx.state !== 'running' || document.hidden) return;
-  if (cue === 'ticket') release(cue);
-  else if (voices.has(cue)) return;
+  const replacing = voices.has(cue);
+  if (replacing && cue !== 'ticket') return;
   try {
     const sample = buffers.get(cue);
     if (!sample) return;
+    if (replacing) release(cue);
     const duration = sample.buffer.duration / takes[cue];
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
@@ -114,7 +115,7 @@ function play(cue: Cue) {
       },
       { once: true },
     );
-    source.start(0, duration * sample.next, duration);
+    source.start(replacing ? ctx.currentTime + 0.009 : 0, duration * sample.next, duration);
     sample.next = (sample.next + 1) % takes[cue];
     voices.set(cue, { source, gain });
   } catch {
