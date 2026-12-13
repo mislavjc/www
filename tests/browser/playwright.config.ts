@@ -34,6 +34,10 @@ export default defineConfig({
       testMatch: 'phone.spec.ts',
       use: { browserName: 'webkit', ...phone },
     },
-    { name: 'Desktop', testMatch: 'desktop.spec.ts', use: chromium },
+    {
+      name: 'Desktop',
+      testMatch: ['desktop.spec.ts', 'tactile.spec.ts'],
+      use: chromium,
+    },
   ],
 });

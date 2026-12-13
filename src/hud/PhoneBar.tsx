@@ -6,11 +6,13 @@ import { SPREAD_COUNT } from '../passport40/spreads';
 import { useRoom } from '../store';
 import { Icon } from '../ui/Icon';
 import { ui2d } from '../world/client';
-import { pickRecord, prompts, runPrompt } from './keys';
+import { keyHint, pickRecord, prompts, runPrompt } from './keys';
+import { shows } from '../tickets/shows';
 
 const backLabel = {
   shelf: 'Desk',
   table: 'Desk',
+  shows: 'Table',
   record: 'Shelf',
   photos: 'Table',
   passport: 'Table',
@@ -42,7 +44,15 @@ export function PhoneBar({ live }: { live: boolean }) {
   const page = place.at === 'passport' ? spread : bspread;
   const total = place.at === 'passport' ? SPREAD_COUNT : 8;
   const name =
-    place.at === 'passport' ? 'page' : place.at === 'photos' ? 'sleeve' : place.at === 'print' ? 'print' : 'record';
+    place.at === 'passport'
+      ? 'page'
+      : place.at === 'photos'
+        ? 'sleeve'
+        : place.at === 'print'
+          ? 'print'
+          : place.at === 'shows'
+            ? 'ticket'
+            : 'record';
   const record = targets.find((t) => t.id === (place.at === 'record' ? `rec${place.n}` : hover));
   const print = place.at === 'print' ? PHOTO(place.n) : null;
   const open = list.find((p) => p.kind === 'in');
@@ -72,7 +82,13 @@ export function PhoneBar({ live }: { live: boolean }) {
           list
             .filter((p) => p.kind === 'in')
             .map((p) => (
-              <ToolbarButton key={p.id} className="phone-prompt" data-pid={p.id} onClick={() => runPrompt(p)}>
+              <ToolbarButton
+                key={p.id}
+                {...keyHint(p.key)}
+                className="phone-prompt"
+                data-pid={p.id}
+                onClick={() => runPrompt(p)}
+              >
                 {p.label}
               </ToolbarButton>
             ))
@@ -95,7 +111,11 @@ export function PhoneBar({ live }: { live: boolean }) {
               </ToolbarButton>
             ) : (
               <span className="phone-detail" aria-live="polite" aria-busy={turning || undefined}>
-                {book ? (
+                {place.at === 'shows' ? (
+                  <b>
+                    Ticket {place.n} of {shows.length}
+                  </b>
+                ) : book ? (
                   <b>{page > 0 ? `${page} of ${total}` : 'Closed'}</b>
                 ) : print ? (
                   <>

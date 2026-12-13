@@ -35,7 +35,9 @@ export type Picture = {
   width: number;
   height: number;
 };
+export type KeyFeedback = { kind: 'down' | 'up'; key: string } | { kind: 'hint'; keys: string[] } | { kind: 'reset' };
 export type Input =
+  | { type: 'keys'; feedback: KeyFeedback }
   | Pointer
   | Picture
   | { type: 'resize'; size: Size }
@@ -48,7 +50,7 @@ export type Output =
   | { type: 'ready' | 'broken' | 'stepped' | 'painted' }
   | { type: 'targets'; targets: Target[]; count: number; mode: Mode }
   | { type: 'go' | 'arrived'; place: Place }
-  | { type: 'turn'; book: 'passport' | 'binder'; delta: number }
+  | { type: 'turn'; book: 'passport' | 'binder' | 'tickets'; delta: number }
   | { type: 'state'; state: Partial<{ hover: string | null; spread: number; bspread: number; turning: boolean }> }
   | { type: 'cursor'; value: string }
   | { type: 'night'; value: boolean }

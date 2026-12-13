@@ -16,6 +16,14 @@ export interface SceneTarget extends Target {
   object: THREE.Object3D;
   outline?: THREE.Object3D;
 }
+export const ticketTarget = {
+  id: 'tickets',
+  in: 'desk',
+  order: 4,
+  label: 'Shows',
+  sub: '19 ticket stubs',
+  go: { at: 'shows', n: 1 },
+} satisfies Target;
 export const deskTargets = {
   shelf: { id: 'shelf', in: 'desk', order: 0, label: 'Records', sub: 'Top artists', go: { at: 'shelf' } },
   monitor: {

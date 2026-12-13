@@ -3,6 +3,8 @@ import { room } from './store';
 import { engine } from './world/client';
 import { SPREAD_COUNT } from './passport40/spreads';
 import { pager, repeatGate, type PageSource } from './engine/pages';
+import { roomSound } from './roomSound';
+import { stepTicket } from './places';
 
 // the few verbs the scene, the keyboard and the controls share
 const passportPages = pager(
@@ -13,6 +15,7 @@ const passportPages = pager(
       set: (k) => {
         engine!.passport.go(k);
         room.set({ spread: k });
+        roomSound.play('page');
       },
       turnMs: 420,
     },
@@ -25,11 +28,19 @@ const binderPages = pager(
       set: (k) => {
         engine!.binder.go(k);
         room.set({ bspread: k });
+        roomSound.play('page');
       },
       turnMs: 420,
     },
 );
 const printGate = repeatGate(420);
+const ticketGate = repeatGate(240);
+export function cycleTicket(d: number, src: PageSource = 'button') {
+  const p = nav.get();
+  if (p.at !== 'shows' || !ticketGate(src)) return;
+  nav.go(stepTicket(p.n, d), 'replace');
+  roomSound.play('page');
+}
 // back from the first spread closes the book (it stays here, closed, until turned open again or left)
 export function flip(d: number, src: PageSource = 'button') {
   passportPages.step(d, src);

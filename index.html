@@ -158,15 +158,15 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
   function poster() {
     if (d.documentElement.classList.contains('live')) return;
     var p = location.pathname.split('/')[1];
-    var view = p === 'top-artists' ? 'shelf' : /^(table|passport|photographs)$/.test(p) ? p : 'desk';
+    var view = p === 'top-artists' ? 'shelf' : /^(table|passport|photographs|shows)$/.test(p) ? p : 'desk';
     var aspect = body.clientWidth / body.clientHeight;
-    var wide = {passport:4/3,photographs:1.72,table:3.05}[view];
+    var wide = {passport:4/3,photographs:1.72,table:3.05,shows:0.093/0.077}[view];
     var framing = aspect < 1 ? 'port' : aspect >= wide ? 'wide' : 'land';
     var touchLand = phone.matches && view === 'desk' && aspect >= 1;
     if (touchLand) framing = 'touch';
     po.toggleAttribute('data-touch-land', touchLand);
     var k = view + '-' + framing + (night ? '-night' : '');
-    var src = '/poster/' + k + '.webp?' + (view === 'desk' ? 'gallery' : 'retro3');
+    var src = '/poster/' + k + '.webp?' + (/^(desk|table|shows)$/.test(view) ? 'tactile' : 'retro3');
     if (image.getAttribute('src') === src) return;
     po.querySelector('output').textContent = '';
     if (detail) detail.remove();
@@ -180,9 +180,9 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
     function earlyRoute() {
       if (window.__app) return;
       var path = location.pathname;
-      d.title = path === '/' ? homeTitle : (path === '/passport' ? 'Passport' : 'Projects') + ' · ' + homeTitle;
+      d.title = path === '/' ? homeTitle : (path === '/passport' ? 'Passport' : path === '/shows' ? 'Shows' : 'Projects') + ' · ' + homeTitle;
       poster();
-      po.querySelector('output').textContent = path === '/' || path === '/passport' ? '' : 'Loading projects…';
+      po.querySelector('output').textContent = path === '/' || path === '/passport' || path === '/shows' ? '' : 'Loading projects…';
     }
     function openEarly(event) {
       if (window.__app || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -195,12 +195,14 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
         var y = (event.clientY - box.top - (portrait ? box.height / 2 : 0)) / scale + (portrait ? h / 2 : 0);
         if (portrait ? x >= 60 && x <= 540 && y >= 464 && y <= 731 : x >= 730 && x <= 1190 && y >= 76 && y <= 333)
           path = '/photography';
+        else if (portrait ? x >= 0 && x <= 148 && y >= 914 && y <= 983 : x >= 630 && x <= 810 && y >= 513 && y <= 569)
+          path = '/shows';
       }
-      if (path !== '/passport' && !(phone.matches && /^\/(photography|doseg|stamped|logokod|acj|constellator|cadro)$/.test(path))) return;
+      if (path !== '/passport' && path !== '/shows' && !(phone.matches && /^\/(photography|doseg|stamped|logokod|acj|constellator|cadro)$/.test(path))) return;
       event.preventDefault();
       if (location.pathname !== path) history.pushState(null, '', path + location.search + location.hash);
       earlyRoute();
-      st.scrollIntoView({ block: 'start', behavior: path === '/passport' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      st.scrollIntoView({ block: 'start', behavior: path === '/passport' || path === '/shows' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     }
     top.addEventListener('click', openEarly);
     po.addEventListener('click', openEarly);

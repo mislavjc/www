@@ -1,5 +1,7 @@
 import * as THREE from 'three';
 import { blobShadow } from './shadow';
+import { keycaps } from './keycaps';
+import { finishTools } from './tactile';
 
 type Key = string | [string, number];
 const rows: Key[][] = [
@@ -11,7 +13,7 @@ const rows: Key[][] = [
   ['fn', 'control', 'option', ['⌘', 1.25], ['', 5.5], ['⌘', 1.25], 'option', '←', '↕', '→'],
 ];
 
-export function deskTools() {
+export function deskTools(reduced: boolean) {
   const atlas = typeof document === 'undefined' ? new OffscreenCanvas(1024, 432) : document.createElement('canvas');
   atlas.width = 1024;
   atlas.height = 432;
@@ -76,8 +78,11 @@ export function deskTools() {
   slab(pad, 0, 160, depth, 10, 0, 2.1, '#c6c8cb');
   slab(pad, 0, 158.6, depth - 1.4, 9.4, 1.9, 3.1, '#f0f1f3');
 
+  const ranges = new Map<string, [number, number]>();
   function cap(x: number, z: number, w: number, h: number, label: string, secondary = '') {
+    const start = positions.length;
     slab(x, z, w, h, 2.4, 1.7, 4.2, '#fafafa', true);
+    ranges.set(label === 'esc' ? 'Esc' : secondary || label, [start, positions.length]);
     x += 139.45;
     z += depth / 2;
     if (label === 'Touch ID') {
@@ -125,15 +130,18 @@ export function deskTools() {
     }
   });
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  const position = new THREE.Float32BufferAttribute(positions, 3);
+  const color = new THREE.Float32BufferAttribute(colors, 3);
+  geometry.setAttribute('position', position);
   geometry.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute('color', color);
   geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
   geometry.setIndex(indices);
   const map = new THREE.CanvasTexture(atlas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.anisotropy = 4;
   const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ map, vertexColors: true, roughness: 0.48 }));
+  finishTools(mesh, pad);
   mesh.scale.setScalar(0.001);
   const group = new THREE.Group();
   group.name = 'magic-keyboard-and-trackpad';
@@ -146,6 +154,7 @@ export function deskTools() {
   const screenLight = new THREE.Color(0.66, 0.5, 0.55);
   return {
     group,
+    keys: keycaps(ranges, position, color, reduced),
     material: mesh.material,
     light: (night: number) => mesh.material.color.lerpColors(windowLight, screenLight, night),
   };

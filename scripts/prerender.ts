@@ -88,11 +88,27 @@ const rooms: Room[] = [
   {
     path: '/table',
     title: `Table · ${NAME}`,
-    description: [byId.passport.caption, byId.photos.caption]
+    description: [
+      byId.passport.caption,
+      byId.photos.caption,
+      byId.tickets.caption,
+    ]
       .filter(Boolean)
       .join(' · '),
     index: true,
   },
+  {
+    path: '/shows',
+    title: `Shows · ${NAME}`,
+    description: byId.tickets.extract ?? '',
+    index: true,
+  },
+  ...concerts.map((show, i) => ({
+    path: `/shows/${i + 1}`,
+    title: `Shows · ${NAME}`,
+    description: `${show.artist} · ${show.location} · ${show.date}`,
+    index: false,
+  })),
   {
     path: '/passport',
     title: `Passport · ${NAME}`,

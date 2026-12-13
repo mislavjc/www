@@ -3,6 +3,8 @@ import { createPortal } from 'react-dom';
 import { nav, usePlace } from '../nav';
 import { room } from '../store';
 import { deskTargets } from '../world/state';
+import { showLabel } from '../tickets/shows';
+import { stepTicket } from '../places';
 
 export const breakRoom = () => {
   if (room.get().fallback) return;
@@ -35,6 +37,17 @@ export function StillRoom() {
   if (place.at === 'screen') return null;
   return createPortal(
     <nav className="sys still-room" aria-label="Room view" data-desk={place.at === 'desk' || undefined}>
+      {place.at === 'shows' && (
+        <div className="still-ticket">
+          <button type="button" aria-label="Previous ticket" onClick={() => nav.go(stepTicket(place.n, -1), 'replace')}>
+            ‹
+          </button>
+          <output>{showLabel(place.n)}</output>
+          <button type="button" aria-label="Next ticket" onClick={() => nav.go(stepTicket(place.n, 1), 'replace')}>
+            ›
+          </button>
+        </div>
+      )}
       {place.at !== 'desk' && (
         <button type="button" onClick={() => nav.go({ at: 'desk' })}>
           Back to desk

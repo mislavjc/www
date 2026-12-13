@@ -2,6 +2,7 @@ import { options } from '../world/protocol';
 import * as THREE from 'three';
 import { standardOf } from './guards';
 import { zagrebMs } from './zagreb';
+import { finishTable, setDeskSun } from './tactile';
 
 // Day or night by the sun over Zagreb, as the clock keeps Zagreb time: the sun's elevation from a small solar formula
 // (Michalsky / Astronomical Almanac low-precision, good to ~0.1°), no API. Day above sunset (−0.833°), night below
@@ -9,7 +10,7 @@ import { zagrebMs } from './zagreb';
 const LAT = 45.81,
   LON = 15.98,
   R = Math.PI / 180;
-export function sunElevation(t: number) {
+function solarPosition(t: number) {
   const d = t / 86400000 - 10957.5; // days since J2000.0
   const g = (357.529 + 0.98560028 * d) * R,
     q = 280.459 + 0.98564736 * d;
@@ -19,12 +20,24 @@ export function sunElevation(t: number) {
     dec = Math.asin(Math.sin(e) * Math.sin(L));
   const gmst = (((18.697374558 + 24.06570982441908 * d) % 24) + 24) % 24;
   const h = (gmst * 15 + LON) * R - ra;
-  return Math.asin(Math.sin(LAT * R) * Math.sin(dec) + Math.cos(LAT * R) * Math.cos(dec) * Math.cos(h)) / R;
+  const elevation = Math.asin(Math.sin(LAT * R) * Math.sin(dec) + Math.cos(LAT * R) * Math.cos(dec) * Math.cos(h)) / R;
+  return { h, elevation };
+}
+export function sunElevation(t: number) {
+  return solarPosition(t).elevation;
 }
 const q = new URLSearchParams(options.search);
 const MODE = q.get('mode');
 // ?at=HH:MM: that Zagreb wall time today
 const AT = q.get('at')?.split(':').map(Number);
+let lastSun = -Infinity;
+export function updateDeskSun() {
+  const t = now();
+  if (Math.abs(t - lastSun) < 1000) return;
+  lastSun = t;
+  const { h, elevation } = solarPosition(t);
+  setDeskSun(h, MODE === 'day' && !AT ? -1 : elevation);
+}
 export function now() {
   const t = Date.now();
   if (!AT) return t;
@@ -100,9 +113,10 @@ export function patchDayNight(root: THREE.Object3D) {
           'vec3 outgoingLight = totalEmissiveRadiance;\n#include <opaque_fragment>',
         );
       sh.fragmentShader = a === 'records' ? '#define ROOM_RECORD\n' + f : f;
+      if (a === 'table') finishTable(sh);
     };
     const key = (prevKey?.() ?? '') + (matte ? '|matte' : '|daynight') + (a === 'records' ? '|record' : '');
-    mat.customProgramCacheKey = () => key;
+    mat.customProgramCacheKey = () => key + (a === 'table' ? '|sun' : '');
     mat.needsUpdate = true;
     (out[a] ??= []).push({ mat, map, k });
   }

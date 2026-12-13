@@ -15,9 +15,10 @@ import { usePhoneScreen } from '../screen/Screen';
 import { firstPaint } from '../screen/live';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { ariaKeyshortcuts } from '@ui-sdk/react/shortcuts';
-import { prompts, holding, onPressed, runPrompt, sdkKey, AT, type Prompt } from './keys';
+import { prompts, holding, keyHint, onPressed, runPrompt, sdkKey, AT, type Prompt } from './keys';
 import { PHOTO } from '../binder3d/photos';
 import { PhoneBar } from './PhoneBar';
+import { shows } from '../tickets/shows';
 // oxlint-disable-next-line import/no-unassigned-import -- the stylesheet is a side-effect import
 import './hud.css';
 const printLabel = (n: number) => PHOTO(n)?.place?.split(',')[0] || 'Print ' + n;
@@ -40,6 +41,7 @@ const DEST: Record<Place['at'], string> = {
   shelf: 'Records',
   record: 'Record',
   table: 'Table',
+  shows: 'Shows',
   passport: 'Passport',
   screen: 'Projects',
   photos: 'Photographs',
@@ -278,12 +280,13 @@ function Bar() {
                       animate="shown"
                       exit="gone"
                     >
-                      {AT[place.at]}
+                      {place.at === 'shows' ? `Ticket ${place.n} of ${shows.length}` : AT[place.at]}
                     </motion.span>
                   ),
                   ...shown.map((p, i) => (
                     <ToolbarButton
                       key={place.at + ':' + p.id}
+                      {...keyHint(p.key)}
                       data-pid={p.id}
                       render={
                         <motion.button

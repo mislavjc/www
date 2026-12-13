@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { roomLoader } from './model';
 import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { same, parent, type Place } from '../places';
-import { createRoom, deskTargets, type SceneTarget as Target } from './state';
+import { createRoom, deskTargets, ticketTarget, type SceneTarget as Target } from './state';
+import { ticketStack, ticketPose } from '../tickets/stack';
 import {
   options,
   type Input,
@@ -18,7 +19,7 @@ import { clock } from '../engine/clock';
 import { Rig, basePose, framePose, CYCLES, type Pose } from '../engine/rig';
 import { buildPlaceholder, type Room } from '../engine/room';
 import { buildBaked, BAKED_NAMES, SLEEVE_Q, ROOM, nightMaps } from '../engine/baked';
-import { nightness, patchDayNight, uNight } from '../engine/daylight';
+import { nightness, patchDayNight, uNight, updateDeskSun } from '../engine/daylight';
 import { blobShadow } from '../engine/shadow';
 import { deskTools } from '../engine/deskTools';
 import { Records } from '../engine/records';
@@ -113,6 +114,7 @@ function dayNight(
   root: THREE.Object3D,
   dayEnv: THREE.Texture,
   tools: ReturnType<typeof deskTools>,
+  tickets: ReturnType<typeof ticketStack>,
   invalidate: () => void,
   send: Send,
   coarse: boolean,
@@ -171,6 +173,7 @@ function dayNight(
     gl.toneMappingExposure = 2 ** (-1.3 + 1.4 * n);
     setPageNight(n);
     tools.light(n);
+    tickets.light(n);
     scene.environment = n > 0.5 && nightEnv ? nightEnv : dayEnv;
     if (halo) halo.scale.setScalar(1.5 * (1 + 0.3 * n));
     send({ type: 'night', value: n > 0.5 });
@@ -242,6 +245,7 @@ function dayNight(
   roomInterval(signal, 60_000, () => {
     const n = nightness();
     if (Math.abs(n - to) > 0.002) set(n);
+    else if (!n && !q.has('mode') && !q.has('at')) invalidate();
   });
   const dn: DayNight = {
     ready,
@@ -279,6 +283,8 @@ const BINDER_AT: [number, number, number] = [-0.67, BINDER_ROOM.position[1], -2.
 const TABLE_W = { landscape: 0.61, portrait: 0.54 };
 function poseFor(p: Place, e: Engine, aspect: number): Pose {
   switch (p.at) {
+    case 'shows':
+      return ticketPose(aspect);
     case 'desk':
       return basePose('desk', aspect);
     case 'shelf':
@@ -426,10 +432,11 @@ export async function start(
     loadRoom(),
     new HDRLoader().loadAsync(BAKED ? ROOM + 'probe-desk-day.hdr' : '/assets/probe-desk.hdr'),
   ]);
-  const tools = deskTools();
+  const tools = deskTools(reduced);
+  const tickets = ticketStack();
   const [gltf, probe] = await assets;
   const e = build();
-  scene.add(e.room.root, e.passport.group, e.binder.group, tools.group);
+  scene.add(e.room.root, e.passport.group, e.binder.group, tools.group, tickets.group);
   function build(): Engine {
     const constrained = adaptive && softwareGL(gl);
     const room = BAKED ? buildBaked(gltf.scene) : buildPlaceholder(coarse);
@@ -545,7 +552,10 @@ export async function start(
         room.root,
         pm0(gl, probe),
         tools,
-        invalidate,
+        tickets,
+        () => {
+          if (visible) invalidate();
+        },
         send,
         coarse,
         init.fine && size.width >= 1024,
@@ -565,6 +575,8 @@ export async function start(
     const items: Target[] = [
       { ...deskTargets.shelf, object: room.shelf },
       { ...deskTargets.monitor, object: room.monitor },
+      { ...ticketTarget, object: tickets.group, outline: tickets.hit },
+      { ...ticketTarget, id: 'ttickets', in: 'table', object: tickets.group, outline: tickets.hit },
       { ...deskTargets.passport, object: passport.group, outline: passport.hit },
       {
         id: 'tpassport',
@@ -669,6 +681,12 @@ export async function start(
     current = place;
     const was = prev;
     prev = place;
+    tickets.show(place.at === 'shows' ? place.n : 0);
+    if (place.at === 'shows' && was?.at === 'shows') {
+      if (!e.rig.moving) nav.arrived(place);
+      invalidate();
+      return;
+    }
     const { rig, records, passport, monitor } = e;
     e.seatT = clock.now();
     store.set({ hover: null });
@@ -704,7 +722,7 @@ export async function start(
       if (r) records.pull(r, c, aspect);
     }
     const arrive = () => {
-      nav.arrived(place);
+      nav.arrived(place.at === 'shows' ? current : place);
       if (place.at === 'shelf' || place.at === 'record') {
         e.daynight?.sharpen();
         void records.loadCovers?.();
@@ -797,6 +815,7 @@ export async function start(
     const sm = e.room.screen.material as THREE.MeshBasicMaterial;
     if (sm.map) sm.color.copy(SCREEN_TINT).lerp(WHITE, e.seat);
     e.clock?.update(clock.fixed ? T0 + clock.now() : Date.now());
+    if (BAKED) updateDeskSun();
     const rec = records.update(),
       pp = passport.update();
     const bnow = clock.now(),
@@ -848,7 +867,7 @@ export async function start(
       box.setFromObject(records.out.group);
       place2d('rec', v.set(records.out.group.position.x, box.min.y, records.out.group.position.z), 16);
     }
-    const hiddenScreen = !rig.moving && (at === 'shelf' || at === 'record' || at === 'print');
+    const hiddenScreen = !rig.moving && (at === 'shelf' || at === 'record' || at === 'print' || at === 'shows');
 
     const quad = hiddenScreen ? null : monitor.sync(cam, size.width, size.height);
     const dof = e.dof;
@@ -872,7 +891,7 @@ export async function start(
       slow = 0;
     }
     dof?.set(!camMoving && !active && (atRec || (nav.here().at === 'desk' && at === 'desk')), e.software);
-    const moving = seatGo || camMoving || rec || pp || bm || fading || !!dof?.fading;
+    const moving = tools.keys.update(bnow) || seatGo || camMoving || rec || pp || bm || fading || !!dof?.fading;
     const dpr = size.dpr;
     const pixels = e.software || slow >= 4 ? (active ? 125000 : 840000) : missed >= 3 ? 540000 : 1350000;
     const target =
@@ -907,6 +926,16 @@ export async function start(
   const onMove = (ev: Pointer) => {
     if (ev.pointerType !== 'mouse' || e.rig.moving) return;
     const at = nav.get().at;
+    if (at === 'shows') {
+      cursor(
+        under(objectAt(ev), tickets.group)
+          ? ev.clientX - ev.rect.left < ev.rect.width / 2
+            ? 'w-resize'
+            : 'e-resize'
+          : 'zoom-out',
+      );
+      return;
+    }
     if (at === 'passport' || at === 'photos' || at === 'print') {
       const a = bookAt(ev.clientX, ev.clientY, ev.rect);
       cursor(
@@ -943,7 +972,9 @@ export async function start(
       new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1),
       cam,
     );
-    return ray.intersectObjects([e.room.root, e.passport.group, e.binder.group], true)[0]?.object ?? null;
+    return (
+      ray.intersectObjects([e.room.root, e.passport.group, e.binder.group, tickets.group], true)[0]?.object ?? null
+    );
   };
   let pressAt: { x: number; y: number; obj: THREE.Object3D | null; id: number } | null = null;
   // what a click at this point does inside a book, from the book's own geometry (the same answer drives the cursor):
@@ -973,6 +1004,11 @@ export async function start(
 
   const pick = (obj: THREE.Object3D | null, n: Pointer) => {
     const at = nav.get().at;
+    if (at === 'shows') {
+      if (!under(obj, tickets.group)) nav.up();
+      else send({ type: 'turn', book: 'tickets', delta: n.clientX - n.rect.left < n.rect.width / 2 ? -1 : 1 });
+      return;
+    }
     if (at === 'screen') {
       if (!under(obj, e.room.monitor)) nav.up();
       return;
@@ -1034,8 +1070,10 @@ export async function start(
         cam,
       );
       const hit = ray
-        .intersectObjects([e.room.root, e.passport.group, e.binder.group], true)
-        .find((h) => h.object.visible || h.object === e.passport.hit || h.object === e.bhit);
+        .intersectObjects([e.room.root, e.passport.group, e.binder.group, tickets.group], true)
+        .find(
+          (h) => h.object.visible || h.object === e.passport.hit || h.object === e.bhit || h.object === tickets.hit,
+        );
       if (!hit || (!targetOf(hit.object) && !under(hit.object, e.passport.group))) continue;
       pressAt = { x: n.clientX, y: n.clientY, obj: hit.object, id: n.pointerId };
       return;
@@ -1064,11 +1102,16 @@ export async function start(
     });
   return (event: Input) => {
     switch (event.type) {
+      case 'keys':
+        tools.keys.input(event.feedback, clock.now());
+        invalidate();
+        break;
       case 'place':
         enter(event.place);
         break;
       case 'visible':
         visible = event.value;
+        if (visible) invalidate();
         break;
       case 'pointer':
         if (started) pointer(event);

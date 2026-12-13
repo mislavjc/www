@@ -280,6 +280,27 @@
 .phone-prompt {
   flex: 1 0 auto;
 }
+.sys.still-room:has(.still-ticket) {
+  flex-wrap: wrap;
+  justify-content: center;
+  white-space: normal;
+  width: min(400px, 100% - 24px);
+}
+.still-ticket {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: center;
+  padding-block: 8px;
+}
+.still-ticket output {
+  flex: 1;
+}
+.sys .still-ticket button {
+  min-width: 44px;
+  font-size: 22px;
+  justify-content: center;
+}
 .phone-prompt + .phone-prompt::before,
 .phone-back::after {
   content: '';
@@ -336,9 +357,12 @@
   .phone-hud {
     padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
   }
-  .phone-hud[data-at='print'] .phone-back {
+  .phone-hud:is([data-at='print'], [data-at='table']) .phone-back {
     padding-inline: 6px;
     gap: 2px;
+  }
+  .phone-hud[data-at='table'] .phone-back svg {
+    display: none;
   }
 }
 @media (max-width: 759px), (pointer: coarse) and (max-height: 540px) {

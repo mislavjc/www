@@ -1,14 +1,14 @@
 import { nav, phoneQuery } from '../nav';
 import { roomPlace, same } from '../places';
 import { room, domRefs } from '../store';
-import { flip, turnBinder } from '../actions';
+import { cycleTicket, flip, turnBinder } from '../actions';
 import { clock } from '../engine/clock';
 import { zagrebLabel } from '../engine/zagreb';
 import { perf } from '../perf';
 import { breakRoom } from '../system/Broken';
 import { HIC_OK, Monitor } from '../engine/monitor';
-import { deskTargets } from './state';
-import type { Dispatch, Input, Output, Start } from './protocol';
+import { deskTargets, ticketTarget } from './state';
+import type { Dispatch, Input, Output, Start, KeyFeedback } from './protocol';
 
 const q = new URLSearchParams(location.search);
 const t0 = performance.now();
@@ -32,6 +32,7 @@ export function pickDesk(event: MouseEvent) {
     : (event.clientY - box.top - box.height / 2) / scale + height / 2;
   const inside = (l: number, t: number, r: number, b: number) => x >= l && x <= r && y >= t && y <= b;
   if (portrait ? inside(60, 464, 540, 731) : inside(730, 76, 1190, 333)) nav.go(deskTargets.monitor.go);
+  else if (portrait ? inside(0, 914, 148, 983) : inside(630, 513, 810, 569)) nav.go(ticketTarget.go);
   else if (portrait ? inside(448, 785, 583, 870) : inside(1118, 403, 1235, 457)) nav.go(deskTargets.passport.go);
   else if (
     portrait
@@ -51,6 +52,7 @@ export const ui2d = {
   },
 };
 export let engine: {
+  keys: (feedback: KeyFeedback) => void;
   moving: boolean;
   monitor: Monitor;
   rig: { moving: boolean; t0: number; dur: number };
@@ -123,6 +125,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
       case 'targets': {
         const monitor = new Monitor(canvas, event.mode, (msg, transfer) => dispatch(msg, transfer), !!worker);
         engine = {
+          keys: (feedback) => dispatch({ type: 'keys', feedback }),
           monitor,
           moving: false,
           rig: { moving: false, t0: 0, dur: 0 },
@@ -141,7 +144,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
         nav.arrived(event.place);
         break;
       case 'turn':
-        (event.book === 'passport' ? flip : turnBinder)(event.delta, 'click');
+        (event.book === 'passport' ? flip : event.book === 'tickets' ? cycleTicket : turnBinder)(event.delta, 'click');
         break;
       case 'state':
         room.set(event.state);

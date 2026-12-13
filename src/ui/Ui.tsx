@@ -1,8 +1,11 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { Button } from '@ui-sdk/react/button';
+import { roomSound } from '../roomSound';
 import { createPortal } from 'react-dom';
 import { nav, phoneQuery, usePlace, useHere, parse, same, type Place } from '../nav';
 import { room, useRoom, domRefs, type Target } from '../store';
-import { flip, cycleRecord, turnBinder, cyclePrint } from '../actions';
+import { flip, cycleRecord, turnBinder, cyclePrint, cycleTicket } from '../actions';
+import { showLabel } from '../tickets/shows';
 import type { PageSource } from '../engine/pages';
 import { PHOTO, caption as printCaption } from '../binder3d/photos';
 import { SPREAD_COUNT } from '../passport40/spreads';
@@ -15,6 +18,7 @@ import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { Tooltip, TooltipContent, createTooltipController } from '@ui-sdk/react/tooltip';
 import { PhoneSafari } from '../screen/PhoneSafari';
 import { usePhoneScreen, useTab } from '../screen/Screen';
+import { pressKey } from '../hud/keys';
 
 // the scene's hover label: one shared tooltip, anchored to the point over the hovered object the frame loop projects
 const tagTip = createTooltipController<string>();
@@ -31,6 +35,8 @@ function placeTitle(p: Place, targets: Target[]) {
   switch (p.at) {
     case 'desk':
       return 'At the desk';
+    case 'shows':
+      return showLabel(p.n);
     case 'screen':
       return 'At the screen: ' + byId[p.tab].word;
     case 'table':
@@ -123,11 +129,49 @@ function SceneTooltip({ targets, disabled }: { targets: Target[]; disabled: bool
 // the pill's buttons take focus when clicked, and a toolbar moves focus between its buttons on ←/→: in a book the
 // arrows always turn the page, so the pill hands them to the same page model the room's keys use
 const arrows = (turn: (d: number, src: PageSource) => void) => (e: React.KeyboardEvent) => {
-  if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (
+    e.defaultPrevented ||
+    e.nativeEvent.isComposing ||
+    (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.shiftKey
+  )
+    return;
   e.preventDefault();
   e.stopPropagation();
+  pressKey(e.nativeEvent);
   turn(e.key === 'ArrowRight' ? 1 : -1, e.repeat ? 'repeat' : 'key');
 };
+function RoomSounds() {
+  const on = useSyncExternalStore(roomSound.subscribe, roomSound.enabled);
+  useEffect(() => {
+    if (!on) return;
+    const off = nav.subscribe(roomSound.stopVinyl);
+    const arrived = nav.subscribeHere(() => {
+      if (nav.here().at === 'record') roomSound.play('vinyl');
+    });
+    return () => {
+      off();
+      arrived();
+      roomSound.mute();
+    };
+  }, [on]);
+  return (
+    <Button
+      className="room-sound"
+      type="button"
+      aria-label="Room sounds"
+      title={on ? 'Mute room sounds' : 'Enable room sounds'}
+      aria-pressed={on}
+      onClick={(e) => roomSound.toggle(e.nativeEvent)}
+    >
+      <Icon name={on ? 'sound' : 'muted'} size={18} />
+    </Button>
+  );
+}
+
 export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
   const place = usePlace();
   const here = useHere();
@@ -230,7 +274,7 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     const cv = () => document.querySelector('#root canvas');
     const inBook = () => {
       const a = nav.get().at;
-      return a === 'passport' || a === 'photos' || a === 'print';
+      return a === 'passport' || a === 'photos' || a === 'print' || a === 'shows';
     };
     const onDown = (e: PointerEvent) => {
       start = e.isPrimary && e.button === 0 && inBook() && e.target === cv() ? e : null;
@@ -249,6 +293,7 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
         if (a === 'passport') flip(d, 'swipe');
         else if (a === 'photos') turnBinder(d, 'swipe');
         else if (a === 'print') cyclePrint(d, 'swipe');
+        else if (a === 'shows') cycleTicket(d, 'swipe');
       }
     };
     addEventListener('pointerdown', onDown);
@@ -272,6 +317,7 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
 
   return (
     <div id="ui">
+      {!fallback && place.at !== 'screen' && <RoomSounds />}
       {cap.current && createPortal(<Caption />, cap.current)}
       <SceneTooltip targets={targets} disabled={phone || !!rec} />
       <Toolbar
