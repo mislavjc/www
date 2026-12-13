@@ -5,10 +5,28 @@ import type * as THREE from 'three';
 // exposes EXT_disjoint_timer_query_webgl2, the GPU time of the frame
 type Q = WebGLQuery;
 const p = (a: number[], k: number) => a[Math.min(a.length - 1, Math.floor(a.length * k))] ?? 0;
+const sampleLimit = 600;
+function samples() {
+  const values: number[] = [];
+  let next = 0;
+  return {
+    values,
+    add(value: number) {
+      values[next] = value;
+      next = (next + 1) % sampleLimit;
+    },
+    reset() {
+      values.length = next = 0;
+    },
+  };
+}
+const intervals = samples(),
+  cpuTimes = samples(),
+  gpuTimes = samples();
 export const perf = {
-  frames: [] as number[],
-  cpu: [] as number[],
-  gpu: [] as number[],
+  frames: intervals.values,
+  cpu: cpuTimes.values,
+  gpu: gpuTimes.values,
   last: 0,
   renders: 0,
   tti: 0,
@@ -16,13 +34,18 @@ export const perf = {
   info: { calls: 0, tris: 0, tex: 0, geo: 0, programs: 0, dpr: 1, gpuMs: -1 },
   timer: undefined as { ext: { TIME_ELAPSED_EXT: number; GPU_DISJOINT_EXT: number } | null; open: Q[] } | undefined,
   reset() {
-    this.frames = [];
-    this.cpu = [];
-    this.gpu = [];
+    intervals.reset();
+    cpuTimes.reset();
+    gpuTimes.reset();
+  },
+  record(cpu: number, interval?: number) {
+    this.renders++;
+    cpuTimes.add(cpu);
+    if (interval !== undefined) intervals.add(interval);
   },
   frame(moving: boolean, render: () => void, gl: THREE.WebGLRenderer) {
     const now = performance.now();
-    if (this.was) this.frames.push(now - this.last);
+    const interval = this.was ? now - this.last : undefined;
     this.last = now;
     this.was = moving;
     const ctx = gl.getContext() as WebGL2RenderingContext;
@@ -33,7 +56,7 @@ export const perf = {
       const q = t.open.shift()!;
       if (!ctx.getParameter(t.ext.GPU_DISJOINT_EXT)) {
         const ms = ctx.getQueryParameter(q, ctx.QUERY_RESULT) / 1e6;
-        this.gpu.push(ms);
+        gpuTimes.add(ms);
         this.info.gpuMs = ms;
       }
       ctx.deleteQuery(q);
@@ -47,8 +70,8 @@ export const perf = {
     gl.info.reset();
     const c0 = performance.now();
     render();
-    this.cpu.push(performance.now() - c0);
-    this.renders++;
+    const cpu = performance.now() - c0;
+    this.record(cpu, interval);
     if (q && t.ext) {
       ctx.endQuery(t.ext.TIME_ELAPSED_EXT);
       t.open.push(q);
@@ -62,6 +85,7 @@ export const perf = {
       programs: gl.info.programs?.length ?? 0,
       dpr: gl.getPixelRatio(),
     };
+    return { cpu, interval };
   },
   stats() {
     const s = this.frames.toSorted((a, b) => a - b),

@@ -156,9 +156,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
         if (!engine) return;
         const { monitor } = engine;
         if (worker) {
-          perf.renders++;
-          perf.cpu.push(event.cpu);
-          if (event.interval !== undefined) perf.frames.push(event.interval);
+          perf.record(event.cpu, event.interval);
           perf.info = event.info;
         }
         engine.moving = event.moving;

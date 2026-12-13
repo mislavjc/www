@@ -839,7 +839,6 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
     const hiddenScreen = !rig.moving && (at === 'shelf' || at === 'record' || at === 'print');
 
     const quad = hiddenScreen ? null : monitor.sync(cam, size.width, size.height);
-    const before = perf.frames.length;
     const dof = e.dof;
     // depth of field at rest: on the screen at the desk; on a pulled record, stronger and with the room dimmed behind
     const out = records.out,
@@ -868,7 +867,7 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
       adaptive && (active || e.software) ? Math.min(dpr, Math.sqrt(pixels / (size.width * size.height))) : dpr;
     if (gl.getPixelRatio() !== target) gl.setDrawingBufferSize(size.width, size.height, target);
     if (dof && !active) dof.setSize(gl.domElement.width, gl.domElement.height);
-    perf.frame(
+    const { cpu, interval } = perf.frame(
       moving,
       () => {
         if (dof) dof.render(gl, scene, cam, active);
@@ -887,13 +886,13 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
       interactive: monitor.interactive,
       moving,
       remaining: rig.moving ? Math.max(0, rig.t0 + rig.dur - clock.now()) : 0,
-      cpu: perf.cpu.at(-1) ?? 0,
-      interval: perf.frames.length > before ? perf.frames.at(-1) : undefined,
+      cpu,
+      interval,
       info: perf.info,
     });
   }
   const cursor = (value: string) => send({ type: 'cursor', value });
-  const onMove = (ev: Pointer, object: THREE.Object3D | null) => {
+  const onMove = (ev: Pointer) => {
     if (ev.pointerType !== 'mouse' || e.rig.moving) return;
     const at = nav.get().at;
     if (at === 'passport' || at === 'photos' || at === 'print') {
@@ -911,7 +910,7 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
       );
       return;
     }
-    const t = targetOf(object);
+    const t = targetOf(objectAt(ev));
     if ((t?.id ?? null) !== store.get().hover) {
       store.set({ hover: t?.id ?? null });
       invalidate();
@@ -927,6 +926,13 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
   };
 
   const ray = new THREE.Raycaster();
+  const objectAt = ({ clientX, clientY, rect: r }: Pointer) => {
+    ray.setFromCamera(
+      new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1),
+      cam,
+    );
+    return ray.intersectObjects([e.room.root, e.passport.group, e.binder.group], true)[0]?.object ?? null;
+  };
   let pressAt: { x: number; y: number; obj: THREE.Object3D | null; id: number } | null = null;
   // what a click at this point does inside a book, from the book's own geometry (the same answer drives the cursor):
   // a page turns that way (split at the spine, out past the edges), a print lifts, anything else goes up. The leaves
@@ -998,17 +1004,13 @@ export async function start(init: Start, send: Send, model?: Promise<Response>, 
 
       return;
     }
-    const r = n.rect;
-    ray.setFromCamera(
-      new THREE.Vector2(((n.clientX - r.left) / r.width) * 2 - 1, -((n.clientY - r.top) / r.height) * 2 + 1),
-      cam,
-    );
-    const obj = ray.intersectObjects([e.room.root, e.passport.group, e.binder.group], true)[0]?.object ?? null;
-    if (n.kind === 'pointermove') return onMove(n, obj);
+    if (n.kind === 'pointermove') return onMove(n);
     if (!n.isPrimary || n.button > 0) return;
+    const obj = objectAt(n);
     pressAt = { x: n.clientX, y: n.clientY, obj, id: n.pointerId };
     if (targetOf(obj) || under(obj, e.passport.group)) return;
-    const recent = n.recent,
+    const r = n.rect,
+      recent = n.recent,
       seen = new Set<number>();
     for (let i = recent.length - 1; i >= 0; i--) {
       const y = n.clientY - recent[i];
