@@ -50,6 +50,7 @@ const DEST: Record<Place['at'], string> = {
 
 // moving: the camera is still more than LEAD ms from where the visitor asked to be (or hasn't set off yet)
 function travelling(place: Place, here: Place) {
+  if (place.at === 'shows' && here.at === 'shows') return false;
   const rig = engine?.rig,
     rem = rig?.moving ? rig.t0 + rig.dur - clock.now() : 0;
   // before the room is up (a header link pressed on a cold load) the pill already says where it's going

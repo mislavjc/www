@@ -52,6 +52,7 @@ export const ui2d = {
   },
 };
 export let engine: {
+  ticketDrag: (amount: number) => void;
   keys: (feedback: KeyFeedback) => void;
   moving: boolean;
   monitor: Monitor;
@@ -125,6 +126,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
       case 'targets': {
         const monitor = new Monitor(canvas, event.mode, (msg, transfer) => dispatch(msg, transfer), !!worker);
         engine = {
+          ticketDrag: (amount) => dispatch({ type: 'ticketDrag', amount }),
           keys: (feedback) => dispatch({ type: 'keys', feedback }),
           monitor,
           moving: false,

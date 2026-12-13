@@ -37,6 +37,7 @@ export type Picture = {
 };
 export type KeyFeedback = { kind: 'down' | 'up'; key: string } | { kind: 'hint'; keys: string[] } | { kind: 'reset' };
 export type Input =
+  | { type: 'ticketDrag'; amount: number }
   | { type: 'keys'; feedback: KeyFeedback }
   | Pointer
   | Picture

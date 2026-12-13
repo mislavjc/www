@@ -39,7 +39,7 @@ export function cycleTicket(d: number, src: PageSource = 'button') {
   const p = nav.get();
   if (p.at !== 'shows' || !ticketGate(src)) return;
   nav.go(stepTicket(p.n, d), 'replace');
-  roomSound.play('page');
+  roomSound.play('ticket');
 }
 // back from the first spread closes the book (it stays here, closed, until turned open again or left)
 export function flip(d: number, src: PageSource = 'button') {

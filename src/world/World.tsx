@@ -681,7 +681,7 @@ export async function start(
     current = place;
     const was = prev;
     prev = place;
-    tickets.show(place.at === 'shows' ? place.n : 0);
+    tickets.show(place.at === 'shows' ? place.n : 0, clock.now(), reduced);
     if ((place.at === 'shows' || place.at === 'screen') && was?.at === place.at) {
       if (!e.rig.moving) nav.arrived(place);
       invalidate();
@@ -891,7 +891,9 @@ export async function start(
       slow = 0;
     }
     dof?.set(!camMoving && !active && (atRec || (nav.here().at === 'desk' && at === 'desk')), e.software);
-    const moving = tools.keys.update(bnow) || seatGo || camMoving || rec || pp || bm || fading || !!dof?.fading;
+    const turningTicket = tickets.update(bnow);
+    const moving =
+      tools.keys.update(bnow) || turningTicket || seatGo || camMoving || rec || pp || bm || fading || !!dof?.fading;
     const dpr = size.dpr;
     const pixels = e.software || slow >= 4 ? (active ? 125000 : 840000) : missed >= 3 ? 540000 : 1350000;
     const target =
@@ -1102,6 +1104,12 @@ export async function start(
     });
   return (event: Input) => {
     switch (event.type) {
+      case 'ticketDrag':
+        if (current.at === 'shows' && !reduced) {
+          tickets.drag(event.amount, clock.now());
+          invalidate();
+        }
+        break;
       case 'keys':
         tools.keys.input(event.feedback, clock.now());
         invalidate();
@@ -1110,6 +1118,7 @@ export async function start(
         enter(event.place);
         break;
       case 'visible':
+        if (visible === event.value) break;
         visible = event.value;
         if (visible) invalidate();
         break;

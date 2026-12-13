@@ -274,6 +274,7 @@ export function pressKey(e: KeyboardEvent) {
   engine?.keys({ kind: 'down', key });
 }
 function reset() {
+  if (!held.size && !focused && !hovered) return;
   held.clear();
   focused = hovered = '';
   engine?.keys({ kind: 'reset' });

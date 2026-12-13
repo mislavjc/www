@@ -64,7 +64,7 @@ function Caption() {
   const spread = useRoom((s) => s.spread);
   const targets = useRoom((s) => s.targets);
   const title = placeTitle(place, targets);
-  const moving = !same(place, here);
+  const moving = !same(place, here) && !(place.at === 'shows' && here.at === 'shows');
   const recs = targets.filter((t) => t.in === 'shelf');
   const pn =
     place.at === 'record'
@@ -271,32 +271,57 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     // in a book (passport, binder, a lifted print), a horizontal swipe across the stage turns a page (left: next, right: back); the click that
     // follows a swipe is ignored by the scene (it moved more than 6 px)
     let start: PointerEvent | null = null;
+    let dragging = false;
+    let ticketWidth = 1;
     const cv = () => document.querySelector('#root canvas');
     const inBook = () => {
       const a = nav.get().at;
       return a === 'passport' || a === 'photos' || a === 'print' || a === 'shows';
     };
     const onDown = (e: PointerEvent) => {
-      start = e.isPrimary && e.button === 0 && inBook() && e.target === cv() ? e : null;
+      if (!e.isPrimary) return;
+      start = e.button === 0 && inBook() && e.target === cv() ? e : null;
+      if (start && nav.get().at === 'shows') {
+        if (e.isTrusted) (e.target as Element).setPointerCapture(e.pointerId);
+        const rect = stage.getBoundingClientRect();
+        ticketWidth = Math.min(rect.width * 0.86, rect.height * 1.04);
+      }
+    };
+    const onMove = (e: PointerEvent) => {
+      if (start?.pointerId !== e.pointerId || nav.get().at !== 'shows' || reduced()) return;
+      const dx = start.clientX - e.clientX,
+        dy = start.clientY - e.clientY;
+      if (!dragging && (Math.abs(dx) <= (e.pointerType === 'touch' ? 10 : 6) || Math.abs(dx) < Math.abs(dy) * 1.2))
+        return;
+      dragging = true;
+      engine?.ticketDrag(dx / ticketWidth);
     };
     const cancel = () => {
+      if (dragging) engine?.ticketDrag(0);
+      dragging = false;
       start = null;
     };
+    const cancelOnTravel = nav.subscribe(cancel);
     const onUp = (e: PointerEvent) => {
       if (start?.pointerId !== e.pointerId) return;
       const dx = e.clientX - start.clientX,
         dy = e.clientY - start.clientY;
-      cancel();
       if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         const d = dx < 0 ? 1 : -1,
           a = nav.get().at;
         if (a === 'passport') flip(d, 'swipe');
         else if (a === 'photos') turnBinder(d, 'swipe');
         else if (a === 'print') cyclePrint(d, 'swipe');
-        else if (a === 'shows') cycleTicket(d, 'swipe');
+        else if (a === 'shows') {
+          dragging = false;
+          cycleTicket(d, 'swipe');
+        }
       }
+      cancel();
     };
     addEventListener('pointerdown', onDown);
+    addEventListener('pointermove', onMove, { passive: true });
+    addEventListener('blur', cancel);
     addEventListener('pointerup', onUp);
     addEventListener('pointercancel', cancel);
     document.addEventListener('click', onClick);
@@ -307,7 +332,10 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
       removeEventListener('scroll', rememberScroll);
       removeEventListener('resize', align);
       off();
+      cancelOnTravel();
       removeEventListener('pointerdown', onDown);
+      removeEventListener('pointermove', onMove);
+      removeEventListener('blur', cancel);
       removeEventListener('pointerup', onUp);
       removeEventListener('pointercancel', cancel);
       document.removeEventListener('click', onClick);

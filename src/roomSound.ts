@@ -1,45 +1,25 @@
-type Cue = 'key' | 'page' | 'vinyl';
+const takes = { key: 2, ticket: 3, page: 2, vinyl: 1 };
+type Cue = keyof typeof takes;
 type Voice = { source: AudioBufferSourceNode; gain: GainNode; releasing?: boolean };
-
-function synth(ctx: AudioContext, cue: Cue) {
-  const duration = cue === 'key' ? 0.046 : cue === 'page' ? 0.34 : 1.6;
-  const rate = 24000;
-  const buffer = ctx.createBuffer(1, duration * rate, rate);
-  const samples = buffer.getChannelData(0);
-  let low = 0;
-  let mid = 0;
-  let dust = 0;
-  for (let i = 0; i < samples.length; i++) {
-    const t = i / rate;
-    const noise = Math.random() * 2 - 1;
-    low += 0.08 * (noise - low);
-    mid += 0.5 * (noise - mid);
-    const grain = mid - low;
-    let value: number;
-    if (cue === 'key') {
-      const body = Math.sin(2 * Math.PI * 490 * t) + 0.44 * Math.sin(2 * Math.PI * 1220 * t);
-      value = (0.048 * body + 0.081 * grain) * Math.exp(-128 * t);
-      if (t > 0.022) value += 0.03 * grain * Math.exp(-230 * (t - 0.022));
-    } else if (cue === 'page') {
-      const lift = Math.exp(-(((t - 0.078) / 0.043) ** 2));
-      const settle = Math.exp(-(((t - 0.225) / 0.058) ** 2));
-      value = (0.027 * grain + 0.035 * low) * lift + (0.016 * grain + 0.058 * low) * settle;
-      value *= 1 + 0.23 * Math.sin(290 * t + 650 * t * t);
-    } else {
-      if (Math.random() < 19 / rate) dust = 0.012 + 0.042 * Math.random();
-      dust *= 0.965;
-      value = 0.003 * low + (0.0018 + dust) * grain;
-    }
-    const fade = cue === 'vinyl' ? 0.09 : 0.004;
-    samples[i] = value * Math.min(1, t / (cue === 'key' ? 0.001 : fade), (samples.length - 1 - i) / rate / fade);
-  }
-  return buffer;
-}
 
 let context: AudioContext | undefined;
 const listeners = new Set<() => void>();
 const voices = new Map<Cue, Voice>();
-const buffers = new Map<Cue, AudioBuffer>();
+const buffers = new Map<Cue, { buffer: AudioBuffer; next: number }>();
+let loading: AbortController | undefined;
+
+async function load(ctx: AudioContext, signal: AbortSignal) {
+  const cues = Object.keys(takes) as Cue[];
+  await Promise.allSettled(
+    cues.map(async (cue) => {
+      const response = await fetch(`/sounds/${cue}.wav`, { signal });
+      if (!response.ok || signal.aborted) return;
+      const buffer = await ctx.decodeAudioData(await response.arrayBuffer());
+      if (context === ctx) buffers.set(cue, { buffer, next: 0 });
+    }),
+  );
+  if (context === ctx && !buffers.size) mute();
+}
 
 function changed() {
   listeners.forEach((fn) => fn());
@@ -67,6 +47,8 @@ function mute() {
   const ctx = context;
   if (!ctx) return;
   context = undefined;
+  loading?.abort();
+  loading = undefined;
   document.removeEventListener('visibilitychange', onVisibility);
   window.removeEventListener('pagehide', mute);
   ctx.removeEventListener('statechange', onStateChange);
@@ -102,6 +84,8 @@ function toggle(event: Event) {
     };
     ctx.addEventListener('statechange', onStateChange);
     void ctx.resume().catch(failed);
+    loading = new AbortController();
+    void load(ctx, loading.signal).catch(failed);
     changed();
   } catch {
     mute();
@@ -110,14 +94,16 @@ function toggle(event: Event) {
 
 function play(cue: Cue) {
   const ctx = context;
-  if (!ctx || ctx.state !== 'running' || document.hidden || voices.has(cue)) return;
+  if (!ctx || ctx.state !== 'running' || document.hidden) return;
+  if (cue === 'ticket') release(cue);
+  else if (voices.has(cue)) return;
   try {
-    const buffer = buffers.get(cue) ?? synth(ctx, cue);
-    buffers.set(cue, buffer);
+    const sample = buffers.get(cue);
+    if (!sample) return;
+    const duration = sample.buffer.duration / takes[cue];
     const source = ctx.createBufferSource();
     const gain = ctx.createGain();
-    source.buffer = buffer;
-    source.playbackRate.value = 0.95 + Math.random() * 0.1;
+    source.buffer = sample.buffer;
     source.connect(gain).connect(ctx.destination);
     source.addEventListener(
       'ended',
@@ -128,7 +114,8 @@ function play(cue: Cue) {
       },
       { once: true },
     );
-    source.start();
+    source.start(0, duration * sample.next, duration);
+    sample.next = (sample.next + 1) % takes[cue];
     voices.set(cue, { source, gain });
   } catch {
     mute();
