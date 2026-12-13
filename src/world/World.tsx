@@ -5,6 +5,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { same, parent, type Place } from '../places';
 import { createRoom, deskTargets, ticketTarget, type SceneTarget as Target } from './state';
 import { ticketStack, ticketPose } from '../tickets/stack';
+import { offset } from '../tickets/turn';
 import {
   options,
   type Input,
@@ -433,7 +434,7 @@ export async function start(
     new HDRLoader().loadAsync(BAKED ? ROOM + 'probe-desk-day.hdr' : '/assets/probe-desk.hdr'),
   ]);
   const tools = deskTools(reduced);
-  const tickets = ticketStack();
+  const tickets = ticketStack(() => aspect);
   const [gltf, probe] = await assets;
   const e = build();
   scene.add(e.room.root, e.passport.group, e.binder.group, tools.group, tickets.group);
@@ -929,13 +930,7 @@ export async function start(
     if (ev.pointerType !== 'mouse' || e.rig.moving) return;
     const at = nav.get().at;
     if (at === 'shows') {
-      cursor(
-        under(objectAt(ev), tickets.group)
-          ? ev.clientX - ev.rect.left < ev.rect.width / 2
-            ? 'w-resize'
-            : 'e-resize'
-          : 'zoom-out',
-      );
+      cursor(under(objectAt(ev), tickets.group) ? 'grab' : 'zoom-out');
       return;
     }
     if (at === 'passport' || at === 'photos' || at === 'print') {
@@ -1008,7 +1003,10 @@ export async function start(
     const at = nav.get().at;
     if (at === 'shows') {
       if (!under(obj, tickets.group)) nav.up();
-      else send({ type: 'turn', book: 'tickets', delta: n.clientX - n.rect.left < n.rect.width / 2 ? -1 : 1 });
+      else {
+        const delta = obj?.userData.ticket && current.at === 'shows' ? offset(current.n, obj.userData.ticket) : 0;
+        send({ type: 'turn', book: 'tickets', delta: delta || (n.clientX - n.rect.left < n.rect.width / 2 ? -1 : 1) });
+      }
       return;
     }
     if (at === 'screen') {
@@ -1056,6 +1054,10 @@ export async function start(
     }
     if (n.kind === 'pointermove') return onMove(n);
     if (!n.isPrimary || n.button > 0) return;
+    if (current.at === 'shows') {
+      cam.updateMatrixWorld();
+      tickets.group.updateMatrixWorld(true);
+    }
     const obj = objectAt(n);
     pressAt = { x: n.clientX, y: n.clientY, obj, id: n.pointerId };
     if (targetOf(obj) || under(obj, e.passport.group)) return;
@@ -1106,7 +1108,8 @@ export async function start(
     switch (event.type) {
       case 'ticketDrag':
         if (current.at === 'shows' && !reduced) {
-          tickets.drag(event.amount, clock.now());
+          pressAt = null;
+          tickets.drag(event.amount, clock.now(), event.velocity);
           invalidate();
         }
         break;

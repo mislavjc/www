@@ -160,13 +160,14 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
     var p = location.pathname.split('/')[1];
     var view = p === 'top-artists' ? 'shelf' : /^(table|passport|photographs|shows)$/.test(p) ? p : 'desk';
     var aspect = body.clientWidth / body.clientHeight;
-    var wide = {passport:4/3,photographs:1.72,table:3.05,shows:0.093/0.077}[view];
+    var wide = {passport:4/3,photographs:1.72,table:3.05}[view];
     var framing = aspect < 1 ? 'port' : aspect >= wide ? 'wide' : 'land';
+    if (view === 'shows') framing = aspect < .103/.152 ? 'port' : aspect < 1.32 ? 'land' : aspect < .247/.11 ? 'fan' : 'wide';
     var touchLand = phone.matches && view === 'desk' && aspect >= 1;
     if (touchLand) framing = 'touch';
     po.toggleAttribute('data-touch-land', touchLand);
     var k = view + '-' + framing + (night ? '-night' : '');
-    var src = '/poster/' + k + '.webp?' + (/^(desk|table|shows)$/.test(view) ? 'bill' : 'retro3');
+    var src = '/poster/' + k + '.webp?' + (view === 'shows' ? 'fan' : /^(desk|table)$/.test(view) ? 'bill' : 'retro3');
     if (image.getAttribute('src') === src) return;
     po.querySelector('output').textContent = '';
     if (detail) detail.remove();

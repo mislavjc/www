@@ -4,6 +4,7 @@ import { nav, phoneQuery, usePlace, useHere, parse, same, type Place } from '../
 import { room, useRoom, domRefs, type Target } from '../store';
 import { flip, cycleRecord, turnBinder, cyclePrint, cycleTicket } from '../actions';
 import { showLabel } from '../tickets/shows';
+import { fanFrame, swipeSteps } from '../tickets/turn';
 import type { PageSource } from '../engine/pages';
 import { PHOTO, caption as printCaption } from '../binder3d/photos';
 import { SPREAD_COUNT } from '../passport40/spreads';
@@ -242,7 +243,13 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     // follows a swipe is ignored by the scene (it moved more than 6 px)
     let start: PointerEvent | null = null;
     let dragging = false;
-    let ticketWidth = 1;
+    let step = 1,
+      velocity = 0,
+      lastTime = 0,
+      lastDistance = 0;
+    let vertical = false,
+      useY = false;
+    const still = reduced() || new URLSearchParams(location.search).has('reduced');
     const cv = () => document.querySelector('#root canvas');
     const inBook = () => {
       const a = nav.get().at;
@@ -253,39 +260,74 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
       start = e.button === 0 && inBook() && e.target === cv() ? e : null;
       if (start && nav.get().at === 'shows') {
         if (e.isTrusted) (e.target as Element).setPointerCapture(e.pointerId);
-        const rect = stage.getBoundingClientRect();
-        ticketWidth = Math.min(rect.width * 0.86, rect.height * 1.04);
+        const rect = (e.target as Element).getBoundingClientRect();
+        const frame = fanFrame(rect.width / rect.height);
+        step = rect.width * frame.step;
+        const y = e.clientY - rect.top - rect.height / 2;
+        vertical =
+          frame.vertical && Math.abs(y) < step * 1.37 && Math.abs(e.clientX - rect.left - rect.width / 2) < step;
+        useY = false;
+        lastTime = e.timeStamp;
+        velocity = lastDistance = 0;
       }
     };
     const onMove = (e: PointerEvent) => {
-      if (start?.pointerId !== e.pointerId || nav.get().at !== 'shows' || reduced()) return;
+      if (start?.pointerId !== e.pointerId || nav.get().at !== 'shows') return;
       const dx = start.clientX - e.clientX,
         dy = start.clientY - e.clientY;
-      if (!dragging && (Math.abs(dx) <= (e.pointerType === 'touch' ? 10 : 6) || Math.abs(dx) < Math.abs(dy) * 1.2))
-        return;
+      if (!dragging) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) <= (e.pointerType === 'touch' ? 10 : 6)) return;
+        useY = Math.abs(dy) > Math.abs(dx);
+        if (useY && !vertical) return;
+      }
       dragging = true;
-      engine?.ticketDrag(dx / ticketWidth);
+      const distance = (useY ? dy : dx) / step;
+      const dt = e.timeStamp - lastTime;
+      if (dt > 0) {
+        const v = ((distance - lastDistance) * 1000) / dt;
+        velocity += Math.min(1, dt / 44) * (v - velocity);
+        lastTime = e.timeStamp;
+        lastDistance = distance;
+      }
+      if (!still) engine?.ticketDrag(distance, velocity);
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (start && vertical && nav.get().at === 'shows' && e.touches.length === 1 && e.cancelable) e.preventDefault();
     };
     const cancel = () => {
       if (dragging) engine?.ticketDrag(0);
       dragging = false;
       start = null;
     };
-    const cancelOnTravel = nav.subscribe(cancel);
+    const syncGestures = () => {
+      cancel();
+      if (nav.get().at === 'shows') stage.addEventListener('touchmove', onTouchMove, { passive: false });
+      else stage.removeEventListener('touchmove', onTouchMove);
+    };
+    const cancelOnTravel = nav.subscribe(syncGestures);
+    syncGestures();
     const onUp = (e: PointerEvent) => {
       if (start?.pointerId !== e.pointerId) return;
       const dx = e.clientX - start.clientX,
         dy = e.clientY - start.clientY;
+      if (nav.get().at === 'shows') {
+        const distance = -(useY ? dy : dx) / step;
+        const speed = e.timeStamp - lastTime < 90 ? velocity : 0;
+        const count = swipeSteps(distance, speed);
+        if (count && (dragging || (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)))) {
+          if (!still) engine?.ticketDrag(distance, speed);
+          dragging = false;
+          cycleTicket(count, 'swipe');
+        }
+        cancel();
+        return;
+      }
       if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         const d = dx < 0 ? 1 : -1,
           a = nav.get().at;
         if (a === 'passport') flip(d, 'swipe');
         else if (a === 'photos') turnBinder(d, 'swipe');
         else if (a === 'print') cyclePrint(d, 'swipe');
-        else if (a === 'shows') {
-          dragging = false;
-          cycleTicket(d, 'swipe');
-        }
       }
       cancel();
     };
@@ -305,6 +347,7 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
       cancelOnTravel();
       removeEventListener('pointerdown', onDown);
       removeEventListener('pointermove', onMove);
+      stage.removeEventListener('touchmove', onTouchMove);
       removeEventListener('blur', cancel);
       removeEventListener('pointerup', onUp);
       removeEventListener('pointercancel', cancel);

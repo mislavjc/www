@@ -72,7 +72,7 @@ export function PhoneBar({ live }: { live: boolean }) {
             data-pid="up"
             onClick={() => (live ? nav.up() : nav.go({ at: 'desk' }))}
           >
-            <Icon name="arrow-left" size={17} />
+            <Icon name="arrow-left" size={14} />
             {live ? backLabel[place.at] : 'Desk'}
           </ToolbarButton>
         )}
@@ -102,7 +102,7 @@ export function PhoneBar({ live }: { live: boolean }) {
               }
               onClick={() => step(-1)}
             >
-              <Icon name="chevron-left" size={22} />
+              <Icon name="chevron-left" size={17} />
             </ToolbarButton>
             {shelf && open ? (
               <ToolbarButton data-pid={open.id} className="phone-detail phone-open" onClick={() => runPrompt(open)}>
@@ -139,7 +139,7 @@ export function PhoneBar({ live }: { live: boolean }) {
               aria-label={`Next ${name}`}
               onClick={() => step(1)}
             >
-              <Icon name="chevron-right" size={22} />
+              <Icon name="chevron-right" size={17} />
             </ToolbarButton>
           </>
         )}

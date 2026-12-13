@@ -3,6 +3,45 @@ import { PNG } from 'pngjs';
 
 import { button, openPhoto, test } from './room';
 
+test('compact phone controls keep separate touch targets and exposed tickets are tappable', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/?mode=day&reduced');
+  await expect(page.locator('html.live')).toBeVisible();
+  const toolbar = page.locator('.phone-row');
+  const check = async () => {
+    const bounds = await toolbar.boundingBox();
+    expect(bounds!.width).toBeLessThan(300);
+    let edge = 0;
+    for (const control of await toolbar.getByRole('button').all()) {
+      const rect = (await control.boundingBox())!;
+      expect(rect.x).toBeGreaterThanOrEqual(edge - 0.1);
+      expect(rect.width).toBeGreaterThanOrEqual(44);
+      expect(rect.height).toBeGreaterThanOrEqual(44);
+      edge = rect.x + rect.width;
+      expect(edge).toBeLessThanOrEqual(320);
+    }
+  };
+  await check();
+  await button(page, 'Shows').tap();
+  await expect(page.locator('.phone-detail')).toHaveText('Ticket 1 of 19');
+  await check();
+  await page
+    .locator('#stage')
+    .evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+  await page.touchscreen.tap(160, 365);
+  await expect(page.locator('.phone-detail')).toHaveText('Ticket 2 of 19');
+  await page.touchscreen.tap(160, 177);
+  await expect(page.locator('.phone-detail')).toHaveText('Ticket 1 of 19');
+  await button(page, 'Previous ticket').tap();
+  await expect(page.locator('.phone-detail')).toHaveText('Ticket 19 of 19');
+  await check();
+  await button(page, 'Table').tap();
+  await expect(button(page, 'Desk')).toBeVisible();
+  await check();
+});
+
 test('a cold poster tap survives startup and rotation', async ({ page }) => {
   let release!: () => void;
   const modules = new Promise<void>((resolve) => {
