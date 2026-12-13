@@ -295,6 +295,11 @@ function Address({ addr, onSelect, onReload, onChange, field }: Tools & { field:
           spellCheck={false}
           placeholder="Search projects or the web"
           value={draft ?? addr}
+          onMouseDown={(e) => {
+            if (e.button !== 0 || document.activeElement === e.currentTarget) return;
+            e.preventDefault();
+            e.currentTarget.focus({ preventScroll: true });
+          }}
           onFocus={(e) => {
             e.currentTarget.select();
           }}
