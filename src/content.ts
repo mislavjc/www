@@ -1,4 +1,4 @@
-export type ProjectId = 'stamped' | 'doseg' | 'constellator' | 'photography' | 'cadro' | 'acj' | 'logokod';
+import type { Site as ProjectId } from './places';
 
 export type Kind = 'site' | 'object' | 'job' | 'social' | 'mail';
 export type ObjectId = 'passport' | 'globe' | 'artists' | 'photos' | 'tickets' | 'receipt';
@@ -193,10 +193,7 @@ export const items: Item[] = [
     object: 'photos',
     href: '/photographs',
     title: 'Photographs',
-    caption:
-      new URLSearchParams(location.search).get('photos') === 'wall'
-        ? 'Photographs, all 3,262'
-        : 'Photographs, a selection',
+    caption: 'Photographs, a selection',
     meta: '3,262 photographs · 16 Oct 2024 – 11 Apr 2026',
     thumbs: ['/photo/t1.jpg', '/photo/t2.jpg', '/photo/t3.jpg'],
   },
@@ -274,40 +271,3 @@ export const items: Item[] = [
 ];
 
 export const byId = Object.fromEntries(items.map((i) => [i.id, i])) as Record<string, Item>;
-export const sites = items.filter((i) => i.kind === 'site');
-export const objects = items.filter((i) => i.kind === 'object');
-// the one order of the places past the desk: the shelf first (it's in the room), then the things on the table in the
-// sentence's order. The places bar and the caption's "object N of 6" both read it.
-export const objectOrder = [
-  ...objects.filter((o) => o.object === 'artists'),
-  ...objects.filter((o) => o.object !== 'artists'),
-];
-export const jobs = items.filter((i) => i.kind === 'job');
-export const socials = items.filter((i) => i.kind === 'social');
-
-export type Run = string | { ref: string; before?: string; after?: string };
-const list = (xs: Item[], clause = false): Run[] =>
-  xs.flatMap((x, i) => {
-    const sep = i === 0 ? '' : i === xs.length - 1 ? ' and ' : ', ';
-    const runs: Run[] = [];
-    if (sep) runs.push(sep);
-    if (clause && x.before) runs.push(x.before);
-    runs.push({ ref: x.id });
-    if (clause && x.after) runs.push(x.after);
-    return runs;
-  });
-
-export const paragraphs: Run[][] = [
-  [
-    'I’m Mislav Jovanic, a software engineer in Zagreb, currently founding engineer at ',
-    { ref: jobs[0].id },
-    '. Before that: ',
-    ...list(jobs.slice(1)),
-    '.',
-  ],
-  ['I made ', ...list(sites), '. They open in the browser below.'],
-  ['I also keep things: ', ...list(objects, true), '. They go on the table.'],
-  ['Write to ', { ref: 'mail' }, ', or find me on ', ...list(socials), '.'],
-];
-
-export const slug = (it: Item) => (it.kind === 'site' ? it.id : it.href.replace('/', ''));

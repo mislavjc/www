@@ -41,6 +41,36 @@ test('local context loss stops monitor paints and leaves the poster', async ({
   ).toBe(0);
 });
 
+test('Project tabs move focus separately from selection and keep visited frames', async ({
+  page,
+}) => {
+  await page.goto('/doseg?screen=css3d&mode=day');
+  const tabs = page.getByRole('tab');
+  const doseg = tabs.nth(1);
+  const frame = page.locator('iframe[src="/__site/doseg/"]');
+  await expect(frame).toBeVisible();
+  const doc = await frame.contentFrame().getByText('Doseg').elementHandle();
+  await doc.evaluate(() => history.replaceState(null, '', '/map'));
+  await expect(page.getByText('doseg.hr/map')).toBeVisible();
+  await doseg.focus();
+  await page.keyboard.press('Home');
+  await expect(tabs.first()).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(tabs.last()).toBeFocused();
+  await expect(doseg).toHaveAttribute('aria-selected', 'true');
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/constellator\?/);
+  await expect(frame).toBeHidden();
+  await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
+  await expect(page).toHaveURL(/\/doseg\?/);
+  await expect(frame).toBeVisible();
+  expect(await doc.evaluate((node) => node.isConnected)).toBe(true);
+  await expect(page.getByText('doseg.hr/map')).toBeVisible();
+});
+
 test('Photography stays interactive inside HTML-in-canvas', async ({
   page,
 }) => {
