@@ -13,11 +13,8 @@ const subscribe = (notify: () => void) => {
 };
 export const usePhoneScreen = () => useSyncExternalStore(subscribe, () => phoneQuery.matches);
 
-// The monitor: macOS with Safari (WWW-9's SafariDesk, 1600x900 CSS px), seven project tabs, the address bar showing the
-// URL, and the page inside. It renders into the DOM element the room draws onto the screen (HTML-in-canvas), so the
-// tabs and pages are real DOM: clickable when seated, scrollable, repainted on change. Constellator is the live page
-// (our own DOM); the others are live sites through the proxy, each with a full-page capture: their sites can't be drawn into a canvas from an iframe
-// (cross-origin content is never painted into WebGL), so a capture is what HTML-in-canvas can show.
+// Safari is real DOM, drawn into the monitor or projected over it. Constellator runs here;
+// the other projects use same-origin frames through the proxy, with captures as fallbacks.
 export const tabOf = (p = nav.get()): ProjectId | null => (p.at === 'screen' ? p.tab : null);
 let lastTab: ProjectId = tabOf() ?? 'photography';
 export const selectTab = (t: ProjectId) =>
@@ -193,6 +190,8 @@ export function mountScreen(el: HTMLElement, onChange: () => void) {
   const root = createRoot(el);
   root.render(<Screen onChange={onChange} />);
   return () => {
+    el.removeEventListener('scroll', onChange, true);
+    el.removeEventListener('load', onChange, true);
     st.remove();
     queueMicrotask(() => root.unmount());
   };

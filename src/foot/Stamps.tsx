@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { FIELD, draw, layout } from './stamps';
 
-// The drift under the footer line. First paint is the poster (the same layout, rendered once by tools/footposter.mjs),
-// and it stays as the fallback; the canvas takes over once the atlas is decoded and the footer is near the screen.
+// The poster stays visible until the atlas is decoded and the footer is near the screen.
 const PHONE = () => matchMedia('(max-width: 759px)').matches;
 export function Stamps() {
   const box = useRef<HTMLDivElement>(null),
