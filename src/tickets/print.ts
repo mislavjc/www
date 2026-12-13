@@ -6,15 +6,34 @@ const dates = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit',
   month: 'short',
   year: 'numeric',
-  weekday: 'short',
 });
-const paperMill = [
-  ['#fff6e2', '#e9c9ac', '#ad3823'],
-  ['#fcf8e8', '#b0cece', '#1b5860'],
-  ['#f6eedb', '#eac578', '#604135'],
-  ['#fff5e3', '#c1c7da', '#364577'],
-  ['#faf2dd', '#dcafa7', '#7b3647'],
-];
+const black = '#10100f';
+const blue = '#163ec5';
+const lemon = '#fff450';
+const blush = '#ffc5da';
+const orange = '#ff653e';
+const cream = '#fff2ce';
+const mint = '#b9ee9e';
+type Layout = 'day' | 'list' | 'headline' | 'footer';
+const editions: Record<string, [Layout, string, string, string?, boolean?]> = {
+  '2026-08-09': ['day', lemon, black, blue, true],
+  '2026-08-08': ['day', orange, black, '#471d68', true],
+  '2026-08-07': ['list', cream, black],
+  '2026-04-16': ['footer', blue, cream, lemon],
+  '2025-12-07': ['headline', blush, '#501434', undefined, true],
+  '2025-12-01': ['list', mint, black],
+  '2025-08-05': ['headline', cream, '#143c89'],
+  '2025-08-03': ['list', orange, black, undefined, true],
+  '2025-08-02': ['list', mint, black, undefined, true],
+  '2025-08-01': ['list', blush, black, undefined, true],
+  '2025-05-22': ['day', lemon, black, undefined, true],
+  '2025-01-25': ['footer', '#193888', cream],
+  '2025-01-22': ['headline', orange, black, undefined, true],
+  '2024-11-12': ['list', blush, black],
+  '2024-10-21': ['footer', cream, black, '#b12319'],
+  '2024-10-17': ['day', '#3d183b', blush, lemon, true],
+  '2024-10-15': ['day', lemon, black, '#bc2419'],
+};
 
 function random(seed: number) {
   return () => {
@@ -119,125 +138,86 @@ function wear(c: Pen, n: number) {
   for (let i = 0; i < 9; i++) c.fillRect(r() * 600, 70 + r() * 350, r() * 365, 0.6 + r());
 }
 
-const bars = [
-  '111221211',
-  '211211112',
-  '112211112',
-  '212211111',
-  '111221112',
-  '211221111',
-  '112221111',
-  '111211212',
-  '211211211',
-  '112211211',
-  '121121211',
-];
-
-function stub(c: Pen, date: string, ink: string, classic: boolean) {
+function line(c: Pen, text: string, x: number, y: number, width: number, height: number, skew = 0, weight = 8) {
   c.save();
-  c.translate(826, classic ? 478 : 456);
-  c.rotate(-Math.PI / 2);
-  c.fillStyle = ink;
-  c.font = 'bold 34px monospace';
-  c.letterSpacing = '4px';
-  c.textAlign = 'center';
-  c.fillText(date, 206, 132);
-  let x = 7;
-  for (const digit of `*${date.replaceAll('-', '')}*`) {
-    const code = bars[digit === '*' ? 10 : Number(digit)];
-    for (let i = 0; i < code.length; i++) {
-      const w = Number(code[i]) * 2.55;
-      if (!(i % 2)) c.fillRect(x, 0, w, 89);
-      x += w;
-    }
-    x += 2.55;
+  c.font = '900 200px Arial, sans-serif';
+  const m = c.measureText(text);
+  const w = m.actualBoundingBoxLeft + m.actualBoundingBoxRight + weight;
+  const h = m.actualBoundingBoxAscent + m.actualBoundingBoxDescent + weight;
+  c.translate(x + skew, y);
+  c.transform((width - skew) / w, 0, -skew / h, height / h, 0, 0);
+  const left = m.actualBoundingBoxLeft + weight / 2;
+  const baseline = m.actualBoundingBoxAscent + weight / 2;
+  if (weight) {
+    c.lineJoin = 'round';
+    c.lineWidth = weight;
+    c.strokeStyle = c.fillStyle;
+    c.strokeText(text, left, baseline);
   }
+  c.fillText(text, left, baseline);
   c.restore();
-  for (let y = 11; y < 488; y += 14) {
-    c.fillStyle = '#573c258a';
-    c.fillRect(785, y, 3.3, 9);
-    c.fillStyle = '#fffbe4ce';
-    c.fillRect(788, y + 1, 1.9, 9);
-  }
+}
+
+function bill(c: Pen, lines: string[], x: number, y: number, w: number, h: number, slant = false) {
+  const gap = lines.length > 1 ? 12 : 0;
+  const height = (h + gap) / lines.length - gap;
+  lines.forEach((text, i) => {
+    const width = lines.length === 3 ? Math.min(w, text.length * 78) : w;
+    line(c, text, x, y + (height + gap) * i, width, height, slant ? height * 0.18 : 0, 10);
+  });
+}
+
+function breakName(name: string) {
+  return name
+    .toUpperCase()
+    .replace('NINAJIRACHI', 'NINA\nJIRACHI')
+    .replace(' AND THE SEARCH ', ' AND\nTHE SEARCH\n')
+    .replace(' & ', ' &\n')
+    .replace(', ', ',\n')
+    .replaceAll(' / ', '\n')
+    .replace('SEGA ', 'SEGA\n')
+    .replace('SNOW ', 'SNOW\n')
+    .replace('XIU ', 'XIU\n')
+    .split('\n');
 }
 
 export function face(c: Pen, n: number, top: boolean) {
   const { artist, location, date } = shows[n - 1];
-  const printed = dates.format(new Date(date)).replace(',', '').toUpperCase();
-  const series =
-    location === 'Katowice'
-      ? date.startsWith('2026')
-        ? 0
-        : 3
-      : location === 'Milano'
-        ? 1
-        : location === 'NYC'
-          ? 2
-          : n % 5;
-  const [white, tint, accent] = paperMill[series];
-  const ink = series === 3 ? '#202139' : '#211e1a';
-  const classic = series === 1 || series === 4;
-  const lines = artist
-    .replace(' Search ', ' Search\n')
-    .replace(' & ', ' &\n')
-    .replace(', ', ',\n')
-    .replaceAll(' / ', '\n')
-    .split('\n');
+  const city = location.toUpperCase();
+  const day = date.slice(-2);
+  const printed = dates.format(new Date(date)).toUpperCase();
+  const lines = breakName(artist);
+  const [layout, stock, ink, accent = ink, italic] = editions[date] ?? ['list', cream, black];
   c.save();
   paper(c, n);
   c.clip();
-  const stock = c.createLinearGradient(60, 0, 155, 490);
-  stock.addColorStop(0, tint);
-  stock.addColorStop(0.31, white);
-  stock.addColorStop(0.74, white);
-  stock.addColorStop(1, tint);
   c.fillStyle = stock;
   c.fillRect(0, 0, 1000, 500);
-  c.fillStyle = accent;
-  const number = 'Nº ' + String(n).padStart(2, '0');
-  if (classic) {
-    c.fillRect(0, 0, 22, 500);
-    c.fillRect(976, 0, 24, 500);
-    c.lineWidth = 2;
-    c.strokeRect(43, 28, 709, 440);
-    c.strokeRect(49, 34, 697, 428);
-    c.font = 'bold 46px serif';
-    c.letterSpacing = '5px';
-    c.textAlign = 'center';
-    c.fillText(location.toUpperCase(), 395, 108, 603);
-    c.font = 'bold 32px monospace';
-    c.letterSpacing = '1.5px';
-    c.fillText(number, 890, 60);
-  } else {
-    c.fillRect(0, 0, 1000, 10);
-    c.fillRect(0, 488, 1000, 12);
-    c.fillRect(48, 111, 689, 2.3);
-    c.fillRect(48, 376, 689, 2.3);
-    c.font = 'bold 51px monospace';
-    c.letterSpacing = '2.5px';
-    c.fillText(location.toUpperCase(), 48, 84, 482);
-    c.font = 'bold 41px monospace';
-    c.textAlign = 'right';
-    c.fillText(number, 737, 81);
-  }
   c.fillStyle = ink;
-  c.font = classic ? 'bold 50px monospace' : 'bold 55px monospace';
-  c.textAlign = classic ? 'center' : 'left';
-  c.fillText(printed, classic ? 395 : 46, classic ? 419 : 451, classic ? 622 : 694);
-  c.letterSpacing = '0px';
-  const size = lines.length === 1 ? 119 : lines.length === 2 ? 86 : 68;
-  c.font = `bold ${size}px ${classic ? 'serif' : 'sans-serif'}`;
-  c.textAlign = classic ? 'center' : 'left';
-  const leading = size * 1.02;
-  lines.forEach((line, i) =>
-    c.fillText(
-      classic ? line : line.toUpperCase(),
-      classic ? 392 : 43,
-      243 + (i - (lines.length - 1) / 2) * leading + size * 0.35,
-      classic ? 630 : 692,
-    ),
-  );
-  stub(c, date, ink, classic);
+  if (layout === 'day') {
+    const lower = shows[n - 2]?.date === date;
+    const split = lower || shows[n]?.date === date;
+    line(c, city, 36, 30, Math.min(470, city.length * 44), 40, 0, 2);
+    bill(c, lines, 33, 100, 525, 294, italic);
+    line(c, printed, 36, 428, 435, 39, 0, 1);
+    c.fillStyle = accent;
+    line(c, day, 580, lower ? -468 : 32, 388, split ? 936 : 436, 0, 9);
+  } else if (layout === 'list') {
+    c.fillRect(0, 0, 1000, 96);
+    c.fillStyle = stock;
+    line(c, city, 34, 23, Math.min(465, city.length * 52), 50, 0, 4);
+    line(c, printed, 550, 30, 416, 38, 0, 1);
+    c.fillStyle = ink;
+    bill(c, lines, 32, 122, 936, 347, italic);
+  } else {
+    const footer = layout === 'footer';
+    const y = footer ? 419 : 34;
+    line(c, city, 35, y, Math.min(420, city.length * 53), 48, 0, 3);
+    c.fillStyle = accent;
+    line(c, printed, 510, y, 456, 48, 0, 3);
+    c.fillStyle = ink;
+    line(c, artist.toUpperCase(), 30, footer ? 30 : 111, 940, 356, italic ? 55 : 0, 9);
+  }
   if (top && c.canvas.width >= 1000) wear(c, n);
   c.restore();
 }
