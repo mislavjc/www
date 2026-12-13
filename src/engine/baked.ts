@@ -142,35 +142,6 @@ export function buildBaked(scene: THREE.Group): Room {
   return { root, monitor, screen, screenSize: [0.598, 0.336], shelf, table, globe, sun: null, boards: [] };
 }
 
-// night: swap each baked material's emissive image for the night atlas (clone keeps channel/flipY, per WWW-6's README)
-export async function goNight(root: THREE.Object3D) {
-  const info = (await (await fetch(ROOM + 'lightmaps.json')).json()) as Record<
-    'night',
-    Record<string, { file: string; emissive_strength: number }>
-  >;
-  const imgs: Record<string, [ImageBitmap, number]> = {};
-  await Promise.all(
-    Object.entries(info.night).map(async ([k, v]) => {
-      const r = await fetch(ROOM + 'night/' + v.file.split('/').pop());
-      if (!r.ok) throw new Error(`${r.status} night lightmap ${k}`);
-      const blob = await r.blob();
-      imgs[k] = [await createImageBitmap(blob, { imageOrientation: 'none' }), v.emissive_strength];
-    }),
-  );
-  root.traverse((o) => {
-    const a = (o.userData.lightmap_atlas ?? o.parent?.userData.lightmap_atlas) as string | undefined;
-    if (!a || !imgs[a]) return;
-    for (const mat of standardOf(o)) {
-      if (!mat.emissiveMap) continue;
-      const t = mat.emissiveMap.clone();
-      t.image = imgs[a][0];
-      t.needsUpdate = true;
-      mat.emissiveMap = t;
-      mat.emissiveIntensity = imgs[a][1];
-    }
-  });
-}
-
 // the night atlases, decoded once, for the day/night mix (the day set is in room.glb)
 export async function nightMaps() {
   const info = (await (await fetch(ROOM + 'lightmaps.json')).json()) as Record<
