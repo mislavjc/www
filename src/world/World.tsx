@@ -913,7 +913,6 @@ export async function start(
 
     send({
       type: 'frame',
-      ticket: current.at === 'shows' ? current.n : undefined,
       tag,
       control,
       quad,

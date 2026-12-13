@@ -10,7 +10,6 @@ import { ticketTarget } from '../world/state';
 import type { PageSource } from '../engine/pages';
 import { registerShortcut } from '@ui-sdk/react/shortcuts';
 import { engine } from '../world/client';
-import { roomSound } from '../roomSound';
 
 export type Scheme = 'a' | 'b' | 'c';
 export const SCHEME: Scheme = (() => {
@@ -315,7 +314,6 @@ export function installKeys() {
       const p = live(place).find((x) => x.keys.includes(k));
       if (p && e.repeat && p.kind !== 'side') return;
       if (p) {
-        if (place.at === 'desk' && p.id !== 'monitor') roomSound.play('key');
         pressKey(e);
         runPrompt(p, e.repeat ? 'repeat' : 'key');
       }

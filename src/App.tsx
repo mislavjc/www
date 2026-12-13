@@ -9,7 +9,6 @@ import { perf } from './perf';
 import { clock } from './engine/clock';
 import { engine, mountRoom } from './world/client';
 import { room, useRoom } from './store';
-import { roomSound } from './roomSound';
 
 function Canvas() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -25,7 +24,6 @@ export function App() {
   const waiting = phone && place.at === 'screen' && place.tab !== 'constellator';
   const [started, setStarted] = useState(!waiting);
   const start = useCallback(() => setStarted(true), []);
-  useEffect(() => roomSound.mute, []);
   useEffect(() => {
     if (!waiting) start();
   }, [waiting, start]);

@@ -38,15 +38,20 @@
   border-right: var(--hl) solid var(--ui-border);
   margin-right: 2px;
 }
-.hb-wrap[data-at='shows'] .hb-at {
-  padding-inline: 8px;
+.hb-at::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--ui-primary);
+  flex: none;
 }
 .hb-p {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 7px;
   height: 32px;
-  padding: 0 8px 0 4px;
+  padding: 0 11px 0 6px;
   border: 0;
   border-radius: var(--ui-radius);
   background: transparent;
@@ -69,14 +74,12 @@
   position: absolute;
   inset: -4px -1px;
 }
-.hb-p:focus-visible,
-.room-sound:focus-visible {
+.hb-p:focus-visible {
   outline: 2px solid var(--ui-ring);
   outline-offset: -2px;
 }
 @media (hover: hover) and (pointer: fine) {
-  .hb-p:hover,
-  .hb .room-sound:hover {
+  .hb-p:hover {
     background: var(--ui-muted);
   }
 }
@@ -277,45 +280,6 @@
 .phone-prompt {
   flex: 1 0 auto;
 }
-.phone-hud:is([data-at='desk'], [data-at='table']) .phone-row {
-  font-size: clamp(12px, 3.35vw, 14px);
-}
-.hb .room-sound {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border: none;
-  padding: 0;
-  background: transparent;
-  border-radius: var(--ui-radius);
-  touch-action: manipulation;
-  cursor: pointer;
-}
-.hb-wrap .room-sound {
-  color: var(--ui-muted-foreground);
-}
-.hb-wrap .room-sound::before {
-  position: absolute;
-  content: '';
-  height: 16px;
-  width: var(--hl);
-  left: 0;
-  background: var(--ui-border);
-}
-.hb-wrap .room-sound[aria-pressed='true'] {
-  color: var(--ui-primary);
-}
-.hb-wrap .room-sound:active {
-  background: var(--ui-press);
-}
-@media (any-pointer: coarse) {
-  .hb .room-sound {
-    width: 44px;
-    height: 44px;
-  }
-}
 .sys.still-room:has(.still-ticket) {
   flex-wrap: wrap;
   justify-content: center;
@@ -393,7 +357,7 @@
   .phone-hud {
     padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
   }
-  .phone-hud:is([data-at='print'], [data-at='table'], [data-at='shows']) .phone-back {
+  .phone-hud:is([data-at='print'], [data-at='table']) .phone-back {
     padding-inline: 6px;
     gap: 2px;
   }
