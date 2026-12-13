@@ -185,9 +185,12 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     };
     const align = () => {
       const nextY = stageY();
-      const rotatedProject =
-        width !== innerWidth && pinned && scrollY > 0 && phoneQuery.matches && nav.get().at === 'screen';
-      if ((Math.abs(previousY - scrollY) <= 2 || rotatedProject) && Math.abs(nextY - scrollY) > 2)
+      const rotated = width !== innerWidth && phoneQuery.matches && scrollY > 0;
+      const projectInView = nav.get().at === 'screen' && Math.abs(nextY - scrollY) < innerHeight / 2;
+      if (
+        (Math.abs(previousY - scrollY) <= 2 || (rotated && (pinned || projectInView))) &&
+        Math.abs(nextY - scrollY) > 2
+      )
         scrollTo({ top: nextY, behavior: 'instant' });
       width = innerWidth;
       previousY = nextY;

@@ -25,11 +25,22 @@ test('a cold poster tap survives startup and rotation', async ({ page }) => {
   await openPhoto(page);
   await button(page, 'Next tab').tap();
   await button(page, 'Previous tab').tap();
+  await page.evaluate(() => {
+    const stage = document.querySelector('#stage')!;
+    window.scrollBy({
+      top: stage.getBoundingClientRect().top - 80,
+      behavior: 'instant',
+    });
+  });
   await page.setViewportSize({ width: 844, height: 390 });
   await openPhoto(page);
   await expect(button(page, 'Back to the desk')).toBeInViewport();
   await page.setViewportSize({ width: 390, height: 844 });
   await button(page, 'Back to the desk').tap();
+  await expect(button(page, 'Projects')).toBeInViewport();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(button(page, 'Projects')).toBeInViewport();
+  await page.setViewportSize({ width: 390, height: 844 });
   await expect(button(page, 'Projects')).toBeInViewport();
 });
 
