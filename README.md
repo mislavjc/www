@@ -53,7 +53,8 @@ in the embedded gallery crashes Chrome's HTML-in-canvas renderer. Test changes t
 
 ## Deploy
 
-Alchemy stores production state in Cloudflare. A push to `main` that passes CI deploys the tested commit to the live
+Alchemy stores production state in Cloudflare. After a successful `main` push run, **Deploy production** checks
+that the tested SHA still matches `main` before deploying that commit to the live
 Worker. For a manual retry, run **Actions → Deploy production → Run workflow** on `main`. It runs checks,
 tests and a build first. Both paths share one queue and skip outdated commits just before deployment.
 Alchemy rebuilds from that SHA. A push during an upload won't interrupt it.
@@ -66,12 +67,13 @@ the Worker and Alchemy config from `main`. PR changes to Worker code or infrastr
 Logokod appears as a linked capture instead of a live service binding.
 
 The job summary links to `pr-<number>` and its pinned deployment on `www-review`. These public URLs
-are noindex, not private. Each run uses fresh local state. Closing the PR deletes its Preview by API,
-not the parent Worker. Publish and cleanup share a queue per PR.
+are noindex, not private. Each run uses fresh local state. On close, **Preview closed** sends only the PR
+number in its run name. **Delete Worker Preview** runs on `main`, checks that the PR is still closed, then
+deletes its Preview by API, not the parent Worker. Publish and cleanup share a queue per PR.
 
 ### Setup
 
-- Restrict the GitHub `production` environment to the `main` branch. Store `PRODUCTION_CLOUDFLARE_API_TOKEN`
+- Restrict the GitHub `Production` environment to the `main` branch. Store `PRODUCTION_CLOUDFLARE_API_TOKEN`
   and `PRODUCTION_CLOUDFLARE_ACCOUNT_ID` **only** there. For unattended releases, omit required reviewers.
   Alchemy needs Workers Scripts Edit, Secrets Store Edit and Account Settings Read, not DNS or route access.
 - Restrict `Preview` to `main` too. Store `PREVIEW_CLOUDFLARE_API_TOKEN` and `PREVIEW_CLOUDFLARE_ACCOUNT_ID`
