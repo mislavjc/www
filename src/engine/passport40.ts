@@ -8,7 +8,7 @@ import { clock } from './clock';
 // WWW-40's passport (round 8: silver cover, ~0.5 s curl turns, KTX2 pages streamed nearest-first, GPU-bent leaves)
 // placed in the room. book.ts / materials.ts / config.ts are WWW-40's files unchanged; this adapter replaces their
 // Scene.tsx (desk plates, key light, camera) with the room's own light: the passport sits on spot_passport and takes
-// the room's probe. Same surface as the old engine/passport.ts so World doesn't care which book it gets.
+// the room's probe.
 import { SPREADS, SPREAD_COUNT } from '../passport40/spreads';
 const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 const _off = new THREE.Vector3(),
