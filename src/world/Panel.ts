@@ -68,7 +68,7 @@ export class Panel {
     }
     const wt = (this.renderer.properties.get(t) as { __webglTexture: WebGLTexture }).__webglTexture;
     this.renderer.state.bindTexture(gl.TEXTURE_2D, wt);
-    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+    this.renderer.state.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
 
     try {
       gl.texElementSubImage2D(gl.TEXTURE_2D, 0, 0, 0, image, { width: w, height: h });

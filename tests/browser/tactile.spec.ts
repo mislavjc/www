@@ -2,6 +2,49 @@ import { expect } from '@playwright/test';
 
 import { button, test } from './room';
 
+test('HTML-in-canvas repaints cannot invert subsequent ticket uploads', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(
+      HTMLCanvasElement.prototype,
+      'transferControlToOffscreen',
+      { value: undefined },
+    );
+    const flips: boolean[] = [];
+    Object.assign(window, { flips });
+    const proto = WebGL2RenderingContext.prototype;
+    proto.texSubImage2D = new Proxy(Reflect.get(proto, 'texSubImage2D'), {
+      apply(upload, gl, args) {
+        const source = args.at(-1);
+        if (
+          source instanceof HTMLCanvasElement &&
+          source.width === 1200 &&
+          source.height === 800
+        )
+          flips.push(gl.getParameter(gl.UNPACK_FLIP_Y_WEBGL));
+        Reflect.apply(upload, gl, args);
+      },
+    });
+  });
+  await page.goto('/?screen=hic&mode=day&reduced');
+  await expect(page.locator('html.live canvas[layoutsubtree]')).toBeVisible();
+  const flips = () =>
+    page.evaluate(() => (window as Window & { flips?: boolean[] }).flips);
+  await page.keyboard.press('s');
+  await expect.poll(flips).toHaveLength(1);
+  await page.keyboard.press('Escape');
+  await expect.poll(flips).toHaveLength(2);
+  await page
+    .locator('#c .scr')
+    .evaluate((el) => el.dispatchEvent(new Event('animationstart')));
+  await expect(page.locator('[data-pid="ttickets"]')).toBeVisible();
+  await page.keyboard.press('s');
+  await expect.poll(flips).toHaveLength(3);
+  await page.keyboard.press('ArrowLeft');
+  await expect.poll(flips).toEqual([true, true, true, true]);
+});
+
 test('only room shortcuts reach the keyboard; hints clear on exit and blur', async ({
   page,
 }) => {
