@@ -62,6 +62,11 @@ export function Footer() {
               </time>{' '}
               <span className="ft-long">in </span>Zagreb
             </span>
+            <span className="ft-i">
+              <a className="w" href="/notes">
+                Notes
+              </a>
+            </span>
             <Button className="ft-i ft-top" render={<a href="#top" aria-label="Back to top" />}>
               <span className="ft-long">Back to top</span>
               <span className="ft-short">Top</span>

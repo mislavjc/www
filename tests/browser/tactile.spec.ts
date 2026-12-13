@@ -2,6 +2,24 @@ import { expect } from '@playwright/test';
 
 import { button, test } from './room';
 
+test('the footer links to Notes by keyboard before Back to top', async ({
+  page,
+}) => {
+  await page.goto('/?mode=night');
+  const footer = page.locator('footer');
+  await expect(footer.locator('time[datetime]')).toBeAttached();
+  const notes = footer.getByRole('link', { name: 'Notes', exact: true });
+  await footer.getByRole('link', { name: 'Instagram' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(notes).toBeFocused();
+  await expect(notes).toHaveCSS('outline-style', 'solid');
+  await page.keyboard.press('Tab');
+  await expect(footer.getByRole('link', { name: 'Back to top' })).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/notes$/);
+});
+
 test('Zagreb daylight reaches the shell, text and error pages before the room loads', async ({
   page,
 }) => {

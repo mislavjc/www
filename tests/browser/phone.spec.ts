@@ -3,6 +3,35 @@ import { PNG } from 'pngjs';
 
 import { button, openPhoto, test } from './room';
 
+test('Notes stays beside Top when the narrow footer becomes interactive', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const footer = page.locator('footer');
+  const notes = footer.getByRole('link', { name: 'Notes', exact: true });
+  const top = footer.getByRole('link', { name: 'Back to top' });
+  await page.route('**/_app/*.js', (route) => route.abort());
+  await page.goto('/?mode=day');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(notes).toHaveAttribute('href', '/notes');
+  await expect(top.locator('.ft-short')).toHaveText('Top');
+  await expect(top.locator('.ft-short')).toBeVisible();
+  const before = await notes.boundingBox();
+  await page.unroute('**/_app/*.js');
+  await page.goto('/?mode=night');
+  await expect(footer.locator('time[datetime]')).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await notes.boundingBox()).toEqual(before);
+  const end = (await top.boundingBox())!;
+  expect(end.x).toBeGreaterThanOrEqual(before!.x + before!.width);
+  expect(end.x + end.width).toBeLessThanOrEqual(320);
+  expect(before!.y).toBeGreaterThanOrEqual(end.y);
+  expect(before!.y).toBeLessThan(end.y + end.height);
+  await notes.tap();
+  await expect(page).toHaveURL(/\/notes$/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
 test('compact phone controls keep separate touch targets and exposed tickets are tappable', async ({
   page,
 }) => {
