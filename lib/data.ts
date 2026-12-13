@@ -16,6 +16,7 @@ export const concerts = [
   {
     date: '2026-08-08',
     artist: 'Yung Lean & Bladee',
+    acts: ['Yung Lean', 'Bladee'],
     location: 'Katowice',
     spotifyUrl: 'https://open.spotify.com/artist/67lytN32YpUxiSeWlKfHJ3',
   },
@@ -64,6 +65,7 @@ export const concerts = [
   {
     date: '2025-08-02',
     artist: 'Ecco2k / Have a Nice Life / Panchiko',
+    acts: ['Ecco2k', 'Have a Nice Life', 'Panchiko'],
     location: 'Katowice',
     spotifyUrl: 'https://open.spotify.com/artist/6hG0VsXXlD10l60TqiIHIX',
   },

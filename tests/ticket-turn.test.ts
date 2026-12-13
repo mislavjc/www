@@ -40,7 +40,7 @@ it('tracks the hand in both directions, pauses under the finger, and cancels wit
   const t = stack();
   t.drag(-0.4, 90);
   assert.equal(t.state.direction, -1);
-  assert.equal(t.state.front, 19);
+  assert.equal(t.state.front, 22);
   assert.equal(t.state.progress, 0.4);
   assert.equal(t.update(850), false);
   assert.equal(t.state.progress, 0.4);
@@ -71,8 +71,8 @@ it('commits a held swipe, coalesces repeated steps, and leaves no motion after e
 });
 it('reduced motion changes the print immediately without allocating the curling sheet', () => {
   const t = stack();
-  t.show(19, 50, true);
+  t.show(22, 50, true);
   assert.equal(t.update(60), false);
-  assert.equal(t.state.front, 19);
+  assert.equal(t.state.front, 22);
   assert.equal(t.state.sheet, 0);
 });

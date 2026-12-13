@@ -7,15 +7,26 @@ import { showLabel, shows } from '../src/tickets/shows';
 import { ticketPose } from '../src/tickets/stack';
 
 it('keeps every notes entry, including shared dates and grouped acts', () => {
-  assert.equal(shows.length, 19);
-  concerts.forEach(({ artist, location, date }, i) => {
+  assert.equal(concerts.length, 19);
+  assert.equal(shows.length, 22);
+  let start = 0;
+  for (const { artist, location, date } of concerts) {
+    const acts =
+      artist === 'Yung Lean & Bladee'
+        ? ['Yung Lean', 'Bladee']
+        : artist === 'Ecco2k / Have a Nice Life / Panchiko'
+          ? ['Ecco2k', 'Have a Nice Life', 'Panchiko']
+          : [artist];
+    assert.deepEqual(
+      shows.slice(start, start + acts.length),
+      acts.map((name) => ({ artist: name, location, date })),
+    );
+    start += acts.length;
+  }
+  assert.equal(start, shows.length);
+  shows.forEach(({ artist, location, date }, i) => {
     const label = showLabel(i + 1);
-    for (const field of [
-      artist,
-      location,
-      date,
-      `${i + 1} of ${concerts.length}`,
-    ])
+    for (const field of [artist, location, date, `${i + 1} of ${shows.length}`])
       assert.ok(label.includes(field));
   });
 });

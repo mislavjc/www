@@ -2,6 +2,47 @@ import { expect } from '@playwright/test';
 
 import { button, test } from './room';
 
+test('artist tickets keep their own deep links and dates in the still room', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(
+      HTMLCanvasElement.prototype,
+      'transferControlToOffscreen',
+      { value: undefined },
+    );
+    const proto = HTMLCanvasElement.prototype;
+    proto.getContext = new Proxy(Reflect.get(proto, 'getContext'), {
+      apply(get, canvas, args: unknown[]) {
+        return String(args[0]).startsWith('webgl')
+          ? null
+          : Reflect.apply(get, canvas, args);
+      },
+    });
+  });
+  await page.goto('/shows/12');
+  const label = page.locator('html.broken .still-ticket output');
+  for (const [i, artist] of [
+    'Ecco2k',
+    'Have a Nice Life',
+    'Panchiko',
+  ].entries()) {
+    if (i) await button(page, 'Next ticket').click();
+    await expect(label).toHaveText(
+      `${artist}, Katowice, 2025-08-02. Ticket ${12 + i} of 22`,
+    );
+    await expect(page).toHaveURL(new RegExp(`/shows/${12 + i}$`));
+  }
+  await page.goto('/shows/4');
+  await expect(label).toHaveText(
+    'Bladee, Katowice, 2026-08-08. Ticket 4 of 22',
+  );
+  await button(page, 'Previous ticket').click();
+  await expect(label).toHaveText(
+    'Yung Lean, Katowice, 2026-08-08. Ticket 3 of 22',
+  );
+});
+
 test('HTML-in-canvas repaints cannot invert subsequent ticket uploads', async ({
   page,
 }) => {
@@ -90,7 +131,7 @@ test('only room shortcuts reach the keyboard; hints clear on exit and blur', asy
   await expect(page).toHaveURL(/\/shows\?/);
   expect((await feedback())?.slice(-2)).toEqual(['down:S', 'up:S']);
   await page.keyboard.down('ArrowLeft');
-  await expect(page).toHaveURL(/\/shows\/19\?/);
+  await expect(page).toHaveURL(/\/shows\/22\?/);
   await page.evaluate(() => window.dispatchEvent(new Event('blur')));
   await page.keyboard.up('ArrowLeft');
   expect((await feedback())?.slice(-2)).toEqual(['down:←', 'reset:']);
@@ -120,7 +161,8 @@ test('room navigation stays silent without an audio control or downloads', async
   await expect(page).toHaveURL(/\/shows\?/);
   await page.keyboard.press('ArrowRight');
   await expect(page).toHaveURL(/\/shows\/2\?/);
-  await expect(page.locator('.hb-at')).toHaveText('Ticket 2 of 19');
+  await expect(page.locator('.hb-at')).toHaveCount(1);
+  await expect(page.locator('.hb-at')).toHaveText('Ticket 2 of 22');
   await expect(button(page, 'Room sounds')).toHaveCount(0);
   await expect(page.locator('audio, html[data-audio]')).toHaveCount(0);
   expect(requests).toEqual([]);
@@ -161,8 +203,8 @@ test('a ticket can be dragged back, released and reversed without losing the pro
   await page.keyboard.press('ArrowLeft');
   await step(40);
   await step(40);
-  await expect(page).toHaveURL(/\/shows\/19\?/);
-  await expect(page.locator('.hb-at')).toHaveText('Ticket 19 of 19');
+  await expect(page).toHaveURL(/\/shows\/22\?/);
+  await expect(page.locator('.hb-at')).toHaveText('Ticket 22 of 22');
   await expect(page.locator('.hb-wrap')).not.toHaveAttribute(
     'data-travel',
     'true',

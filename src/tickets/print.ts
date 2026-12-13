@@ -172,9 +172,9 @@ function breakName(name: string) {
     .toUpperCase()
     .replace('NINAJIRACHI', 'NINA\nJIRACHI')
     .replace(' AND THE SEARCH ', ' AND\nTHE SEARCH\n')
-    .replace(' & ', ' &\n')
+    .replace('YUNG ', 'YUNG\n')
+    .replace('HAVE A ', 'HAVE A\n')
     .replace(', ', ',\n')
-    .replaceAll(' / ', '\n')
     .replace('SEGA ', 'SEGA\n')
     .replace('SNOW ', 'SNOW\n')
     .replace('XIU ', 'XIU\n')
@@ -195,8 +195,8 @@ export function face(c: Pen, n: number, top: boolean) {
   c.fillRect(0, 0, 1000, 500);
   c.fillStyle = ink;
   if (layout === 'day') {
-    const lower = shows[n - 2]?.date === date;
-    const split = lower || shows[n]?.date === date;
+    const lower = shows[n - 2]?.date === date && shows[n - 3]?.date !== date;
+    const split = lower || (shows[n - 2]?.date !== date && shows[n]?.date === date);
     line(c, city, 36, 30, Math.min(470, city.length * 44), 40, 0, 2);
     bill(c, lines, 33, 100, 525, 294, italic);
     line(c, printed, 36, 428, 435, 39, 0, 1);

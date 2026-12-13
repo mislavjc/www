@@ -17,6 +17,7 @@ import { gzipSync } from 'node:zlib';
 
 import { byId } from '../src/content';
 import { SITES } from '../src/places';
+import { shows } from '../src/tickets/shows';
 
 const DIST = 'dist';
 /** Placeholder the Worker swaps for the requested path in 404.md. */
@@ -103,7 +104,7 @@ const rooms: Room[] = [
     description: byId.tickets.extract ?? '',
     index: true,
   },
-  ...concerts.map((show, i) => ({
+  ...shows.map((show, i) => ({
     path: `/shows/${i + 1}`,
     title: `Shows · ${NAME}`,
     description: `${show.artist} · ${show.location} · ${show.date}`,

@@ -1,4 +1,5 @@
 import type { Site as ProjectId } from './places';
+import { ticketCount } from './tickets/shows';
 
 export type Kind = 'site' | 'object' | 'job' | 'social' | 'mail';
 export type ObjectId = 'passport' | 'globe' | 'artists' | 'photos' | 'tickets' | 'receipt';
@@ -199,7 +200,7 @@ export const items: Item[] = [
   },
   {
     id: 'tickets',
-    word: '19 ticket stubs',
+    word: ticketCount,
     kind: 'object',
     object: 'tickets',
     href: '/shows',
@@ -207,10 +208,10 @@ export const items: Item[] = [
     before: '',
     after: '',
     extract: 'Stubs from the shows I went to, kept flat on the table.',
-    meta: '19 shows · Xiu Xiu, Röyksopp, Snow Strippers',
+    meta: `${ticketCount} · Xiu Xiu, Röyksopp, Snow Strippers`,
     side: '/objects/ticket2.webp',
     sideBg: '#E2D5BF',
-    caption: 'Shows, 19 ticket stubs',
+    caption: `Shows, ${ticketCount}`,
   },
   {
     id: 'receipt',

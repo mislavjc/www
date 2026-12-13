@@ -16,7 +16,7 @@ it('exposes both neighbors and separates the two rigid sheets before changing th
   for (const vertical of [true, false]) {
     const axis = vertical ? 'z' : 'x';
     const size = vertical ? 0.08 : 0.16;
-    for (let n = 1; n <= 19; n++) {
+    for (let n = 1; n <= 22; n++) {
       const reach = (rank: number, id: number) => {
         const { angle } = fanPlace(rank, id, vertical);
         return (
@@ -66,12 +66,12 @@ it('regrips from the displayed position and wraps without replaying a queue', ()
     },
   );
   motion.show(1, 0);
-  motion.show(19, 0);
+  motion.show(22, 0);
   motion.update(125);
   const mid = shown;
   motion.drag(0.05, 125);
   assert.ok(Math.abs(offset(Math.round(mid), Math.round(shown))) <= 1);
-  assert.ok(Math.abs(shown - mid - 19 - 0.05) < 1e-8);
+  assert.ok(Math.abs(shown - mid - 22 - 0.05) < 1e-8);
   motion.show(1, 140);
   motion.show(2, 180);
   motion.show(1, 200);

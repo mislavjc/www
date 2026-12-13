@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { Place } from '../nav';
+import { ticketCount } from '../tickets/shows';
 
 // A picked thing in the room. World components register targets; the UI layer (labels, keyboard, WWW-9's record
 // card) reads them. Nothing here re-renders per frame: positions go straight to DOM refs.
@@ -21,7 +22,7 @@ export const ticketTarget = {
   in: 'desk',
   order: 4,
   label: 'Shows',
-  sub: '19 ticket stubs',
+  sub: ticketCount,
   go: { at: 'shows', n: 1 },
 } satisfies Target;
 export const deskTargets = {

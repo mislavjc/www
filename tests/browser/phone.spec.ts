@@ -25,17 +25,17 @@ test('compact phone controls keep separate touch targets and exposed tickets are
   };
   await check();
   await button(page, 'Shows').tap();
-  await expect(page.locator('.phone-detail')).toHaveText('Ticket 1 of 19');
+  await expect(page.locator('.phone-detail')).toHaveText('Ticket 1 of 22');
   await check();
   await page
     .locator('#stage')
     .evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
   await page.touchscreen.tap(160, 365);
-  await expect(page.locator('.phone-detail')).toHaveText('Ticket 2 of 19');
+  await expect(page.locator('.phone-detail')).toHaveText('Ticket 2 of 22');
   await page.touchscreen.tap(160, 177);
-  await expect(page.locator('.phone-detail')).toHaveText('Ticket 1 of 19');
+  await expect(page.locator('.phone-detail')).toHaveText('Ticket 1 of 22');
   await button(page, 'Previous ticket').tap();
-  await expect(page.locator('.phone-detail')).toHaveText('Ticket 19 of 19');
+  await expect(page.locator('.phone-detail')).toHaveText('Ticket 22 of 22');
   await check();
   await button(page, 'Table').tap();
   await expect(button(page, 'Desk')).toBeVisible();
