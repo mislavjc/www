@@ -92,6 +92,27 @@ test('Project tabs move focus separately from selection and keep visited frames'
   await expect(page.getByText('doseg.hr/map')).toBeVisible();
 });
 
+test('Ferry links to its real site if the review Worker lacks the new proxy route', async ({
+  page,
+}) => {
+  await page.route('**/__site/ferry/', (route) =>
+    route.fulfill({
+      status: 404,
+      contentType: 'text/plain',
+      body: 'Not found',
+    }),
+  );
+  await page.goto('/ferry?screen=css3d&reduced');
+  const link = page.getByRole('link', { name: 'Ferry website' });
+  await expect(link).toHaveAttribute('href', 'https://ferry.mislavjc.com');
+  await expect(link).toHaveAttribute('target', '_blank');
+  await expect(link.locator('img')).toBeVisible();
+  await expect(page.locator('#project-tab-ferry')).toHaveAttribute(
+    'aria-selected',
+    'true',
+  );
+});
+
 test('Photography stays interactive inside HTML-in-canvas', async ({
   page,
 }) => {

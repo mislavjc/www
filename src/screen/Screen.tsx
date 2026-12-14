@@ -48,13 +48,13 @@ export function Constellator({
   return <div ref={ref} />;
 }
 
-function Capture({ id, src }: { id: ProjectId; src: string }) {
+function Capture({ id, src, linked = false }: { id: ProjectId; src: string; linked?: boolean }) {
   if (id === 'photography') return <div className="gallery-preview" />;
   const { name, url } = projects.find((p) => p.id === id)!;
   const image = <img src={src} alt={name + ' website'} decoding="async" />;
   return (
     <div className="scr-cap">
-      {id === 'logokod' && !LIVE[id] ? (
+      {linked || (id === 'logokod' && !LIVE[id]) ? (
         <a href={url} target="_blank" rel="noreferrer">
           {image}
         </a>
@@ -98,8 +98,10 @@ function Live({ id, active, onChange, src }: { id: ProjectId; active: boolean; o
   }, [loaded, onChange]);
   return (
     <>
-      {!loaded && <Capture id={id} src={'/sites/' + id + '.webp'} />}
-      {failed && <output className="saf-failed">Couldn’t load the live page. Showing a preview.</output>}
+      {!loaded && <Capture id={id} src={'/sites/' + id + '.webp'} linked={failed && id === 'ferry'} />}
+      {failed && id !== 'ferry' && (
+        <output className="saf-failed">Couldn’t load the live page. Showing a preview.</output>
+      )}
       {/* eslint-disable-next-line react/iframe-missing-sandbox -- same-origin through our proxy, and the room hooks into its document (attach): a sandbox would need allow-scripts with allow-same-origin, which voids it */}
       {ok && (
         <iframe
