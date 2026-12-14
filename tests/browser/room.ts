@@ -31,6 +31,22 @@ export const test = base.extend({
           contentType: 'text/html',
           body: rewriteHtml(gallery, 'photography'),
         });
+      if (url.pathname === '/__site/ferry/')
+        return route.fulfill({
+          contentType: 'text/html',
+          body: rewriteHtml(
+            '<html><head></head><body><h1>Ferry</h1><a href="/changelog">Changelog</a></body></html>',
+            'ferry',
+          ),
+        });
+      if (url.pathname === '/__site/ferry/changelog')
+        return route.fulfill({
+          contentType: 'text/html',
+          body: rewriteHtml(
+            '<html><head></head><body><h1>Changelog</h1></body></html>',
+            'ferry',
+          ),
+        });
       if (url.pathname === '/__site/doseg/')
         return route.fulfill({
           contentType: 'text/html',

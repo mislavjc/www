@@ -293,6 +293,9 @@ html.bare .pb {
   padding: 14px;
   text-decoration: underline;
 }
+.pb[data-project='ferry'] .pb-loading {
+  background-image: url('./screen/placeholders/ferry.webp');
+}
 .pb[data-project='doseg'] .pb-loading {
   background-image: url('./screen/placeholders/doseg.webp');
 }

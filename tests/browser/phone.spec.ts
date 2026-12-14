@@ -130,11 +130,36 @@ async function bluePortraitPixels(page: Page) {
   return blue;
 }
 
+test('Ferry has a linked capture when live projects are unavailable', async ({
+  page,
+}) => {
+  await page.goto('/ferry?nolive');
+  const fallback = page.locator('.pb-cap a');
+  await expect(fallback).toHaveAttribute('href', 'https://ferry.mislavjc.com');
+  await expect
+    .poll(() =>
+      fallback
+        .locator('img')
+        .evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await expect(page.locator('.pb-count')).toHaveText('2 of 8');
+});
+
 test('Projects, site switching and passport', async ({ page }) => {
   await page.goto('/?mode=day');
   await expect(page.locator('html.live')).toBeVisible();
   await button(page, 'Projects').tap();
   await openPhoto(page);
+  await button(page, 'Next tab').tap();
+  await expect(page).toHaveURL(/\/ferry/);
+  await expect(page.locator('.pb-count')).toHaveText('2 of 8');
+  const ferry = page.frameLocator('iframe[src="/__site/ferry/"]:not([inert])');
+  await ferry.getByRole('link', { name: 'Changelog' }).tap();
+  await expect(ferry.getByRole('heading')).toHaveText('Changelog');
+  await expect(page.locator('.pb-pill')).toHaveText(
+    'ferry.mislavjc.com/changelog',
+  );
   await button(page, 'Next tab').tap();
   await expect(page).toHaveURL(/\/doseg/);
   await expect(
@@ -142,6 +167,9 @@ test('Projects, site switching and passport', async ({ page }) => {
       .frameLocator('iframe[src="/__site/doseg/"]:not([inert])')
       .getByText('Doseg'),
   ).toBeVisible();
+  await button(page, 'Previous tab').tap();
+  await expect(page).toHaveURL(/\/ferry/);
+  await expect(ferry.getByRole('heading')).toHaveText('Ferry');
   await button(page, 'Previous tab').tap();
   await expect(page).toHaveURL(/\/photography/);
   await openPhoto(page);

@@ -100,6 +100,13 @@ export const items: Item[] = [
     '2025 · photos, design and code · Next.js, Cloudflare R2, Effect',
   ),
   site(
+    'ferry',
+    'Ferry',
+    'https://ferry.mislavjc.com',
+    'Organize your library, convert DRM-free EPUBs to AZW3 and send books to your Kindle over USB on Mac.',
+    'Mac, Windows and Linux',
+  ),
+  site(
     'doseg',
     'Doseg',
     'https://doseg.hr',

@@ -120,7 +120,7 @@ proxying and the `www` redirect intact. There is no fallback origin.
 ### Embed trust boundary
 
 The proxy strips incoming cookies and HTTP authorization and discards upstream `Set-Cookie`. Embedded
-sessions that require these credentials are unsupported. This **does not isolate scripts**: the six projects
+sessions that require these credentials are unsupported. This **does not isolate scripts**: the seven proxied projects
 and permitted subdomains are served in unsandboxed same-origin frames with framing protections removed for
 DOM interaction and canvas painting. Their scripts can access the parent, origin storage and non-HttpOnly
 cookies, and make same-origin requests. Confirm control of the sites, dependencies and subdomains before

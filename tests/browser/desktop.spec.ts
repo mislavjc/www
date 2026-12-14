@@ -1,5 +1,7 @@
 import { expect } from '@playwright/test';
 
+import { SITES } from '../../src/places';
+
 import { openPhoto, test } from './room';
 
 test('local context loss stops monitor paints and leaves the poster', async ({
@@ -46,7 +48,18 @@ test('Project tabs move focus separately from selection and keep visited frames'
 }) => {
   await page.goto('/doseg?screen=css3d&mode=day');
   const tabs = page.getByRole('tab');
-  const doseg = tabs.nth(1);
+  await expect(tabs).toHaveCount(8);
+  expect(await tabs.evaluateAll((nodes) => nodes.map((tab) => tab.id))).toEqual(
+    SITES.map((id) => `project-tab-${id}`),
+  );
+  expect(
+    await page
+      .locator('#top a[data-place]')
+      .evaluateAll((nodes) =>
+        nodes.slice(0, 8).map((node) => node.getAttribute('href')),
+      ),
+  ).toEqual(SITES.map((id) => `/${id}`));
+  const doseg = tabs.nth(2);
   const frame = page.locator('iframe[src="/__site/doseg/"]');
   await expect(frame).toBeVisible();
   const doc = await frame.contentFrame().getByText('Doseg').elementHandle();
@@ -63,6 +76,14 @@ test('Project tabs move focus separately from selection and keep visited frames'
   await expect(page).toHaveURL(/\/constellator\?/);
   await expect(frame).toBeHidden();
   await page.keyboard.press('Home');
+  await page.keyboard.press('ArrowRight');
+  await expect(tabs.nth(1)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/ferry\?/);
+  await expect(
+    page.frameLocator('iframe[title^="Ferry"]').getByRole('heading'),
+  ).toHaveText('Ferry');
+  await tabs.nth(1).focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Space');
   await expect(page).toHaveURL(/\/doseg\?/);
@@ -157,6 +178,20 @@ for (const screen of ['css3d', 'hic']) {
     ]);
     await expect(page).toHaveURL(/\/doseg\?/);
     expect(await page.evaluate(() => history.length)).toBe(historyLength);
+    await address.fill('ferry.mislavjc.com');
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/ferry\?/);
+    const ferry = page.frameLocator('iframe[title^="Ferry"]');
+    await ferry
+      .getByRole('link', { name: 'Changelog' })
+      .evaluate((link) => (link as HTMLAnchorElement).click());
+    await expect(address).toHaveValue('ferry.mislavjc.com/changelog');
+    await reload.click();
+    await expect(page.locator('iframe[title^="Ferry"]')).toHaveAttribute(
+      'src',
+      '/__site/ferry/changelog',
+    );
+    await expect(ferry.getByRole('heading')).toHaveText('Changelog');
     await address.fill('constell');
     await page.getByRole('option', { name: /Constellator/ }).click();
     await expect(page).toHaveURL(/\/constellator\?/);

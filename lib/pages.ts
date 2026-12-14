@@ -181,7 +181,7 @@ export const privacyDoc: Doc = {
       kind: 'list',
       items: [
         'Cloudflare hosts the site and processes standard server request logs.',
-        'The project sites shown on the monitor in the room (stamped.today, doseg.hr, the photography site, cadro.us, acj-aims.hr and logokod.hr) are loaded through this domain from their own hosts, so their own policies apply to what you do inside them.',
+        'The project sites shown on the monitor in the room (the photography site, ferry.mislavjc.com, doseg.hr, stamped.today, logokod.hr, acj-aims.hr and cadro.us) are loaded through this domain from their own hosts, so their own policies apply to what you do inside them.',
         'Fonts are self-hosted, so no request is made to a font service when you load a page.',
       ],
     },

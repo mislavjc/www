@@ -121,13 +121,22 @@ export const concerts = [
 
 export const projects = [
   {
-    name: 'stamped.today',
+    name: 'Photography',
     description:
-      'Collect stamps of your favorite artists with their monthly listener count frozen in time.',
-    url: 'https://stamped.today',
-    favicon: '💿',
-    highlight: true as const,
+      'Personal photography portfolio. Next.js, Cloudflare R2, Effect.',
+    url: 'https://photography.mislavjc.com',
+    favicon: '📷',
+    highlight: false as const,
     type: 'web' as const,
+  },
+  {
+    name: 'Ferry',
+    description:
+      'Organize your library, convert DRM-free EPUBs to AZW3 and send books to your Kindle over USB on Mac.',
+    url: 'https://ferry.mislavjc.com',
+    favicon: '/sites/fav/ferry.png',
+    highlight: false as const,
+    type: 'desktop' as const,
   },
   {
     name: 'Doseg',
@@ -142,29 +151,20 @@ export const projects = [
     preview: '/doseg.png' as const,
   },
   {
-    name: 'Constellator',
+    name: 'stamped.today',
     description:
-      'AI-powered CLI that transforms GitHub stars into organized Awesome lists.',
-    url: 'https://github.com/mislavjc/constellator',
-    favicon: '⭐',
-    highlight: false as const,
-    type: 'cli' as const,
-  },
-  {
-    name: 'Photography',
-    description:
-      'Personal photography portfolio. Next.js, Cloudflare R2, Effect.',
-    url: 'https://photography.mislavjc.com',
-    favicon: '📷',
-    highlight: false as const,
+      'Collect stamps of your favorite artists with their monthly listener count frozen in time.',
+    url: 'https://stamped.today',
+    favicon: '💿',
+    highlight: true as const,
     type: 'web' as const,
   },
   {
-    name: 'Cadro',
+    name: 'Logokod',
     description:
-      'Add clean borders to images with precise controls and live preview.',
-    url: 'https://cadro.us',
-    favicon: '🖼️',
+      'Website for a Zagreb industrial coding, marking and labeling company.',
+    url: 'https://logokod.hr',
+    favicon: '/sites/fav/logokod.svg',
     highlight: false as const,
     type: 'web' as const,
   },
@@ -174,6 +174,24 @@ export const projects = [
       'Corporate website for consulting company. Next.js, Prismic CMS.',
     url: 'https://www.acj-aims.hr/',
     favicon: '💼',
+    highlight: false as const,
+    type: 'web' as const,
+  },
+  {
+    name: 'Constellator',
+    description:
+      'AI-powered CLI that transforms GitHub stars into organized Awesome lists.',
+    url: 'https://github.com/mislavjc/constellator',
+    favicon: '⭐',
+    highlight: false as const,
+    type: 'cli' as const,
+  },
+  {
+    name: 'Cadro',
+    description:
+      'Add clean borders to images with precise controls and live preview.',
+    url: 'https://cadro.us',
+    favicon: '🖼️',
     highlight: false as const,
     type: 'web' as const,
   },

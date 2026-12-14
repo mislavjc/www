@@ -107,7 +107,7 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
 <div class="text">
 <!--sentence-->
 <h1>I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between.</h1>
-<p>Founding engineer at <a class="w" href="https://preview.io" target="_blank" rel="noreferrer" data-id="preview">Preview.io</a>, four teams <a class="w" href="https://www.linkedin.com/in/mislavjc" target="_blank" rel="noreferrer" data-id="before">before that</a>. On the screen: <a class="w" href="/photography" data-place data-id="photography">Photography</a>, <a class="w" href="/doseg" data-place data-id="doseg">Doseg</a>, <a class="w" href="/stamped" data-place data-id="stamped">stamped.today</a>, <a class="w" href="/logokod" data-place data-id="logokod">Logokod</a>, <a class="w" href="/acj" data-place data-id="acj">ACJ AIMS</a>, <a class="w" href="/constellator" data-place data-id="constellator">Constellator</a>, <a class="w" href="/cadro" data-place data-id="cadro">Cadro</a>. On the shelf, my <a class="w" href="/top-artists" data-place data-id="artists">top artists</a>. On the table, a <a class="w" href="/passport" data-place data-id="passport">passport</a> 54 countries in, and the Fuji that never leaves my side, which took all <a class="w" href="/photographs" data-place data-id="photos">3,262 photographs</a>.</p>
+<p>Founding engineer at <a class="w" href="https://preview.io" target="_blank" rel="noreferrer" data-id="preview">Preview.io</a>, four teams <a class="w" href="https://www.linkedin.com/in/mislavjc" target="_blank" rel="noreferrer" data-id="before">before that</a>. On the screen: <a class="w" href="/photography" data-place data-id="photography">Photography</a>, <a class="w" href="/ferry" data-place data-id="ferry">Ferry</a>, <a class="w" href="/doseg" data-place data-id="doseg">Doseg</a>, <a class="w" href="/stamped" data-place data-id="stamped">stamped.today</a>, <a class="w" href="/logokod" data-place data-id="logokod">Logokod</a>, <a class="w" href="/acj" data-place data-id="acj">ACJ AIMS</a>, <a class="w" href="/constellator" data-place data-id="constellator">Constellator</a>, <a class="w" href="/cadro" data-place data-id="cadro">Cadro</a>. On the shelf, my <a class="w" href="/top-artists" data-place data-id="artists">top artists</a>. On the table, a <a class="w" href="/passport" data-place data-id="passport">passport</a> 54 countries in, and the Fuji that never leaves my side, which took all <a class="w" href="/photographs" data-place data-id="photos">3,262 photographs</a>.</p>
 <!--/sentence-->
 </div>
 <div class="meta"><span>mislavjc.com</span><span>Last updated 11 Dec 2026</span></div>
@@ -189,7 +189,7 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
         else if (portrait ? x >= 0 && x <= 148 && y >= 914 && y <= 983 : x >= 630 && x <= 810 && y >= 513 && y <= 569)
           path = '/shows';
       }
-      if (path !== '/passport' && path !== '/shows' && !(phone.matches && /^\/(photography|doseg|stamped|logokod|acj|constellator|cadro)$/.test(path))) return;
+      if (path !== '/passport' && path !== '/shows' && !(phone.matches && /^\/(photography|ferry|doseg|stamped|logokod|acj|constellator|cadro)$/.test(path))) return;
       event.preventDefault();
       if (location.pathname !== path) history.pushState(null, '', path + location.search + location.hash);
       earlyRoute();

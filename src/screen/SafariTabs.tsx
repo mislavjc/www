@@ -19,6 +19,11 @@ const W = 1600;
 const H = 900;
 
 export const site: Record<ProjectId, { title: string; url: string; fav: string }> = {
+  ferry: {
+    title: 'Ferry — Send books to your Kindle over USB on Mac',
+    url: 'ferry.mislavjc.com',
+    fav: '/sites/fav/ferry.png',
+  },
   stamped: {
     title: 'Stamped - Collect Your Favorite Artists',
     url: 'stamped.today',

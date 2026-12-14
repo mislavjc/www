@@ -10,6 +10,7 @@
 // The ids are the app's (src/screen/live.ts).
 
 export const SITES = {
+  ferry: 'https://ferry.mislavjc.com',
   stamped: 'https://stamped.today',
   doseg: 'https://doseg.hr',
   photography: 'https://photos.mislavjc.com',
@@ -80,6 +81,11 @@ export function siteOf(request: Request): { id: SiteId; path: string } | null {
 /** The site's HTML, kept on the proxy: its own absolute links become relative, and the prefix drops before boot. */
 export function rewriteHtml(html: string, id: SiteId): string {
   const host = bareHost(SITES[id]);
+  if (id === 'ferry')
+    return html.replace(
+      /(\s(?:src|href|srcset)=["'])(?:https:\/\/ferry\.mislavjc\.com)?\/(?!\/)/gi,
+      '$1/__site/ferry/',
+    );
   if (id === 'photography')
     html = html
       .replace(
