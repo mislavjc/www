@@ -141,6 +141,7 @@ export function ticketStack(aspect: () => number = () => 1) {
   const night = new THREE.Color(0.55, 0.43, 0.39);
   const leaves: ReturnType<typeof leaf>[] = [];
   let progress = 0,
+    passportOpen = 0,
     opening = false,
     started = false,
     instant = false;
@@ -159,12 +160,16 @@ export function ticketStack(aspect: () => number = () => 1) {
     paint(print.ctx, wrap(Math.round(at)));
     print.map.needsUpdate = true;
   }
-  function layout(passportOpen = 0) {
-    const spread = THREE.MathUtils.smoothstep(progress, 0.38, 1);
-    const move = THREE.MathUtils.smoothstep(progress, 0, 0.76);
+  function layout() {
     const vertical = fanFrame(aspect()).vertical;
-    group.position.lerpVectors(ticketDesk, upright, passportOpen).lerp(fanCenter(vertical), move);
-    group.rotation.y = ticketYaw - tilt * move;
+    const pull = THREE.MathUtils.smoothstep(progress, 0, vertical ? 0.76 : 0.6);
+    const sweep = THREE.MathUtils.smoothstep(progress, 0.36, 0.8);
+    const spread = THREE.MathUtils.smoothstep(progress, 0.38, 1);
+    const center = fanCenter(vertical);
+    group.position.lerpVectors(ticketDesk, upright, passportOpen);
+    group.position.x = THREE.MathUtils.lerp(group.position.x, center.x, pull);
+    group.position.z = THREE.MathUtils.lerp(ticketDesk.z, center.z, sweep);
+    group.rotation.y = ticketYaw - tilt * pull;
     hit.visible = base.visible = !progress;
     if (!progress) {
       for (const c of leaves) {
@@ -210,13 +215,14 @@ export function ticketStack(aspect: () => number = () => 1) {
     turn.show(n, now, reduced);
     layout();
   }
-  function update(now: number, passportOpen: number) {
+  function update(now: number, openness: number) {
+    passportOpen = openness;
     const moving = turn.update(now);
     const previous = progress;
     const dt = Math.max(0, now - last);
     last = now;
     progress = opening ? Math.min(1, progress + dt / 880) : Math.max(0, progress - dt / 660);
-    if (progress || previous) layout(passportOpen);
+    if (progress || previous) layout();
     else group.position.lerpVectors(ticketDesk, upright, passportOpen);
     return moving || progress !== (opening ? 1 : 0);
   }
