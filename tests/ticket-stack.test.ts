@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { it } from 'vite-plus/test';
 
 import { concerts } from '../lib/data';
-import { basePose } from '../src/engine/rig';
+import { basePose, Rig } from '../src/engine/rig';
 import { showLabel, shows } from '../src/tickets/shows';
 import {
   fanCenter,
@@ -12,6 +12,29 @@ import {
   ticketYaw,
 } from '../src/tickets/stack';
 import { fanFrame } from '../src/tickets/turn';
+
+it('picks the passport immediately after returning from tickets, before another frame', () => {
+  const aspect = 390 / 844;
+  const camera = new THREE.PerspectiveCamera(40, aspect, 0.03, 30);
+  const rig = new Rig(camera);
+  rig.set(ticketPose(aspect));
+  camera.updateMatrixWorld();
+  const ray = new THREE.Raycaster();
+  let arrived = false;
+  rig.go(basePose('desk', aspect), {
+    reduced: true,
+    onArrive() {
+      arrived = true;
+      ray.setFromCamera(
+        new THREE.Vector2((333 / 390) * 2 - 1, 1 - (472 / 844) * 2),
+        camera,
+      );
+      const passport = new THREE.Vector3(-0.5, 0.745, -1.5);
+      assert.ok(ray.ray.distanceToPoint(passport) < 0.04);
+    },
+  });
+  assert.ok(arrived);
+});
 
 it('keeps every notes entry, including shared dates and grouped acts', () => {
   assert.equal(concerts.length, 19);

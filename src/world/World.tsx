@@ -1049,10 +1049,8 @@ export async function start(
     }
     if (n.kind === 'pointermove') return onMove(n);
     if (!n.isPrimary || n.button > 0) return;
-    if (current.at === 'shows') {
-      cam.updateMatrixWorld();
+    if (current.at === 'shows' || current.at === 'table' || current.at === 'desk')
       tickets.group.updateMatrixWorld(true);
-    }
     const obj = objectAt(n);
     pressAt = { x: n.clientX, y: n.clientY, obj, id: n.pointerId };
     if (targetOf(obj) || under(obj, e.passport.group)) return;
