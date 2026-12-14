@@ -84,6 +84,24 @@ test('Zagreb daylight reaches the shell, text and error pages before the room lo
   }
 });
 
+test('the wall clock briefly reverses the pinned light without leaving the desk', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/?at=23:00&reduced');
+  const night = page.locator('html.live[data-night]');
+  await expect(night).toBeVisible();
+  await page.mouse.click(346, 255);
+  await expect(page.getByRole('tooltip')).toContainText('Double-click');
+  await expect(night).toBeVisible();
+  await page.waitForTimeout(450);
+  await page.mouse.dblclick(346, 255);
+  await expect(night).not.toBeAttached();
+  await expect(night).toBeVisible();
+  await expect(page.locator('[data-at="desk"]')).toBeVisible();
+  await expect(page).toHaveURL(/\/\?at=23:00&reduced$/);
+});
+
 test('artist tickets keep their own deep links and dates in the still room', async ({
   page,
 }) => {

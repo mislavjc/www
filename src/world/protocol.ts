@@ -21,6 +21,7 @@ export type Pointer = {
   type: 'pointer';
   kind: string;
   pointerType: string;
+  timeStamp: number;
   pointerId: number;
   button: number;
   isPrimary: boolean;

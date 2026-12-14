@@ -272,7 +272,19 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
         ? scrolls.filter((x) => performance.now() - x.t < 180).map((x) => Math.round(scrollY - x.y))
         : [];
     const kind = engine.monitor.el.contains(n.target as Node) ? 'pointercancel' : n.type;
-    dispatch({ type: 'pointer', kind, clientX, clientY, button, pointerId, pointerType, isPrimary, rect, recent });
+    dispatch({
+      type: 'pointer',
+      kind,
+      clientX,
+      clientY,
+      button,
+      pointerId,
+      pointerType,
+      isPrimary,
+      rect,
+      recent,
+      timeStamp: n.timeStamp,
+    });
   };
   canvas.addEventListener('pointerdown', pointer, { signal });
   canvas.addEventListener('pointermove', pointer, { signal });
