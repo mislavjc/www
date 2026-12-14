@@ -887,7 +887,7 @@ export async function start(
       slow = 0;
     }
     dof?.set(!camMoving && !active && (atRec || (nav.here().at === 'desk' && at === 'desk')), e.software);
-    const turningTicket = tickets.update(bnow);
+    const turningTicket = tickets.update(bnow, passport.openness);
     const moving =
       tools.keys.update(bnow) || turningTicket || seatGo || camMoving || rec || pp || bm || fading || !!dof?.fading;
     const dpr = size.dpr;

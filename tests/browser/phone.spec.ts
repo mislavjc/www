@@ -161,6 +161,31 @@ test('Projects, site switching and passport', async ({ page }) => {
   await expect(button(page, 'Projects')).toBeVisible();
 });
 
+test('tickets and passport open independently on the desk and table', async ({
+  page,
+}) => {
+  await page.goto('/?mode=day&reduced');
+  const stage = page.locator('html.live #stage-body');
+  await stage.evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+  for (const [view, ticket, passport] of [
+    ['desk', { x: 325, y: 512 }, { x: 333, y: 472 }],
+    ['table', { x: 310, y: 465 }, { x: 331, y: 406 }],
+  ] as const) {
+    await stage.tap({ position: ticket });
+    await expect(page.locator('.phone-detail')).toHaveText('Ticket 1 of 22');
+    await button(page, 'Table').tap();
+    await expect(button(page, 'Passport')).toBeVisible();
+    if (view === 'desk') {
+      await button(page, 'Desk').tap();
+      await expect(button(page, 'Records')).toBeVisible();
+    }
+    await stage.tap({ position: passport });
+    await expect(page.locator('.phone-detail')).toHaveText('1 of 8');
+    await button(page, 'Table').tap();
+    await expect(button(page, 'Passport')).toBeVisible();
+  }
+});
+
 test('WebGL refusal leaves the desk tappable', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(
@@ -183,6 +208,13 @@ test('WebGL refusal leaves the desk tappable', async ({ page }) => {
   await openPhoto(page);
   await button(page, 'Back to the desk').tap();
   await expect(button(page, 'Retry 3D')).toBeVisible();
+  await poster.tap({ position: { x: 325, y: 512 } });
+  await expect(page.locator('.still-ticket output')).toContainText(
+    'Ticket 1 of 22',
+  );
+  await button(page, 'Back to desk').tap();
+  await poster.tap({ position: { x: 333, y: 472 } });
+  await expect(page).toHaveURL(/\/passport$/);
 });
 
 async function advance(page: Page, frames: number) {

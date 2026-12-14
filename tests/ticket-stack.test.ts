@@ -3,8 +3,15 @@ import * as THREE from 'three';
 import { it } from 'vite-plus/test';
 
 import { concerts } from '../lib/data';
+import { basePose } from '../src/engine/rig';
 import { showLabel, shows } from '../src/tickets/shows';
-import { ticketPose } from '../src/tickets/stack';
+import {
+  fanCenter,
+  ticketDesk,
+  ticketPose,
+  ticketYaw,
+} from '../src/tickets/stack';
+import { fanFrame } from '../src/tickets/turn';
 
 it('keeps every notes entry, including shared dates and grouped acts', () => {
   assert.equal(concerts.length, 19);
@@ -39,23 +46,34 @@ it('frames the entire ticket above the room controls in both orientations', () =
     [1366, 600],
   ]) {
     const aspect = width / height;
-    const pose = ticketPose(aspect);
-    const camera = new THREE.PerspectiveCamera(pose.fov, aspect, 0.03, 30);
-    camera.position.copy(pose.p);
-    camera.quaternion.copy(pose.q);
-    camera.updateMatrixWorld();
-    for (const x of [-0.08, 0.08]) {
-      for (const z of [-0.04, 0.04]) {
-        const point = new THREE.Vector3(x, 0, z)
-          .applyAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2 + 0.09)
-          .add(new THREE.Vector3(-0.78, 0.745, -2.047))
-          .project(camera);
-        assert.ok(
-          Math.abs(point.x) < 1 &&
-            Math.abs(point.y) < 1 &&
-            Math.abs(point.z) < 1,
-        );
-        assert.ok((height * (1 + point.y)) / 2 > 72);
+    const center = fanCenter(fanFrame(aspect).vertical);
+    for (const [pose, anchor, yaw] of [
+      [basePose('desk', aspect), ticketDesk, ticketYaw],
+      [ticketPose(aspect), center, -Math.PI / 2],
+    ] as const) {
+      const camera = new THREE.PerspectiveCamera(pose.fov, aspect, 0.03, 30);
+      if (anchor === ticketDesk && width >= height && height <= 540)
+        camera.setViewOffset(width, height - 56, 0, 0, width, height);
+      camera.position.copy(pose.p);
+      camera.quaternion.copy(pose.q);
+      camera.updateMatrixWorld();
+      for (const x of [-0.08, 0.08]) {
+        for (const z of [-0.04, 0.04]) {
+          const point = new THREE.Vector3(x, 0.0045, z)
+            .applyAxisAngle(new THREE.Vector3(0, 1, 0), yaw)
+            .add(anchor);
+          if (anchor === ticketDesk) {
+            assert.ok(point.z > -1.8 + 0.13945);
+            assert.ok(point.x < -0.5 - 0.088);
+          }
+          point.project(camera);
+          assert.ok(
+            Math.abs(point.x) < 1 &&
+              Math.abs(point.y) < 1 &&
+              Math.abs(point.z) < 1,
+          );
+          assert.ok((height * (1 + point.y)) / 2 > 72);
+        }
       }
     }
   }

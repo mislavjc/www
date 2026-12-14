@@ -5,8 +5,9 @@ import { shows } from './shows';
 import { face, paper, type Pen } from './print';
 import { fanFrame, fanPlace, offset, ticketTurn, wrap } from './turn';
 
-const desk = new THREE.Vector3(-0.78, 0.7405, -2.047);
-const yaw = -Math.PI / 2 + 0.09;
+export const ticketDesk = new THREE.Vector3(-0.664, 0.7405, -1.562);
+const tilt = 0.14;
+export const ticketYaw = -Math.PI / 2 + tilt;
 function paint(c: Pen, n: number) {
   c.clearRect(0, 0, 1200, 800);
   c.save();
@@ -41,11 +42,12 @@ function paint(c: Pen, n: number) {
   c.restore();
 }
 
-const upright = new THREE.Vector3(-0.84, 0.7405, -2.04);
-const wide = new THREE.Vector3(-0.81, 0.7405, -1.9);
+const upright = new THREE.Vector3(-0.84, 0.7405, -1.562);
+const wide = new THREE.Vector3(-0.81, 0.7405, -1.665);
+export const fanCenter = (vertical: boolean) => (vertical ? upright : wide);
 export function ticketPose(aspect: number) {
   const { width, vertical } = fanFrame(aspect);
-  const reading = vertical ? upright : wide;
+  const reading = fanCenter(vertical);
   const aim = reading.clone().add(new THREE.Vector3(-0.011, 0.004, 0));
   return framePose(aim, new THREE.Vector3(-0.115, 1, 0), width, width / aspect, aspect);
 }
@@ -131,8 +133,8 @@ export function ticketStack(aspect: () => number = () => 1) {
   };
   const group = new THREE.Group();
   group.name = 'concert-tickets';
-  group.rotation.y = yaw;
-  group.position.copy(desk);
+  group.rotation.y = ticketYaw;
+  group.position.copy(ticketDesk);
   const base = blobShadow(0.194, 0.101);
   group.add(hit, base);
   const daylight = new THREE.Color(1.62, 1.53, 1.45);
@@ -157,12 +159,12 @@ export function ticketStack(aspect: () => number = () => 1) {
     paint(print.ctx, wrap(Math.round(at)));
     print.map.needsUpdate = true;
   }
-  function layout() {
+  function layout(passportOpen = 0) {
     const spread = THREE.MathUtils.smoothstep(progress, 0.38, 1);
     const move = THREE.MathUtils.smoothstep(progress, 0, 0.76);
     const vertical = fanFrame(aspect()).vertical;
-    group.position.lerpVectors(desk, vertical ? upright : wide, move);
-    group.rotation.y = yaw - 0.09 * move;
+    group.position.lerpVectors(ticketDesk, upright, passportOpen).lerp(fanCenter(vertical), move);
+    group.rotation.y = ticketYaw - tilt * move;
     hit.visible = base.visible = !progress;
     if (!progress) {
       for (const c of leaves) {
@@ -208,13 +210,14 @@ export function ticketStack(aspect: () => number = () => 1) {
     turn.show(n, now, reduced);
     layout();
   }
-  function update(now: number) {
+  function update(now: number, passportOpen: number) {
     const moving = turn.update(now);
     const previous = progress;
     const dt = Math.max(0, now - last);
     last = now;
     progress = opening ? Math.min(1, progress + dt / 880) : Math.max(0, progress - dt / 660);
-    if (progress || previous) layout();
+    if (progress || previous) layout(passportOpen);
+    else group.position.lerpVectors(ticketDesk, upright, passportOpen);
     return moving || progress !== (opening ? 1 : 0);
   }
   return {

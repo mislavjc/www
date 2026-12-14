@@ -32,8 +32,8 @@ export function pickDesk(event: MouseEvent) {
     : (event.clientY - box.top - box.height / 2) / scale + height / 2;
   const inside = (l: number, t: number, r: number, b: number) => x >= l && x <= r && y >= t && y <= b;
   if (portrait ? inside(60, 464, 540, 731) : inside(730, 76, 1190, 333)) nav.go(deskTargets.monitor.go);
-  else if (portrait ? inside(0, 914, 148, 983) : inside(630, 513, 810, 569)) nav.go(ticketTarget.go);
-  else if (portrait ? inside(448, 785, 583, 870) : inside(1118, 403, 1235, 457)) nav.go(deskTargets.passport.go);
+  else if (portrait ? inside(425, 861, 594, 926) : inside(1082, 461, 1250, 520)) nav.go(ticketTarget.go);
+  else if (portrait ? inside(448, 785, 583, 860) : inside(1118, 403, 1235, 457)) nav.go(deskTargets.passport.go);
   else if (
     portrait
       ? inside(23, 756, 151, 843) || inside(0, 818, 23, 883)

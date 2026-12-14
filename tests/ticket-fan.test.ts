@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { it } from 'vite-plus/test';
 
-import { ticketPose } from '../src/tickets/stack';
+import { fanCenter, ticketPose } from '../src/tickets/stack';
 import {
   fanFrame,
   fanPlace,
@@ -97,9 +97,7 @@ it('keeps every corner on the tabletop and clear of the HUD through a full scrub
     camera.position.copy(pose.p);
     camera.quaternion.copy(pose.q);
     camera.updateMatrixWorld();
-    const center = vertical
-      ? new THREE.Vector3(-0.84, 0.7405, -2.04)
-      : new THREE.Vector3(-0.81, 0.7405, -1.9);
+    const center = fanCenter(vertical);
     for (let i = -250; i <= 250; i++) {
       const card = fanPlace(i / 100, wrap(i), vertical);
       for (const x of [-0.08, 0.08])

@@ -156,7 +156,7 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
     po.toggleAttribute('data-touch-land', touchLand);
     var night = d.documentElement.hasAttribute('data-night');
     var k = view + '-' + framing + (night ? '-night' : '');
-    var src = '/poster/' + k + '.webp?' + (view === 'shows' ? 'fan' : /^(desk|table)$/.test(view) ? 'bill' : 'retro3');
+    var src = '/poster/' + k + '.webp?' + (/^(desk|table|shows)$/.test(view) ? 'passport-side' : 'retro3');
     if (image.getAttribute('src') === src) return;
     po.querySelector('output').textContent = '';
     if (detail) detail.remove();
