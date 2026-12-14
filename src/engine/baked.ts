@@ -3,6 +3,7 @@ import { isPhysical, standardOf } from './guards';
 import type { Room } from './room';
 import { lampHalo } from './room';
 import { uNight } from './daylight';
+import { brush } from './tactile';
 
 // WWW-6's real-time export (handoffs/realtime-room): static meshes carry Cycles-baked radiance as emissive
 // (atlas on uv1, emissiveStrength = HDR headroom); metals, glass, the screen and the lamp globe stay real-time and
@@ -30,12 +31,14 @@ export const BAKED_NAMES = (i: number) => ({
 
 const finish: Record<string, string> = {
   rt_alu: `
+      outgoingLight *= satin(vec2(vProp.z, vProp.x + vProp.y) * 1000.0);
       float arm = smoothstep(0.748, 0.763, vProp.y);
       float bend = smoothstep(-0.422, -0.333, vProp.x);
       float occlusion = mix(0.26 * bend, 0.47 * smoothstep(0.754, 0.88, vProp.y), arm);
       outgoingLight *= 1.0 - occlusion;
       outgoingLight += vec3(0.052, 0.065, 0.088) * (1.0 - arm) * (1.0 - bend) * (1.0 + 0.35 * uRoomNight);`,
   rt_alu_dark: `
+      outgoingLight *= satin(vec2(vProp.z, vProp.x + vProp.y) * 1000.0);
       float base = 1.0 - smoothstep(0.75, 0.83, vProp.y);
       outgoingLight *= 1.0 - 0.54 * smoothstep(0.76, 0.872, vProp.y);
       outgoingLight += vec3(0.05, 0.07, 0.1) * base * (0.45 + uRoomNight);`,
@@ -67,6 +70,7 @@ function finishProp(mat: THREE.MeshStandardMaterial) {
         '#include <worldpos_vertex>\nvProp = (modelMatrix * vec4(transformed, 1.0)).xyz;',
       );
     sh.fragmentShader =
+      (mat.name === 'rt_alu' || mat.name === 'rt_alu_dark' ? brush + '\n' : '') +
       'varying vec3 vProp;\nuniform float uRoomNight;\n' +
       sh.fragmentShader.replace('#include <opaque_fragment>', code + '\n#include <opaque_fragment>');
   };
@@ -82,6 +86,7 @@ export function buildBaked(scene: THREE.Group): Room {
   scene.traverse((o) => byName.set(o.name, o));
   scene.traverse((o) => {
     for (const mat of standardOf(o)) {
+      if (mat.name === 'bk_room_fringe') mat.visible = false;
       finishProp(mat);
       mat.dithering = true; // 8-bit lightmaps x headroom band on the dark walls; dither the output
       // the lightmaps are seen at grazing angles (the shelf boards): full anisotropy (three clamps it to the GPU's max)

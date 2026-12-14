@@ -1,0 +1,18 @@
+html[data-night] {
+  color-scheme: dark;
+  --ui-background: #191918;
+  --ui-foreground: oklch(95% 0.008 85);
+  --ui-muted: oklch(30% 0.004 85);
+  --ui-muted-foreground: oklch(73% 0.008 85);
+  --ui-border: oklch(38% 0.005 85);
+  --ui-input: oklch(82% 0.008 85);
+  --ui-quiet: var(--ui-input);
+  --ui-primary: oklch(78% 0.11 264);
+  --ui-primary-foreground: var(--ui-background);
+  --ui-shadow: 0 0 0 1px rgb(255 255 255 / 14%);
+  --e1: 0 0 0 1px rgb(255 255 255 / 12%);
+  --img-line: rgb(255 255 255 / 12%);
+}
+html[data-night] :is(.stage-body, .poster) {
+  background-color: #49271d;
+}

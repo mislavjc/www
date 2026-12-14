@@ -78,6 +78,56 @@ const env = (stage = 'pr-1'): Env => ({
   }),
 });
 
+describe('Ferry', () => {
+  it('keeps the CSP, navigation, artwork and downloads inside the Ferry prefix', () => {
+    const html = rewriteHtml(
+      `<head><meta http-equiv="Content-Security-Policy" content="default-src 'self'"><script src="/preview.js"></script></head><source srcset="/phone.webp"><a href="/changelog">Changelog</a><a href="/updates/Ferry.dmg" download>Download</a><a href="https://ferry.mislavjc.com/">Home</a><a href="//example.com/">Outside</a>`,
+      'ferry',
+    );
+    assert.match(html, /default-src 'self'/);
+    assert.doesNotMatch(html, /history\.replaceState/);
+    for (const path of [
+      'preview.js',
+      'phone.webp',
+      'changelog',
+      'updates/Ferry.dmg',
+      '',
+    ]) {
+      assert.ok(html.includes(`="/__site/ferry/${path}"`));
+    }
+    assert.ok(html.includes('href="//example.com/"'));
+  });
+
+  it('scopes the nested demo to a Ferry frame without claiming the portfolio route', async () => {
+    const demo = '/demo/?view=library';
+    const req = (referer: string) =>
+      request(demo, {
+        headers: { referer, 'sec-fetch-dest': 'iframe' },
+      });
+    const redirect = await worker.fetch(req(`${ORIGIN}/__site/ferry/`), env());
+    assert.equal(redirect.status, 307);
+    assert.equal(
+      redirect.headers.get('location'),
+      `${ORIGIN}/__site/ferry${demo}`,
+    );
+    assert.equal(redirect.headers.get('x-robots-tag'), 'noindex');
+    for (const ref of [
+      `${ORIGIN}/ferry`,
+      'https://other.example/__site/ferry/',
+    ]) {
+      assert.equal((await worker.fetch(req(ref), env())).status, 404);
+    }
+    assert.equal(
+      upstreamUrl('ferry', '/demo/app_bg.wasm').url,
+      'https://ferry.mislavjc.com/demo/app_bg.wasm',
+    );
+    assert.equal(
+      upstreamUrl('ferry', '/__host/photos.mislavjc.com/x').origin,
+      'https://ferry.mislavjc.com',
+    );
+  });
+});
+
 describe('siteOf', () => {
   it('reads the site and path from the proxy prefix', () => {
     assert.deepEqual(siteOf(request('/__site/doseg/map?x=1')), {

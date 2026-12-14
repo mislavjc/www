@@ -58,10 +58,10 @@ export type TextPage = {
 };
 
 const STYLE = `@font-face{font-family:"Inter Variable";font-style:normal;font-display:swap;font-weight:100 900;src:url(/fonts/inter-latin-wght-normal.woff2) format("woff2-variations")}
-:root{--ink:#111;--mute:#737373;--ikb:#002FA7;--line:#E4E3DF}
+:root{--ink:var(--ui-foreground,#111);--mute:var(--ui-muted-foreground,#737373);--ikb:var(--ui-primary,#002FA7)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:#fff;color:var(--ink);font-family:"Inter Variable",Inter,-apple-system,system-ui,sans-serif;font-size:14px;line-height:24px;-webkit-font-smoothing:antialiased}
+html,body{margin:0;background:var(--ui-background,#fff);color:var(--ink);font-family:"Inter Variable",Inter,-apple-system,system-ui,sans-serif;font-size:14px;line-height:24px;-webkit-font-smoothing:antialiased}
 a{color:var(--ink);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px}
 @media (hover:hover) and (pointer:fine){a:hover{color:var(--ikb)}}
 :focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:2px}
@@ -85,6 +85,8 @@ export const renderTextPage = (page: TextPage): string => {
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/theme.css">
 <title>${escapeHtml(title)}</title>
 <meta name="description" content="${escapeHtml(page.description)}" />
 <link rel="canonical" href="${url}" />

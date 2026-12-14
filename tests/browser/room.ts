@@ -31,6 +31,22 @@ export const test = base.extend({
           contentType: 'text/html',
           body: rewriteHtml(gallery, 'photography'),
         });
+      if (url.pathname === '/__site/ferry/')
+        return route.fulfill({
+          contentType: 'text/html',
+          body: rewriteHtml(
+            '<html><head></head><body><h1>Ferry</h1><a href="/changelog">Changelog</a></body></html>',
+            'ferry',
+          ),
+        });
+      if (url.pathname === '/__site/ferry/changelog')
+        return route.fulfill({
+          contentType: 'text/html',
+          body: rewriteHtml(
+            '<html><head></head><body><h1>Changelog</h1></body></html>',
+            'ferry',
+          ),
+        });
       if (url.pathname === '/__site/doseg/')
         return route.fulfill({
           contentType: 'text/html',
@@ -48,6 +64,62 @@ export const test = base.extend({
 
 export const button = (page: Page, name: string) =>
   page.getByRole('button', { name, exact: true });
+
+export async function browseRecords(page: Page, touch: boolean) {
+  await page.goto(`/top-artists/1?mode=${touch ? 'night' : 'day'}`);
+  await expect(page.locator('html.live')).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  const prev = button(page, 'Previous record');
+  const next = button(page, 'Next record');
+  await expect(next).toBeVisible();
+  const measure = () =>
+    prev.evaluate((el) => {
+      const label = el.nextElementSibling!;
+      const controls = [el, label.nextElementSibling!];
+      return {
+        boxes: controls.flatMap((control) =>
+          [control, control.querySelector('svg')!].map((node) => {
+            const { x, y, width, height } = node.getBoundingClientRect();
+            return { x, y, width, height };
+          }),
+        ),
+        clipped: [...label.children].some(
+          (line) => line.scrollWidth > line.clientWidth + 1,
+        ),
+      };
+    });
+  const start = await measure();
+  expect(start.clipped).toBe(false);
+  const visited = new Set<string>();
+  for (const index of [2, 0]) {
+    const { x, y, width, height } = start.boxes[index];
+    expect(Math.min(width, height)).toBeGreaterThanOrEqual(touch ? 44 : 40);
+    const cx = x + width / 2;
+    const cy = y + height / 2;
+    for (let n = 0; n < 8; n++) {
+      const before = page.url();
+      visited.add(before);
+      if (touch) await page.touchscreen.tap(cx, cy);
+      else {
+        await page.mouse.move(cx, cy);
+        await page.mouse.down();
+        expect(await measure()).toEqual(start);
+        await page.mouse.up();
+      }
+      await expect(page).not.toHaveURL(before);
+      expect(await measure()).toEqual(start);
+    }
+    await expect(page).toHaveURL(/\/top-artists\/1\?/);
+    expect(visited.size).toBe(8);
+  }
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+  expect(await measure()).toEqual(start);
+}
 
 export async function openPhoto(page: Page, touch = true) {
   const frame = page.frameLocator(

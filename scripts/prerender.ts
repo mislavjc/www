@@ -17,15 +17,27 @@ import { gzipSync } from 'node:zlib';
 
 import { byId } from '../src/content';
 import { SITES } from '../src/places';
+import { shows } from '../src/tickets/shows';
 
 const DIST = 'dist';
 /** Placeholder the Worker swaps for the requested path in 404.md. */
 export const NOT_FOUND_PATH = '__PATH__';
 const NAME = 'Mislav Jovanic';
 
+const theme = `<script>${readFileSync(join(DIST, 'theme.js'), 'utf8')}</script>
+<style>${readFileSync(join(DIST, 'theme.css'), 'utf8')}</style>`;
+const footer = `<script>${readFileSync(join(DIST, 'foot.js'), 'utf8')}</script>`;
 const write = (path: string, body: string) => {
   const file = join(DIST, path);
   mkdirSync(dirname(file), { recursive: true });
+  if (path.endsWith('.html')) {
+    const assets =
+      '<script src="/theme.js"></script>\n<link rel="stylesheet" href="/theme.css">';
+    if (!body.includes(assets)) throw new Error(`Missing theme in ${path}`);
+    body = body
+      .replace(assets, theme)
+      .replace('<script src="/foot.js"></script>', footer);
+  }
   writeFileSync(file, body);
 };
 
@@ -88,11 +100,27 @@ const rooms: Room[] = [
   {
     path: '/table',
     title: `Table · ${NAME}`,
-    description: [byId.passport.caption, byId.photos.caption]
+    description: [
+      byId.passport.caption,
+      byId.photos.caption,
+      byId.tickets.caption,
+    ]
       .filter(Boolean)
       .join(' · '),
     index: true,
   },
+  {
+    path: '/shows',
+    title: `Shows · ${NAME}`,
+    description: byId.tickets.extract ?? '',
+    index: true,
+  },
+  ...shows.map((show, i) => ({
+    path: `/shows/${i + 1}`,
+    title: `Shows · ${NAME}`,
+    description: `${show.artist} · ${show.location} · ${show.date}`,
+    index: false,
+  })),
   {
     path: '/passport',
     title: `Passport · ${NAME}`,
@@ -203,6 +231,7 @@ write('llms.txt', buildLlmsTxt());
 // The 404s: the Worker fills in the path of the Markdown one; the HTML one (WWW-39's page) gets the same recovery links.
 write('404.md', notFoundMarkdown(NOT_FOUND_PATH));
 const notFound = readFileSync(join(DIST, '404.html'), 'utf8');
+write('500.html', readFileSync(join(DIST, '500.html'), 'utf8'));
 write(
   '404.html',
   notFound.replace(
@@ -246,6 +275,7 @@ const STATIC_DIRS = [
   'poster',
   'records',
   'sites',
+  'sounds',
   'binder3d',
   'thumbs',
 ];

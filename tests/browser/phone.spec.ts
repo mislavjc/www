@@ -1,7 +1,82 @@
 import { expect, type Page } from '@playwright/test';
 import { PNG } from 'pngjs';
 
-import { button, openPhoto, test } from './room';
+import { browseRecords, button, openPhoto, test } from './room';
+
+test('record arrows stay put through repeated taps on a narrow phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await browseRecords(page, true);
+});
+
+test('Notes stays beside Top when the narrow footer becomes interactive', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  const footer = page.locator('footer');
+  const notes = footer.getByRole('link', { name: 'Notes', exact: true });
+  const top = footer.getByRole('link', { name: 'Back to top' });
+  await page.route('**/_app/*.js', (route) => route.abort());
+  await page.goto('/?mode=day');
+  await page.evaluate(() => document.fonts.ready);
+  await expect(notes).toHaveAttribute('href', '/notes');
+  await expect(top.locator('.ft-short')).toHaveText('Top');
+  await expect(top.locator('.ft-short')).toBeVisible();
+  const before = await notes.boundingBox();
+  await page.unroute('**/_app/*.js');
+  await page.goto('/?mode=night');
+  await expect(footer.locator('time[datetime]')).toBeAttached();
+  await page.evaluate(() => document.fonts.ready);
+  expect(await notes.boundingBox()).toEqual(before);
+  const end = (await top.boundingBox())!;
+  expect(end.x).toBeGreaterThanOrEqual(before!.x + before!.width);
+  expect(end.x + end.width).toBeLessThanOrEqual(320);
+  expect(before!.y).toBeGreaterThanOrEqual(end.y);
+  expect(before!.y).toBeLessThan(end.y + end.height);
+  await notes.tap();
+  await expect(page).toHaveURL(/\/notes$/);
+  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+});
+
+test('compact phone controls keep separate touch targets and exposed tickets are tappable', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.goto('/?mode=day&reduced');
+  await expect(page.locator('html.live')).toBeVisible();
+  const toolbar = page.locator('.phone-row');
+  const check = async () => {
+    const bounds = await toolbar.boundingBox();
+    expect(bounds!.width).toBeLessThan(300);
+    let edge = 0;
+    for (const control of await toolbar.getByRole('button').all()) {
+      const rect = (await control.boundingBox())!;
+      expect(rect.x).toBeGreaterThanOrEqual(edge - 0.1);
+      expect(rect.width).toBeGreaterThanOrEqual(44);
+      expect(rect.height).toBeGreaterThanOrEqual(44);
+      edge = rect.x + rect.width;
+      expect(edge).toBeLessThanOrEqual(320);
+    }
+  };
+  await check();
+  await button(page, 'Shows').tap();
+  await expect(page.locator('.phone-detail')).toHaveText('Ticket 1 of 22');
+  await check();
+  await page
+    .locator('#stage')
+    .evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+  await page.touchscreen.tap(160, 365);
+  await expect(page.locator('.phone-detail')).toHaveText('Ticket 2 of 22');
+  await page.touchscreen.tap(160, 177);
+  await expect(page.locator('.phone-detail')).toHaveText('Ticket 1 of 22');
+  await button(page, 'Previous ticket').tap();
+  await expect(page.locator('.phone-detail')).toHaveText('Ticket 22 of 22');
+  await check();
+  await button(page, 'Table').tap();
+  await expect(button(page, 'Desk')).toBeVisible();
+  await check();
+});
 
 test('a cold poster tap survives startup and rotation', async ({ page }) => {
   let release!: () => void;
@@ -55,11 +130,36 @@ async function bluePortraitPixels(page: Page) {
   return blue;
 }
 
+test('Ferry has a linked capture when live projects are unavailable', async ({
+  page,
+}) => {
+  await page.goto('/ferry?nolive');
+  const fallback = page.locator('.pb-cap a');
+  await expect(fallback).toHaveAttribute('href', 'https://ferry.mislavjc.com');
+  await expect
+    .poll(() =>
+      fallback
+        .locator('img')
+        .evaluate((image: HTMLImageElement) => image.naturalWidth),
+    )
+    .toBeGreaterThan(0);
+  await expect(page.locator('.pb-count')).toHaveText('2 of 8');
+});
+
 test('Projects, site switching and passport', async ({ page }) => {
   await page.goto('/?mode=day');
   await expect(page.locator('html.live')).toBeVisible();
   await button(page, 'Projects').tap();
   await openPhoto(page);
+  await button(page, 'Next tab').tap();
+  await expect(page).toHaveURL(/\/ferry/);
+  await expect(page.locator('.pb-count')).toHaveText('2 of 8');
+  const ferry = page.frameLocator('iframe[src="/__site/ferry/"]:not([inert])');
+  await ferry.getByRole('link', { name: 'Changelog' }).tap();
+  await expect(ferry.getByRole('heading')).toHaveText('Changelog');
+  await expect(page.locator('.pb-pill')).toHaveText(
+    'ferry.mislavjc.com/changelog',
+  );
   await button(page, 'Next tab').tap();
   await expect(page).toHaveURL(/\/doseg/);
   await expect(
@@ -67,6 +167,9 @@ test('Projects, site switching and passport', async ({ page }) => {
       .frameLocator('iframe[src="/__site/doseg/"]:not([inert])')
       .getByText('Doseg'),
   ).toBeVisible();
+  await button(page, 'Previous tab').tap();
+  await expect(page).toHaveURL(/\/ferry/);
+  await expect(ferry.getByRole('heading')).toHaveText('Ferry');
   await button(page, 'Previous tab').tap();
   await expect(page).toHaveURL(/\/photography/);
   await openPhoto(page);
@@ -84,6 +187,31 @@ test('Projects, site switching and passport', async ({ page }) => {
   await button(page, 'Table').tap();
   await button(page, 'Desk').tap();
   await expect(button(page, 'Projects')).toBeVisible();
+});
+
+test('tickets and passport open independently on the desk and table', async ({
+  page,
+}) => {
+  await page.goto('/?mode=day&reduced');
+  const stage = page.locator('html.live #stage-body');
+  await stage.evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+  for (const [view, ticket, passport] of [
+    ['desk', { x: 325, y: 512 }, { x: 333, y: 472 }],
+    ['table', { x: 310, y: 465 }, { x: 331, y: 406 }],
+  ] as const) {
+    await stage.tap({ position: ticket });
+    await expect(page.locator('.phone-detail')).toHaveText('Ticket 1 of 22');
+    await button(page, 'Table').tap();
+    await expect(button(page, 'Passport')).toBeVisible();
+    if (view === 'desk') {
+      await button(page, 'Desk').tap();
+      await expect(button(page, 'Records')).toBeVisible();
+    }
+    await stage.tap({ position: passport });
+    await expect(page.locator('.phone-detail')).toHaveText('1 of 8');
+    await button(page, 'Table').tap();
+    await expect(button(page, 'Passport')).toBeVisible();
+  }
 });
 
 test('WebGL refusal leaves the desk tappable', async ({ page }) => {
@@ -108,6 +236,13 @@ test('WebGL refusal leaves the desk tappable', async ({ page }) => {
   await openPhoto(page);
   await button(page, 'Back to the desk').tap();
   await expect(button(page, 'Retry 3D')).toBeVisible();
+  await poster.tap({ position: { x: 325, y: 512 } });
+  await expect(page.locator('.still-ticket output')).toContainText(
+    'Ticket 1 of 22',
+  );
+  await button(page, 'Back to desk').tap();
+  await poster.tap({ position: { x: 333, y: 472 } });
+  await expect(page).toHaveURL(/\/passport$/);
 });
 
 async function advance(page: Page, frames: number) {

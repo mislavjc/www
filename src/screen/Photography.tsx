@@ -5,13 +5,23 @@ import { site } from './SafariTabs';
 
 const url = projects.find((p) => p.id === 'photography')!.url;
 
-export function Photography({ onReady, onChange }: { onReady?: () => void; onChange?: () => void }) {
+export function Photography({
+  onReady,
+  onChange,
+  src = liveSrc('photography'),
+}: {
+  onReady?: () => void;
+  onChange?: () => void;
+  src?: string;
+}) {
   const ref = useRef<HTMLIFrameElement>(null);
   const phone = !!onReady;
   const [state, setState] = useState<'starting' | 'loading' | 'live' | 'failed'>('starting');
   const [doc, setDoc] = useState<Document | null>(null);
   useMonitorPaint(ref, state === 'live' ? doc : null, onChange);
-  useLayoutEffect(() => resetLiveUrl('photography'), []);
+  useLayoutEffect(() => {
+    if (src === liveSrc('photography')) resetLiveUrl('photography');
+  }, [src]);
   useEffect(() => {
     let cancelled = false;
     void (phone ? prepareSites() : swReady).then((ready) => {
@@ -59,7 +69,7 @@ export function Photography({ onReady, onChange }: { onReady?: () => void; onCha
           ref={ref}
           sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
           className={phone ? 'pb-live' : 'scr-live'}
-          src={liveSrc('photography')}
+          src={src}
           title={site.photography.title}
           inert={pending}
           onLoad={() => {

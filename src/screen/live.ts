@@ -8,6 +8,7 @@ import { nav, usePlace } from '../nav';
 // monitor's HTML-in-canvas element: Chrome paints same-origin frames into the canvas and forwards input to them.
 // A service worker (public/__site-sw.js) keeps each site's requests on its proxy; it must be active before a frame loads.
 export const LIVE: Partial<Record<ProjectId, string>> = {
+  ferry: 'ferry.mislavjc.com',
   stamped: 'stamped.today',
   doseg: 'doseg.hr',
   photography: 'photos.mislavjc.com',
@@ -16,6 +17,13 @@ export const LIVE: Partial<Record<ProjectId, string>> = {
   logokod: import.meta.env.VITE_PR_PREVIEW === 'true' ? undefined : 'logokod.hr',
 };
 export const liveSrc = (id: ProjectId) => `/__site/${id}/`;
+export function reloadSrc(id: ProjectId) {
+  const host = LIVE[id];
+  const addr = urls[id];
+  if (!host || !addr) return liveSrc(id);
+  const url = new URL(`https://${addr}`);
+  return `/__site/${id}${url.pathname}${url.search}${url.hash}`;
+}
 
 // The desktop monitor waits for the room's first frame; an opened phone project can start sooner.
 export const firstPaint = new Promise<void>((res) => {
@@ -74,6 +82,36 @@ export const useLiveUrl = (id: ProjectId, fallback: string) =>
     () => urls[id] ?? fallback,
   );
 
+export function safariShortcut(e: KeyboardEvent, monitor: Element | null) {
+  if (!monitor || !e.metaKey || e.altKey || e.ctrlKey || e.shiftKey || e.defaultPrevented || e.isComposing) return;
+  const key = e.key.toLowerCase();
+  if (key !== 'r' && key !== 'l') return;
+  const control = monitor.querySelector<HTMLElement>(key === 'r' ? '.saf-tools button' : '.saf-tools input');
+  if (!control) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  if (control instanceof HTMLInputElement) {
+    control.focus({ preventScroll: true });
+    control.select();
+  } else control.click();
+}
+
+function watchFerryDemo(doc: Document, visit: (demo: Document) => void, signal?: AbortSignal) {
+  const win = doc.defaultView;
+  if (!win || !win.location.pathname.startsWith(liveSrc('ferry'))) return;
+  const inspect = (frame: HTMLIFrameElement) => {
+    if (frame.contentDocument) visit(frame.contentDocument);
+  };
+  doc.querySelectorAll('iframe').forEach(inspect);
+  doc.addEventListener(
+    'load',
+    (event) => {
+      if (event.target instanceof win.HTMLIFrameElement) inspect(event.target);
+    },
+    { capture: true, signal },
+  );
+}
+
 // hook a loaded frame: keep the address bar in step with its navigation, give Escape back to the room, and keep its
 // scrolling from chaining out into the page around the stage
 export function attach(frame: HTMLIFrameElement, id: ProjectId, changed: () => void) {
@@ -88,14 +126,14 @@ export function attach(frame: HTMLIFrameElement, id: ProjectId, changed: () => v
   const entry = w.performance.getEntriesByType('navigation')[0] as PerformanceNavigationTiming | undefined;
   if (
     d.contentType !== 'text/html' ||
-    w.location.pathname.startsWith('/__site/') ||
+    (id === 'ferry' ? !w.location.pathname.startsWith(liveSrc(id)) : w.location.pathname.startsWith('/__site/')) ||
     (entry && entry.responseStatus >= 400)
   )
     return false;
   const host = LIVE[id]!;
   const read = () => {
     const p = w.location.pathname.replace(/^\/__site\/[a-z]+/, '') || '/';
-    set(id, host + (p === '/' ? '' : p) + w.location.search);
+    set(id, host + (p === '/' ? '' : p) + w.location.search + w.location.hash);
     changed();
   };
   for (const k of ['pushState', 'replaceState'] as const) {
@@ -107,13 +145,16 @@ export function attach(frame: HTMLIFrameElement, id: ProjectId, changed: () => v
   }
   w.addEventListener('popstate', read);
   w.addEventListener('hashchange', read);
-  w.addEventListener('keydown', (e) => {
+  const onKey = (e: KeyboardEvent) => {
+    safariShortcut(e, frame.closest('.scr:not([inert])'));
     if (e.key === 'Escape' && !e.defaultPrevented) {
       e.preventDefault();
       nav.up();
       (frame.ownerDocument.activeElement as HTMLElement | null)?.blur();
     }
-  });
+  };
+  w.addEventListener('keydown', onKey);
+  watchFerryDemo(d, (demo) => demo.defaultView?.addEventListener('keydown', onKey));
   d.documentElement.style.overscrollBehavior = 'contain';
   // full page loads: the site's own pages stay on the proxy; anything else (Spotify sign-in, GitHub, mail) opens in a real
   // tab, since a frame on another origin is never painted into the canvas (and most sign-in pages refuse frames)
@@ -193,7 +234,8 @@ export function useMonitorPaint(ref: RefObject<HTMLIFrameElement | null>, doc: D
   useEffect(() => {
     const frame = ref.current;
     if (!onChange || !frame || !doc || (place !== 'desk' && place !== 'screen')) return;
-    if (place === 'screen') frame.focus({ preventScroll: true });
+    if (place === 'screen' && !document.activeElement?.closest('.saf-tab, .saf-tools'))
+      frame.focus({ preventScroll: true });
     if (clock.fixed || !frame.closest('canvas')) return;
     let raf = 0,
       until = 0;
@@ -215,22 +257,26 @@ export function useMonitorPaint(ref: RefObject<HTMLIFrameElement | null>, doc: D
       refresh();
     };
     const changes = new MutationObserver(refresh);
-    changes.observe(doc, { subtree: true, childList: true, characterData: true, attributes: true });
     const abort = new AbortController();
-    for (const type of [
-      'scroll',
-      'pointermove',
-      'pointerup',
-      'keydown',
-      'input',
-      'transitionrun',
-      'animationstart',
-      'animationend',
-      'load',
-      'playing',
-      'seeked',
-    ])
-      doc.addEventListener(type, interact, { capture: true, passive: true, signal: abort.signal });
+    const watch = (target: Document) => {
+      changes.observe(target, { subtree: true, childList: true, characterData: true, attributes: true });
+      for (const type of [
+        'scroll',
+        'pointermove',
+        'pointerup',
+        'keydown',
+        'input',
+        'transitionrun',
+        'animationstart',
+        'animationend',
+        'load',
+        'playing',
+        'seeked',
+      ])
+        target.addEventListener(type, interact, { capture: true, passive: true, signal: abort.signal });
+    };
+    watch(doc);
+    watchFerryDemo(doc, watch, abort.signal);
     document.addEventListener('visibilitychange', refresh, { signal: abort.signal });
     refresh();
     return () => {

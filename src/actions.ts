@@ -3,6 +3,7 @@ import { room } from './store';
 import { engine } from './world/client';
 import { SPREAD_COUNT } from './passport40/spreads';
 import { pager, repeatGate, type PageSource } from './engine/pages';
+import { stepTicket } from './places';
 
 // the few verbs the scene, the keyboard and the controls share
 const passportPages = pager(
@@ -30,6 +31,12 @@ const binderPages = pager(
     },
 );
 const printGate = repeatGate(420);
+const ticketGate = repeatGate(240);
+export function cycleTicket(d: number, src: PageSource = 'button') {
+  const p = nav.get();
+  if (p.at !== 'shows' || !ticketGate(src)) return;
+  nav.go(stepTicket(p.n, d), 'replace');
+}
 // back from the first spread closes the book (it stays here, closed, until turned open again or left)
 export function flip(d: number, src: PageSource = 'button') {
   passportPages.step(d, src);

@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { nav, phoneQuery, usePlace, useHere, parse, same, type Place } from '../nav';
 import { room, useRoom, domRefs, type Target } from '../store';
-import { flip, cycleRecord, turnBinder, cyclePrint } from '../actions';
+import { flip, cycleRecord, turnBinder, cyclePrint, cycleTicket } from '../actions';
+import { showLabel } from '../tickets/shows';
+import { fanFrame, swipeSteps } from '../tickets/turn';
 import type { PageSource } from '../engine/pages';
 import { PHOTO, caption as printCaption } from '../binder3d/photos';
 import { SPREAD_COUNT } from '../passport40/spreads';
@@ -15,6 +17,7 @@ import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { Tooltip, TooltipContent, createTooltipController } from '@ui-sdk/react/tooltip';
 import { PhoneSafari } from '../screen/PhoneSafari';
 import { usePhoneScreen, useTab } from '../screen/Screen';
+import { pressKey } from '../hud/keys';
 
 // the scene's hover label: one shared tooltip, anchored to the point over the hovered object the frame loop projects
 const tagTip = createTooltipController<string>();
@@ -31,6 +34,8 @@ function placeTitle(p: Place, targets: Target[]) {
   switch (p.at) {
     case 'desk':
       return 'At the desk';
+    case 'shows':
+      return showLabel(p.n);
     case 'screen':
       return 'At the screen: ' + byId[p.tab].word;
     case 'table':
@@ -58,7 +63,7 @@ function Caption() {
   const spread = useRoom((s) => s.spread);
   const targets = useRoom((s) => s.targets);
   const title = placeTitle(place, targets);
-  const moving = !same(place, here);
+  const moving = !same(place, here) && !(place.at === 'shows' && here.at === 'shows');
   const recs = targets.filter((t) => t.in === 'shelf');
   const pn =
     place.at === 'record'
@@ -123,9 +128,19 @@ function SceneTooltip({ targets, disabled }: { targets: Target[]; disabled: bool
 // the pill's buttons take focus when clicked, and a toolbar moves focus between its buttons on ←/→: in a book the
 // arrows always turn the page, so the pill hands them to the same page model the room's keys use
 const arrows = (turn: (d: number, src: PageSource) => void) => (e: React.KeyboardEvent) => {
-  if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+  if (
+    e.defaultPrevented ||
+    e.nativeEvent.isComposing ||
+    (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') ||
+    e.altKey ||
+    e.ctrlKey ||
+    e.metaKey ||
+    e.shiftKey
+  )
+    return;
   e.preventDefault();
   e.stopPropagation();
+  pressKey(e.nativeEvent);
   turn(e.key === 'ArrowRight' ? 1 : -1, e.repeat ? 'repeat' : 'key');
 };
 export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
@@ -135,12 +150,10 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
   const spread = useRoom((s) => s.spread);
   const turning = useRoom((s) => s.turning);
   const pp = useRef<HTMLDivElement>(null),
-    rc = useRef<HTMLDivElement>(null),
     bp = useRef<HTMLDivElement>(null);
   const cap = useRef(document.getElementById('caption'));
   useEffect(() => {
     domRefs.pp = pp.current;
-    domRefs.rec = rc.current;
     domRefs.bp = bp.current;
   }, []);
   const rec = place.at === 'record' ? targets.find((t) => t.id === 'rec' + place.n) : null;
@@ -227,22 +240,86 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
     // in a book (passport, binder, a lifted print), a horizontal swipe across the stage turns a page (left: next, right: back); the click that
     // follows a swipe is ignored by the scene (it moved more than 6 px)
     let start: PointerEvent | null = null;
+    let dragging = false;
+    let step = 1,
+      velocity = 0,
+      lastTime = 0,
+      lastDistance = 0;
+    let vertical = false,
+      useY = false;
+    const still = reduced() || new URLSearchParams(location.search).has('reduced');
     const cv = () => document.querySelector('#root canvas');
     const inBook = () => {
       const a = nav.get().at;
-      return a === 'passport' || a === 'photos' || a === 'print';
+      return a === 'passport' || a === 'photos' || a === 'print' || a === 'shows';
     };
     const onDown = (e: PointerEvent) => {
-      start = e.isPrimary && e.button === 0 && inBook() && e.target === cv() ? e : null;
+      if (!e.isPrimary) return;
+      start = e.button === 0 && inBook() && e.target === cv() ? e : null;
+      if (start && nav.get().at === 'shows') {
+        if (e.isTrusted) (e.target as Element).setPointerCapture(e.pointerId);
+        const rect = (e.target as Element).getBoundingClientRect();
+        const frame = fanFrame(rect.width / rect.height);
+        step = rect.width * frame.step;
+        const y = e.clientY - rect.top - rect.height / 2;
+        vertical =
+          frame.vertical && Math.abs(y) < step * 1.37 && Math.abs(e.clientX - rect.left - rect.width / 2) < step;
+        useY = false;
+        lastTime = e.timeStamp;
+        velocity = lastDistance = 0;
+      }
+    };
+    const onMove = (e: PointerEvent) => {
+      if (start?.pointerId !== e.pointerId || nav.get().at !== 'shows') return;
+      const dx = start.clientX - e.clientX,
+        dy = start.clientY - e.clientY;
+      if (!dragging) {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) <= (e.pointerType === 'touch' ? 10 : 6)) return;
+        useY = Math.abs(dy) > Math.abs(dx);
+        if (useY && !vertical) return;
+      }
+      dragging = true;
+      const distance = (useY ? dy : dx) / step;
+      const dt = e.timeStamp - lastTime;
+      if (dt > 0) {
+        const v = ((distance - lastDistance) * 1000) / dt;
+        velocity += Math.min(1, dt / 44) * (v - velocity);
+        lastTime = e.timeStamp;
+        lastDistance = distance;
+      }
+      if (!still) engine?.ticketDrag(distance, velocity);
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (start && vertical && nav.get().at === 'shows' && e.touches.length === 1 && e.cancelable) e.preventDefault();
     };
     const cancel = () => {
+      if (dragging) engine?.ticketDrag(0);
+      dragging = false;
       start = null;
     };
+    const syncGestures = () => {
+      cancel();
+      if (nav.get().at === 'shows') stage.addEventListener('touchmove', onTouchMove, { passive: false });
+      else stage.removeEventListener('touchmove', onTouchMove);
+    };
+    const cancelOnTravel = nav.subscribe(syncGestures);
+    syncGestures();
     const onUp = (e: PointerEvent) => {
       if (start?.pointerId !== e.pointerId) return;
       const dx = e.clientX - start.clientX,
         dy = e.clientY - start.clientY;
-      cancel();
+      if (nav.get().at === 'shows') {
+        const distance = -(useY ? dy : dx) / step;
+        const speed = e.timeStamp - lastTime < 90 ? velocity : 0;
+        const count = swipeSteps(distance, speed);
+        if (count && (dragging || (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy)))) {
+          if (!still) engine?.ticketDrag(distance, speed);
+          dragging = false;
+          cycleTicket(count, 'swipe');
+        }
+        cancel();
+        return;
+      }
       if (Math.abs(dx) > 30 && Math.abs(dx) > Math.abs(dy) * 1.2) {
         const d = dx < 0 ? 1 : -1,
           a = nav.get().at;
@@ -250,8 +327,11 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
         else if (a === 'photos') turnBinder(d, 'swipe');
         else if (a === 'print') cyclePrint(d, 'swipe');
       }
+      cancel();
     };
     addEventListener('pointerdown', onDown);
+    addEventListener('pointermove', onMove, { passive: true });
+    addEventListener('blur', cancel);
     addEventListener('pointerup', onUp);
     addEventListener('pointercancel', cancel);
     document.addEventListener('click', onClick);
@@ -262,7 +342,11 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
       removeEventListener('scroll', rememberScroll);
       removeEventListener('resize', align);
       off();
+      cancelOnTravel();
       removeEventListener('pointerdown', onDown);
+      removeEventListener('pointermove', onMove);
+      stage.removeEventListener('touchmove', onTouchMove);
+      removeEventListener('blur', cancel);
       removeEventListener('pointerup', onUp);
       removeEventListener('pointercancel', cancel);
       document.removeEventListener('click', onClick);
@@ -296,11 +380,10 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
         </ToolbarButton>
       </Toolbar>
       <Toolbar
-        ref={rc}
         aria-label="Records"
         onKeyDownCapture={arrows(cycleRecord)}
         inert={!atRecord || undefined}
-        className="ctl"
+        className="ctl record-controls"
       >
         <ToolbarButton aria-label="Previous record" onClick={() => cycleRecord(-1)}>
           <Icon name="chevron-left" />

@@ -134,7 +134,7 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
   const grain = tex('paper_n.webp', false, true).then(
     (n) => {
       const nn = n.clone();
-      nn.repeat.set(3, 4.3);
+      nn.repeat.set(1.15, 1.65);
       nn.needsUpdate = true;
       return nn;
     },
@@ -183,7 +183,7 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
           );
       };
       mat.customProgramCacheKey = () => 'page' + side;
-      mat.normalScale.set(0.35, 0.35);
+      mat.normalScale.set(0.62, 0.62);
       const mm = mat;
       void grain.then((n) => {
         mm.normalMap = n;

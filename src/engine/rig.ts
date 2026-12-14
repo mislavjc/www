@@ -96,6 +96,7 @@ export class Rig {
     this.cam.quaternion.copy(p.q);
     this.cam.fov = p.fov;
     this.cam.updateProjectionMatrix();
+    this.cam.updateMatrixWorld();
     this.moving = false;
     this.to = p;
     this.pos.v.set(0, 0, 0);

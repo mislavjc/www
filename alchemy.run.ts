@@ -36,6 +36,7 @@ const STATIC_DIRS = [
   'poster',
   'records',
   'sites',
+  'sounds',
   'binder3d',
   'thumbs',
 ];

@@ -143,6 +143,15 @@ async function handle(
     // a proxied site's root-relative request that the service worker did not catch (first load, or a site it does
     // not list): route it back by Referer, as the preview's proxy does
     const escaped = siteOf(request);
+    if (
+      escaped?.id === 'ferry' &&
+      url.pathname === '/demo/' &&
+      request.headers.get('sec-fetch-dest') === 'iframe'
+    )
+      return Response.redirect(
+        new URL(`/__site/ferry${escaped.path}`, url).href,
+        307,
+      );
     if (escaped) return proxy(request, escaped, fetcherFor(escaped.id, env));
     if (preferredType(request.headers.get('accept')) === 'text/markdown') {
       const body = await (

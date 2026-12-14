@@ -15,19 +15,20 @@ import { usePhoneScreen } from '../screen/Screen';
 import { firstPaint } from '../screen/live';
 import { Toolbar, ToolbarButton } from '@ui-sdk/react/toolbar';
 import { ariaKeyshortcuts } from '@ui-sdk/react/shortcuts';
-import { prompts, holding, onPressed, runPrompt, sdkKey, AT, type Prompt } from './keys';
+import { prompts, holding, keyHint, onPressed, runPrompt, sdkKey, AT, type Prompt } from './keys';
 import { PHOTO } from '../binder3d/photos';
 import { PhoneBar } from './PhoneBar';
+import { shows } from '../tickets/shows';
 // oxlint-disable-next-line import/no-unassigned-import -- the stylesheet is a side-effect import
 import './hud.css';
 const printLabel = (n: number) => PHOTO(n)?.place?.split(',')[0] || 'Print ' + n;
 
 // one order, every change: the leaving items go (EXIT), then the shell resizes (SHELL), then the new items fade in
 // (ENTER), so nothing visible is ever outside the shell's current edge
-const SHELL = 0.2,
-  EXIT = 0.12,
-  ENTER = EXIT + SHELL + 0.02;
-const LEAD = Math.round((ENTER + 3 * 0.025 + 0.2) * 1000);
+const SHELL = 0.14,
+  EXIT = 0.08,
+  ENTER = EXIT + SHELL;
+const LEAD = 420;
 const EASE_OUT = [0.23, 1, 0.32, 1] as const,
   EASE_IN = [0.4, 0, 1, 1] as const;
 const MORPH = { type: 'tween', duration: 0.2, ease: EASE_OUT } as const;
@@ -40,6 +41,7 @@ const DEST: Record<Place['at'], string> = {
   shelf: 'Records',
   record: 'Record',
   table: 'Table',
+  shows: 'Shows',
   passport: 'Passport',
   screen: 'Projects',
   photos: 'Photographs',
@@ -48,6 +50,7 @@ const DEST: Record<Place['at'], string> = {
 
 // moving: the camera is still more than LEAD ms from where the visitor asked to be (or hasn't set off yet)
 function travelling(place: Place, here: Place) {
+  if ((place.at === 'shows' || place.at === 'record') && here.at === place.at) return false;
   const rig = engine?.rig,
     rem = rig?.moving ? rig.t0 + rig.dur - clock.now() : 0;
   // before the room is up (a header link pressed on a cold load) the pill already says where it's going
@@ -81,7 +84,7 @@ function Bar() {
     here = useHere();
   useRoom((s) => s.hover);
   const targets = useRoom((s) => s.targets);
-  const reduce = useReducedMotion() ?? false;
+  const reduce = useReducedMotion() || new URLSearchParams(location.search).has('reduced');
   const travel = useTravel(place, here);
   const list: Prompt[] = prompts(place);
   const held = holding(place);
@@ -148,10 +151,7 @@ function Bar() {
     if (inner.current) ro.observe(inner.current);
     return () => ro.disconnect();
   }, []);
-  // reduced: the same order, as fades (leave 120 ms, resize 150 ms, then the new items fade in)
-  const shellT = reduce
-    ? { duration: 0.15, ease: 'linear' as const, delay: 0.12 }
-    : { duration: SHELL, ease: IN_OUT, delay: EXIT };
+  const shellT = reduce ? { duration: 0 } : { duration: SHELL, ease: IN_OUT, delay: EXIT };
   const dest =
     place.at === 'record'
       ? (targets.find((t) => t.id === 'rec' + place.n)?.label ?? DEST.record)
@@ -159,25 +159,22 @@ function Bar() {
         ? printLabel(place.n)
         : DEST[place.at];
   const item: Variants = {
-    hidden: { opacity: 0, y: reduce ? 0 : 4, filter: reduce ? 'blur(0px)' : 'blur(3px)' },
-    shown: (i = 0) => ({
+    hidden: { opacity: 0, y: reduce ? 0 : 2 },
+    shown: {
       opacity: 1,
       x: 0,
       y: 0,
-      filter: 'blur(0px)',
       transition: {
-        duration: reduce ? 0.15 : 0.2,
+        duration: reduce ? 0 : 0.14,
         ease: EASE_OUT,
-        delay: reduce ? 0.27 : ENTER + i * 0.025,
-        x: { duration: 0.24, ease: EASE_OUT },
+        delay: reduce ? 0 : ENTER,
+        x: { duration: reduce ? 0 : 0.18, ease: EASE_OUT },
       },
-    }),
-    // exits leave together (AnimatePresence hands exiting children its own custom, so no per-item delay there)
+    },
     gone: {
       opacity: 0,
-      y: reduce ? 0 : -3,
-      filter: reduce ? 'blur(0px)' : 'blur(3px)',
-      transition: { duration: reduce ? 0.12 : EXIT, ease: EASE_IN },
+      y: reduce ? 0 : -2,
+      transition: { duration: reduce ? 0 : EXIT, ease: EASE_IN },
     },
   };
   const glyphSwap: Variants = {
@@ -187,7 +184,7 @@ function Bar() {
   };
   const swap: Variants = {
     ...glyphSwap,
-    shown: { opacity: 1, y: 0, transition: { duration: 0.18, ease: EASE_OUT, delay: reduce ? 0.27 : ENTER } },
+    shown: { opacity: 1, y: 0, transition: { duration: 0.14, ease: EASE_OUT, delay: reduce ? 0 : ENTER } },
   };
   const glyph = from && !handed ? from.key : '→';
   // the hand-off is read once, when the move starts: the pill begins at the pressed prompt's place (dx from the shell's
@@ -228,8 +225,7 @@ function Bar() {
                   className="hb-go"
                   aria-live="polite"
                   variants={item}
-                  custom={0}
-                  initial={hand.current != null ? { opacity: 1, x: hand.current, y: 0, filter: 'blur(0px)' } : 'hidden'}
+                  initial={hand.current != null ? { opacity: 1, x: hand.current, y: 0 } : 'hidden'}
                   animate="shown"
                   exit="gone"
                 >
@@ -273,27 +269,20 @@ function Bar() {
                       className="hb-at"
                       aria-live="polite"
                       variants={item}
-                      custom={0}
                       initial="hidden"
                       animate="shown"
                       exit="gone"
                     >
-                      {AT[place.at]}
+                      {place.at === 'shows' ? `Ticket ${place.n} of ${shows.length}` : AT[place.at]}
                     </motion.span>
                   ),
-                  ...shown.map((p, i) => (
+                  ...shown.map((p) => (
                     <ToolbarButton
-                      key={place.at + ':' + p.id}
+                      key={place.at + ':' + (place.at === 'shelf' && p.kind === 'in' ? 'open' : p.id)}
+                      {...keyHint(p.key)}
                       data-pid={p.id}
                       render={
-                        <motion.button
-                          onUpdate={JS}
-                          variants={item}
-                          custom={i + 1}
-                          initial="hidden"
-                          animate="shown"
-                          exit="gone"
-                        />
+                        <motion.button onUpdate={JS} variants={item} initial="hidden" animate="shown" exit="gone" />
                       }
                       className={'hb-p k-' + p.kind}
                       data-pressed={flash === p.id || undefined}

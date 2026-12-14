@@ -59,7 +59,11 @@ not check upstream availability, Cloudflare routing or physical iPhone behavior.
 ## Room assets
 
 The repository is the source of truth. Review new bake files individually and refresh the matching day/night
-stills in `public/poster/` when lighting or camera framing changes.
+stills in `public/poster/` when lighting, camera framing or the default monitor changes. Capture the current
+room with `?bare&screen=hic&clock=fixed&reduced&mode=day` and `mode=night`, not an older desk plate.
+Check the Photography archive in `src/screen/gallery.webp` against the live tab first. The monitor also
+appears in the desk detail and touch variants, the table and the portrait passport. Refresh the inline desk
+previews in `public/404.html` and `public/500.html` and bump the matching poster URLs there and in `index.html`.
 
 `bun run build` packs the GLB into a content-hashed gzip stream under `/_app/` and writes its URL to the
 `room-model` meta tag. The room worker starts fetching it before importing the renderer.
@@ -87,6 +91,7 @@ CI uploads only `dist/` for same-repository PRs targeting `main`. Fork PRs run c
 After CI passes, **Actions → Worker Preview** checks the open PR's SHA and publishes the static files with
 the Worker and Alchemy config from `main`. PR changes to Worker code or infrastructure aren't previewed.
 Logokod appears as a linked capture instead of a live service binding.
+Ferry also uses a linked capture when the preview Worker does not yet recognize its proxy route.
 
 The job summary links to `pr-<number>` and its pinned deployment on `www-review`. These public URLs
 are noindex, not private. Each run uses fresh local state. On close, **Preview closed** sends only the PR
@@ -120,7 +125,7 @@ proxying and the `www` redirect intact. There is no fallback origin.
 ### Embed trust boundary
 
 The proxy strips incoming cookies and HTTP authorization and discards upstream `Set-Cookie`. Embedded
-sessions that require these credentials are unsupported. This **does not isolate scripts**: the six projects
+sessions that require these credentials are unsupported. This **does not isolate scripts**: the seven proxied projects
 and permitted subdomains are served in unsandboxed same-origin frames with framing protections removed for
 DOM interaction and canvas painting. Their scripts can access the parent, origin storage and non-HttpOnly
 cookies, and make same-origin requests. Confirm control of the sites, dependencies and subdomains before

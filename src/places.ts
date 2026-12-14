@@ -1,4 +1,6 @@
-export const SITES = ['photography', 'doseg', 'stamped', 'logokod', 'acj', 'constellator', 'cadro'] as const;
+import { shows } from './tickets/shows';
+
+export const SITES = ['photography', 'ferry', 'doseg', 'stamped', 'logokod', 'acj', 'constellator', 'cadro'] as const;
 export type Site = (typeof SITES)[number];
 export type Place =
   | { at: 'desk' }
@@ -6,6 +8,7 @@ export type Place =
   | { at: 'shelf' }
   | { at: 'record'; n: number }
   | { at: 'table' }
+  | { at: 'shows'; n: number }
   | { at: 'passport' }
   | { at: 'photos' }
   | { at: 'print'; n: number };
@@ -19,6 +22,10 @@ export function parse(u: Location | URL = location): Place {
     return n >= 1 && n <= 8 ? { at: 'record', n } : { at: 'shelf' };
   }
   if (a === 'passport') return { at: 'passport' };
+  if (a === 'shows') {
+    const n = Number(b);
+    return { at: 'shows', n: Number.isInteger(n) && n >= 1 && n <= shows.length ? n : 1 };
+  }
   if (a === 'photographs') {
     const n = Number(b);
     return n >= 1 && n <= 12 ? { at: 'print', n } : { at: 'photos' };
@@ -41,6 +48,8 @@ export function href(p: Place): string {
       return '/table';
     case 'passport':
       return '/passport';
+    case 'shows':
+      return p.n === 1 ? '/shows' : `/shows/${p.n}`;
     case 'photos':
       return '/photographs';
     case 'print':
@@ -48,12 +57,16 @@ export function href(p: Place): string {
   }
 }
 export const same = (a: Place, b: Place) => href(a) === href(b);
+export const stepTicket = (n: number, d: number): Place => ({
+  at: 'shows',
+  n: ((n - 1 + d + shows.length) % shows.length) + 1,
+});
 export const roomPlace = (place: Place, phone: boolean): Place =>
   phone && place.at === 'screen' ? { at: 'desk' } : place;
 export const parent = (p: Place): Place | null =>
   p.at === 'record'
     ? { at: 'shelf' }
-    : p.at === 'passport' || p.at === 'photos'
+    : p.at === 'passport' || p.at === 'photos' || p.at === 'shows'
       ? { at: 'table' }
       : p.at === 'print'
         ? { at: 'photos' }

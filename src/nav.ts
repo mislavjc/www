@@ -17,6 +17,7 @@ const TITLES: Record<Place['at'], string> = {
   shelf: 'Top artists',
   record: 'Top artists',
   table: 'Table',
+  shows: 'Shows',
   passport: 'Passport',
   photos: 'Photographs',
   print: 'Photographs',

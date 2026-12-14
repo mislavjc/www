@@ -111,7 +111,7 @@ function PreviewCard({ disabled }: { disabled: boolean }) {
             <>
               <HoverCardArrow className="nub-wrap">
                 <svg className="nub" viewBox="0 0 16 9" aria-hidden>
-                  <path d="M0 9 L8 1 L16 9 Z" fill="#fff" />
+                  <path d="M0 9 L8 1 L16 9 Z" fill="var(--card-surface)" />
                   <path d="M0.5 8.5 L8 1 L15.5 8.5" fill="none" stroke="var(--hair)" strokeWidth="1" />
                 </svg>
               </HoverCardArrow>

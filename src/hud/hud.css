@@ -1,4 +1,4 @@
-/* the prompt bar: one quiet white bar along the bottom of the stage, Inter at the UI's 13 px */
+/* the prompt bar: one quiet bar along the bottom of the stage, Inter at the UI's 13 px */
 .hb-wrap {
   position: absolute;
   left: 0;
@@ -24,6 +24,7 @@
   overflow: hidden;
   font-size: var(--ui-font-size);
   line-height: 18px;
+  font-variant-numeric: tabular-nums;
   color: var(--ui-foreground);
   transition: opacity 160ms ease-out;
 }
@@ -45,6 +46,13 @@
   border-radius: 50%;
   background: var(--ui-primary);
   flex: none;
+}
+.hb-wrap[data-at='shelf'] .hb-p.k-in span {
+  width: 124px;
+  text-align: left;
+}
+.hb-wrap[data-at='shows'] .hb-at {
+  min-width: 138px;
 }
 .hb-p {
   display: flex;
@@ -86,6 +94,8 @@
 .hb-p:active,
 .hb-p[data-pressed] {
   background: var(--ui-press);
+}
+.hb-p:not(.k-pick, .k-side):is(:active, [data-pressed]) {
   scale: 0.97;
 }
 .hb-p:active {
@@ -113,12 +123,12 @@
   font-variant-numeric: tabular-nums;
   color: var(--ui-quiet);
   transition:
-    translate 90ms ease-out,
-    box-shadow 90ms ease-out;
+    color 120ms ease-out,
+    box-shadow 120ms ease-out;
 }
 .hb-p:active kbd,
 .hb-p[data-pressed] kbd {
-  translate: 0 1px;
+  color: var(--ui-foreground);
   box-shadow:
     inset 0 1px 1px rgb(0 0 0/0.1),
     0 0 0 var(--hl) rgb(0 0 0/0.14);
@@ -225,28 +235,52 @@
   display: none;
 }
 .phone-hud {
-  padding: 0 max(14px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
-    max(14px, env(safe-area-inset-left));
+  padding: 0 max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
 }
 .phone-row {
+  --paper: rgb(252 251 248 / 94%);
+  --press: rgb(0 0 0 / 7%);
+  --inset: 5px;
+  position: relative;
+  isolation: isolate;
   display: flex;
   align-items: center;
-  width: min(100%, 380px);
-  border-radius: 19px;
-  background: var(--ui-background);
-  color: var(--ui-foreground);
-  box-shadow:
-    0 0 0 0.5px rgb(0 0 0 / 14%),
-    0 2px 4px rgb(0 0 0 / 8%),
-    0 8px 24px -6px rgb(0 0 0 / 22%);
-  padding: 4px;
+  width: max-content;
+  max-width: 100%;
+  min-height: 44px;
+  color: #242321;
   pointer-events: auto;
-  font-size: clamp(13px, 3.7vw, 14px);
+  font-size: 12px;
   font-weight: 500;
-  line-height: 18px;
+  line-height: 15px;
   font-variant-numeric: tabular-nums;
   user-select: none;
   -webkit-user-select: none;
+}
+.phone-row::before {
+  content: '';
+  position: absolute;
+  inset: var(--inset) 0;
+  z-index: -1;
+  background: var(--paper);
+  border-radius: 11px;
+  box-shadow:
+    0 0 0 var(--hl) rgb(0 0 0 / 9%),
+    0 2px 7px rgb(0 0 0 / 14%);
+}
+html[data-night] .phone-row {
+  --paper: color-mix(in srgb, var(--ui-background) 94%, transparent);
+  --press: rgb(255 255 255 / 12%);
+  color: var(--ink);
+}
+html[data-night] .phone-row::before {
+  box-shadow:
+    inset 0 0 0 var(--hl) rgb(255 255 255 / 16%),
+    0 2px 7px rgb(0 0 0 / 18%);
+}
+.phone-hud:is([data-at='print'], [data-at='record'], [data-at='shelf']) .phone-row {
+  --inset: 2px;
 }
 .phone-row button {
   position: relative;
@@ -257,60 +291,106 @@
   background: transparent;
   font: inherit;
   min-width: 44px;
-  height: 48px;
+  height: 44px;
   padding: 0;
   border: 0;
-  border-radius: 15px;
+  border-block: var(--inset) solid transparent;
+  background-clip: padding-box;
+  border-radius: 10px / 15px;
   cursor: pointer;
   touch-action: manipulation;
   transition: background-color 140ms ease-out;
 }
+.phone-row svg {
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  .phone-row button:hover:not([data-disabled]) {
+    background-color: var(--press);
+  }
+}
 .phone-row button:active:not([data-disabled]) {
-  background-color: var(--ui-press);
+  background-color: var(--press);
   transition: none;
 }
 .phone-row button:focus-visible {
-  outline: 2px solid var(--ui-ring);
-  outline-offset: -2px;
+  outline: 2px solid currentColor;
+  outline-offset: calc(-1px - var(--inset));
 }
 .phone-row button[data-disabled] {
-  color: #b0b0b0;
+  opacity: 0.42;
   cursor: default;
 }
-.phone-prompt {
-  flex: 1 0 auto;
+.phone-row .phone-prompt {
+  flex: 0 1 auto;
+  padding-inline: clamp(5px, calc(5vw - 11px), 9px);
+}
+.sys.still-room:has(.still-ticket) {
+  flex-wrap: wrap;
+  justify-content: center;
+  white-space: normal;
+  width: min(400px, 100% - 24px);
+}
+.still-ticket {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  text-align: center;
+  padding-block: 8px;
+}
+.still-ticket output {
+  flex: 1;
+}
+.sys .still-ticket button {
+  min-width: 44px;
+  font-size: 22px;
+  justify-content: center;
 }
 .phone-prompt + .phone-prompt::before,
 .phone-back::after {
   content: '';
   position: absolute;
-  width: 1px;
-  height: 16px;
-  background: var(--ui-border);
+  width: var(--hl);
+  height: 11px;
+  background: currentColor;
+  opacity: 0.16;
 }
 .phone-prompt + .phone-prompt::before {
   left: 0;
 }
 .phone-back::after {
   right: 0;
-  height: 22px;
+  height: 14px;
 }
 .phone-row .phone-back {
   flex: none;
-  gap: 5px;
-  padding-inline: clamp(9px, 3.2vw, 16px);
+  gap: 3px;
+  padding-inline: 10px;
 }
 .phone-step {
-  flex: 0 0 clamp(44px, 13vw, 52px);
+  flex: 0 0 44px;
+}
+.phone-hud:is([data-at='shelf'], [data-at='record']) .phone-back {
+  width: 70px;
 }
 .phone-detail,
 .phone-wait {
-  flex: 1;
+  flex: 0 1 auto;
+  width: 144px;
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+}
+.phone-hud[data-at='shows'] .phone-detail {
+  width: 88px;
+}
+.phone-hud:is([data-at='photos'], [data-at='passport']) .phone-detail {
+  width: 46px;
+}
+.phone-row .phone-wait {
+  width: 132px;
 }
 .phone-detail b,
 .phone-detail small {
@@ -322,23 +402,27 @@
 }
 .phone-detail small,
 .phone-wait {
-  color: var(--ui-quiet);
-  font-size: 12px;
-  line-height: 16px;
+  color: inherit;
+  opacity: 0.77;
+  font-size: 11px;
+  line-height: 14px;
   font-weight: 400;
 }
 .phone-row .phone-open {
-  background: var(--ui-muted);
-  border-radius: 12px;
+  background-color: color-mix(in srgb, var(--press) 62%, transparent);
+  border-radius: 8px;
   padding-inline: 4px;
 }
 @media (max-width: 350px) {
   .phone-hud {
     padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
   }
-  .phone-hud[data-at='print'] .phone-back {
+  .phone-hud:is([data-at='print'], [data-at='table']) .phone-back {
     padding-inline: 6px;
     gap: 2px;
+  }
+  .phone-hud[data-at='table'] .phone-back svg {
+    display: none;
   }
 }
 @media (max-width: 759px), (pointer: coarse) and (max-height: 540px) {
@@ -363,8 +447,7 @@
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .hb-p:active,
-  .hb-p[data-pressed] {
+  .hb-p:not(.k-pick, .k-side):is(:active, [data-pressed]) {
     scale: none;
   }
 }

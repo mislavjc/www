@@ -1,6 +1,16 @@
-import { useEffect, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { SITES as ORDER, type Site as ProjectId } from '../places';
 import { zagrebMs } from '../engine/zagreb';
+import { projects } from './data';
 
 export { ORDER };
 
@@ -9,6 +19,11 @@ const W = 1600;
 const H = 900;
 
 export const site: Record<ProjectId, { title: string; url: string; fav: string }> = {
+  ferry: {
+    title: 'Ferry — Send books to your Kindle over USB on Mac',
+    url: 'ferry.mislavjc.com',
+    fav: '/sites/fav/ferry.png',
+  },
   stamped: {
     title: 'Stamped - Collect Your Favorite Artists',
     url: 'stamped.today',
@@ -63,7 +78,7 @@ function Apple() {
   );
 }
 
-function Menu() {
+function Menu({ search }: { search: () => void }) {
   return (
     <div
       style={{
@@ -96,10 +111,12 @@ function Menu() {
         />
         <path d="M9 12.5 5.6 9a4.8 4.8 0 0 1 6.8 0z" fill="#111" />
       </svg>
-      <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden>
-        <circle cx={6.5} cy={6.5} r={4.8} fill="none" stroke="#111" strokeWidth={1.7} />
-        <path d="m10.2 10.2 4 4" stroke="#111" strokeWidth={1.8} strokeLinecap="round" />
-      </svg>
+      <button type="button" className="saf-action" aria-label="Search projects or the web" onClick={search}>
+        <svg width={16} height={16} viewBox="0 0 16 16" aria-hidden>
+          <circle cx={6.5} cy={6.5} r={4.8} fill="none" stroke="#111" strokeWidth={1.7} />
+          <path d="m10.2 10.2 4 4" stroke="#111" strokeWidth={1.8} strokeLinecap="round" />
+        </svg>
+      </button>
       <MenuClock />
     </div>
   );
@@ -222,7 +239,149 @@ function ProjectTabs({ active, onSelect }: TabProps) {
   );
 }
 
-export function SafariDesk({ active, addr, onSelect, children }: TabProps & { addr: string; children: ReactNode }) {
+type Tools = TabProps & { addr: string; onReload: () => void; onChange: () => void };
+const normalize = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
+    .replace(/\/$/, '');
+const entries = projects.map(({ id, name, url }) => ({
+  id,
+  name,
+  keys: [id, name, url, site[id].url, site[id].title, ...(id === 'photography' ? ['photos.mislavjc.com'] : [])].map(
+    normalize,
+  ),
+}));
+
+function Address({ addr, onSelect, onReload, onChange, field }: Tools & { field: RefObject<HTMLInputElement | null> }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [index, setIndex] = useState(0);
+  const query = draft?.trim() ?? '';
+  const key = normalize(query);
+  const matches = entries.filter((entry) => entry.keys.some((k) => k.includes(key)));
+  const exact = matches.find((entry) => entry.keys.includes(key));
+  const show = draft !== addr && !!query;
+  const options = exact ? [exact, ...matches.filter((m) => m !== exact)] : matches;
+  const count = options.length + 1;
+  useLayoutEffect(onChange);
+  function submit(i: number) {
+    field.current?.blur();
+    if (!show) {
+      if (draft === null || draft === addr) onReload();
+      return;
+    }
+    const match = options[i];
+    if (match) onSelect(match.id);
+    else window.open('https://www.google.com/search?q=' + encodeURIComponent(query), '_blank', 'noopener,noreferrer');
+  }
+  return (
+    <form
+      className="saf-tools"
+      onSubmit={(e) => {
+        e.preventDefault();
+        submit(index);
+      }}
+    >
+      <label>
+        {icon('M4 7h10v8H4zM6.5 7V5a2.5 2.5 0 0 1 5 0v2', 18, 16, { flex: 'none' })}
+        <span aria-hidden>{addr}</span>
+        <input
+          ref={field}
+          aria-label="Search projects or enter an address"
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={show}
+          aria-controls={show ? 'saf-options' : undefined}
+          aria-activedescendant={show ? `saf-option-${index}` : undefined}
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          placeholder="Search projects or the web"
+          value={draft ?? addr}
+          onMouseDown={(e) => {
+            if (e.button !== 0 || document.activeElement === e.currentTarget) return;
+            e.preventDefault();
+            e.currentTarget.focus({ preventScroll: true });
+          }}
+          onFocus={(e) => {
+            e.currentTarget.select();
+          }}
+          onBlur={() => setDraft(null)}
+          onChange={(e) => {
+            setDraft(e.target.value);
+            setIndex(0);
+          }}
+          onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (e.key === 'Escape') {
+              e.preventDefault();
+              e.stopPropagation();
+              e.currentTarget.blur();
+            }
+            if (show && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
+              e.preventDefault();
+              setIndex((index + (e.key === 'ArrowDown' ? 1 : -1) + count) % count);
+            }
+          }}
+        />
+      </label>
+      <button
+        className="saf-action"
+        type="button"
+        title="Reload this page"
+        aria-label="Reload this page"
+        onClick={() => {
+          field.current?.blur();
+          onReload();
+        }}
+      >
+        {icon('M14 8a5.5 5.5 0 1 1-1.6-3.9M14 2.5v3h-3', 16, 16)}
+      </button>
+      {show && (
+        <div id="saf-options" role="listbox" aria-label="Search results">
+          {Array.from({ length: count }, (_, i) => {
+            const match = options[i];
+            return (
+              <button
+                type="button"
+                tabIndex={-1}
+                key={match?.id ?? 'web'}
+                role="option"
+                id={`saf-option-${i}`}
+                aria-selected={index === i}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => submit(i)}
+              >
+                {match ? (
+                  <>
+                    <img src={site[match.id].fav} width="18" height="18" alt="" />
+                    <b>{match.name}</b>
+                    <span>{site[match.id].url}</span>
+                  </>
+                ) : (
+                  <>
+                    <b>Search Google in a new tab ↗</b>
+                    <span>{query}</span>
+                  </>
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </form>
+  );
+}
+
+export function SafariDesk({ children, ...tools }: Tools & { children: ReactNode }) {
+  const { active, onSelect } = tools;
+  const field = useRef<HTMLInputElement>(null);
+  const search = () => {
+    field.current?.focus({ preventScroll: true });
+    field.current?.select();
+  };
   return (
     <div
       style={{
@@ -236,7 +395,7 @@ export function SafariDesk({ active, addr, onSelect, children }: TabProps & { ad
         color: '#1D1D1F',
       }}
     >
-      <Menu />
+      <Menu search={search} />
       <div
         style={{
           height: TOOL,
@@ -265,25 +424,7 @@ export function SafariDesk({ active, addr, onSelect, children }: TabProps & { ad
         {icon('M11 2 5 8l6 6', 16, 16)}
         {icon('M5 2l6 6-6 6', 16, 16, { opacity: 0.35 })}
         <div style={{ flex: 1, display: 'flex', justifyContent: 'center' }}>
-          <div
-            style={{
-              width: 620,
-              height: 34,
-              borderRadius: 10,
-              background: '#E3E3E6',
-              display: 'flex',
-              alignItems: 'center',
-              gap: 9,
-              padding: '0 14px',
-              fontSize: 14.5,
-            }}
-          >
-            {icon('M4 7h10v8H4zM6.5 7V5a2.5 2.5 0 0 1 5 0v2', 18, 16, { flex: 'none' })}
-            <span style={{ flex: 1, textAlign: 'center', marginRight: 24 }}>{addr}</span>
-            <span aria-hidden style={{ display: 'flex' }}>
-              {icon('M14 8a5.5 5.5 0 1 1-1.6-3.9M14 2.5v3h-3', 16, 16, { flex: 'none' })}
-            </span>
-          </div>
+          <Address key={active} field={field} {...tools} />
         </div>
         {icon('M9 10V2M5.5 5 9 1.5 12.5 5M4 7.5H3v8h12v-8h-1', 18, 17)}
         {icon('M9 3v12M3 9h12', 18, 18)}

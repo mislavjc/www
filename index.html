@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<script src="/theme.js"></script>
+<link rel="stylesheet" href="/theme.css">
 <title>Mislav Jovanic</title>
 <meta name="description" content="I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between." />
 <link rel="canonical" href="https://mislavjc.com/" />
@@ -32,8 +34,6 @@
 /* UI SDK tokens are the site's: type, colour, radius and elevation every control reads; the site names alias them */
 :root{--ui-background:#fff;--ui-foreground:#111;--ui-muted:#F4F3F0;--ui-muted-foreground:#737373;--ui-border:#E4E3DF;--ui-input:#5A5A5A;--ui-primary:#002FA7;--ui-primary-foreground:#fff;--ui-ring:var(--ui-foreground);--ui-ring-border:var(--ui-foreground);--ui-radius:10px;--ui-spacing:4px;--ui-font-size:13px;--ui-line-height:1.4;--ui-font-sans:"Inter Variable","Inter Fallback",system-ui,sans-serif;--ui-shadow:0 0 0 1px rgb(0 0 0/.06),0 2px 4px rgb(0 0 0/.06),0 10px 24px -8px rgb(0 0 0/.18);--ink:var(--ui-foreground);--mute:var(--ui-muted-foreground);--ikb:var(--ui-primary);--e2:var(--ui-shadow);--e1:0 0 0 1px rgb(0 0 0/.06),0 1px 3px rgb(0 0 0/.08),0 4px 10px -4px rgb(0 0 0/.12);--ui-press:color-mix(in oklch,var(--ui-muted),var(--ui-foreground) 5%);--ui-quiet:#5A5A5A;--cap-h:0px;--hl:1px;--img-line:rgb(0 0 0/.1)}
 @media (min-resolution:2dppx){:root{--hl:.5px}}
-/* the room at night: white surfaces over a dark scene separate on their own; depth shadows turn to one soft lift */
-html[data-night]{--e1:0 0 0 1px rgb(255 255 255/.08),0 6px 16px -6px rgb(0 0 0/.55);--ui-shadow:0 0 0 1px rgb(255 255 255/.08),0 12px 28px -8px rgb(0 0 0/.6)}
 *{box-sizing:border-box}
 html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;scrollbar-gutter:stable}
 html,body{margin:0;background:var(--ui-background);color:var(--ink);font-family:var(--ui-font-sans);font-size:14px;line-height:24px;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;font-synthesis:none;overscroll-behavior-y:none}
@@ -107,7 +107,7 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
 <div class="text">
 <!--sentence-->
 <h1>I’m Mislav, a software engineer in Zagreb. This room is a love letter to music, photography, code and the places in between.</h1>
-<p>Founding engineer at <a class="w" href="https://preview.io" target="_blank" rel="noreferrer" data-id="preview">Preview.io</a>, four teams <a class="w" href="https://www.linkedin.com/in/mislavjc" target="_blank" rel="noreferrer" data-id="before">before that</a>. On the screen: <a class="w" href="/photography" data-place data-id="photography">Photography</a>, <a class="w" href="/doseg" data-place data-id="doseg">Doseg</a>, <a class="w" href="/stamped" data-place data-id="stamped">stamped.today</a>, <a class="w" href="/logokod" data-place data-id="logokod">Logokod</a>, <a class="w" href="/acj" data-place data-id="acj">ACJ AIMS</a>, <a class="w" href="/constellator" data-place data-id="constellator">Constellator</a>, <a class="w" href="/cadro" data-place data-id="cadro">Cadro</a>. On the shelf, my <a class="w" href="/top-artists" data-place data-id="artists">top artists</a>. On the table, a <a class="w" href="/passport" data-place data-id="passport">passport</a> 54 countries in, and the Fuji that never leaves my side, which took all <a class="w" href="/photographs" data-place data-id="photos">3,262 photographs</a>.</p>
+<p>Founding engineer at <a class="w" href="https://preview.io" target="_blank" rel="noreferrer" data-id="preview">Preview.io</a>, four teams <a class="w" href="https://www.linkedin.com/in/mislavjc" target="_blank" rel="noreferrer" data-id="before">before that</a>. On the screen: <a class="w" href="/photography" data-place data-id="photography">Photography</a>, <a class="w" href="/ferry" data-place data-id="ferry">Ferry</a>, <a class="w" href="/doseg" data-place data-id="doseg">Doseg</a>, <a class="w" href="/stamped" data-place data-id="stamped">stamped.today</a>, <a class="w" href="/logokod" data-place data-id="logokod">Logokod</a>, <a class="w" href="/acj" data-place data-id="acj">ACJ AIMS</a>, <a class="w" href="/constellator" data-place data-id="constellator">Constellator</a>, <a class="w" href="/cadro" data-place data-id="cadro">Cadro</a>. On the shelf, my <a class="w" href="/top-artists" data-place data-id="artists">top artists</a>. On the table, a <a class="w" href="/passport" data-place data-id="passport">passport</a> 54 countries in, and the Fuji that never leaves my side, which took all <a class="w" href="/photographs" data-place data-id="photos">3,262 photographs</a>.</p>
 <!--/sentence-->
 </div>
 <div class="meta"><span>mislavjc.com</span><span>Last updated 11 Dec 2026</span></div>
@@ -123,7 +123,7 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
 </section>
 </main>
 </div>
-<footer class="foot"><div class="ft"><div class="ft-line"><span class="ft-clip"><span class="ft-links"><span class="ft-i"><a class="w" href="mailto:m@mislavjc.com">m@mislavjc.com</a></span><span class="ft-i"><a class="w" href="https://github.com/mislavjc" target="_blank" rel="noreferrer">GitHub</a></span><span class="ft-i"><a class="w" href="https://x.com/mislavjc" target="_blank" rel="noreferrer">X</a></span><span class="ft-i"><a class="w" href="https://www.linkedin.com/in/mislavjc" target="_blank" rel="noreferrer">LinkedIn</a></span><span class="ft-i"><a class="w" href="https://instagram.com/mislavjc" target="_blank" rel="noreferrer">Instagram</a></span></span></span><span class="ft-clip"><span class="ft-end"><span class="ft-i ft-when"><time class="ft-time" id="ft-time"></time> <span class="ft-long">in </span>Zagreb</span><a class="ft-i ft-top" href="#top" aria-label="Back to top"><span class="ft-long">Back to top</span><span class="ft-short">Top</span></a></span></span></div><div class="ft-drift" aria-hidden="true"><picture><source media="(max-width: 759px)" srcset="/foot/poster-phone.webp"><img class="ft-poster" src="/foot/poster-desk.webp" alt="" decoding="async" loading="lazy"></picture></div></div><script>document.getElementById("ft-time").textContent=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Zagreb",hour:"2-digit",minute:"2-digit",hourCycle:"h23"}).format(new Date())</script></footer>
+<footer class="foot"><div class="ft"><div class="ft-line"><span class="ft-clip"><span class="ft-links"><span class="ft-i"><a class="w" href="mailto:m@mislavjc.com">m@mislavjc.com</a></span><span class="ft-i"><a class="w" href="https://github.com/mislavjc" target="_blank" rel="noreferrer">GitHub</a></span><span class="ft-i"><a class="w" href="https://x.com/mislavjc" target="_blank" rel="noreferrer">X</a></span><span class="ft-i"><a class="w" href="https://www.linkedin.com/in/mislavjc" target="_blank" rel="noreferrer">LinkedIn</a></span><span class="ft-i"><a class="w" href="https://instagram.com/mislavjc" target="_blank" rel="noreferrer">Instagram</a></span></span></span><span class="ft-clip"><span class="ft-end"><span class="ft-i ft-when"><time class="ft-time" id="ft-time"></time> <span class="ft-long">in </span>Zagreb</span><span class="ft-i"><a class="w" href="/notes">Notes</a></span><a class="ft-i ft-top" href="#top" aria-label="Back to top"><span class="ft-long">Back to top</span><span class="ft-short">Top</span></a></span></span></div><div class="ft-drift" aria-hidden="true"><picture><source media="(max-width: 759px)" srcset="/foot/poster-phone.webp"><img class="ft-poster" src="/foot/poster-desk.webp" alt="" decoding="async" loading="lazy"></picture></div></div><script src="/foot.js"></script></footer>
 <script>
 (function () {
   if (/[?&]bare/.test(location.search)) document.documentElement.className = 'bare';
@@ -143,30 +143,21 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
       if (still === detail && !window.__ready) po.appendChild(still);
     }).catch(function () {});
   };
-  // the room's own day or night (engine/daylight.ts, the same sun): past civil dusk the still is the night one
-  var now = Date.now(), at = new URLSearchParams(location.search).get('at');
-  if (at) {
-    var time = new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zagreb',hour:'2-digit',minute:'2-digit',second:'2-digit'}).format(now).split(':');
-    var wanted = at.split(':');
-    now += ((wanted[0]-time[0])*3600 + ((wanted[1]||0)-time[1])*60 - time[2])*1000;
-  }
-  var t = now / 864e5 - 10957.5, R = Math.PI / 180, g = (357.529 + .98560028 * t) * R, L = (280.459 + .98564736 * t + 1.915 * Math.sin(g) + .02 * Math.sin(2 * g)) * R, e = (23.439 - 3.6e-7 * t) * R;
-  var ra = Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)), dc = Math.asin(Math.sin(e) * Math.sin(L)), h = (((18.697374558 + 24.06570982441908 * t) % 24 + 24) % 24 * 15 + 15.98) * R - ra;
-  var el = Math.asin(Math.sin(45.81 * R) * Math.sin(dc) + Math.cos(45.81 * R) * Math.cos(dc) * Math.cos(h)) / R, md = (location.search.match(/[?&]mode=(day|night)/) || [])[1];
-  var night = md ? md === 'night' : el < -3.4;
-  if (night) po.style.backgroundColor = '#49271d';
   function poster() {
     if (d.documentElement.classList.contains('live')) return;
     var p = location.pathname.split('/')[1];
-    var view = p === 'top-artists' ? 'shelf' : /^(table|passport|photographs)$/.test(p) ? p : 'desk';
+    var view = p === 'top-artists' ? 'shelf' : /^(table|passport|photographs|shows)$/.test(p) ? p : 'desk';
     var aspect = body.clientWidth / body.clientHeight;
     var wide = {passport:4/3,photographs:1.72,table:3.05}[view];
     var framing = aspect < 1 ? 'port' : aspect >= wide ? 'wide' : 'land';
+    if (view === 'shows') framing = aspect < .103/.152 ? 'port' : aspect < 1.32 ? 'land' : aspect < .247/.11 ? 'fan' : 'wide';
     var touchLand = phone.matches && view === 'desk' && aspect >= 1;
     if (touchLand) framing = 'touch';
     po.toggleAttribute('data-touch-land', touchLand);
+    var night = d.documentElement.hasAttribute('data-night');
     var k = view + '-' + framing + (night ? '-night' : '');
-    var src = '/poster/' + k + '.webp?' + (view === 'desk' ? 'gallery' : 'retro3');
+    var archive = view === 'desk' || view === 'table' || (view === 'passport' && framing === 'port');
+    var src = '/poster/' + k + '.webp?' + (archive ? 'archive' : view === 'shows' ? 'passport-side' : 'retro3');
     if (image.getAttribute('src') === src) return;
     po.querySelector('output').textContent = '';
     if (detail) detail.remove();
@@ -175,14 +166,15 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
   }
   poster(); addEventListener('resize', poster);
   addEventListener('room-place', poster);
+  addEventListener('room-theme', poster);
   if (location.pathname === '/') {
     var homeTitle = d.title;
     function earlyRoute() {
       if (window.__app) return;
       var path = location.pathname;
-      d.title = path === '/' ? homeTitle : (path === '/passport' ? 'Passport' : 'Projects') + ' · ' + homeTitle;
+      d.title = path === '/' ? homeTitle : (path === '/passport' ? 'Passport' : path === '/shows' ? 'Shows' : 'Projects') + ' · ' + homeTitle;
       poster();
-      po.querySelector('output').textContent = path === '/' || path === '/passport' ? '' : 'Loading projects…';
+      po.querySelector('output').textContent = path === '/' || path === '/passport' || path === '/shows' ? '' : 'Loading projects…';
     }
     function openEarly(event) {
       if (window.__app || event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -195,12 +187,14 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
         var y = (event.clientY - box.top - (portrait ? box.height / 2 : 0)) / scale + (portrait ? h / 2 : 0);
         if (portrait ? x >= 60 && x <= 540 && y >= 464 && y <= 731 : x >= 730 && x <= 1190 && y >= 76 && y <= 333)
           path = '/photography';
+        else if (portrait ? x >= 0 && x <= 148 && y >= 914 && y <= 983 : x >= 630 && x <= 810 && y >= 513 && y <= 569)
+          path = '/shows';
       }
-      if (path !== '/passport' && !(phone.matches && /^\/(photography|doseg|stamped|logokod|acj|constellator|cadro)$/.test(path))) return;
+      if (path !== '/passport' && path !== '/shows' && !(phone.matches && /^\/(photography|ferry|doseg|stamped|logokod|acj|constellator|cadro)$/.test(path))) return;
       event.preventDefault();
       if (location.pathname !== path) history.pushState(null, '', path + location.search + location.hash);
       earlyRoute();
-      st.scrollIntoView({ block: 'start', behavior: path === '/passport' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      st.scrollIntoView({ block: 'start', behavior: path === '/passport' || path === '/shows' || matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
     }
     top.addEventListener('click', openEarly);
     po.addEventListener('click', openEarly);

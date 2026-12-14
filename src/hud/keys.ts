@@ -5,9 +5,11 @@
 // prevented. Works from a cold load, no click needed (registered at the first paint).
 import { nav, parent, type Place } from '../nav';
 import { room, type Target } from '../store';
-import { flip, cycleRecord, turnBinder, cyclePrint } from '../actions';
+import { flip, cycleRecord, turnBinder, cyclePrint, cycleTicket } from '../actions';
+import { ticketTarget } from '../world/state';
 import type { PageSource } from '../engine/pages';
 import { registerShortcut } from '@ui-sdk/react/shortcuts';
+import { engine } from '../world/client';
 
 export type Scheme = 'a' | 'b' | 'c';
 export const SCHEME: Scheme = (() => {
@@ -29,6 +31,7 @@ export const AT: Record<Place['at'], string> = {
   shelf: 'At the shelf',
   record: 'Holding a record',
   table: 'At the table',
+  shows: 'Shows',
   passport: 'Reading the passport',
   photos: 'Looking at photographs',
   print: 'Holding a print',
@@ -38,6 +41,7 @@ const UP: Partial<Record<Place['at'], string>> = {
   shelf: 'Desk',
   record: 'Put it back',
   table: 'Desk',
+  shows: 'Put back',
   passport: 'Close',
   photos: 'Close',
   print: 'Put it back',
@@ -46,6 +50,8 @@ const LABEL: Record<string, string> = { tpassport: 'Passport', tphotos: 'Photos'
 // a: the letter of the place (R records, P projects, T table and its passport, F photos (P is taken), D desk); c: WASD
 // toward neighbours (the binder lies left of the passport: A), E to use what's in front of you, Q back
 const LETTER: Record<string, string> = {
+  tickets: 'S',
+  ttickets: 'S',
   shelf: 'R',
   monitor: 'P',
   passport: 'T',
@@ -55,6 +61,8 @@ const LETTER: Record<string, string> = {
   tphotos: 'F',
 };
 const WASD: Record<string, string> = {
+  tickets: 'C',
+  ttickets: 'C',
   shelf: 'A',
   monitor: 'W',
   passport: 'S',
@@ -63,7 +71,7 @@ const WASD: Record<string, string> = {
   tpassport: 'E',
   tphotos: 'A',
 };
-const ORDER = ['shelf', 'monitor', 'passport', 'photos', 'tmonitor', 'tpassport', 'tphotos'];
+const ORDER = ['shelf', 'monitor', 'passport', 'photos', 'tickets', 'tmonitor', 'tpassport', 'tphotos', 'ttickets'];
 
 const hoverOf = (list: Target[]) => list.find((t) => t.id === room.get().hover) ?? list[0];
 export function pickRecord(d: number) {
@@ -82,6 +90,7 @@ export function prompts(place: Place): Prompt[] {
       .targetsIn(place.at)
       .filter((t) => t.go && !t.quiet)
       .toSorted((a, b) => ORDER.indexOf(a.id) - ORDER.indexOf(b.id));
+    if (place.at === 'desk' && !list.some((t) => t.id === ticketTarget.id)) list.push(ticketTarget);
     list.forEach((t, i) => {
       const k = SCHEME === 'a' ? LETTER[t.id] : SCHEME === 'b' ? String(i + 1) : WASD[t.id];
       add({
@@ -114,19 +123,20 @@ export function prompts(place: Place): Prompt[] {
         run: () => nav.go(t.go!),
         kind: 'in',
       });
-  } else if (place.at === 'record') {
+  } else if (place.at === 'shows' || place.at === 'record') {
+    const cycle = place.at === 'shows' ? cycleTicket : cycleRecord;
     add({
       id: 'prev',
       label: 'Previous',
       keys: SCHEME === 'c' ? ['←', 'A'] : ['←'],
-      run: (src) => cycleRecord(-1, src),
+      run: (src) => cycle(-1, src),
       kind: 'side',
     });
     add({
       id: 'next',
       label: 'Next',
       keys: SCHEME === 'c' ? ['→', 'D'] : ['→'],
-      run: (src) => cycleRecord(1, src),
+      run: (src) => cycle(1, src),
       kind: 'side',
     });
   } else if (place.at === 'photos') {
@@ -222,10 +232,72 @@ function live(place: Place) {
   // seated at a site, only the way out; arrows only inside a held thing (prompts() lists them only there)
   return place.at === 'screen' ? list.filter((p) => p.keys.includes('Esc')) : list;
 }
+let focused = '',
+  hovered = '';
+const held = new Map<string, string>();
+function hint() {
+  const key = hovered || focused;
+  engine?.keys({ kind: 'hint', keys: key ? key.split(' ') : [] });
+}
+function clearHints() {
+  if (!focused && !hovered) return;
+  focused = hovered = '';
+  hint();
+}
+export function keyHint(key: string) {
+  return {
+    onFocus: () => {
+      focused = key;
+      hint();
+    },
+    onBlur: () => {
+      if (focused === key) focused = '';
+      hint();
+    },
+    onMouseEnter: () => {
+      if (!matchMedia('(hover: hover)').matches) return;
+      hovered = key;
+      hint();
+    },
+    onMouseLeave: () => {
+      if (hovered === key) hovered = '';
+      hint();
+    },
+  };
+}
+export function pressKey(e: KeyboardEvent) {
+  if (e.repeat) return;
+  const key = fromEvent(e);
+  held.set(e.code || key, key);
+  engine?.keys({ kind: 'down', key });
+}
+function reset() {
+  if (!held.size && !focused && !hovered) return;
+  held.clear();
+  focused = hovered = '';
+  engine?.keys({ kind: 'reset' });
+}
 let on = false;
 export function installKeys() {
   if (on) return;
   on = true;
+  nav.subscribe(clearHints);
+  addEventListener(
+    'keyup',
+    (e) => {
+      if (!held.size) return;
+      const code = e.code || fromEvent(e);
+      const key = held.get(code);
+      if (key && held.delete(code)) engine?.keys({ kind: 'up', key });
+    },
+    true,
+  );
+  addEventListener('blur', reset);
+  addEventListener('pagehide', reset);
+  addEventListener('pointercancel', reset);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) reset();
+  });
   registerShortcut(
     () => [...new Set(live(nav.get()).flatMap((p) => p.keys.map(sdkKey)))].join(' ') || null,
     (e) => {
@@ -234,13 +306,17 @@ export function installKeys() {
       // a held key repeats only the page turns (rate-limited to a turn by the page model); letters fire once per press
       if (place.at === 'shelf' && e.repeat) return;
       if (place.at === 'shelf' && SCHEME === 'c' && (k === 'A' || k === 'D')) {
+        pressKey(e);
         listeners.forEach((f) => f('choose'));
         pickRecord(k === 'D' ? 1 : -1);
         return;
       }
       const p = live(place).find((x) => x.keys.includes(k));
       if (p && e.repeat && p.kind !== 'side') return;
-      if (p) runPrompt(p, e.repeat ? 'repeat' : 'key');
+      if (p) {
+        pressKey(e);
+        runPrompt(p, e.repeat ? 'repeat' : 'key');
+      }
     },
     { description: 'Move around the room', repeat: true },
   );
