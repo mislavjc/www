@@ -8,6 +8,7 @@ import { Icon } from '../ui/Icon';
 import { ui2d } from '../world/client';
 import { keyHint, pickRecord, prompts, runPrompt } from './keys';
 import { shows } from '../tickets/shows';
+import { ShareTicket } from './ShareTicket';
 
 const backLabel = {
   shelf: 'Desk',
@@ -141,6 +142,7 @@ export function PhoneBar({ live }: { live: boolean }) {
             >
               <Icon name="chevron-right" size={17} />
             </ToolbarButton>
+            {place.at === 'shows' && <ShareTicket n={place.n} />}
           </>
         )}
       </Toolbar>

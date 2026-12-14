@@ -18,6 +18,7 @@ import { ariaKeyshortcuts } from '@ui-sdk/react/shortcuts';
 import { prompts, holding, keyHint, onPressed, runPrompt, sdkKey, AT, type Prompt } from './keys';
 import { PHOTO } from '../binder3d/photos';
 import { PhoneBar } from './PhoneBar';
+import { ShareTicket } from './ShareTicket';
 import { shows } from '../tickets/shows';
 // oxlint-disable-next-line import/no-unassigned-import -- the stylesheet is a side-effect import
 import './hud.css';
@@ -299,6 +300,18 @@ function Bar() {
                       <span>{p.label}</span>
                     </ToolbarButton>
                   )),
+                  place.at === 'shows' && (
+                    <motion.span
+                      key="ticket-share"
+                      onUpdate={JS}
+                      variants={item}
+                      initial="hidden"
+                      animate="shown"
+                      exit="gone"
+                    >
+                      <ShareTicket n={place.n} />
+                    </motion.span>
+                  ),
                 ]
               )}
             </AnimatePresence>

@@ -5,6 +5,7 @@ import { room } from '../store';
 import { deskTargets } from '../world/state';
 import { showLabel } from '../tickets/shows';
 import { stepTicket } from '../places';
+import { ShareTicket } from '../hud/ShareTicket';
 
 export const breakRoom = () => {
   if (room.get().fallback) return;
@@ -48,6 +49,7 @@ export function StillRoom() {
           </button>
         </div>
       )}
+      {place.at === 'shows' && <ShareTicket n={place.n} still />}
       {place.at !== 'desk' && (
         <button type="button" onClick={() => nav.go({ at: 'desk' })}>
           Back to desk

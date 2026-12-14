@@ -1,4 +1,4 @@
-import { shows } from './tickets/shows';
+import { shows, ticketPath } from './tickets/shows';
 
 export const SITES = ['photography', 'ferry', 'doseg', 'stamped', 'logokod', 'acj', 'constellator', 'cadro'] as const;
 export type Site = (typeof SITES)[number];
@@ -23,6 +23,8 @@ export function parse(u: Location | URL = location): Place {
   }
   if (a === 'passport') return { at: 'passport' };
   if (a === 'shows') {
+    const index = shows.findIndex((show) => ticketPath(show) === `/shows/${b}`);
+    if (index !== -1) return { at: 'shows', n: index + 1 };
     const n = Number(b);
     return { at: 'shows', n: Number.isInteger(n) && n >= 1 && n <= shows.length ? n : 1 };
   }

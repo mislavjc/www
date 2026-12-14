@@ -3,6 +3,41 @@ import { PNG } from 'pngjs';
 
 import { browseRecords, button, openPhoto, test } from './room';
 
+test('ticket Share invokes the phone sheet, respects cancellation and falls back to copy', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperties(navigator, {
+      canShare: { value: () => !sessionStorage.shared },
+      share: {
+        value: ({ url }: ShareData) => {
+          sessionStorage.shared = url;
+          throw new DOMException('Cancel', 'AbortError');
+        },
+      },
+      clipboard: {
+        value: {
+          writeText: (url: string) => {
+            sessionStorage.copied = url;
+          },
+        },
+      },
+    });
+  });
+  await page.goto('/shows/yung-lean-2026-08-08?mode=day');
+  await button(page, 'Share Yung Lean ticket').tap();
+  expect(
+    await page.evaluate(() => [sessionStorage.shared, sessionStorage.copied]),
+  ).toEqual(['https://mislavjc.com/shows/yung-lean-2026-08-08', undefined]);
+  await button(page, 'Next ticket').tap();
+  const share = button(page, 'Share Bladee ticket');
+  await share.tap();
+  await expect(share).toHaveText('Copied');
+  expect(await page.evaluate(() => sessionStorage.copied)).toBe(
+    'https://mislavjc.com/shows/bladee-2026-08-08',
+  );
+});
+
 test('record arrows stay put through repeated taps on a narrow phone', async ({
   page,
 }) => {

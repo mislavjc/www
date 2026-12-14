@@ -384,7 +384,27 @@ html[data-night] .phone-row::before {
   justify-content: center;
 }
 .phone-hud[data-at='shows'] .phone-detail {
-  width: 88px;
+  width: 92px;
+}
+.ticket-share {
+  width: 84px;
+  justify-content: center;
+}
+.phone-row .ticket-share {
+  flex: none;
+  width: 74px;
+  gap: 4px;
+}
+@media (max-width: 370px) {
+  .phone-row .ticket-share {
+    width: 44px;
+  }
+  .phone-row .ticket-share span[aria-hidden] {
+    display: none;
+  }
+  .phone-hud[data-at='shows'] .phone-back {
+    padding-inline: 5px;
+  }
 }
 .phone-hud:is([data-at='photos'], [data-at='passport']) .phone-detail {
   width: 46px;

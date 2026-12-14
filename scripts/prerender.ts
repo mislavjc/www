@@ -11,13 +11,13 @@ import { createHash } from 'node:crypto';
 //   - one HTML file per room URL (<path>.html, so /about is served without a trailing-slash redirect) (same app shell, its own title, description, canonical and social tags)
 //   - the text pages (/notes, /about, /contact, /privacy) and their Markdown siblings, plus llms.txt
 //   - sitemap.xml, robots.txt and _headers (cache rules)
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { accessSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 import { byId } from '../src/content';
 import { SITES } from '../src/places';
-import { shows } from '../src/tickets/shows';
+import { shows, ticketPath } from '../src/tickets/shows';
 
 const DIST = 'dist';
 /** Placeholder the Worker swaps for the requested path in 404.md. */
@@ -55,6 +55,7 @@ export const ANALYTICS = `<script async src="/js/pa.js"></script>
 // Room URLs, matching src/nav.ts (parse/href and its TITLES). Titles follow what the app sets once the camera arrives.
 type Room = {
   path: string;
+  ticket?: string;
   title: string;
   description: string;
   index: boolean;
@@ -109,18 +110,19 @@ const rooms: Room[] = [
       .join(' · '),
     index: true,
   },
-  {
-    path: '/shows',
-    title: `Shows · ${NAME}`,
-    description: byId.tickets.extract ?? '',
-    index: true,
-  },
-  ...shows.map((show, i) => ({
-    path: `/shows/${i + 1}`,
-    title: `Shows · ${NAME}`,
-    description: `${show.artist} · ${show.location} · ${show.date}`,
-    index: false,
-  })),
+  ...shows.flatMap((show, i) => {
+    const ticket = ticketPath(show);
+    accessSync(join(DIST, `assets/cards${ticket}.jpg`));
+    const paths = [ticket, `/shows/${i + 1}`];
+    if (!i) paths.push('/shows');
+    return paths.map((path) => ({
+      path,
+      ticket,
+      title: `${show.artist} · ${NAME}`,
+      description: `${show.artist} · ${show.location} · ${show.date}`,
+      index: path === ticket,
+    }));
+  }),
   {
     path: '/passport',
     title: `Passport · ${NAME}`,
@@ -144,7 +146,8 @@ const rooms: Room[] = [
 const jsonLd = `<script type="application/ld+json">${JSON.stringify(siteJsonLd).replaceAll('<', '\\u003c')}</script>`;
 
 const roomHtml = (room: Room) => {
-  const url = room.path === '/' ? `${SITE_URL}/` : absoluteUrl(room.path);
+  const url =
+    room.path === '/' ? `${SITE_URL}/` : absoluteUrl(room.ticket ?? room.path);
   const set = (html: string, pattern: RegExp, value: string) => {
     if (!pattern.test(html))
       throw new Error(`prerender: shell is missing ${pattern}`);
@@ -166,6 +169,14 @@ const roomHtml = (room: Room) => {
   );
   html = set(html, /(<link rel="canonical" href=")[^"]*"/, url);
   html = set(html, /(<meta property="og:url" content=")[^"]*"/, url);
+  if (room.ticket) {
+    const image = absoluteUrl(`/assets/cards${room.ticket}.jpg`);
+    const alt = `Ticket stub: ${room.description}`;
+    html = set(html, /(<meta property="og:image" content=")[^"]*"/, image);
+    html = set(html, /(<meta name="twitter:image" content=")[^"]*"/, image);
+    html = set(html, /(<meta property="og:image:alt" content=")[^"]*"/, alt);
+    html = set(html, /(<meta name="twitter:image:alt" content=")[^"]*"/, alt);
+  }
   html = set(html, /(<meta property="og:title" content=")[^"]*"/, room.title);
   html = set(
     html,
