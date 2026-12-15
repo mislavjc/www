@@ -3,6 +3,36 @@ import { PNG } from 'pngjs';
 
 import { browseRecords, button, openPhoto, test } from './room';
 
+test('two taps across the clock face change the rendered wall and repeat restores it', async ({
+  page,
+}) => {
+  await page.goto('/?mode=night');
+  await expect(page.locator('html.live')).toBeVisible();
+  await page
+    .locator('#stage')
+    .evaluate((node) => node.scrollIntoView({ behavior: 'instant' }));
+  const wall = async () => {
+    const { data } = PNG.sync.read(
+      await page.screenshot({ clip: { x: 70, y: 95, width: 12, height: 12 } }),
+    );
+    return data[1];
+  };
+  await expect.poll(wall).toBeLessThan(60);
+  await page.touchscreen.tap(24, 251);
+  await expect(page.getByRole('tooltip')).toContainText('Double-tap');
+  await expect(page.locator('html[data-night]')).toBeAttached();
+  await page.touchscreen.tap(11, 249);
+  await page.touchscreen.tap(36, 253);
+  await expect.poll(wall).toBeGreaterThan(80);
+  await page.touchscreen.tap(24, 251);
+  await page.touchscreen.tap(24, 251);
+  await expect.poll(wall).toBeLessThan(60);
+  await expect(page).toHaveURL(/\/\?mode=night$/);
+  expect(await page.evaluate(() => visualViewport?.scale)).toBe(1);
+  await page.touchscreen.tap(195, 322);
+  await expect(page).toHaveURL(/\/photography\?/);
+});
+
 test('ticket Share invokes the phone sheet, respects cancellation and falls back to copy', async ({
   page,
 }) => {

@@ -170,7 +170,11 @@ function dayNight(
         }
       }
       nightEnv = pm0(gl, hdr);
-    })());
+    })().catch((err: unknown) => {
+      loading = null;
+      nightAssets = undefined;
+      throw err;
+    }));
   const apply = (n: number) => {
     if (cur < 0 || (cur === 1) !== (n === 1)) {
       for (const [a, list] of Object.entries(atl))
@@ -193,7 +197,7 @@ function dayNight(
     gl.shadowMap.needsUpdate = true;
     invalidate();
   };
-  const ease = (duration: number) => {
+  const ease = (duration: number, done: () => void) => {
     cancelAnimationFrame(raf);
     const from = cur < 0 ? to : cur,
       t0 = performance.now(),
@@ -203,6 +207,7 @@ function dayNight(
       const k = dur ? Math.min(1, (performance.now() - t0) / dur) : 1;
       apply(from + (to - from) * k * k * (3 - 2 * k));
       if (k < 1) raf = requestAnimationFrame(f);
+      else done();
     };
     f();
   };
@@ -211,12 +216,15 @@ function dayNight(
   signal?.addEventListener('abort', () => clearTimeout(restoreTimer), { once: true });
   const set = (n: number, temporary = false) => {
     clearTimeout(restoreTimer);
+    const clockShift = preview || temporary;
     preview = temporary;
     to = n;
     const fade = () => {
       if (signal?.aborted || to !== n || preview !== temporary) return;
-      ease(temporary ? 900 : 2000);
-      if (temporary) restoreTimer = setTimeout(() => set(nightness()), 5000);
+      const duration = clockShift ? (softwareGL(gl) ? 0 : temporary ? 600 : 1500) : 2000;
+      ease(duration, () => {
+        if (temporary) restoreTimer = setTimeout(() => set(nightness()), 5000);
+      });
     };
     if (n > 0 && !nightEnv)
       void load()
@@ -272,7 +280,7 @@ function dayNight(
   const dn: DayNight = {
     ready,
     set,
-    toggle: () => (preview ? set(nightness()) : set(nightness() > 0.5 ? 0 : 1, true)),
+    toggle: () => (preview ? set(nightness()) : set(nightness() > 0.5 && nightEnv ? 0 : 1, true)),
     sharpen,
     get n() {
       return cur;
@@ -655,7 +663,7 @@ export async function start(
         ? [
             {
               id: 'clock',
-              sub: 'Double-click to shift the light',
+              sub: coarse ? 'Double-tap to shift the light' : 'Double-click to shift the light',
               in: 'desk',
               order: 4,
               get label() {
@@ -984,14 +992,21 @@ export async function start(
   };
 
   const ray = new THREE.Raycaster();
-  const objectAt = ({ clientX, clientY, rect: r }: Pointer) => {
+  const objectAt = ({ clientX, clientY, rect: r, pointerType }: Pointer) => {
     ray.setFromCamera(
       new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1),
       cam,
     );
-    return (
-      ray.intersectObjects([e.room.root, e.passport.group, e.binder.group, tickets.group], true)[0]?.object ?? null
-    );
+    const hit =
+      ray.intersectObjects([e.room.root, e.passport.group, e.binder.group, tickets.group], true)[0]?.object ?? null;
+    if (current.at === 'desk' && e.clock && !e.rig.moving && !targetOf(hit)) {
+      const center = e.clock.center(v).project(cam);
+      const dx = clientX - r.left - ((center.x + 1) * r.width) / 2;
+      const dy = clientY - r.top - ((1 - center.y) * r.height) / 2;
+      const radius = Math.max(pointerType === 'touch' ? 22 : 16, Math.min(r.width, r.height) * 0.05);
+      if (Math.hypot(dx, dy) <= radius) return e.clock.group;
+    }
+    return hit;
   };
   let pressAt: { x: number; y: number; obj: THREE.Object3D | null; id: number } | null = null;
   // what a click at this point does inside a book, from the book's own geometry (the same answer drives the cursor):
@@ -1019,10 +1034,22 @@ export async function start(
     return store.get().spread === 0 || hit.x >= 0 ? 'next' : 'prev';
   };
 
-  let lastClockTap: Pointer | null = null;
+  let lastClockTap = -Infinity;
+  let clockHint: ReturnType<typeof setTimeout>;
+  signal?.addEventListener('abort', () => clearTimeout(clockHint), { once: true });
+  const hintClock = () => {
+    if (current.at !== 'desk' || store.get().hover) return;
+    store.set({ hover: 'clock' });
+    invalidate();
+    clockHint = setTimeout(() => {
+      if (store.get().hover !== 'clock') return;
+      store.set({ hover: null });
+      invalidate();
+    }, 1800);
+  };
   const pick = (obj: THREE.Object3D | null, n: Pointer) => {
     const previous = lastClockTap;
-    lastClockTap = null;
+    lastClockTap = -Infinity;
     const at = nav.get().at;
     if (at === 'shows') {
       if (!under(obj, tickets.group)) nav.up();
@@ -1051,14 +1078,11 @@ export async function start(
     }
     const t = targetOf(obj);
     if (t?.id === 'clock') {
-      if (
-        previous &&
-        previous.pointerType === n.pointerType &&
-        n.timeStamp - previous.timeStamp <= 400 &&
-        Math.hypot(n.clientX - previous.clientX, n.clientY - previous.clientY) <= (n.pointerType === 'touch' ? 22 : 8)
-      )
-        e.daynight?.toggle();
-      else lastClockTap = n;
+      if (n.timeStamp - previous <= 600) e.daynight?.toggle();
+      else {
+        lastClockTap = n.timeStamp;
+        if (n.pointerType === 'touch') clockHint = setTimeout(hintClock, 600);
+      }
       return;
     }
     if (t) {
@@ -1069,7 +1093,7 @@ export async function start(
   const pointer = (n: Pointer) => {
     if (n.kind === 'pointerleave') return onOut();
     if (n.kind === 'pointercancel') {
-      lastClockTap = null;
+      lastClockTap = -Infinity;
       pressAt = null;
       return;
     }
@@ -1089,15 +1113,11 @@ export async function start(
     }
     if (n.kind === 'pointermove') return onMove(n);
     if (!n.isPrimary || n.button > 0) return;
+    clearTimeout(clockHint);
+    if (n.pointerType === 'touch' && store.get().hover === 'clock') onOut();
     if (current.at === 'shows' || current.at === 'table' || current.at === 'desk')
       tickets.group.updateMatrixWorld(true);
-    let obj = objectAt(n);
-    if (current.at === 'desk' && e.clock && n.pointerType === 'touch' && !targetOf(obj)) {
-      const center = box.setFromObject(e.clock.group).getCenter(v).project(cam);
-      const dx = n.clientX - n.rect.left - ((center.x + 1) * n.rect.width) / 2;
-      const dy = n.clientY - n.rect.top - ((1 - center.y) * n.rect.height) / 2;
-      if (Math.hypot(dx, dy) <= 22) obj = e.clock.group;
-    }
+    const obj = objectAt(n);
     pressAt = { x: n.clientX, y: n.clientY, obj, id: n.pointerId };
     if (targetOf(obj) || under(obj, e.passport.group)) return;
     const r = n.rect,
@@ -1145,6 +1165,12 @@ export async function start(
     });
   return (event: Input) => {
     switch (event.type) {
+      case 'clock':
+        if (current.at === 'desk') {
+          lastClockTap = event.lastTap;
+          if (event.shift) e.daynight?.toggle();
+        }
+        break;
       case 'ticketDrag':
         if (current.at === 'shows' && !reduced) {
           pressAt = null;
@@ -1157,6 +1183,8 @@ export async function start(
         invalidate();
         break;
       case 'place':
+        clearTimeout(clockHint);
+        lastClockTap = -Infinity;
         enter(event.place);
         break;
       case 'visible':

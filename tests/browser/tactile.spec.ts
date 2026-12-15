@@ -84,6 +84,33 @@ test('Zagreb daylight reaches the shell, text and error pages before the room lo
   }
 });
 
+test('a double click on the loading clock carries through to the live desk', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/_app/index-*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/?mode=day', { waitUntil: 'commit' });
+  try {
+    await page.locator('#poster').dblclick({ position: { x: 346, y: 83 } });
+    await expect(page.locator('#poster')).toHaveAttribute(
+      'data-clock-shift',
+      '',
+    );
+  } finally {
+    release();
+  }
+  await expect(page.locator('html.live[data-night]')).toBeVisible();
+  await expect(page.locator('html.live:not([data-night])')).toBeVisible();
+  await expect(page).toHaveURL(/\/\?mode=day$/);
+});
+
 test('the wall clock briefly reverses the pinned light without leaving the desk', async ({
   page,
 }) => {
