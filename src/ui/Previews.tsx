@@ -65,7 +65,7 @@ function CardInner({ it }: { it: Item }) {
 }
 
 const preview = createHoverCardController<string>();
-const at = { line: 0, dx: -1 };
+const pointers = new WeakMap<HTMLElement, { line: number; dx: number }>();
 const notePointer = (el: HTMLElement, x: number, y: number) => {
   const rects = [...el.getClientRects()];
   const line = Math.max(
@@ -73,17 +73,14 @@ const notePointer = (el: HTMLElement, x: number, y: number) => {
     rects.findIndex((q) => y >= q.top - 2 && y <= q.bottom + 2),
   );
   const r = rects[line] ?? rects[0];
-  at.line = line;
-  at.dx = r && x >= r.left && x <= r.right ? x - r.left : -1;
-};
-const clearPointer = () => {
-  at.line = 0;
-  at.dx = -1;
+  pointers.set(el, { line, dx: r && x >= r.left && x <= r.right ? x - r.left : -1 });
 };
 const lineAnchor = {
   getBoundingClientRect() {
-    const el = document.querySelector<HTMLElement>('[data-id][data-open]');
+    const id = preview.getPayload();
+    const el = id && document.querySelector<HTMLElement>(`#top [data-id="${id}"]`);
     if (!el) return new DOMRect();
+    const at = pointers.get(el) ?? { line: 0, dx: -1 };
     const rects = [...el.getClientRects()];
     const r = rects[at.line] ?? rects[0];
     const x = r.left + (at.dx >= 0 ? at.dx : Math.min(r.width / 2, 40));
@@ -165,7 +162,9 @@ function Words({ slots }: { slots: Slot[] }) {
             onPointerDown={(e: React.PointerEvent<HTMLElement>) => {
               if (e.pointerType !== 'mouse') preview.close();
             }}
-            onFocus={clearPointer}
+            onFocus={(e: React.FocusEvent<HTMLElement>) => {
+              pointers.delete(e.currentTarget);
+            }}
           >
             {s.text}
           </HoverCardTrigger>,
