@@ -11,6 +11,7 @@
 
 export const SITES = {
   ferry: 'https://ferry.mislavjc.com',
+  rack: 'https://rack.mislavjc.com',
   stamped: 'https://stamped.today',
   doseg: 'https://doseg.hr',
   photography: 'https://photos.mislavjc.com',

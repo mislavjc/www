@@ -24,6 +24,11 @@ export const site: Record<ProjectId, { title: string; url: string; fav: string }
     url: 'ferry.mislavjc.com',
     fav: '/sites/fav/ferry.png',
   },
+  rack: {
+    title: 'Rack',
+    url: 'rack.mislavjc.com',
+    fav: '/sites/fav/rack.svg',
+  },
   stamped: {
     title: 'Stamped - Collect Your Favorite Artists',
     url: 'stamped.today',

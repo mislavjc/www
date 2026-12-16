@@ -9,6 +9,7 @@ import { nav, usePlace } from '../nav';
 // A service worker (public/__site-sw.js) keeps each site's requests on its proxy; it must be active before a frame loads.
 export const LIVE: Partial<Record<ProjectId, string>> = {
   ferry: 'ferry.mislavjc.com',
+  rack: 'rack.mislavjc.com',
   stamped: 'stamped.today',
   doseg: 'doseg.hr',
   photography: 'photos.mislavjc.com',

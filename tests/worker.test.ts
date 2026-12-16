@@ -78,6 +78,22 @@ const env = (stage = 'pr-1'): Env => ({
   }),
 });
 
+it('keeps Rack covers on the archive host without admitting third-party hosts', () => {
+  const path = '/api/cover/Amazing_Stories_v01n01_1926-04_Team-DPP?w=192';
+  assert.deepEqual(siteOf(new Request(`${ORIGIN}/__site/rack${path}`)), {
+    id: 'rack',
+    path,
+  });
+  assert.equal(
+    upstreamUrl('rack', path).url,
+    `https://rack.mislavjc.com${path}`,
+  );
+  assert.equal(
+    upstreamUrl('rack', '/__host/iiif.archive.org/image').origin,
+    'https://rack.mislavjc.com',
+  );
+});
+
 describe('Ferry', () => {
   it('keeps the CSP, navigation, artwork and downloads inside the Ferry prefix', () => {
     const html = rewriteHtml(

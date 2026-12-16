@@ -139,6 +139,15 @@ export const projects = [
     type: 'desktop' as const,
   },
   {
+    name: 'Rack',
+    description:
+      'Browse and read back issues of six magazines from 1923 to 1998, scanned by the Internet Archive.',
+    url: 'https://rack.mislavjc.com',
+    favicon: '/sites/fav/rack.svg',
+    highlight: false as const,
+    type: 'web' as const,
+  },
+  {
     name: 'Doseg',
     description:
       'Interactive transit reachability map for Zagreb. Next.js, Rust, OpenTripPlanner.',
