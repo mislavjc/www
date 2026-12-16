@@ -92,7 +92,7 @@ function Caption() {
 
 function SceneTooltip({ targets, disabled }: { targets: Target[]; disabled: boolean }) {
   const hover = useRoom((s) => s.hover);
-  const tagId = !disabled && targets.some((t) => t.id === hover) ? hover : null;
+  const tagId = (!disabled || hover === 'clock') && targets.some((t) => t.id === hover) ? hover : null;
   useEffect(() => {
     if (!tagId) {
       domRefs.tagMoved = null;

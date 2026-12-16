@@ -1,8 +1,81 @@
 import { expect } from '@playwright/test';
 
 import { SITES } from '../../src/places';
+import { shows, ticketPath } from '../../src/tickets/shows';
 
 import { openPhoto, test } from './room';
+
+test('ticket links serve the matching card before JavaScript runs', async ({
+  request,
+}) => {
+  const cards = new Set<string>();
+  for (const show of shows) {
+    const path = ticketPath(show);
+    const html = await (await request.get(path)).text();
+    const url = `https://mislavjc.com${path}`;
+    const image = `/assets/cards${path}.jpg`;
+    expect(html).toContain(`rel="canonical" href="${url}"`);
+    expect(html).toContain(`property="og:url" content="${url}"`);
+    for (const tag of ['property="og', 'name="twitter']) {
+      expect(html).toContain(
+        `${tag}:title" content="${show.artist} · Mislav Jovanic"`,
+      );
+      expect(html).toContain(
+        `${tag}:image" content="https://mislavjc.com${image}"`,
+      );
+    }
+    const jpeg = await request.get(image);
+    expect(jpeg.headers()['content-type']).toContain('image/jpeg');
+    cards.add((await jpeg.body()).toString('base64'));
+  }
+  expect(cards.size).toBe(shows.length);
+  expect(await (await request.get('/passport')).text()).toContain(
+    'property="og:image" content="https://mislavjc.com/og-image.jpg"',
+  );
+});
+
+test('ticket Share copies only the current stable link and offers a manual fallback', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      value: () => {
+        throw new DOMException('Cancel', 'AbortError');
+      },
+    });
+    Object.defineProperty(navigator, 'clipboard', {
+      value: {
+        writeText: (url: string) => {
+          if (sessionStorage.copied) throw new Error('Denied');
+          sessionStorage.copied = url;
+        },
+      },
+    });
+  });
+  const cards: string[] = [];
+  page.on('request', (req) => {
+    if (req.url().includes('/cards/')) cards.push(req.url());
+  });
+  await page.goto('/shows/royksopp-2025-08-05?mode=night#preview');
+  const share = page.getByRole('button', { name: 'Share Röyksopp ticket' });
+  await share.click();
+  await expect(share).toHaveText('Copied');
+  expect(await page.evaluate(() => sessionStorage.copied)).toBe(
+    'https://mislavjc.com/shows/royksopp-2025-08-05',
+  );
+  await page.getByRole('button', { name: 'Next', exact: true }).click();
+  const next = page.getByRole('button', { name: 'Share The Hellp ticket' });
+  await expect(next).toHaveText('Share');
+  const dialog = page.waitForEvent('dialog');
+  const click = next.click();
+  const prompt = await dialog;
+  expect(prompt.defaultValue()).toBe(
+    'https://mislavjc.com/shows/the-hellp-2025-08-03',
+  );
+  await prompt.dismiss();
+  await click;
+  expect(cards).toEqual([]);
+});
 
 test('local context loss stops monitor paints and leaves the poster', async ({
   page,

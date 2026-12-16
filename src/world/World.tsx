@@ -88,7 +88,13 @@ function pm0(gl: THREE.WebGLRenderer, t: THREE.Texture) {
 }
 // Day and night by the Zagreb sun: one uniform mixes the two lightmap sets, the exposure follows in stops (day −1.3 EV,
 // night +0.1, camera.json), the probe swaps halfway, the lamp's halo grows. Re-read every minute, eased over 2 s.
-export type DayNight = { set: (n: number) => void; ready: Promise<void>; n: number; sharpen: () => void };
+export type DayNight = {
+  set: (n: number) => void;
+  toggle: () => void;
+  ready: Promise<void>;
+  n: number;
+  sharpen: () => void;
+};
 const fetchNight = () => Promise.all([nightMaps(), new HDRLoader().loadAsync(ROOM + 'probe-desk-night.hdr')]);
 let nightAssets: ReturnType<typeof fetchNight> | undefined;
 const NIGHT_OUT = 0.08;
@@ -120,6 +126,7 @@ function dayNight(
   send: Send,
   coarse: boolean,
   bigScreen: boolean,
+  reduced: boolean,
   signal?: AbortSignal,
 ): DayNight {
   const atl = patchDayNight(root),
@@ -163,7 +170,11 @@ function dayNight(
         }
       }
       nightEnv = pm0(gl, hdr);
-    })());
+    })().catch((err: unknown) => {
+      loading = null;
+      nightAssets = undefined;
+      throw err;
+    }));
   const apply = (n: number) => {
     if (cur < 0 || (cur === 1) !== (n === 1)) {
       for (const [a, list] of Object.entries(atl))
@@ -186,26 +197,43 @@ function dayNight(
     gl.shadowMap.needsUpdate = true;
     invalidate();
   };
-  const ease = () => {
+  const ease = (duration: number, done: () => void) => {
     cancelAnimationFrame(raf);
     const from = cur < 0 ? to : cur,
       t0 = performance.now(),
-      dur = cur < 0 ? 0 : 2000;
+      dur = cur < 0 || reduced ? 0 : duration;
     const f = () => {
       if (signal?.aborted) return;
       const k = dur ? Math.min(1, (performance.now() - t0) / dur) : 1;
       apply(from + (to - from) * k * k * (3 - 2 * k));
       if (k < 1) raf = requestAnimationFrame(f);
+      else done();
     };
     f();
   };
-  const set = (n: number) => {
+  let preview = false;
+  let restoreTimer: ReturnType<typeof setTimeout>;
+  signal?.addEventListener('abort', () => clearTimeout(restoreTimer), { once: true });
+  const set = (n: number, temporary = false) => {
+    clearTimeout(restoreTimer);
+    const clockShift = preview || temporary;
+    preview = temporary;
     to = n;
-    if (n > 0)
+    const fade = () => {
+      if (signal?.aborted || to !== n || preview !== temporary) return;
+      const duration = clockShift ? (softwareGL(gl) ? 0 : temporary ? 600 : 1500) : 2000;
+      ease(duration, () => {
+        if (temporary) restoreTimer = setTimeout(() => set(nightness()), 5000);
+      });
+    };
+    if (n > 0 && !nightEnv)
       void load()
-        .then(ease)
-        .catch((err: unknown) => console.warn('Night lighting', err));
-    else ease();
+        .then(fade)
+        .catch((err: unknown) => {
+          preview = false;
+          console.warn('Night lighting', err);
+        });
+    else fade();
   };
   const ready =
     to > 0
@@ -244,6 +272,7 @@ function dayNight(
     void swap4k().catch((err: unknown) => console.warn('4k lightmaps', err));
   };
   roomInterval(signal, 60_000, () => {
+    if (preview) return;
     const n = nightness();
     if (Math.abs(n - to) > 0.002) set(n);
     else if (!n && !q.has('mode') && !q.has('at')) invalidate();
@@ -251,6 +280,7 @@ function dayNight(
   const dn: DayNight = {
     ready,
     set,
+    toggle: () => (preview ? set(nightness()) : set(nightness() > 0.5 && nightEnv ? 0 : 1, true)),
     sharpen,
     get n() {
       return cur;
@@ -372,6 +402,7 @@ export async function start(
   const targetOf = (o: THREE.Object3D | null) => {
     const at = nav.get().at,
       list = store.targetsIn(at);
+    if (at === 'desk' && o?.name.startsWith('clock_')) return list.find((t) => t.id === 'clock') ?? null;
     for (let n = o; n; n = n.parent) {
       const t = list.find((x) => x.object === n);
       if (t) return t;
@@ -560,6 +591,7 @@ export async function start(
         send,
         coarse,
         init.fine && size.width >= 1024,
+        reduced,
         signal,
       );
       x.ready = Promise.all([x.ready, x.daynight.ready]);
@@ -631,6 +663,7 @@ export async function start(
         ? [
             {
               id: 'clock',
+              sub: coarse ? 'Double-tap to shift the light' : 'Double-click to shift the light',
               in: 'desk',
               order: 4,
               get label() {
@@ -959,14 +992,21 @@ export async function start(
   };
 
   const ray = new THREE.Raycaster();
-  const objectAt = ({ clientX, clientY, rect: r }: Pointer) => {
+  const objectAt = ({ clientX, clientY, rect: r, pointerType }: Pointer) => {
     ray.setFromCamera(
       new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1),
       cam,
     );
-    return (
-      ray.intersectObjects([e.room.root, e.passport.group, e.binder.group, tickets.group], true)[0]?.object ?? null
-    );
+    const hit =
+      ray.intersectObjects([e.room.root, e.passport.group, e.binder.group, tickets.group], true)[0]?.object ?? null;
+    if (current.at === 'desk' && e.clock && !e.rig.moving && !targetOf(hit)) {
+      const center = e.clock.center(v).project(cam);
+      const dx = clientX - r.left - ((center.x + 1) * r.width) / 2;
+      const dy = clientY - r.top - ((1 - center.y) * r.height) / 2;
+      const radius = Math.max(pointerType === 'touch' ? 22 : 16, Math.min(r.width, r.height) * 0.05);
+      if (Math.hypot(dx, dy) <= radius) return e.clock.group;
+    }
+    return hit;
   };
   let pressAt: { x: number; y: number; obj: THREE.Object3D | null; id: number } | null = null;
   // what a click at this point does inside a book, from the book's own geometry (the same answer drives the cursor):
@@ -994,7 +1034,22 @@ export async function start(
     return store.get().spread === 0 || hit.x >= 0 ? 'next' : 'prev';
   };
 
+  let lastClockTap = -Infinity;
+  let clockHint: ReturnType<typeof setTimeout>;
+  signal?.addEventListener('abort', () => clearTimeout(clockHint), { once: true });
+  const hintClock = () => {
+    if (current.at !== 'desk' || store.get().hover) return;
+    store.set({ hover: 'clock' });
+    invalidate();
+    clockHint = setTimeout(() => {
+      if (store.get().hover !== 'clock') return;
+      store.set({ hover: null });
+      invalidate();
+    }, 1800);
+  };
   const pick = (obj: THREE.Object3D | null, n: Pointer) => {
+    const previous = lastClockTap;
+    lastClockTap = -Infinity;
     const at = nav.get().at;
     if (at === 'shows') {
       if (!under(obj, tickets.group)) nav.up();
@@ -1022,6 +1077,14 @@ export async function start(
       return;
     }
     const t = targetOf(obj);
+    if (t?.id === 'clock') {
+      if (n.timeStamp - previous <= 600) e.daynight?.toggle();
+      else {
+        lastClockTap = n.timeStamp;
+        if (n.pointerType === 'touch') clockHint = setTimeout(hintClock, 600);
+      }
+      return;
+    }
     if (t) {
       if (t.go) nav.go(t.go);
     } else nav.up();
@@ -1030,6 +1093,7 @@ export async function start(
   const pointer = (n: Pointer) => {
     if (n.kind === 'pointerleave') return onOut();
     if (n.kind === 'pointercancel') {
+      lastClockTap = -Infinity;
       pressAt = null;
       return;
     }
@@ -1049,6 +1113,8 @@ export async function start(
     }
     if (n.kind === 'pointermove') return onMove(n);
     if (!n.isPrimary || n.button > 0) return;
+    clearTimeout(clockHint);
+    if (n.pointerType === 'touch' && store.get().hover === 'clock') onOut();
     if (current.at === 'shows' || current.at === 'table' || current.at === 'desk')
       tickets.group.updateMatrixWorld(true);
     const obj = objectAt(n);
@@ -1099,6 +1165,12 @@ export async function start(
     });
   return (event: Input) => {
     switch (event.type) {
+      case 'clock':
+        if (current.at === 'desk') {
+          lastClockTap = event.lastTap;
+          if (event.shift) e.daynight?.toggle();
+        }
+        break;
       case 'ticketDrag':
         if (current.at === 'shows' && !reduced) {
           pressAt = null;
@@ -1111,6 +1183,8 @@ export async function start(
         invalidate();
         break;
       case 'place':
+        clearTimeout(clockHint);
+        lastClockTap = -Infinity;
         enter(event.place);
         break;
       case 'visible':

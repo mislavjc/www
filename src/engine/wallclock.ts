@@ -35,6 +35,9 @@ export class WallClock {
     const t = PIN ?? zagrebMs(now);
     for (const h of this.hands) h.o.rotation.x = ((t % h.per) / h.per) * Math.PI * 2;
   }
+  center(out: THREE.Vector3) {
+    return this.box.getCenter(out);
+  }
   onScreen(cam: THREE.Camera) {
     this.m.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
     this.frustum.setFromProjectionMatrix(this.m);

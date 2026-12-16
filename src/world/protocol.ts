@@ -21,6 +21,7 @@ export type Pointer = {
   type: 'pointer';
   kind: string;
   pointerType: string;
+  timeStamp: number;
   pointerId: number;
   button: number;
   isPrimary: boolean;
@@ -37,6 +38,7 @@ export type Picture = {
 };
 export type KeyFeedback = { kind: 'down' | 'up'; key: string } | { kind: 'hint'; keys: string[] } | { kind: 'reset' };
 export type Input =
+  | { type: 'clock'; lastTap: number; shift: boolean }
   | { type: 'ticketDrag'; amount: number; velocity: number }
   | { type: 'keys'; feedback: KeyFeedback }
   | Pointer

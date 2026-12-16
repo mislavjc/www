@@ -84,6 +84,51 @@ test('Zagreb daylight reaches the shell, text and error pages before the room lo
   }
 });
 
+test('a double click on the loading clock carries through to the live desk', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  let release!: () => void;
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route('**/_app/index-*.js', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto('/?mode=day', { waitUntil: 'commit' });
+  try {
+    await page.locator('#poster').dblclick({ position: { x: 346, y: 83 } });
+    await expect(page.locator('#poster')).toHaveAttribute(
+      'data-clock-shift',
+      '',
+    );
+  } finally {
+    release();
+  }
+  await expect(page.locator('html.live[data-night]')).toBeVisible();
+  await expect(page.locator('html.live:not([data-night])')).toBeVisible();
+  await expect(page).toHaveURL(/\/\?mode=day$/);
+});
+
+test('the wall clock briefly reverses the pinned light without leaving the desk', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.goto('/?at=23:00&reduced');
+  const night = page.locator('html.live[data-night]');
+  await expect(night).toBeVisible();
+  await page.mouse.click(346, 255);
+  await expect(page.getByRole('tooltip')).toContainText('Double-click');
+  await expect(night).toBeVisible();
+  await page.waitForTimeout(450);
+  await page.mouse.dblclick(346, 255);
+  await expect(night).not.toBeAttached();
+  await expect(night).toBeVisible();
+  await expect(page.locator('[data-at="desk"]')).toBeVisible();
+  await expect(page).toHaveURL(/\/\?at=23:00&reduced$/);
+});
+
 test('artist tickets keep their own deep links and dates in the still room', async ({
   page,
 }) => {

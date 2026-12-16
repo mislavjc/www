@@ -114,6 +114,14 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
         if (document.documentElement.classList.contains('broken')) return;
         perf.tti = performance.now() - t0;
         performance.mark('first-interactive-frame');
+        if (camera.at === 'desk') {
+          const poster = document.getElementById('poster')!;
+          const shift = poster.hasAttribute('data-clock-shift');
+          const lastTap = Number(poster.dataset.clockTap);
+          if (shift || lastTap) dispatch({ type: 'clock', lastTap, shift });
+          poster.removeAttribute('data-clock-shift');
+          delete poster.dataset.clockTap;
+        }
         document.documentElement.classList.add('live');
         Object.assign(window, { __ready: true });
         break;
@@ -272,7 +280,19 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
         ? scrolls.filter((x) => performance.now() - x.t < 180).map((x) => Math.round(scrollY - x.y))
         : [];
     const kind = engine.monitor.el.contains(n.target as Node) ? 'pointercancel' : n.type;
-    dispatch({ type: 'pointer', kind, clientX, clientY, button, pointerId, pointerType, isPrimary, rect, recent });
+    dispatch({
+      type: 'pointer',
+      kind,
+      clientX,
+      clientY,
+      button,
+      pointerId,
+      pointerType,
+      isPrimary,
+      rect,
+      recent,
+      timeStamp: n.timeStamp,
+    });
   };
   canvas.addEventListener('pointerdown', pointer, { signal });
   canvas.addEventListener('pointermove', pointer, { signal });

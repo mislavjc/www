@@ -10,6 +10,7 @@ import { useSyncExternalStore } from 'react';
 //   photos    /photographs       the photo binder, open on the table (WWW-40)
 //   print     /photographs/:n    print n lifted out of its sleeve
 import { href, parse, parent, same, type Place } from './places';
+import { shows, ticketPath } from './tickets/shows';
 export { href, parse, parent, same, SITES, type Site, type Place } from './places';
 const TITLES: Record<Place['at'], string> = {
   desk: 'Mislav Jovanic',
@@ -33,7 +34,8 @@ let projectOrigin: { place: Place; y: number } | undefined;
 const subs = new Set<() => void>(),
   hereSubs = new Set<() => void>();
 const emit = (s: Set<() => void>) => s.forEach((f) => f());
-history.replaceState({ place: cur } satisfies Entry, '', href(cur) + keep);
+const shared = cur.at === 'shows' && location.pathname === ticketPath(shows[cur.n - 1]);
+history.replaceState({ place: cur } satisfies Entry, '', (shared ? location.pathname : href(cur)) + keep);
 addEventListener('popstate', (e) => {
   const p = (e.state as Entry | null)?.place ?? parse();
   if (!same(p, cur)) {
@@ -70,7 +72,8 @@ export const nav = {
   arrived(p: Place) {
     if (!same(p, cur) || same(p, here)) return;
     here = p;
-    document.title = p.at === 'desk' ? TITLES.desk : TITLES[p.at] + ' · Mislav Jovanic';
+    const title = p.at === 'shows' ? shows[p.n - 1].artist : TITLES[p.at];
+    document.title = p.at === 'desk' ? TITLES.desk : title + ' · Mislav Jovanic';
     emit(hereSubs);
   },
   subscribe: (f: () => void) => {

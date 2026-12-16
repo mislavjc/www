@@ -58,6 +58,11 @@ not check upstream availability, Cloudflare routing or physical iPhone behavior.
 
 ## Room assets
 
+Ticket links use `/shows/<artist>-<date>` so inserting a newer show doesn't move a shared ticket.
+Keep artist and date stable once published. The short `/shows` and numbered routes follow stack order.
+After editing concerts or the ticket artwork, run `bunx playwright install chromium` and
+`bun scripts/ticket-cards.mjs` and commit the matching `public/assets/cards/shows/` JPEGs.
+
 The repository is the source of truth. Review new bake files individually and refresh the matching day/night
 stills in `public/poster/` when lighting, camera framing or the default monitor changes. Capture the current
 room with `?bare&screen=hic&clock=fixed&reduced&mode=day` and `mode=night`, not an older desk plate.

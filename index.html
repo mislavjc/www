@@ -132,6 +132,20 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
     po.querySelector('output').textContent = 'Loading room… Tap again once controls appear.';
   }, { once: true });
   var body = d.getElementById('stage-body'), image = po.querySelector('img'), detail;
+  po.addEventListener('click', function (event) {
+    if (location.pathname !== '/' || event.button !== 0) return;
+    var box = po.getBoundingClientRect(), portrait = box.width < box.height;
+    var height = po.hasAttribute('data-touch-land') ? image.getBoundingClientRect().height / 1.5 : box.height;
+    var x = portrait ? box.width * .062 : box.width / 2 - height * .456;
+    var y = portrait ? box.height / 2 - box.width * .438 : height * .133;
+    if (Math.hypot(event.clientX - box.left - x, event.clientY - box.top - y) > Math.max(22, (portrait ? box.width : height) * .05)) return;
+    event.stopImmediatePropagation();
+    if (event.timeStamp - Number(po.dataset.clockTap) <= 600) {
+      delete po.dataset.clockTap;
+      po.toggleAttribute('data-clock-shift');
+      po.querySelector('output').textContent = 'Loading room…';
+    } else po.dataset.clockTap = event.timeStamp;
+  });
   var phone = matchMedia('(max-width: 759px), (pointer: coarse) and (max-height: 540px)');
   image.onload = function () {
     if (location.pathname !== '/' || window.__ready) return;
@@ -146,6 +160,10 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
   function poster() {
     if (d.documentElement.classList.contains('live')) return;
     var p = location.pathname.split('/')[1];
+    if (p) {
+      po.removeAttribute('data-clock-shift');
+      delete po.dataset.clockTap;
+    }
     var view = p === 'top-artists' ? 'shelf' : /^(table|passport|photographs|shows)$/.test(p) ? p : 'desk';
     var aspect = body.clientWidth / body.clientHeight;
     var wide = {passport:4/3,photographs:1.72,table:3.05}[view];
