@@ -68,7 +68,8 @@ stills in `public/poster/` when lighting, camera framing or the default monitor 
 room with `?bare&screen=hic&clock=fixed&reduced&mode=day` and `mode=night`, not an older desk plate.
 Check the Photography archive in `src/screen/gallery.webp` against the live tab first. The monitor also
 appears in the desk detail and touch variants, the table and the portrait passport. Bump the matching poster
-URLs in `lib/error-page.ts` and `index.html`. Check the error pages at `/404` and `/500` after building.
+URLs in `index.html`. Check the error pages at `/404` and `/500` after building. The 404’s `objects/visas.webp`
+is a vertically flipped, half-size still of the room’s `passport3d/pages/p4.ktx2`.
 
 `bun run build` packs the GLB into a content-hashed gzip stream under `/_app/` and writes its URL to the
 `room-model` meta tag. The room worker starts fetching it before importing the renderer.
