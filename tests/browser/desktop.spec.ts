@@ -5,6 +5,69 @@ import { shows, ticketPath } from '../../src/tickets/shows';
 
 import { openPhoto, test } from './room';
 
+test('sentence previews fade out beside the last trigger on every frame', async ({
+  page,
+}) => {
+  await page.goto('/');
+  await page.addStyleTag({
+    content: '.card[data-ending-style] { transition-duration: 1s; }',
+  });
+  const card = page.locator('.card');
+  const word = (id: string) =>
+    page.locator(`[data-slot="hover-card-trigger"][data-id="${id}"]`);
+  for (const id of ['preview', 'ferry', 'passport']) {
+    const trigger = word(id);
+    await trigger.hover();
+    await expect(trigger).toHaveAttribute('data-open', '');
+    await expect(card).toHaveCSS('opacity', '1');
+    const frames = await card.evaluateHandle((el) => ({
+      result: new Promise<number[]>((resolve) => {
+        const start = el.getBoundingClientRect();
+        const distances: number[] = [];
+        function sample() {
+          if (!el.isConnected) return resolve(distances);
+          const r = el.getBoundingClientRect();
+          if (
+            el.hasAttribute('data-ending-style') &&
+            Number(getComputedStyle(el).opacity) > 0
+          ) {
+            distances.push(Math.hypot(r.x - start.x, r.y - start.y));
+          }
+          requestAnimationFrame(sample);
+        }
+        sample();
+      }),
+    }));
+    await page.mouse.move(10, 10);
+    const exit = await frames.evaluate(({ result }) => result);
+    expect(exit.length).toBeGreaterThan(0);
+    expect(Math.max(...exit)).toBeLessThan(10);
+  }
+});
+
+test('reduced-motion previews follow keyboard focus and fade without moving', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const first = page.locator(
+    '[data-slot="hover-card-trigger"][data-id="preview"]',
+  );
+  const next = page.locator('[data-id="before"]');
+  const card = page.locator('.card');
+  await page.keyboard.press('Tab');
+  await first.focus();
+  await expect(first).toHaveAttribute('data-open', '');
+  await page.keyboard.press('Tab');
+  await expect(next).toBeFocused();
+  await expect(next).toHaveAttribute('data-open', '');
+  await expect(card).toHaveCSS('opacity', '1');
+  await expect(card).toHaveCSS('transition-property', 'opacity');
+  await page.keyboard.press('Escape');
+  await expect(card).toHaveCount(0);
+  await expect(next).toBeFocused();
+});
+
 test('ticket links serve the matching card before JavaScript runs', async ({
   request,
 }) => {
