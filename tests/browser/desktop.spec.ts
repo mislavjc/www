@@ -9,6 +9,9 @@ test('sentence previews fade out beside the last trigger on every frame', async 
   page,
 }) => {
   await page.goto('/');
+  await page.addStyleTag({
+    content: '.card[data-ending-style] { transition-duration: 1s; }',
+  });
   const card = page.locator('.card');
   const word = (id: string) =>
     page.locator(`[data-slot="hover-card-trigger"][data-id="${id}"]`);
