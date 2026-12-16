@@ -1,4 +1,5 @@
 import { concerts } from 'lib/data';
+import { renderErrorPage } from 'lib/error-page';
 import { renderTextPage } from 'lib/html';
 import { SAME_AS, siteJsonLd } from 'lib/json-ld';
 import { buildLlmsTxt } from 'lib/llms';
@@ -239,17 +240,9 @@ for (const page of SITE_PAGES)
   write(markdownPath(page.path), buildMarkdown(page.path) ?? '');
 write('llms.txt', buildLlmsTxt());
 
-// The 404s: the Worker fills in the path of the Markdown one; the HTML one (WWW-39's page) gets the same recovery links.
 write('404.md', notFoundMarkdown(NOT_FOUND_PATH));
-const notFound = readFileSync(join(DIST, '404.html'), 'utf8');
-write('500.html', readFileSync(join(DIST, '500.html'), 'utf8'));
-write(
-  '404.html',
-  notFound.replace(
-    '</head>',
-    '<link rel="sitemap" type="application/xml" href="/sitemap.xml" />\n<link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />\n</head>',
-  ),
-);
+write('404.html', renderErrorPage(404));
+write('500.html', renderErrorPage(500));
 
 const today = new Date().toISOString().slice(0, 10);
 const indexed = [
