@@ -14,7 +14,7 @@ export const SITES = [
 export type Site = (typeof SITES)[number];
 export type Place =
   | { at: 'desk' }
-  | { at: 'screen'; tab: Site; issue?: string }
+  | { at: 'screen'; tab: Site }
   | { at: 'shelf' }
   | { at: 'record'; n: number }
   | { at: 'table' }

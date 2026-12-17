@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@ui-sdk/react/dialog';
 import { countryName } from '../photos';
-import { frameCount, loadCountryPhotos, loadPhotos, type Photo } from '../photos/archive';
+import { frameCount, loadCountryPhotos, type Photo } from '../photos/archive';
 import { room } from '../store';
-import { nav } from '../nav';
 
 function Frame({ photo, index }: { photo: Photo; index: number }) {
   const [failed, setFailed] = useState(false);
@@ -26,12 +25,11 @@ function Frame({ photo, index }: { photo: Photo; index: number }) {
 }
 
 export default function ContactSheet({ selection }: { selection: string }) {
-  const recent = selection === 'recent';
   const [photos, setPhotos] = useState<Photo[] | null>(null);
   useEffect(() => {
     if (photos !== null) return;
     let active = true;
-    const request = recent ? loadPhotos() : loadCountryPhotos(selection);
+    const request = loadCountryPhotos(selection);
     void request
       .then((next) => {
         if (active) setPhotos(next);
@@ -42,7 +40,7 @@ export default function ContactSheet({ selection }: { selection: string }) {
     return () => {
       active = false;
     };
-  }, [selection, recent, photos]);
+  }, [selection, photos]);
   return (
     <Dialog
       defaultOpen
@@ -52,7 +50,7 @@ export default function ContactSheet({ selection }: { selection: string }) {
     >
       <DialogContent className="contact-sheet">
         <header>
-          <DialogTitle>{recent ? 'Latest in the gallery' : countryName(selection)}</DialogTitle>
+          <DialogTitle>{countryName(selection)}</DialogTitle>
           <DialogClose aria-label="Close contact sheet">×</DialogClose>
         </header>
         <div className="contact-frames" aria-busy={!photos}>
@@ -72,13 +70,7 @@ export default function ContactSheet({ selection }: { selection: string }) {
         </div>
         <footer>
           <span>Contact sheet</span>
-          {recent ? (
-            <button type="button" onClick={() => nav.go({ at: 'photos' })}>
-              Open photo binder →
-            </button>
-          ) : (
-            <DialogClose>Back to passport</DialogClose>
-          )}
+          <DialogClose>Back to passport</DialogClose>
         </footer>
       </DialogContent>
     </Dialog>

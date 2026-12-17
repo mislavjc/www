@@ -5,8 +5,8 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { same, parent, type Place } from '../places';
 import { createRoom, deskTargets, ticketTarget, type SceneTarget as Target } from './state';
 import { ticketStack, ticketPose } from '../tickets/stack';
-import { weeklyIssue } from '../rack/issues';
-import { magazine } from '../rack/magazine';
+import { Fuji } from '../engine/fuji';
+import gallery from '../screen/gallery-soft.webp';
 import { offset } from '../tickets/turn';
 import {
   options,
@@ -124,7 +124,6 @@ function dayNight(
   dayEnv: THREE.Texture,
   tools: ReturnType<typeof deskTools>,
   tickets: ReturnType<typeof ticketStack>,
-  rack: ReturnType<typeof magazine>,
   invalidate: () => void,
   send: Send,
   coarse: boolean,
@@ -189,7 +188,6 @@ function dayNight(
     setPageNight(n);
     tools.light(n);
     tickets.light(n);
-    rack.light(n);
     scene.environment = n > 0.5 && nightEnv ? nightEnv : dayEnv;
     if (halo) halo.scale.setScalar(1.5 * (1 + 0.3 * n));
     send({ type: 'night', value: n > 0.5 });
@@ -470,11 +468,13 @@ export async function start(
   ]);
   const tools = deskTools(reduced);
   const tickets = ticketStack(() => aspect);
-  const issue = weeklyIssue();
-  const rack = magazine(issue, invalidate);
   const [gltf, probe] = await assets;
   const e = build();
-  const pickables = [e.room.root, e.passport.group, e.binder.group, tickets.group, rack.group];
+  const pickables = [e.room.root, e.passport.group, e.binder.group, tickets.group];
+  const x100 = e.room.root.getObjectByName('cam_x100vi');
+  const fuji = x100 && new Fuji(x100, reduced);
+  let lcdSize: Size | undefined;
+  let still: THREE.Texture | undefined;
   scene.add(...pickables, tools.group);
   function build(): Engine {
     const constrained = adaptive && softwareGL(gl);
@@ -592,7 +592,6 @@ export async function start(
         pm0(gl, probe),
         tools,
         tickets,
-        rack,
         () => {
           if (visible) invalidate();
         },
@@ -612,21 +611,9 @@ export async function start(
 
   {
     const { room, records, passport } = e;
-    const x100 = room.root.getObjectByName('cam_x100vi') ?? null;
     const items: Target[] = [
       { ...deskTargets.shelf, object: room.shelf },
       { ...deskTargets.monitor, object: room.monitor },
-      ...(['desk', 'table'] as const).map((place): Target => ({
-        id: 'magazine',
-        in: place,
-        order: 5,
-        label: issue.title,
-        sub: `Rack · ${issue.date}`,
-        object: rack.group,
-        outline: rack.hit,
-        quiet: true,
-        go: { at: 'screen', tab: 'rack', issue: issue.path },
-      })),
       { ...ticketTarget, object: tickets.group, outline: tickets.hit },
       { ...ticketTarget, id: 'ttickets', in: 'table', object: tickets.group, outline: tickets.hit },
       { ...deskTargets.passport, object: passport.group, outline: passport.hit },
@@ -670,7 +657,7 @@ export async function start(
                 in: place,
                 order: 3,
                 label: 'Fujifilm X100VI',
-                sub: 'Contact sheet',
+                sub: 'Latest photographs',
                 object: x100,
                 quiet: true,
               }) satisfies Target,
@@ -864,6 +851,20 @@ export async function start(
       e.glare.visible = e.seat < 0.995;
     }
     const sm = e.room.screen.material as THREE.MeshBasicMaterial;
+    const lifting = fuji?.update(cam, size);
+    const lifted = !!fuji?.lifted;
+    if (fuji?.settled && lcdSize !== size) {
+      lcdSize = size;
+      send({ type: 'lcd', bounds: fuji.bounds(cam, size) });
+    } else if (lcdSize && !fuji?.settled) {
+      lcdSize = undefined;
+      send({ type: 'lcd', bounds: null });
+    }
+    if (still && monitor.mode === 'css3d' && !!sm.map !== lifted) {
+      sm.map = lifted ? still : null;
+      if (!lifted) sm.color.setHex(0x2a2826);
+      sm.needsUpdate = true;
+    }
     if (sm.map) sm.color.copy(SCREEN_TINT).lerp(WHITE, e.seat);
     e.clock?.update(clock.fixed ? T0 + clock.now() : Date.now());
     if (BAKED) updateDeskSun();
@@ -913,7 +914,8 @@ export async function start(
     }
     if (at === 'photos')
       place2d('bp', v.copy(_bnear).applyQuaternion(e.binder.group.quaternion).add(e.binder.group.position), 14);
-    const hiddenScreen = !rig.moving && (at === 'shelf' || at === 'record' || at === 'print' || at === 'shows');
+    const hiddenScreen =
+      lifted || (!rig.moving && (at === 'shelf' || at === 'record' || at === 'print' || at === 'shows'));
 
     const quad = hiddenScreen ? null : monitor.sync(cam, size.width, size.height);
     const dof = e.dof;
@@ -921,13 +923,15 @@ export async function start(
     const out = records.out,
       atRec = nav.here().at === 'record' && nav.get().at === 'record' && !!out;
     if (dof && (!camMoving || atRec)) {
-      dof.focus = atRec
-        ? cam.position.distanceTo(out.group.position)
-        : cam.position.distanceTo(e.room.screen.getWorldPosition(v));
-      dof.boost = atRec ? 2.6 : 1;
-      dof.dim = atRec ? 0.4 : 0;
+      dof.focus = lifted
+        ? fuji.focus
+        : atRec
+          ? cam.position.distanceTo(out.group.position)
+          : cam.position.distanceTo(e.room.screen.getWorldPosition(v));
+      dof.boost = atRec || lifted ? 2.6 : 1;
+      dof.dim = atRec || lifted ? 0.4 : 0;
     }
-    const active = rig.moving || rec || pp || bm;
+    const active = rig.moving || rec || pp || bm || !!lifting;
     if (active && perf.was && visible) {
       const elapsed = performance.now() - perf.last;
       if (elapsed > 24) missed++;
@@ -936,10 +940,19 @@ export async function start(
       missed = 0;
       slow = 0;
     }
-    dof?.set(!camMoving && !active && (atRec || (nav.here().at === 'desk' && at === 'desk')), e.software);
+    dof?.set(!camMoving && !active && (lifted || atRec || (nav.here().at === 'desk' && at === 'desk')), e.software);
     const turningTicket = tickets.update(bnow, passport.openness);
     const moving =
-      tools.keys.update(bnow) || turningTicket || seatGo || camMoving || rec || pp || bm || fading || !!dof?.fading;
+      tools.keys.update(bnow) ||
+      turningTicket ||
+      seatGo ||
+      camMoving ||
+      rec ||
+      pp ||
+      bm ||
+      !!lifting ||
+      fading ||
+      !!dof?.fading;
     const dpr = size.dpr;
     const pixels = e.software || slow >= 4 ? (active ? 125000 : 840000) : missed >= 3 ? 540000 : 1350000;
     const target =
@@ -1189,6 +1202,25 @@ export async function start(
     });
   return (event: Input) => {
     switch (event.type) {
+      case 'fuji':
+        onOut();
+        lcdSize = undefined;
+        fuji?.hold(event.open, cam, size);
+        if (event.open && e.monitor.mode === 'css3d' && !still) {
+          new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY' }).load(gallery, (image) => {
+            still = new THREE.Texture(image);
+            still.colorSpace = THREE.SRGBColorSpace;
+            still.needsUpdate = true;
+            invalidate();
+          });
+        }
+        invalidate();
+        break;
+      case 'lcd':
+        if (fuji) fuji.display(event.image);
+        else event.image.close();
+        invalidate();
+        break;
       case 'clock':
         if (current.at === 'desk') {
           lastClockTap = event.lastTap;

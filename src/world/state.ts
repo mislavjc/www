@@ -1,5 +1,6 @@
 import type * as THREE from 'three';
 import type { Place } from '../nav';
+import type { Lcd } from './protocol';
 import { ticketCount } from '../tickets/shows';
 
 // A picked thing in the room. World components register targets; the UI layer (labels, keyboard, WWW-9's record
@@ -39,6 +40,7 @@ export const deskTargets = {
   photos: { id: 'photos', in: 'desk', order: 3, label: 'Photos', sub: '12 prints', go: { at: 'photos' } },
 } satisfies Record<string, Target>;
 type State<T extends Target> = {
+  lcd: Lcd | null;
   sheet: string | null;
   fallback: boolean;
   targets: T[];
@@ -50,6 +52,7 @@ type State<T extends Target> = {
 };
 export function createRoom<T extends Target = Target>() {
   let s: State<T> = {
+    lcd: null,
     sheet: null,
     fallback: false,
     targets: [],

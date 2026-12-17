@@ -34,8 +34,10 @@ export function pickDesk(event: MouseEvent) {
   if (portrait ? inside(60, 464, 540, 731) : inside(730, 76, 1190, 333)) nav.go(deskTargets.monitor.go);
   else if (portrait ? inside(425, 861, 594, 926) : inside(1082, 461, 1250, 520)) nav.go(ticketTarget.go);
   else if (portrait ? inside(448, 785, 583, 860) : inside(1118, 403, 1235, 457)) nav.go(deskTargets.passport.go);
-  else if (portrait ? inside(23, 756, 151, 843) : inside(697, 364, 798, 433)) room.set({ sheet: 'recent' });
-  else if (portrait ? inside(0, 818, 23, 883) : inside(428, 428, 680, 549)) nav.go(deskTargets.photos.go);
+  else if (portrait ? inside(23, 756, 151, 843) : inside(697, 364, 798, 433)) {
+    if (room.get().fallback) nav.go(deskTargets.photos.go);
+    else room.set({ sheet: 'recent' });
+  } else if (portrait ? inside(0, 818, 23, 883) : inside(428, 428, 680, 549)) nav.go(deskTargets.photos.go);
   else if (portrait ? inside(84, 360, 516, 464) : inside(734, 0, 1185, 76)) nav.go(deskTargets.shelf.go);
 }
 export const ui2d = {
@@ -48,6 +50,8 @@ export const ui2d = {
   },
 };
 export let engine: {
+  fuji: (open: boolean) => void;
+  display: (image: ImageBitmap) => void;
   ticketDrag: (amount: number, velocity?: number) => void;
   keys: (feedback: KeyFeedback) => void;
   moving: boolean;
@@ -103,6 +107,9 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
   const receive = (event: Output) => {
     if (signal.aborted) return;
     switch (event.type) {
+      case 'lcd':
+        room.set({ lcd: event.bounds });
+        break;
       case 'sheet':
         room.set({ sheet: event.selection });
         break;
@@ -133,6 +140,8 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
       case 'targets': {
         const monitor = new Monitor(canvas, event.mode, (msg, transfer) => dispatch(msg, transfer), !!worker);
         engine = {
+          fuji: (open) => dispatch({ type: 'fuji', open }),
+          display: (image) => dispatch({ type: 'lcd', image }, [image]),
           ticketDrag: (amount, velocity = 0) => dispatch({ type: 'ticketDrag', amount, velocity }),
           keys: (feedback) => dispatch({ type: 'keys', feedback }),
           monitor,

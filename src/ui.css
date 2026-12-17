@@ -1,4 +1,88 @@
 @import './ui/contact.css';
+.stage-body:has(.fuji) .hb-wrap {
+  visibility: hidden;
+}
+.fuji,
+.fuji-away {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+}
+.fuji button {
+  background: transparent;
+  border: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.fuji .fuji-away {
+  cursor: zoom-out;
+  width: 100%;
+}
+.fuji-lcd {
+  position: absolute;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(3, minmax(0, 1fr));
+  color: #eee;
+  font:
+    13px ui-monospace,
+    monospace;
+}
+.fuji-lcd a {
+  touch-action: manipulation;
+}
+.fuji-lcd > :not(a) {
+  grid-area: 1/1/-1/-1;
+  margin: auto;
+  padding: 14px;
+}
+.fuji-lcd a:focus-visible,
+.fuji-lcd a:active {
+  outline: 2px solid #fcc44f;
+  outline-offset: -2px;
+}
+.fuji-tools {
+  position: absolute;
+  bottom: max(14px, env(safe-area-inset-bottom));
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  padding: 4px;
+  border-radius: calc(var(--ui-radius) + 4px);
+  background: var(--ui-background);
+  box-shadow: var(--ui-shadow);
+  white-space: nowrap;
+}
+.fuji-tools button {
+  border-radius: var(--ui-radius);
+  height: 32px;
+  padding: 0 12px;
+}
+.fuji-tools kbd {
+  padding: 3px 5px;
+  margin-right: 4px;
+  background: var(--ui-muted);
+  border-radius: 5px;
+  font: 500 12px var(--ui-font-sans);
+}
+@media (hover: hover) and (pointer: fine) {
+  .fuji-lcd a:hover {
+    box-shadow: inset 0 0 0 2px #fcc44f;
+  }
+  .fuji-tools button:hover {
+    background: var(--ui-muted);
+  }
+}
+@media (pointer: coarse) {
+  .fuji-tools kbd {
+    display: none;
+  }
+  .fuji-tools button {
+    height: 44px;
+  }
+}
 #root canvas {
   outline: none;
   touch-action: pan-y pinch-zoom;

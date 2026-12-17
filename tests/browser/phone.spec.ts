@@ -2,15 +2,12 @@ import { expect, type Page } from '@playwright/test';
 import { PNG } from 'pngjs';
 
 import trails from '../../src/photos/trails.json' with { type: 'json' };
-import { weeklyIssue } from '../../src/rack/issues';
 
 import { browseRecords, button, openPhoto, test } from './room';
 
-test('the camera, weekly magazine and marked stamps open their own destinations', async ({
+test('the rear camera display and marked stamps open their own photographs', async ({
   page,
 }) => {
-  const issue = weeklyIssue();
-  const { rewriteHtml } = await import('../../worker/proxy');
   await page.route('**/__site/photography/api/photos', (route) =>
     route.fulfill({
       json: [...trails.JPN, ...trails.HRV].map((id) => ({
@@ -21,34 +18,19 @@ test('the camera, weekly magazine and marked stamps open their own destinations'
       })),
     }),
   );
-  await page.route(`**/__site/rack${issue.path}`, (route) =>
-    route.fulfill({
-      contentType: 'text/html',
-      body: rewriteHtml(
-        `<html><head></head><body>${issue.title}</body></html>`,
-        'rack',
-      ),
-    }),
-  );
   await page.goto('/?mode=day&reduced');
   const stage = page.locator('html.live #stage-body');
   await stage.evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
-  const frames = page.locator('.contact-frames a');
+  const lcd = page.locator('.fuji-lcd a');
   await stage.tap({ position: { x: 57, y: 446 } });
-  await expect(frames).toHaveCount(12);
-  await expect(frames.first()).toHaveAttribute(
+  await expect(lcd).toHaveCount(12);
+  await expect(lcd.first()).toHaveAttribute(
     'href',
     `https://photography.mislavjc.com/photo/${trails.JPN[0]}`,
   );
-  await button(page, 'Close contact sheet').tap();
-  await expect(frames).toHaveCount(0);
-  await stage.tap({ position: { x: 288, y: 429 } });
-  await expect(page.locator('.pb-live:not([inert])')).toHaveAttribute(
-    'src',
-    `/__site/rack${issue.path}`,
-  );
-  await button(page, 'Back to the desk').tap();
-  await expect(page.locator('.pb')).toHaveCount(0);
+  await button(page, 'Put camera back').tap();
+  await expect(lcd).toHaveCount(0);
+  const frames = page.locator('.contact-frames a');
   await stage.tap({ position: { x: 333, y: 472 } });
   for (const pageNumber of [1, 2]) {
     await expect(page.locator('.phone-detail')).toHaveText(

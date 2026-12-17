@@ -4,17 +4,7 @@ import { SafariDesk, site } from './SafariTabs';
 import { projects, type ProjectId } from './data';
 import { nav, phoneQuery, usePlace } from '../nav';
 import { mountPage } from '../engine/page';
-import {
-  LIVE,
-  attach,
-  liveSrc,
-  reloadSrc,
-  resetLiveUrl,
-  safariShortcut,
-  swReady,
-  useLiveUrl,
-  useMonitorPaint,
-} from './live';
+import { LIVE, attach, liveSrc, reloadSrc, safariShortcut, swReady, useLiveUrl, useMonitorPaint } from './live';
 import { Photography } from './Photography';
 
 const subscribe = (notify: () => void) => {
@@ -58,14 +48,14 @@ export function Constellator({
   return <div ref={ref} />;
 }
 
-function Capture({ id, src, linked = false, href }: { id: ProjectId; src: string; linked?: boolean; href?: string }) {
+function Capture({ id, src, linked = false }: { id: ProjectId; src: string; linked?: boolean }) {
   if (id === 'photography') return <div className="gallery-preview" />;
   const { name, url } = projects.find((p) => p.id === id)!;
   const image = <img src={src} alt={name + ' website'} decoding="async" />;
   return (
     <div className="scr-cap">
       {linked || (id === 'logokod' && !LIVE[id]) ? (
-        <a href={href ?? url} target="_blank" rel="noreferrer">
+        <a href={url} target="_blank" rel="noreferrer">
           {image}
         </a>
       ) : (
@@ -109,14 +99,7 @@ function Live({ id, active, onChange, src }: { id: ProjectId; active: boolean; o
   }, [loaded, onChange]);
   return (
     <>
-      {!loaded && (
-        <Capture
-          id={id}
-          src={'/sites/' + id + '.webp'}
-          linked={failed && linkCapture}
-          href={id === 'rack' ? src.replace(liveSrc(id), `https://${LIVE.rack}/`) : undefined}
-        />
-      )}
+      {!loaded && <Capture id={id} src={'/sites/' + id + '.webp'} linked={failed && linkCapture} />}
       {failed && !linkCapture && (
         <output className="saf-failed">Couldn’t load the live page. Showing a preview.</output>
       )}
@@ -180,11 +163,7 @@ function Pages({ active, onChange, reloads }: { active: ProjectId; onChange: () 
 function Screen({ onChange }: { onChange: () => void }) {
   const tab = useTab();
   const phone = usePhoneScreen();
-  const place = usePlace();
-  const covered = place.at === 'screen' && phone;
-  useLayoutEffect(() => {
-    if (!covered && place.at === 'screen' && place.issue) resetLiveUrl('rack', place.issue);
-  }, [covered, place]);
+  const covered = usePlace().at === 'screen' && phone;
   const [deskTab, setDeskTab] = useState(tab);
   useEffect(() => {
     if (!covered) setDeskTab(tab);
@@ -195,16 +174,6 @@ function Screen({ onChange }: { onChange: () => void }) {
   });
   const addr = useLiveUrl(active, site[active].url);
   const [reloads, setReloads] = useState<Reloads>({});
-  const [lastPlace, setLastPlace] = useState<typeof place | null>(null);
-  if (place !== lastPlace) {
-    setLastPlace(place);
-    if (place.at === 'screen' && place.tab === 'rack' && place.issue) {
-      setReloads({
-        ...reloads,
-        rack: { revision: (reloads.rack?.revision ?? 0) + 1, src: `/__site/rack${place.issue}` },
-      });
-    }
-  }
   const reload = () => {
     const src = reloadSrc(active);
     setReloads((prev) => ({ ...prev, [active]: { revision: (prev[active]?.revision ?? 0) + 1, src } }));

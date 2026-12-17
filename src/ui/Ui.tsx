@@ -20,6 +20,7 @@ import { usePhoneScreen, useTab } from '../screen/Screen';
 import { pressKey } from '../hud/keys';
 import { stampCodes } from '../passport40/stamps';
 import { countryName, supportsStamp } from '../photos';
+import { FujiControls } from './FujiControls';
 
 const ContactSheet = lazy(() => import('./ContactSheet'));
 
@@ -159,7 +160,6 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
   const here = useHere();
   const targets = useRoom((s) => s.targets);
   const spread = useRoom((s) => s.spread);
-  const magazine = targets.find((t) => t.id === 'magazine' && t.in === place.at);
   const turning = useRoom((s) => s.turning);
   const pp = useRef<HTMLDivElement>(null),
     bp = useRef<HTMLDivElement>(null);
@@ -368,19 +368,20 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
 
   return (
     <div id="ui">
-      {sheet && (
+      {sheet === 'recent' && !fallback && <FujiControls />}
+      {sheet && sheet !== 'recent' && (
         <Suspense>
           <ContactSheet selection={sheet} />
         </Suspense>
       )}
-      {magazine?.go && (
-        <button className="scene-access" type="button" onClick={() => nav.go(magazine.go!)}>
-          Read {magazine.label}, {magazine.sub}
-        </button>
-      )}
-      {(place.at === 'desk' || place.at === 'table') && (
-        <button className="scene-access" type="button" onClick={() => room.set({ sheet: 'recent' })}>
-          Fujifilm contact sheet
+      {!fallback && targets.some((t) => t.id === 'x100' && t.in === place.at) && (
+        <button
+          className="scene-access"
+          type="button"
+          tabIndex={sheet ? -1 : 0}
+          onClick={() => room.set({ sheet: 'recent' })}
+        >
+          Pick up the Fujifilm camera
         </button>
       )}
       {place.at === 'passport' &&
