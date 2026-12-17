@@ -479,7 +479,7 @@ export async function start(
   function build(): Engine {
     const constrained = adaptive && softwareGL(gl);
     const room = BAKED ? buildBaked(gltf.scene) : buildPlaceholder(coarse);
-    if (x100) fuji = new Fuji(x100, room.table, reduced);
+    if (x100) fuji = new Fuji(x100, room.table, reduced, invalidate);
     const records = BAKED
       ? new Records(room.shelf, null, BAKED_NAMES, (i) => SLEEVE_Q[i])
       : new Records(gltf.scene, room.shelf);
@@ -1009,6 +1009,7 @@ export async function start(
       return;
     }
     const t = targetOf(objectAt(ev));
+    if (t?.id === 'x100') fuji?.warm();
     if ((t?.id ?? null) !== store.get().hover) {
       store.set({ hover: t?.id ?? null });
       invalidate();
@@ -1156,6 +1157,7 @@ export async function start(
     if (current.at === 'shows' || current.at === 'table' || current.at === 'desk')
       tickets.group.updateMatrixWorld(true);
     const obj = objectAt(n);
+    if (targetOf(obj)?.id === 'x100') fuji?.warm();
     pressAt = { x: n.clientX, y: n.clientY, obj, id: n.pointerId };
     if (targetOf(obj) || under(obj, e.passport.group)) return;
     const r = n.rect,
