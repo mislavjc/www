@@ -1,7 +1,7 @@
 import { ORDER, site } from './SafariTabs';
 import { projects, type ProjectId } from './data';
 import { Constellator, selectTab } from './Screen';
-import { nav } from '../nav';
+import { nav, usePlace } from '../nav';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { motion, useIsPresent, useReducedMotion } from 'motion/react';
 import { LIVE, liveSrc, prepareSites, resetLiveUrl, useLiveUrl, watchPhoneSite } from './live';
@@ -43,11 +43,11 @@ const BACK = ['M15 5 8 12l7 7'],
   FWD = ['M9 5l7 7-7 7'],
   OPEN = ['M6 18 18 6', 'M7 6h11v11'];
 
-function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
+function LivePhone({ id, onReady, issue }: { id: ProjectId; onReady: () => void; issue: string }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [state, setState] = useState<'starting' | 'loading' | 'live' | 'failed'>('starting');
   const pending = state === 'starting' || state === 'loading';
-  useLayoutEffect(() => resetLiveUrl(id), [id]);
+  useLayoutEffect(() => resetLiveUrl(id, issue), [id, issue]);
   useEffect(() => {
     if (!pending) {
       onReady();
@@ -90,17 +90,31 @@ function LivePhone({ id, onReady }: { id: ProjectId; onReady: () => void }) {
       )}
       {state === 'failed' && (
         <div className="pb-cap">
-          <a href={projects.find((p) => p.id === id)!.url} target="_blank" rel="noreferrer">
+          <a
+            href={issue ? `https://${LIVE.rack}${issue}` : projects.find((p) => p.id === id)!.url}
+            target="_blank"
+            rel="noreferrer"
+          >
             <img src={'/sites/m/' + id + '.webp'} alt={'Open ' + site[id].title} />
           </a>
         </div>
       )}
-      {mounted && <iframe ref={ref} className="pb-live" src={liveSrc(id)} title={site[id].title} inert={pending} />}
+      {mounted && (
+        <iframe
+          ref={ref}
+          className="pb-live"
+          src={issue ? `/__site/rack${issue}` : liveSrc(id)}
+          title={site[id].title}
+          inert={pending}
+        />
+      )}
     </>
   );
 }
 
 export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: () => void }) {
+  const place = usePlace();
+  const issue = place.at === 'screen' && active === 'rack' ? (place.issue ?? '') : '';
   const browser = useRef<HTMLElement>(null);
   const present = useIsPresent();
   const reduce = useReducedMotion();
@@ -158,7 +172,7 @@ export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: (
         ) : active === 'photography' ? (
           <Photography onReady={onReady} />
         ) : LIVE[active] ? (
-          <LivePhone id={active} onReady={onReady} />
+          <LivePhone id={active} onReady={onReady} issue={issue} />
         ) : (
           <div className="pb-cap">
             <a href={p.url} target="_blank" rel="noreferrer">
@@ -195,7 +209,7 @@ export function PhoneSafari({ active, onReady }: { active: ProjectId; onReady: (
           </span>
           <ToolbarLink
             className="pb-icon pb-action"
-            href={p.url}
+            href={issue ? `https://${LIVE.rack}${issue}` : p.url}
             target="_blank"
             rel="noreferrer"
             aria-label={'Open ' + p.name + ' in a new tab'}

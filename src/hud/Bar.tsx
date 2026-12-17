@@ -211,6 +211,7 @@ function Bar() {
             <motion.div
               onUpdate={JS}
               className={'hb' + (held && !travel ? ' held' : '') + (travel ? ' go' : '')}
+              data-sized={w !== 'auto' || undefined}
               initial={false}
               animate={{ width: w }}
               transition={shellT}

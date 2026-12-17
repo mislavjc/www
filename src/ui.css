@@ -1,3 +1,4 @@
+@import './ui/contact.css';
 #root canvas {
   outline: none;
   touch-action: pan-y pinch-zoom;
@@ -603,6 +604,20 @@ html[data-night] {
   height: 9px;
   overflow: visible;
 }
+.scene-access {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  translate: -50% 0;
+  background: var(--ui-background);
+  color: var(--ui-foreground);
+  border: none;
+  padding: 12px;
+  box-shadow: var(--e1);
+  border-radius: var(--ui-radius);
+  font: inherit;
+}
+.scene-access:not(:focus-visible),
 .sr-only {
   position: absolute;
   width: 1px;

@@ -50,6 +50,7 @@ export type Input =
   | { type: 'invalidate'; hover: string | null }
   | { type: 'night' | 'step'; value: number };
 export type Output =
+  | { type: 'sheet'; selection: string }
   | { type: 'ready' | 'broken' | 'stepped' | 'painted' }
   | { type: 'targets'; targets: Target[]; count: number; mode: Mode }
   | { type: 'go' | 'arrived'; place: Place }

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { nav, phoneQuery, usePlace, useHere, parse, same, type Place } from '../nav';
 import { room, useRoom, domRefs, type Target } from '../store';
@@ -18,6 +18,10 @@ import { Tooltip, TooltipContent, createTooltipController } from '@ui-sdk/react/
 import { PhoneSafari } from '../screen/PhoneSafari';
 import { usePhoneScreen, useTab } from '../screen/Screen';
 import { pressKey } from '../hud/keys';
+import { stampCodes } from '../passport40/stamps';
+import { countryName, supportsStamp } from '../photos';
+
+const ContactSheet = lazy(() => import('./ContactSheet'));
 
 // the scene's hover label: one shared tooltip, anchored to the point over the hovered object the frame loop projects
 const tagTip = createTooltipController<string>();
@@ -144,10 +148,15 @@ const arrows = (turn: (d: number, src: PageSource) => void) => (e: React.Keyboar
   turn(e.key === 'ArrowRight' ? 1 : -1, e.repeat ? 'repeat' : 'key');
 };
 export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
+  const sheet = useRoom((s) => s.sheet);
+  useEffect(() => {
+    if (sheet) return nav.subscribe(() => room.set({ sheet: null }));
+  }, [sheet]);
   const place = usePlace();
   const here = useHere();
   const targets = useRoom((s) => s.targets);
   const spread = useRoom((s) => s.spread);
+  const magazine = targets.find((t) => t.id === 'magazine' && t.in === place.at);
   const turning = useRoom((s) => s.turning);
   const pp = useRef<HTMLDivElement>(null),
     bp = useRef<HTMLDivElement>(null);
@@ -356,6 +365,30 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
 
   return (
     <div id="ui">
+      {sheet && (
+        <Suspense>
+          <ContactSheet selection={sheet} />
+        </Suspense>
+      )}
+      {magazine?.go && (
+        <button className="scene-access" type="button" onClick={() => nav.go(magazine.go!)}>
+          Read {magazine.label}, {magazine.sub}
+        </button>
+      )}
+      {(place.at === 'desk' || place.at === 'table') && (
+        <button className="scene-access" type="button" onClick={() => room.set({ sheet: 'recent' })}>
+          Fujifilm contact sheet
+        </button>
+      )}
+      {place.at === 'passport' &&
+        !turning &&
+        stampCodes(spread)
+          .filter(supportsStamp)
+          .map((code) => (
+            <button key={code} className="scene-access" type="button" onClick={() => room.set({ sheet: code })}>
+              Photographs from {countryName(code)}
+            </button>
+          ))}
       {cap.current && createPortal(<Caption />, cap.current)}
       <SceneTooltip targets={targets} disabled={phone || !!rec} />
       <Toolbar

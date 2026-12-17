@@ -147,6 +147,22 @@
   padding: 4px;
   width: max-content;
 }
+@supports (width: 1cqw) {
+  .hb-wrap:not(.phone-hud) {
+    justify-content: flex-start;
+  }
+  .hb {
+    left: 50%;
+    translate: -50% 0;
+  }
+  .hb[data-sized] {
+    container-type: inline-size;
+    justify-content: flex-start;
+  }
+  .hb[data-sized] .hb-in {
+    translate: calc(50cqw - 50%) 0;
+  }
+}
 /* holding a thing: just the way out, quieter (same height, so nothing jumps between states) */
 .hb.held .hb-p {
   color: var(--ui-quiet);

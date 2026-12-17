@@ -1,0 +1,149 @@
+.contact-sheet {
+  position: fixed;
+  inset: 0;
+  height: fit-content;
+  overflow: auto;
+  width: min(680px, 100% - 24px, 114dvh);
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 0 clamp(12px, 3vw, 24px);
+  border: 0;
+  border-radius: 2px;
+  background: #f6f4ed;
+  color: #24221f;
+  font: 400 13px/1.4 var(--ui-font-sans);
+  pointer-events: auto;
+  box-shadow:
+    0 2px 4px #0004,
+    0 16px 48px #0004;
+  overscroll-behavior: contain;
+  transition:
+    opacity 150ms ease-out,
+    transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-night] .contact-sheet {
+  background: #d9d2c2;
+}
+.contact-sheet::backdrop {
+  background: rgb(16 13 9 / 48%);
+}
+.contact-sheet:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: translateY(8px) rotate(-1deg) scale(0.98);
+}
+.contact-sheet :is(header, footer) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 52px;
+}
+.contact-sheet h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 550;
+  letter-spacing: -0.025em;
+}
+.contact-sheet button {
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  min-height: 44px;
+  font: inherit;
+  padding: 0;
+  touch-action: manipulation;
+}
+.contact-sheet header button {
+  width: 44px;
+  font-size: 24px;
+  margin-right: -12px;
+}
+.contact-sheet button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+  border-radius: 8px;
+}
+.contact-sheet footer span {
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font:
+    11px ui-monospace,
+    monospace;
+}
+.contact-frames {
+  position: relative;
+  --columns: 4;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
+  gap: 2px 8px;
+  padding: 12px 10px 4px;
+  background: #191816;
+  color: #f6f4ed;
+}
+.contact-frames > :is(a, div) {
+  aspect-ratio: 1.2;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) 20px;
+  text-decoration: none;
+  touch-action: manipulation;
+  transition: transform 140ms ease-out;
+}
+.contact-frames img {
+  height: 100%;
+  width: 100%;
+  object-fit: contain;
+}
+.contact-frames small {
+  font:
+    10px/20px ui-monospace,
+    monospace;
+  color: #eab16e;
+}
+.contact-frames small::before {
+  content: '▸ ';
+}
+.contact-frames a:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 1px;
+}
+.contact-frames span,
+.contact-frames output {
+  margin: auto;
+}
+.contact-frames output {
+  position: absolute;
+  inset: 0;
+  height: fit-content;
+  text-align: center;
+}
+.contact-frames button {
+  text-decoration: underline;
+}
+@media (max-width: 560px) and (orientation: portrait) {
+  .contact-frames {
+    --columns: 3;
+    gap: 2px 6px;
+    padding: 10px 6px 2px;
+  }
+  .contact-frames > :is(a, div) {
+    aspect-ratio: 0.87;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .contact-frames a:hover {
+    transform: scale(1.035);
+  }
+  .contact-sheet button:hover {
+    opacity: 0.65;
+  }
+}
+.contact-frames a:active {
+  transform: scale(0.97);
+}
+@media (prefers-reduced-motion: reduce) {
+  .contact-sheet,
+  .contact-frames a {
+    transition: none;
+    transform: none !important;
+  }
+}

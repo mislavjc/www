@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { BACK, LEAVES, LeafGeo, W, H, bendMaterial, restState, stepLeaf, type LeafState } from '../passport40/book';
 import { makeMats, pageArt, setPageArt } from '../passport40/materials';
 import { REST_YAW } from '../passport40/config';
+import { stampBounds, stampOnPage } from '../passport40/stamps';
+import { supportsStamp } from '../photos';
 import { clock } from './clock';
 
 // WWW-40's passport (round 8: silver cover, ~0.5 s curl turns, KTX2 pages streamed nearest-first, GPU-bent leaves)
@@ -92,6 +94,9 @@ export class Passport40 {
   ready: Promise<void>;
   hit: THREE.Mesh;
   private loaded = new Set<string>();
+  private printed = new Set<string>();
+  private highlights: Map<string, THREE.Vector4>;
+  private highlighted: string | null = null;
   private pending: number | null = null;
   private pendingT = 0;
   constructor(
@@ -110,6 +115,7 @@ export class Passport40 {
       done();
       onLoad();
     });
+    this.highlights = mats.highlights;
     this.leaves = LEAVES.map((s) => new LeafGeo(s, !mobile));
     this.back = new LeafGeo({ kind: 'cover', front: 'ib', back: 'back', index: BACK }, !mobile);
     this.states = LEAVES.map(() => restState());
@@ -183,7 +189,10 @@ export class Passport40 {
       this.fetched.add(id);
       const finish = (t?: THREE.Texture) => {
         this.loading--;
-        if (t) this.pageMats.get(id)!.forEach((m) => setPageArt(m, t));
+        if (t) {
+          this.pageMats.get(id)!.forEach((m) => setPageArt(m, t));
+          this.printed.add(id);
+        }
         this.loaded.add(id);
         this.release();
         if (this.spread > 0) this.onArt?.();
@@ -193,6 +202,44 @@ export class Passport40 {
     }
   }
   onArt: (() => void) | null = null;
+  stampAt(localRay: THREE.Ray): string | null {
+    if (this.busy || !this.spread || localRay.direction.y >= 0) return null;
+    const sp = SPREADS[this.spread];
+    for (const side of ['L', 'R'] as const) {
+      const id = sp[side];
+      if (!id || !this.printed.has(id)) continue;
+      const left = side === 'L';
+      const leaf = this.leaves[this.spread - Number(left)];
+      if (!leaf) continue;
+      const gutter = leaf.U.uCsg.value as THREE.Vector2;
+      const { origin, direction } = localRay;
+      const t = (gutter.y + leaf.th / 2 - origin.y) / direction.y;
+      if (t < 0) continue;
+      const x = origin.x + t * direction.x - gutter.x;
+      const z = origin.z + t * direction.z;
+      const u = left ? 1 + (x - leaf.sg) / W : (x + leaf.sg) / W;
+      const iso = stampOnPage(id, u, z / H + 0.5);
+      if (iso) return supportsStamp(iso) ? iso : null;
+    }
+    return null;
+  }
+  highlightStamp(iso: string | null) {
+    if (this.highlighted === iso) return;
+    this.highlighted = iso;
+    const sp = SPREADS[this.spread];
+    for (const id of [sp.L, sp.R]) {
+      if (!id) continue;
+      const bounds = iso && stampBounds(id, iso);
+      const uniform = this.highlights.get(id)!;
+      if (!bounds) uniform.set(0, 0, 0, 0);
+      else {
+        const [, x, y, degrees] = bounds;
+        const angle = (degrees * Math.PI) / 180;
+        uniform.set(x, y, Math.cos(angle), Math.sin(angle));
+      }
+    }
+    this.onArt?.();
+  }
   loadPages() {
     if (!this.pagesWanted) {
       this.pagesWanted = true;
@@ -218,6 +265,7 @@ export class Passport40 {
   }
   go(k: number, force = false) {
     k = Math.max(0, Math.min(SPREAD_COUNT, k));
+    if (k !== this.spread) this.highlightStamp(null);
     if (k > 0 && !force && !this.ready_(k)) {
       this.pagesWanted = true;
       this.stream(k);
