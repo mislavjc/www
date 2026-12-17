@@ -657,7 +657,6 @@ export async function start(
         in: 'table',
         order: 1,
         label: 'Projects',
-        sub: 'Photography',
         object: room.monitor,
         go: { at: 'screen', tab: 'photography' },
       },
