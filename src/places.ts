@@ -1,6 +1,16 @@
 import { shows, ticketPath } from './tickets/shows';
 
-export const SITES = ['photography', 'ferry', 'doseg', 'stamped', 'logokod', 'acj', 'constellator', 'cadro'] as const;
+export const SITES = [
+  'photography',
+  'ferry',
+  'rack',
+  'doseg',
+  'stamped',
+  'logokod',
+  'acj',
+  'constellator',
+  'cadro',
+] as const;
 export type Site = (typeof SITES)[number];
 export type Place =
   | { at: 'desk' }

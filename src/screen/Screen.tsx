@@ -72,6 +72,7 @@ function Live({ id, active, onChange, src }: { id: ProjectId; active: boolean; o
   const [doc, setDoc] = useState<Document | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  const linkCapture = id === 'ferry' || id === 'rack';
   useEffect(() => {
     if (place !== 'screen' || !active || ok) return;
     let cancelled = false;
@@ -98,8 +99,8 @@ function Live({ id, active, onChange, src }: { id: ProjectId; active: boolean; o
   }, [loaded, onChange]);
   return (
     <>
-      {!loaded && <Capture id={id} src={'/sites/' + id + '.webp'} linked={failed && id === 'ferry'} />}
-      {failed && id !== 'ferry' && (
+      {!loaded && <Capture id={id} src={'/sites/' + id + '.webp'} linked={failed && linkCapture} />}
+      {failed && !linkCapture && (
         <output className="saf-failed">Couldn’t load the live page. Showing a preview.</output>
       )}
       {/* eslint-disable-next-line react/iframe-missing-sandbox -- same-origin through our proxy, and the room hooks into its document (attach): a sandbox would need allow-scripts with allow-same-origin, which voids it */}

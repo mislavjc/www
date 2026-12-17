@@ -10,6 +10,7 @@ describe('Projects camera', () => {
     assert.deepEqual(SITES, [
       'photography',
       'ferry',
+      'rack',
       'doseg',
       'stamped',
       'logokod',

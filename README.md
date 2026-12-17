@@ -96,7 +96,7 @@ CI uploads only `dist/` for same-repository PRs targeting `main`. Fork PRs run c
 After CI passes, **Actions → Worker Preview** checks the open PR's SHA and publishes the static files with
 the Worker and Alchemy config from `main`. PR changes to Worker code or infrastructure aren't previewed.
 Logokod appears as a linked capture instead of a live service binding.
-Ferry also uses a linked capture when the preview Worker does not yet recognize its proxy route.
+Ferry and Rack use linked captures when the preview Worker does not yet recognize their proxy routes.
 
 The job summary links to `pr-<number>` and its pinned deployment on `www-review`. These public URLs
 are noindex, not private. Each run uses fresh local state. On close, **Preview closed** sends only the PR

@@ -208,7 +208,7 @@ test('Ferry has a linked capture when live projects are unavailable', async ({
         .evaluate((image: HTMLImageElement) => image.naturalWidth),
     )
     .toBeGreaterThan(0);
-  await expect(page.locator('.pb-count')).toHaveText('2 of 8');
+  await expect(page.locator('.pb-count')).toHaveText('2 of 9');
 });
 
 test('Projects, site switching and passport', async ({ page }) => {
@@ -218,7 +218,7 @@ test('Projects, site switching and passport', async ({ page }) => {
   await openPhoto(page);
   await button(page, 'Next tab').tap();
   await expect(page).toHaveURL(/\/ferry/);
-  await expect(page.locator('.pb-count')).toHaveText('2 of 8');
+  await expect(page.locator('.pb-count')).toHaveText('2 of 9');
   const ferry = page.frameLocator('iframe[src="/__site/ferry/"]:not([inert])');
   await ferry.getByRole('link', { name: 'Changelog' }).tap();
   await expect(ferry.getByRole('heading')).toHaveText('Changelog');
@@ -226,12 +226,25 @@ test('Projects, site switching and passport', async ({ page }) => {
     'ferry.mislavjc.com/changelog',
   );
   await button(page, 'Next tab').tap();
+  await expect(page).toHaveURL(/\/rack/);
+  await expect(page.locator('.pb-count')).toHaveText('3 of 9');
+  const rack = page.frameLocator('iframe[title="Rack"]:not([inert])');
+  await rack.getByText('Amazing Stories').tap();
+  await expect(page.locator('.pb-pill')).toHaveText(
+    'rack.mislavjc.com/amazing-stories/1',
+  );
+  await rack.getByText('Back to covers').tap();
+  await expect(page.locator('.pb-pill')).toHaveText('rack.mislavjc.com');
+  await button(page, 'Next tab').tap();
   await expect(page).toHaveURL(/\/doseg/);
   await expect(
     page
       .frameLocator('iframe[src="/__site/doseg/"]:not([inert])')
       .getByText('Doseg'),
   ).toBeVisible();
+  await button(page, 'Previous tab').tap();
+  await expect(page).toHaveURL(/\/rack/);
+  await expect(rack.getByRole('heading')).toHaveText('Rack');
   await button(page, 'Previous tab').tap();
   await expect(page).toHaveURL(/\/ferry/);
   await expect(ferry.getByRole('heading')).toHaveText('Ferry');

@@ -47,6 +47,16 @@ export const test = base.extend({
             'ferry',
           ),
         });
+      if (url.pathname === '/__site/rack/')
+        return route.fulfill({
+          contentType: 'text/html',
+          body: rewriteHtml(
+            `<html><head></head><body><h1>Rack</h1>
+            <button onclick="history.pushState(null,'','/amazing-stories/1')">Amazing Stories</button>
+            <button onclick="history.back()">Back to covers</button></body></html>`,
+            'rack',
+          ),
+        });
       if (url.pathname === '/__site/doseg/')
         return route.fulfill({
           contentType: 'text/html',

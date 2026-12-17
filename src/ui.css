@@ -296,6 +296,9 @@ html.bare .pb {
 .pb[data-project='ferry'] .pb-loading {
   background-image: url('./screen/placeholders/ferry.webp');
 }
+.pb[data-project='rack'] .pb-loading {
+  background-image: url('./screen/placeholders/rack.webp');
+}
 .pb[data-project='doseg'] .pb-loading {
   background-image: url('./screen/placeholders/doseg.webp');
 }

@@ -15,7 +15,7 @@ test('sentence previews fade out beside the last trigger on every frame', async 
   const card = page.locator('.card');
   const word = (id: string) =>
     page.locator(`[data-slot="hover-card-trigger"][data-id="${id}"]`);
-  for (const id of ['preview', 'ferry', 'passport']) {
+  for (const id of ['preview', 'ferry', 'rack', 'passport']) {
     const trigger = word(id);
     await trigger.hover();
     await expect(trigger).toHaveAttribute('data-open', '');
@@ -184,7 +184,7 @@ test('Project tabs move focus separately from selection and keep visited frames'
 }) => {
   await page.goto('/doseg?screen=css3d&mode=day');
   const tabs = page.getByRole('tab');
-  await expect(tabs).toHaveCount(8);
+  await expect(tabs).toHaveCount(9);
   expect(await tabs.evaluateAll((nodes) => nodes.map((tab) => tab.id))).toEqual(
     SITES.map((id) => `project-tab-${id}`),
   );
@@ -192,10 +192,10 @@ test('Project tabs move focus separately from selection and keep visited frames'
     await page
       .locator('#top a[data-place]')
       .evaluateAll((nodes) =>
-        nodes.slice(0, 8).map((node) => node.getAttribute('href')),
+        nodes.slice(0, 9).map((node) => node.getAttribute('href')),
       ),
   ).toEqual(SITES.map((id) => `/${id}`));
-  const doseg = tabs.nth(2);
+  const doseg = tabs.nth(3);
   const frame = page.locator('iframe[src="/__site/doseg/"]');
   await expect(frame).toBeVisible();
   const doc = await frame.contentFrame().getByText('Doseg').elementHandle();
@@ -220,6 +220,13 @@ test('Project tabs move focus separately from selection and keep visited frames'
     page.frameLocator('iframe[title^="Ferry"]').getByRole('heading'),
   ).toHaveText('Ferry');
   await tabs.nth(1).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
+  await expect(page).toHaveURL(/\/rack\?/);
+  await expect(
+    page.frameLocator('iframe[title="Rack"]').getByRole('heading'),
+  ).toHaveText('Rack');
+  await tabs.nth(2).focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Space');
   await expect(page).toHaveURL(/\/doseg\?/);

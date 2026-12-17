@@ -107,6 +107,13 @@ export const items: Item[] = [
     'Mac, Windows and Linux',
   ),
   site(
+    'rack',
+    'Rack',
+    'https://rack.mislavjc.com',
+    'Browse the covers of six vintage magazines and open an issue to read it.',
+    '1923–1998 · Scans from the Internet Archive',
+  ),
+  site(
     'doseg',
     'Doseg',
     'https://doseg.hr',
