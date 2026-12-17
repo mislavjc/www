@@ -33,7 +33,6 @@ export const deskTargets = {
     in: 'desk',
     order: 1,
     label: 'Projects',
-    sub: 'Photography',
     go: { at: 'screen', tab: 'photography' },
   },
   passport: { id: 'passport', in: 'desk', order: 2, label: 'Passport', sub: '54 countries', go: { at: 'passport' } },

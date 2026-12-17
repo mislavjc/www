@@ -96,7 +96,7 @@ function Caption() {
   );
 }
 
-function SceneTooltip({ targets, disabled }: { targets: Target[]; disabled: boolean }) {
+function SceneTooltip({ targets, disabled, project }: { targets: Target[]; disabled: boolean; project: string }) {
   const hover = useRoom((s) => s.hover);
   const tagId = (!disabled || hover === 'clock') && targets.some((t) => t.id === hover) ? hover : null;
   useEffect(() => {
@@ -121,10 +121,11 @@ function SceneTooltip({ targets, disabled }: { targets: Target[]; disabled: bool
       <TooltipContent<string> className="tag" side="top" sideOffset={10} anchor={tagAnchor}>
         {(st: { payload?: string }) => {
           const t = targets.find((x) => x.id === st.payload);
+          const sub = t?.go?.at === 'screen' ? project : t?.sub;
           return t ? (
             <>
               {t.label}
-              {t.sub && <small>{t.sub}</small>}
+              {sub && <small>{sub}</small>}
             </>
           ) : null;
         }}
@@ -394,7 +395,7 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
             </button>
           ))}
       {cap.current && createPortal(<Caption />, cap.current)}
-      <SceneTooltip targets={targets} disabled={phone || !!rec} />
+      <SceneTooltip targets={targets} disabled={phone || !!rec} project={byId[tab].word} />
       <Toolbar
         ref={pp}
         aria-label="Passport pages"

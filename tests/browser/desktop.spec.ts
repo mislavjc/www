@@ -5,6 +5,52 @@ import { shows, ticketPath } from '../../src/tickets/shows';
 
 import { openPhoto, test } from './room';
 
+test('the monitor hint follows the displayed project through Fuji playback', async ({
+  page,
+}) => {
+  await page.route('**/__site/photography/api/photos', (route) =>
+    route.fulfill({
+      json: [
+        {
+          id: '00000000-0000-7000-8000-000000000001',
+          w: 640,
+          h: 480,
+          date: '2026-01-01',
+        },
+      ],
+    }),
+  );
+  await page.route('**/variants/grid/webp/**', (route) =>
+    route.fulfill({ path: 'public/binder3d/prints/01@m.webp' }),
+  );
+  await page.goto('/?screen=css3d&mode=day&reduced');
+  const canvas = page.locator('html.live #c');
+  const monitor = async (name: string) => {
+    await expect(
+      page.locator(`#project-tab-${name.toLowerCase()}`),
+    ).toHaveAttribute('aria-selected', 'true');
+    await canvas.hover({ position: { x: 30, y: 30 } });
+    await canvas.hover();
+    await expect(page.getByRole('tooltip')).toHaveText(`Projects${name}`);
+  };
+  await monitor('Photography');
+  for (const project of ['Ferry', 'Rack']) {
+    await canvas.click();
+    await expect(page.locator('[data-at="screen"]')).toBeVisible();
+    await page.locator(`#project-tab-${project.toLowerCase()}`).press('Enter');
+    await expect(page).toHaveURL(new RegExp(`/${project.toLowerCase()}\\?`));
+    await page.keyboard.press('Escape');
+    await expect(page.locator('[data-at="desk"]')).toBeVisible();
+    await monitor(project);
+  }
+  await page
+    .getByRole('button', { name: 'Pick up the Fujifilm camera' })
+    .press('Enter');
+  await expect(page.locator('.fuji-lcd a')).toHaveCount(1);
+  await page.getByRole('button', { name: 'Put camera back' }).click();
+  await monitor('Rack');
+});
+
 test('sentence previews fade out beside the last trigger on every frame', async ({
   page,
 }) => {
