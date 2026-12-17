@@ -479,7 +479,7 @@ export async function start(
   function build(): Engine {
     const constrained = adaptive && softwareGL(gl);
     const room = BAKED ? buildBaked(gltf.scene) : buildPlaceholder(coarse);
-    if (x100) fuji = new Fuji(x100, room.table, reduced, invalidate);
+    if (x100) fuji = new Fuji(x100, room.table, reduced, invalidate, () => send({ type: 'fujiError' }));
     const records = BAKED
       ? new Records(room.shelf, null, BAKED_NAMES, (i) => SLEEVE_Q[i])
       : new Records(gltf.scene, room.shelf);
@@ -955,9 +955,10 @@ export async function start(
       fading ||
       !!dof?.fading;
     const dpr = size.dpr;
-    const pixels = e.software || slow >= 4 ? (active ? 125000 : 840000) : missed >= 3 ? 540000 : 1350000;
+    const downsample = active && !lifted;
+    const pixels = e.software || slow >= 4 ? (downsample ? 125000 : 840000) : missed >= 3 ? 540000 : 1350000;
     const target =
-      adaptive && (active || e.software) ? Math.min(dpr, Math.sqrt(pixels / (size.width * size.height))) : dpr;
+      adaptive && (downsample || e.software) ? Math.min(dpr, Math.sqrt(pixels / (size.width * size.height))) : dpr;
     if (gl.getPixelRatio() !== target) gl.setDrawingBufferSize(size.width, size.height, target);
     if (dof && !active) dof.setSize(gl.domElement.width, gl.domElement.height);
     const { cpu, interval } = perf.frame(

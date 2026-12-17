@@ -41,6 +41,7 @@ export const deskTargets = {
 } satisfies Record<string, Target>;
 type State<T extends Target> = {
   lcd: Lcd | null;
+  fujiError: boolean;
   sheet: string | null;
   fallback: boolean;
   targets: T[];
@@ -53,6 +54,7 @@ type State<T extends Target> = {
 export function createRoom<T extends Target = Target>() {
   let s: State<T> = {
     lcd: null,
+    fujiError: false,
     sheet: null,
     fallback: false,
     targets: [],

@@ -19,6 +19,7 @@ export class Fuji {
   private progress = 0;
   private time = 0;
   private target = 0;
+  private requested = false;
   private start = new THREE.Vector3();
   private end = new THREE.Vector3();
   private turn = new THREE.Quaternion();
@@ -37,6 +38,7 @@ export class Fuji {
     table: THREE.Mesh,
     private reduced: boolean,
     private invalidate: () => void,
+    private failed: () => void,
   ) {
     this.home = body.position.clone();
     this.rotation = body.quaternion.clone();
@@ -72,15 +74,27 @@ export class Fuji {
         scene.visible = false;
         this.body.add(scene);
         this.detail = scene;
-        if (this.lifted) this.invalidate();
+        this.startLift();
       })
       .catch(() => {
         this.loading = false;
+        if (this.requested) this.failed();
       });
   }
+  private startLift() {
+    if (!this.requested || !this.detail || !this.map.image || this.target) return;
+    this.target = 1;
+    this.time = clock.now();
+    this.invalidate();
+  }
   hold(open: boolean, cam: THREE.PerspectiveCamera, size: Size) {
-    if (open) this.warm();
-    this.target = Number(open);
+    this.requested = open;
+    if (open) {
+      this.warm();
+      return;
+    }
+    this.target = 0;
+    if (!this.progress) this.clear();
     this.time = clock.now();
     if (this.reduced) {
       this.update(cam, size);
@@ -88,7 +102,7 @@ export class Fuji {
     }
   }
   display(image: ImageBitmap) {
-    if (!this.target) {
+    if (!this.requested) {
       image.close();
       return;
     }
@@ -99,6 +113,15 @@ export class Fuji {
     mat.color.setScalar(1.35);
     mat.map = this.map;
     mat.needsUpdate = true;
+    this.startLift();
+  }
+  private clear() {
+    this.screen.material.map = null;
+    this.screen.material.color.setHex(0x101214);
+    this.screen.material.needsUpdate = true;
+    if (this.map.image instanceof ImageBitmap) this.map.image.close();
+    this.map.image = null;
+    this.map.dispose();
   }
   get lifted() {
     return this.progress > 0 || !!this.target;
@@ -128,12 +151,7 @@ export class Fuji {
     if (t === 0) {
       body.position.copy(this.home);
       body.quaternion.copy(this.rotation);
-      this.screen.material.map = null;
-      this.screen.material.color.setHex(0x101214);
-      this.screen.material.needsUpdate = true;
-      if (this.map.image instanceof ImageBitmap) this.map.image.close();
-      this.map.image = null;
-      this.map.dispose();
+      this.clear();
       return false;
     }
     const m = cam.projectionMatrix.elements;

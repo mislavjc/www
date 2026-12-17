@@ -8,6 +8,19 @@ import { browseRecords, button, openPhoto, test } from './room';
 test('the rear camera display and marked stamps open their own photographs', async ({
   page,
 }) => {
+  let release!: () => void;
+  const model = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let requested = false;
+  await page.route('**/x100vi-*.glb', async (route) => {
+    requested = true;
+    await model;
+    await route.continue();
+  });
+  await page.route('**/variants/grid/webp/**', (route) =>
+    route.fulfill({ path: 'public/binder3d/prints/01@m.webp' }),
+  );
   await page.route('**/__site/photography/api/photos', (route) =>
     route.fulfill({
       json: [...trails.JPN, ...trails.HRV].map((id) => ({
@@ -22,12 +35,35 @@ test('the rear camera display and marked stamps open their own photographs', asy
   const stage = page.locator('html.live #stage-body');
   await stage.evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
   const lcd = page.locator('.fuji-lcd a');
+  expect(requested).toBe(false);
   await stage.tap({ position: { x: 57, y: 446 } });
+  await expect.poll(() => requested).toBe(true);
+  await expect(page.locator('.fuji-tools output')).toHaveText('Loading…');
+  await expect(lcd).toHaveCount(0);
+  release();
   await expect(lcd).toHaveCount(12);
   await expect(lcd.first()).toHaveAttribute(
     'href',
     `https://photography.mislavjc.com/photo/${trails.JPN[0]}`,
   );
+  const enlarged = page.waitForResponse(`**/960/${trails.JPN[0]}.webp`);
+  await lcd.first().tap();
+  expect((await enlarged).ok()).toBe(true);
+  const photo = page.locator('.fuji-photo');
+  await expect(photo).toHaveAccessibleName(/^Photograph 1 of 12,/);
+  await button(page, 'Previous photograph').tap();
+  await expect(photo).toHaveAccessibleName(/^Photograph 12 of 12,/);
+  await button(page, 'Next photograph').tap();
+  await expect(photo).toHaveAccessibleName(/^Photograph 1 of 12,/);
+  await page.keyboard.press('ArrowRight');
+  await expect(photo).toHaveAccessibleName(/^Photograph 2 of 12,/);
+  await page.keyboard.press('Escape');
+  await expect(lcd.nth(1)).toBeFocused();
+  await lcd.nth(6).tap();
+  await expect(photo).toHaveAccessibleName(/^Photograph 7 of 12,/);
+  await button(page, 'Back to grid').tap();
+  await expect(lcd).toHaveCount(12);
+  expect(page.context().pages()).toHaveLength(1);
   await button(page, 'Put camera back').tap();
   await expect(lcd).toHaveCount(0);
   const frames = page.locator('.contact-frames a');

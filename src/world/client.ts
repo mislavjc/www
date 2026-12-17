@@ -107,6 +107,9 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
   const receive = (event: Output) => {
     if (signal.aborted) return;
     switch (event.type) {
+      case 'fujiError':
+        if (room.get().sheet === 'recent') room.set({ fujiError: true });
+        break;
       case 'lcd':
         room.set({ lcd: event.bounds });
         break;
