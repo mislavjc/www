@@ -9,6 +9,7 @@ import {
   notAcceptableBody,
   preferredType,
 } from '../lib/accept';
+import { renderErrorPage } from '../lib/error-page';
 import {
   isMarkdownRoute,
   markdownPath,
@@ -45,6 +46,30 @@ const isVerbatim = (pathname: string) => {
   const last = pathname.slice(pathname.lastIndexOf('/') + 1);
   return last.includes('.') && !last.endsWith('.md');
 };
+
+function isPage(request: Request, { pathname }: URL) {
+  const destination = request.headers.get('sec-fetch-dest');
+  return (
+    (request.method === 'GET' || request.method === 'HEAD') &&
+    (!destination || destination === 'document') &&
+    !pathname.startsWith('/api/') &&
+    !pathname.startsWith('/__site/') &&
+    !pathname.endsWith('.md') &&
+    (!isVerbatim(pathname) || pathname.endsWith('.html')) &&
+    preferredType(request.headers.get('accept')) === 'text/html'
+  );
+}
+
+function serverError(request: Request, html: boolean) {
+  const body = html ? renderErrorPage(500) : 'Internal Server Error';
+  return new Response(request.method === 'HEAD' ? null : body, {
+    status: 500,
+    headers: {
+      'content-type': `text/${html ? 'html' : 'plain'}; charset=utf-8`,
+      'cache-control': 'no-store',
+    },
+  });
+}
 
 const withHeaders = (response: Response, edit: (headers: Headers) => void) => {
   const out = new Response(response.body, response);
@@ -139,6 +164,8 @@ async function handle(
   if (md) return md;
 
   const response = await env.ASSETS.fetch(request);
+  if (response.status === 500 && isPage(request, url))
+    return serverError(request, true);
   if (response.status === 404) {
     // a proxied site's root-relative request that the service worker did not catch (first load, or a site it does
     // not list): route it back by Referer, as the preview's proxy does
@@ -189,16 +216,7 @@ export default {
       response = await handle(request, env, url, live);
     } catch (error) {
       console.error(error);
-      const page = await env.ASSETS.fetch(
-        new Request(new URL('/500.html', request.url)),
-      );
-      response = new Response(page.body, {
-        status: 500,
-        headers: {
-          'content-type': 'text/html; charset=utf-8',
-          'cache-control': 'no-store',
-        },
-      });
+      response = serverError(request, isPage(request, url));
     }
     return live
       ? response
