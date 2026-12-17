@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clock } from './clock';
+import { ShadowPatch } from './shadowpatch';
 import type { Size } from '../world/protocol';
 
 const center = new THREE.Vector3(0, 0.039, 0);
@@ -85,13 +86,20 @@ export class Fuji {
   );
   private map = new THREE.Texture();
   private labels?: ReturnType<typeof markings>;
+  private shadow: ShadowPatch;
   focus = 1;
   constructor(
     private body: THREE.Object3D,
+    table: THREE.Mesh,
     private reduced: boolean,
   ) {
     this.home = body.position.clone();
     this.rotation = body.quaternion.clone();
+    this.shadow = new ShadowPatch([table], new THREE.Vector3(0.035, 0.002, 0.025));
+    this.shadow.setBox(
+      0,
+      new THREE.Box3(new THREE.Vector3(-0.61, 0.739, -2.176), new THREE.Vector3(-0.435, 0.741, -1.955)),
+    );
     this.screen.position.set(0.018, 0.029, -rear);
     this.screen.rotation.y = Math.PI;
     this.screen.visible = false;
@@ -142,6 +150,7 @@ export class Fuji {
         ? Math.min(1, this.progress + dt / 780)
         : Math.max(0, this.progress - dt / 620);
     const t = this.progress;
+    this.shadow.set(0, THREE.MathUtils.smoothstep(t, 0, 0.21));
     const body = this.body;
     if (this.labels) this.labels.visible = t > 0;
     this.screen.visible = t > 0;

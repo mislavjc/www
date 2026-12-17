@@ -469,16 +469,17 @@ export async function start(
   const tools = deskTools(reduced);
   const tickets = ticketStack(() => aspect);
   const [gltf, probe] = await assets;
+  const x100 = gltf.scene.getObjectByName('cam_x100vi');
+  let fuji: Fuji | undefined;
   const e = build();
   const pickables = [e.room.root, e.passport.group, e.binder.group, tickets.group];
-  const x100 = e.room.root.getObjectByName('cam_x100vi');
-  const fuji = x100 && new Fuji(x100, reduced);
   let lcdSize: Size | undefined;
   let still: THREE.Texture | undefined;
   scene.add(...pickables, tools.group);
   function build(): Engine {
     const constrained = adaptive && softwareGL(gl);
     const room = BAKED ? buildBaked(gltf.scene) : buildPlaceholder(coarse);
+    if (x100) fuji = new Fuji(x100, room.table, reduced);
     const records = BAKED
       ? new Records(room.shelf, null, BAKED_NAMES, (i) => SLEEVE_Q[i])
       : new Records(gltf.scene, room.shelf);
@@ -923,7 +924,7 @@ export async function start(
     const out = records.out,
       atRec = nav.here().at === 'record' && nav.get().at === 'record' && !!out;
     if (dof && (!camMoving || atRec)) {
-      dof.focus = lifted
+      dof.focus = fuji?.lifted
         ? fuji.focus
         : atRec
           ? cam.position.distanceTo(out.group.position)

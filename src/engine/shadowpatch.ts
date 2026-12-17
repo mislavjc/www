@@ -25,7 +25,9 @@ export class ShadowPatch {
     };
     const mats = new Set(meshes.flatMap(standardOf));
     for (const mat of mats) {
-      if (!mat.emissiveMap || mat.userData.shadowPatch || !/taupe_trowel|melamine/.test(mat.name)) continue;
+      if (!mat.emissiveMap || mat.userData.shadowPatch || !/taupe_trowel|melamine|bk_table_tessina/.test(mat.name))
+        continue;
+      const slope = mat.name.startsWith('bk_table_') ? '-0.45' : '0.0';
       mat.userData.shadowPatch = true;
       const prev = mat.onBeforeCompile.bind(mat);
       mat.onBeforeCompile = (sh, r) => {
@@ -56,7 +58,8 @@ export class ShadowPatch {
       float w = f.x * f.y * f.z * k;
       if (w <= 0.0 || abs(det) < 1e-24) continue;
       float zl = mn.z - uPatchF.z - 0.006, zr = mx.z + uPatchF.z + 0.006;
-      vec3 dl = vec3(0.0, 0.0, zl - vPW.z), dr = vec3(0.0, 0.0, zr - vPW.z);
+      vec3 along = vec3(${slope}, 0.0, 1.0);
+      vec3 dl = along * (zl - vPW.z), dr = along * (zr - vPW.z);
       vec2 sl = vec2(gc * dot(dpx, dl) - gb * dot(dpy, dl), ga * dot(dpy, dl) - gb * dot(dpx, dl)) / det;
       vec2 sr = vec2(gc * dot(dpx, dr) - gb * dot(dpy, dr), ga * dot(dpy, dr) - gb * dot(dpx, dr)) / det;
       vec3 cl = roomLight(vEmissiveMapUv + dux * sl.x + duy * sl.y, dux, duy);
@@ -69,7 +72,7 @@ export class ShadowPatch {
 #endif`,
           );
       };
-      mat.customProgramCacheKey = () => 'shadowpatch';
+      mat.customProgramCacheKey = () => 'shadowpatch' + slope;
       mat.needsUpdate = true;
     }
   }
