@@ -98,7 +98,10 @@ test('the rear camera display and marked stamps open their own photographs', asy
   expect(requested).toBe(false);
   await stage.tap({ position: { x: 57, y: 446 } });
   await expect.poll(() => requested).toBe(true);
-  await expect(page.locator('.fuji-tools output')).toHaveText('Loading…');
+  const status = page.locator('.fuji-tools').getByRole('status');
+  await expect(status).toHaveText('Loading…');
+  await expect(status).toHaveCSS('clip-path', 'inset(50%)');
+  await expect(button(page, 'Put camera back')).toBeVisible();
   await expect(lcd).toHaveCount(0);
   release();
   await expect(lcd).toHaveCount(12);

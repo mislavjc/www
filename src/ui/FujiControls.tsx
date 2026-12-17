@@ -221,7 +221,7 @@ function Playback({ retry }: { retry: () => void }) {
             </ToolbarButton>
           </>
         ) : !bounds ? (
-          <output>Loading…</output>
+          <output className="sr-only">Loading…</output>
         ) : (
           <ToolbarButton onClick={() => nav.go({ at: 'photos' })}>Photo binder</ToolbarButton>
         )}
