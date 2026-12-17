@@ -6,7 +6,6 @@ import { same, parent, type Place } from '../places';
 import { createRoom, deskTargets, ticketTarget, type SceneTarget as Target } from './state';
 import { ticketStack, ticketPose } from '../tickets/stack';
 import { Fuji } from '../engine/fuji';
-import gallery from '../screen/gallery-soft.webp';
 import { offset } from '../tickets/turn';
 import {
   options,
@@ -418,6 +417,7 @@ export async function start(
 
   const gl = new THREE.WebGLRenderer({
     canvas,
+    alpha: true,
     antialias: q.has('nodof'),
     powerPreference: coarse ? 'default' : 'high-performance',
     stencil: false,
@@ -471,10 +471,10 @@ export async function start(
   const [gltf, probe] = await assets;
   const x100 = gltf.scene.getObjectByName('cam_x100vi');
   let fuji: Fuji | undefined;
+  const panelCutout = { value: false };
   const e = build();
   const pickables = [e.room.root, e.passport.group, e.binder.group, tickets.group];
   let lcdSize: Size | undefined;
-  let still: THREE.Texture | undefined;
   scene.add(...pickables, tools.group);
   function build(): Engine {
     const constrained = adaptive && softwareGL(gl);
@@ -571,14 +571,25 @@ export async function start(
     };
     const panel = room.screen.material as THREE.MeshBasicMaterial;
     panel.onBeforeCompile = (sh) => {
+      sh.uniforms.uCutout = panelCutout;
+      sh.uniforms.uKeepSharp = {
+        get value() {
+          return !!fuji?.lifted && !!x.dof;
+        },
+      };
       sh.uniforms.uSeat = {
         get value() {
           return x.seat;
         },
       };
       sh.fragmentShader =
-        'uniform float uSeat;\n' +
-        sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a += uSeat;');
+        'uniform float uSeat; uniform bool uCutout, uKeepSharp;\n' +
+        sh.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `#include <opaque_fragment>
+          gl_FragColor.a = uKeepSharp ? 4.0 : 1.0 + uSeat;
+          if (uCutout) gl_FragColor = vec4(0.0);`,
+        );
     };
     // Cycles' HDR probe at the passport spot, prefiltered once: the room's only ambient light
     scene.environment = pm0(gl, probe);
@@ -849,7 +860,6 @@ export async function start(
       e.seatT = now;
       e.seat = seatGo && !reduced ? THREE.MathUtils.damp(e.seat, seatTo, 8, dt) : seatTo;
       (e.glare.material as THREE.MeshStandardMaterial).opacity = 1 - e.seat;
-      e.glare.visible = e.seat < 0.995;
     }
     const sm = e.room.screen.material as THREE.MeshBasicMaterial;
     const lifting = fuji?.update(cam, size);
@@ -860,11 +870,6 @@ export async function start(
     } else if (lcdSize && !fuji?.settled) {
       lcdSize = undefined;
       send({ type: 'lcd', bounds: null });
-    }
-    if (still && monitor.mode === 'css3d' && !!sm.map !== lifted) {
-      sm.map = lifted ? still : null;
-      if (!lifted) sm.color.setHex(0x2a2826);
-      sm.needsUpdate = true;
     }
     if (sm.map) sm.color.copy(SCREEN_TINT).lerp(WHITE, e.seat);
     e.clock?.update(clock.fixed ? T0 + clock.now() : Date.now());
@@ -915,10 +920,11 @@ export async function start(
     }
     if (at === 'photos')
       place2d('bp', v.copy(_bnear).applyQuaternion(e.binder.group.quaternion).add(e.binder.group.position), 14);
-    const hiddenScreen =
-      lifted || (!rig.moving && (at === 'shelf' || at === 'record' || at === 'print' || at === 'shows'));
+    const hiddenScreen = !rig.moving && (at === 'shelf' || at === 'record' || at === 'print' || at === 'shows');
 
     const quad = hiddenScreen ? null : monitor.sync(cam, size.width, size.height);
+    panelCutout.value = monitor.mode === 'css3d' && !!quad && (at === 'desk' || at === 'table');
+    e.glare.visible = !panelCutout.value && e.seat < 0.995;
     const dof = e.dof;
     // depth of field at rest: on the screen at the desk; on a pulled record, stronger and with the room dimmed behind
     const out = records.out,
@@ -977,6 +983,7 @@ export async function start(
       tag,
       control,
       quad,
+      underlay: lifted && panelCutout.value,
       interactive: monitor.interactive,
       moving,
       remaining: rig.moving ? Math.max(0, rig.t0 + rig.dur - clock.now()) : 0,
@@ -1210,14 +1217,6 @@ export async function start(
         onOut();
         lcdSize = undefined;
         fuji?.hold(event.open, cam, size);
-        if (event.open && e.monitor.mode === 'css3d' && !still) {
-          new THREE.ImageBitmapLoader().setOptions({ imageOrientation: 'flipY' }).load(gallery, (image) => {
-            still = new THREE.Texture(image);
-            still.colorSpace = THREE.SRGBColorSpace;
-            still.needsUpdate = true;
-            invalidate();
-          });
-        }
         invalidate();
         break;
       case 'lcd':

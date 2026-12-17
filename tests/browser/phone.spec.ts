@@ -5,6 +5,66 @@ import trails from '../../src/photos/trails.json' with { type: 'json' };
 
 import { browseRecords, button, openPhoto, test } from './room';
 
+for (const screen of ['css3d', 'hic']) {
+  test(`the Mac keeps Ferry visible behind the Fuji (${screen})`, async ({
+    page,
+    browserName,
+  }) => {
+    test.skip(screen === 'hic' && browserName !== 'chromium');
+    const ferry = new PNG({ width: 16, height: 12 });
+    ferry.data.fill(0);
+    for (let i = 0; i < ferry.data.length; i += 4) {
+      ferry.data[i + 2] = 255;
+      ferry.data[i + 3] = 255;
+    }
+    await page.route('**/sites/ferry.webp', (route) =>
+      route.fulfill({ contentType: 'image/png', body: PNG.sync.write(ferry) }),
+    );
+    await page.route('**/__site/photography/api/photos', (route) =>
+      route.fulfill({
+        json: [{ id: trails.JPN[0], w: 640, h: 480, date: '2026-01-01' }],
+      }),
+    );
+    await page.route('**/variants/grid/webp/**', (route) =>
+      route.fulfill({ path: 'public/binder3d/prints/01@m.webp' }),
+    );
+    await page.goto(`/ferry?mode=day&screen=${screen}&reduced`);
+    await button(page, 'Back to the desk').tap();
+    const stage = page.locator('html.live #stage-body');
+    await stage.evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+    const tab = page.locator('#project-tab-ferry');
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    const visibleFerry = async () => {
+      const { data, width } = PNG.sync.read(
+        await page.screenshot({
+          clip: { x: 220, y: 267, width: 70, height: 65 },
+        }),
+      );
+      let top = 0,
+        bottom = 0;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 2] - data[i] <= 80) continue;
+        const y = Math.floor(i / (4 * width));
+        if (y < 18) top++;
+        if (y >= 45) bottom++;
+      }
+      return { aboveCamera: top > 300, behindCamera: bottom > 500 };
+    };
+    const exposed = { aboveCamera: true, behindCamera: true };
+    await expect.poll(visibleFerry).toEqual(exposed);
+    await stage.tap({ position: { x: 57, y: 446 } });
+    await expect(page.locator('.fuji-lcd a')).toHaveCount(1);
+    await expect(page.locator('#screen-layer[hidden]')).toHaveCount(0);
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect
+      .poll(visibleFerry)
+      .toEqual({ aboveCamera: true, behindCamera: false });
+    await button(page, 'Put camera back').tap();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    await expect.poll(visibleFerry).toEqual(exposed);
+  });
+}
+
 test('the rear camera display and marked stamps open their own photographs', async ({
   page,
 }) => {

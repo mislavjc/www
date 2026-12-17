@@ -86,6 +86,8 @@ export class Monitor {
       PAGE_CSS +
       `
       #screen-layer{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:1}
+      #screen-layer.underlay{z-index:0}
+      #root:has(~ #screen-layer.underlay){z-index:1}
       .scr{width:${PAGE_W}px;height:${PAGE_H}px;overflow:hidden;background:#F2F2F4}
       #screen-layer .scr{position:absolute;left:0;top:0;transform-origin:0 0;backface-visibility:hidden}
       .scr.dim{pointer-events:none}
@@ -131,6 +133,7 @@ export class Monitor {
     } else {
       // the overlay stays invisible until it sits on the screen quad and the room has painted (index.html: #screen-layer)
       this.el.style.visibility = 'hidden';
+      if (mode === 'css3d') this.layer.style.background = '#2a2826';
       (document.getElementById('stage-body') ?? document.body).appendChild(this.layer);
       this.layer.appendChild(this.el);
       if (matchMedia('(pointer: coarse)').matches) {
@@ -213,10 +216,11 @@ export class Monitor {
     if (this.mode !== 'hic') this.layer.style.pointerEvents = 'none';
   }
   // keep the DOM where the screen is drawn: CSS3D shows it there, HIC / snap use it for hit-testing
-  sync(q: Point[] | null) {
+  sync(q: Point[] | null, underlay: boolean) {
     const visible = !!q;
     if (this.openScreen) this.openScreen.hidden = !visible || (nav.get().at !== 'desk' && nav.get().at !== 'table');
     if (this.mode !== 'hic') this.layer.hidden = !visible;
+    this.layer.classList.toggle('underlay', underlay);
     if (!visible) return;
     const m = homography(PAGE_W, PAGE_H, q);
     if (this.mode === 'hic') {

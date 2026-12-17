@@ -68,6 +68,7 @@ export type Output =
       tag: (Point & { id: string }) | null;
       control?: { id: 'pp' | 'bp'; transform: string };
       quad: Point[] | null;
+      underlay: boolean;
       interactive: boolean;
       moving: boolean;
       remaining: number;

@@ -55,6 +55,8 @@ export class RestDof {
           vec4 s0 = texture2D(tColor, vUv); vec3 acc = s0.rgb; float w = 1.0;
           // a pulled record's cover marks itself in alpha (1 + its pull): its colour is already the cover's own, so it
           // skips the tone curve (engine/coverkey.ts)
+          if (s0.a == 0.0) { gl_FragColor = vec4(0.0); return; }
+          if (s0.a > 3.0) c0 = 0.0;
           float key = clamp(s0.a - 1.0, 0.0, 1.0);
           if (c0 > 0.5) {
             for (int i = 1; i < 28; i++) {

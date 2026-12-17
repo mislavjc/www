@@ -186,7 +186,7 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
         engine.moving = event.moving;
         engine.rig = { moving: event.remaining > 0, t0: clock.now(), dur: event.remaining };
         if (monitor.interactive !== event.interactive) monitor.setInteractive(event.interactive);
-        monitor.sync(event.quad);
+        monitor.sync(event.quad, event.underlay);
         const prev = domRefs.tagAt;
         domRefs.tagAt = event.tag;
         if (
