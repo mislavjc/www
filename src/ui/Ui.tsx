@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { nav, phoneQuery, usePlace, useHere, parse, same, type Place } from '../nav';
 import { room, useRoom, domRefs, type Target } from '../store';
@@ -18,14 +18,20 @@ import { Tooltip, TooltipContent, createTooltipController } from '@ui-sdk/react/
 import { PhoneSafari } from '../screen/PhoneSafari';
 import { usePhoneScreen, useTab } from '../screen/Screen';
 import { pressKey } from '../hud/keys';
+import { stampCodes } from '../passport40/stamps';
+import { countryName, supportsStamp } from '../photos';
+import { FujiControls } from './FujiControls';
+
+const ContactSheet = lazy(() => import('./ContactSheet'));
 
 // the scene's hover label: one shared tooltip, anchored to the point over the hovered object the frame loop projects
 const tagTip = createTooltipController<string>();
 const tagAnchor = {
+  point: { x: 0, y: 0 },
   getBoundingClientRect() {
     const c = document.querySelector('#root canvas')?.getBoundingClientRect(),
-      p = domRefs.tagAt;
-    return new DOMRect((c?.left ?? 0) + (p?.x ?? 0), (c?.top ?? 0) + (p?.y ?? 0), 0, 0);
+      p = tagAnchor.point;
+    return new DOMRect((c?.left ?? 0) + p.x, (c?.top ?? 0) + p.y, 0, 0);
   },
 };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -100,6 +106,8 @@ function SceneTooltip({ targets, disabled }: { targets: Target[]; disabled: bool
       return;
     }
     const show = () => {
+      if (domRefs.tagAt?.id !== tagId) return;
+      tagAnchor.point = domRefs.tagAt;
       void tagTip.open({ payload: tagId, anchor: tagAnchor });
     };
     domRefs.tagMoved = show;
@@ -144,6 +152,10 @@ const arrows = (turn: (d: number, src: PageSource) => void) => (e: React.Keyboar
   turn(e.key === 'ArrowRight' ? 1 : -1, e.repeat ? 'repeat' : 'key');
 };
 export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
+  const sheet = useRoom((s) => s.sheet);
+  useEffect(() => {
+    if (sheet) return nav.subscribe(() => room.set({ sheet: null }));
+  }, [sheet]);
   const place = usePlace();
   const here = useHere();
   const targets = useRoom((s) => s.targets);
@@ -356,6 +368,31 @@ export function Ui({ onProjectReady }: { onProjectReady: () => void }) {
 
   return (
     <div id="ui">
+      {sheet === 'recent' && !fallback && <FujiControls />}
+      {sheet && sheet !== 'recent' && (
+        <Suspense>
+          <ContactSheet selection={sheet} />
+        </Suspense>
+      )}
+      {!fallback && targets.some((t) => t.id === 'x100' && t.in === place.at) && (
+        <button
+          className="scene-access"
+          type="button"
+          tabIndex={sheet ? -1 : 0}
+          onClick={() => room.set({ sheet: 'recent' })}
+        >
+          Pick up the Fujifilm camera
+        </button>
+      )}
+      {place.at === 'passport' &&
+        !turning &&
+        stampCodes(spread)
+          .filter(supportsStamp)
+          .map((code) => (
+            <button key={code} className="scene-access" type="button" onClick={() => room.set({ sheet: code })}>
+              Photographs from {countryName(code)}
+            </button>
+          ))}
       {cap.current && createPortal(<Caption />, cap.current)}
       <SceneTooltip targets={targets} disabled={phone || !!rec} />
       <Toolbar

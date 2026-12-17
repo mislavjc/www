@@ -17,6 +17,7 @@ export type Start = {
   search: string;
 };
 export type Point = { x: number; y: number };
+export type Lcd = { left: number; top: number; width: number; height: number };
 export type Pointer = {
   type: 'pointer';
   kind: string;
@@ -38,6 +39,8 @@ export type Picture = {
 };
 export type KeyFeedback = { kind: 'down' | 'up'; key: string } | { kind: 'hint'; keys: string[] } | { kind: 'reset' };
 export type Input =
+  | { type: 'fuji'; open: boolean }
+  | { type: 'lcd'; image: ImageBitmap }
   | { type: 'clock'; lastTap: number; shift: boolean }
   | { type: 'ticketDrag'; amount: number; velocity: number }
   | { type: 'keys'; feedback: KeyFeedback }
@@ -50,6 +53,9 @@ export type Input =
   | { type: 'invalidate'; hover: string | null }
   | { type: 'night' | 'step'; value: number };
 export type Output =
+  | { type: 'fujiError' }
+  | { type: 'lcd'; bounds: Lcd | null }
+  | { type: 'sheet'; selection: string }
   | { type: 'ready' | 'broken' | 'stepped' | 'painted' }
   | { type: 'targets'; targets: Target[]; count: number; mode: Mode }
   | { type: 'go' | 'arrived'; place: Place }
@@ -59,9 +65,10 @@ export type Output =
   | { type: 'night'; value: boolean }
   | {
       type: 'frame';
-      tag: Point | null;
+      tag: (Point & { id: string }) | null;
       control?: { id: 'pp' | 'bp'; transform: string };
       quad: Point[] | null;
+      underlay: boolean;
       interactive: boolean;
       moving: boolean;
       remaining: number;

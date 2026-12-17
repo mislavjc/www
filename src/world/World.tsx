@@ -5,6 +5,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { same, parent, type Place } from '../places';
 import { createRoom, deskTargets, ticketTarget, type SceneTarget as Target } from './state';
 import { ticketStack, ticketPose } from '../tickets/stack';
+import { Fuji } from '../engine/fuji';
 import { offset } from '../tickets/turn';
 import {
   options,
@@ -416,6 +417,7 @@ export async function start(
 
   const gl = new THREE.WebGLRenderer({
     canvas,
+    alpha: true,
     antialias: q.has('nodof'),
     powerPreference: coarse ? 'default' : 'high-performance',
     stencil: false,
@@ -467,11 +469,17 @@ export async function start(
   const tools = deskTools(reduced);
   const tickets = ticketStack(() => aspect);
   const [gltf, probe] = await assets;
+  const x100 = gltf.scene.getObjectByName('cam_x100vi');
+  let fuji: Fuji | undefined;
+  const panelCutout = { value: false };
   const e = build();
-  scene.add(e.room.root, e.passport.group, e.binder.group, tools.group, tickets.group);
+  const pickables = [e.room.root, e.passport.group, e.binder.group, tickets.group];
+  let lcdSize: Size | undefined;
+  scene.add(...pickables, tools.group);
   function build(): Engine {
     const constrained = adaptive && softwareGL(gl);
     const room = BAKED ? buildBaked(gltf.scene) : buildPlaceholder(coarse);
+    if (x100) fuji = new Fuji(x100, room.table, reduced, invalidate, () => send({ type: 'fujiError' }));
     const records = BAKED
       ? new Records(room.shelf, null, BAKED_NAMES, (i) => SLEEVE_Q[i])
       : new Records(gltf.scene, room.shelf);
@@ -563,14 +571,25 @@ export async function start(
     };
     const panel = room.screen.material as THREE.MeshBasicMaterial;
     panel.onBeforeCompile = (sh) => {
+      sh.uniforms.uCutout = panelCutout;
+      sh.uniforms.uKeepSharp = {
+        get value() {
+          return !!fuji?.lifted && !!x.dof;
+        },
+      };
       sh.uniforms.uSeat = {
         get value() {
           return x.seat;
         },
       };
       sh.fragmentShader =
-        'uniform float uSeat;\n' +
-        sh.fragmentShader.replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.a += uSeat;');
+        'uniform float uSeat; uniform bool uCutout, uKeepSharp;\n' +
+        sh.fragmentShader.replace(
+          '#include <opaque_fragment>',
+          `#include <opaque_fragment>
+          gl_FragColor.a = uKeepSharp ? 4.0 : 1.0 + uSeat;
+          if (uCutout) gl_FragColor = vec4(0.0);`,
+        );
     };
     // Cycles' HDR probe at the passport spot, prefiltered once: the room's only ambient light
     scene.environment = pm0(gl, probe);
@@ -604,7 +623,6 @@ export async function start(
 
   {
     const { room, records, passport } = e;
-    const x100 = room.root.getObjectByName('cam_x100vi') ?? null;
     const items: Target[] = [
       { ...deskTargets.shelf, object: room.shelf },
       { ...deskTargets.monitor, object: room.monitor },
@@ -620,11 +638,10 @@ export async function start(
         outline: passport.hit,
         go: { at: 'passport' },
       },
-      // at the desk the binder lies below the frame: the camera that took the photographs stands in for it there
       {
         ...deskTargets.photos,
-        object: x100 ?? e.binder.group,
-        outline: x100 ? undefined : e.bhit,
+        object: e.binder.group,
+        outline: e.bhit,
       },
       {
         id: 'tphotos',
@@ -644,20 +661,19 @@ export async function start(
         object: room.monitor,
         go: { at: 'screen', tab: 'photography' },
       },
-      // WWW-6's X100VI on the table: the camera the photographs were taken with opens them (at the table the binder keeps the prompt)
       ...(x100
-        ? [
-            {
-              id: 'tx100',
-              in: 'table',
-              order: 3,
-              label: 'Fujifilm X100VI',
-              sub: 'Opens the photographs',
-              object: x100,
-              go: { at: 'photos' },
-              quiet: true,
-            } satisfies Target,
-          ]
+        ? (['desk', 'table'] as const).map(
+            (place) =>
+              ({
+                id: 'x100',
+                in: place,
+                order: 3,
+                label: 'Fujifilm X100VI',
+                sub: 'Latest photographs',
+                object: x100,
+                quiet: true,
+              }) satisfies Target,
+          )
         : []),
       ...(e.clock
         ? [
@@ -844,9 +860,17 @@ export async function start(
       e.seatT = now;
       e.seat = seatGo && !reduced ? THREE.MathUtils.damp(e.seat, seatTo, 8, dt) : seatTo;
       (e.glare.material as THREE.MeshStandardMaterial).opacity = 1 - e.seat;
-      e.glare.visible = e.seat < 0.995;
     }
     const sm = e.room.screen.material as THREE.MeshBasicMaterial;
+    const lifting = fuji?.update(cam, size);
+    const lifted = !!fuji?.lifted;
+    if (fuji?.settled && lcdSize !== size) {
+      lcdSize = size;
+      send({ type: 'lcd', bounds: fuji.bounds(cam, size) });
+    } else if (lcdSize && !fuji?.settled) {
+      lcdSize = undefined;
+      send({ type: 'lcd', bounds: null });
+    }
     if (sm.map) sm.color.copy(SCREEN_TINT).lerp(WHITE, e.seat);
     e.clock?.update(clock.fixed ? T0 + clock.now() : Date.now());
     if (BAKED) updateDeskSun();
@@ -865,7 +889,7 @@ export async function start(
       : Math.min(0.6, (Math.max(size.bottom, coarse ? 150 : 120) + 12) / size.height);
     const bm = e.binder.step(bdt, cam);
     // a turn waiting on its pages shows in the controls (the turn is kept, never dropped)
-    if (passport.waiting !== store.get().turning) store.set({ turning: passport.waiting });
+    if (passport.busy !== store.get().turning) store.set({ turning: passport.busy });
     if (pp) {
       const sh = passport.group.getObjectByName('contact-shadow');
       if (sh) {
@@ -886,7 +910,7 @@ export async function start(
       v.set((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2).project(cam);
       const x = THREE.MathUtils.clamp(((v.x + 1) / 2) * size.width, 70, size.width - 70),
         y = Math.max(46, ((1 - v.y) / 2) * size.height);
-      tag = { x, y };
+      tag = { id: hov.id, x, y };
     }
     const at = nav.get().at;
     if (at === 'passport') place2d('pp', v.copy(passport.group.position).add(_near), 14);
@@ -899,18 +923,22 @@ export async function start(
     const hiddenScreen = !rig.moving && (at === 'shelf' || at === 'record' || at === 'print' || at === 'shows');
 
     const quad = hiddenScreen ? null : monitor.sync(cam, size.width, size.height);
+    panelCutout.value = monitor.mode === 'css3d' && !!quad && (at === 'desk' || at === 'table');
+    e.glare.visible = !panelCutout.value && e.seat < 0.995;
     const dof = e.dof;
     // depth of field at rest: on the screen at the desk; on a pulled record, stronger and with the room dimmed behind
     const out = records.out,
       atRec = nav.here().at === 'record' && nav.get().at === 'record' && !!out;
     if (dof && (!camMoving || atRec)) {
-      dof.focus = atRec
-        ? cam.position.distanceTo(out.group.position)
-        : cam.position.distanceTo(e.room.screen.getWorldPosition(v));
-      dof.boost = atRec ? 2.6 : 1;
-      dof.dim = atRec ? 0.4 : 0;
+      dof.focus = fuji?.lifted
+        ? fuji.focus
+        : atRec
+          ? cam.position.distanceTo(out.group.position)
+          : cam.position.distanceTo(e.room.screen.getWorldPosition(v));
+      dof.boost = atRec || lifted ? 2.6 : 1;
+      dof.dim = atRec || lifted ? 0.4 : 0;
     }
-    const active = rig.moving || rec || pp || bm;
+    const active = rig.moving || rec || pp || bm || !!lifting;
     if (active && perf.was && visible) {
       const elapsed = performance.now() - perf.last;
       if (elapsed > 24) missed++;
@@ -919,14 +947,24 @@ export async function start(
       missed = 0;
       slow = 0;
     }
-    dof?.set(!camMoving && !active && (atRec || (nav.here().at === 'desk' && at === 'desk')), e.software);
+    dof?.set(!camMoving && !active && (lifted || atRec || (nav.here().at === 'desk' && at === 'desk')), e.software);
     const turningTicket = tickets.update(bnow, passport.openness);
     const moving =
-      tools.keys.update(bnow) || turningTicket || seatGo || camMoving || rec || pp || bm || fading || !!dof?.fading;
+      tools.keys.update(bnow) ||
+      turningTicket ||
+      seatGo ||
+      camMoving ||
+      rec ||
+      pp ||
+      bm ||
+      !!lifting ||
+      fading ||
+      !!dof?.fading;
     const dpr = size.dpr;
-    const pixels = e.software || slow >= 4 ? (active ? 125000 : 840000) : missed >= 3 ? 540000 : 1350000;
+    const downsample = active && !lifted;
+    const pixels = e.software || slow >= 4 ? (downsample ? 125000 : 840000) : missed >= 3 ? 540000 : 1350000;
     const target =
-      adaptive && (active || e.software) ? Math.min(dpr, Math.sqrt(pixels / (size.width * size.height))) : dpr;
+      adaptive && (downsample || e.software) ? Math.min(dpr, Math.sqrt(pixels / (size.width * size.height))) : dpr;
     if (gl.getPixelRatio() !== target) gl.setDrawingBufferSize(size.width, size.height, target);
     if (dof && !active) dof.setSize(gl.domElement.width, gl.domElement.height);
     const { cpu, interval } = perf.frame(
@@ -945,6 +983,7 @@ export async function start(
       tag,
       control,
       quad,
+      underlay: lifted && panelCutout.value,
       interactive: monitor.interactive,
       moving,
       remaining: rig.moving ? Math.max(0, rig.t0 + rig.dur - clock.now()) : 0,
@@ -963,12 +1002,13 @@ export async function start(
     }
     if (at === 'passport' || at === 'photos' || at === 'print') {
       const a = bookAt(ev.clientX, ev.clientY, ev.rect);
+      e.passport.highlightStamp(typeof a === 'object' ? a.stamp : null);
       cursor(
         a === 'next'
           ? 'e-resize'
           : a === 'prev'
             ? 'w-resize'
-            : typeof a === 'number'
+            : typeof a === 'number' || typeof a === 'object'
               ? 'zoom-in'
               : at === 'print'
                 ? 'zoom-out'
@@ -977,6 +1017,7 @@ export async function start(
       return;
     }
     const t = targetOf(objectAt(ev));
+    if (t?.id === 'x100') fuji?.warm();
     if ((t?.id ?? null) !== store.get().hover) {
       store.set({ hover: t?.id ?? null });
       invalidate();
@@ -984,6 +1025,7 @@ export async function start(
     cursor(t ? 'pointer' : '');
   };
   const onOut = () => {
+    e.passport.highlightStamp(null);
     if (store.get().hover) {
       store.set({ hover: null });
       invalidate();
@@ -997,8 +1039,7 @@ export async function start(
       new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1),
       cam,
     );
-    const hit =
-      ray.intersectObjects([e.room.root, e.passport.group, e.binder.group, tickets.group], true)[0]?.object ?? null;
+    const hit = ray.intersectObjects(pickables, true)[0]?.object ?? null;
     if (current.at === 'desk' && e.clock && !e.rig.moving && !targetOf(hit)) {
       const center = e.clock.center(v).project(cam);
       const dx = clientX - r.left - ((center.x + 1) * r.width) / 2;
@@ -1012,7 +1053,7 @@ export async function start(
   // what a click at this point does inside a book, from the book's own geometry (the same answer drives the cursor):
   // a page turns that way (split at the spine, out past the edges), a print lifts, anything else goes up. The leaves
   // are bent on the GPU, so the test is on the book's page plane with a margin, never on a mesh that lags the curl.
-  const bookAt = (cx: number, cy: number, r: Pointer['rect']): 'next' | 'prev' | 'up' | number => {
+  const bookAt = (cx: number, cy: number, r: Pointer['rect']): 'next' | 'prev' | 'up' | number | { stamp: string } => {
     const at = nav.get().at;
     ray.setFromCamera(new THREE.Vector2(((cx - r.left) / r.width) * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), cam);
     if (at === 'print') return 'up';
@@ -1028,6 +1069,8 @@ export async function start(
       P = 0.014;
     p.book.updateWorldMatrix(true, false);
     const lr = ray.ray.clone().applyMatrix4(new THREE.Matrix4().copy(p.book.matrixWorld).invert());
+    const stamp = p.stampAt(lr);
+    if (stamp) return { stamp };
     const hit = lr.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.003), v);
     if (!hit || Math.abs(hit.z) > Passport.H / 2 + P || hit.x < -Passport.W * o - P || hit.x > Passport.W + P)
       return 'up';
@@ -1065,7 +1108,10 @@ export async function start(
     }
     if (at === 'passport' || at === 'photos' || at === 'print') {
       const a = bookAt(n.clientX, n.clientY, n.rect);
-      if (a === 'up') nav.up();
+      if (typeof a === 'object') {
+        e.passport.highlightStamp(null);
+        send({ type: 'sheet', selection: a.stamp });
+      } else if (a === 'up') nav.up();
       else if (a === 'next' || a === 'prev')
         send({ type: 'turn', book: at === 'passport' ? 'passport' : 'binder', delta: a === 'next' ? 1 : -1 });
       else if (typeof a === 'number') nav.go({ at: 'print', n: a });
@@ -1086,7 +1132,8 @@ export async function start(
       return;
     }
     if (t) {
-      if (t.go) nav.go(t.go);
+      if (t.id === 'x100') send({ type: 'sheet', selection: 'recent' });
+      else if (t.go) nav.go(t.go);
     } else nav.up();
   };
 
@@ -1118,6 +1165,7 @@ export async function start(
     if (current.at === 'shows' || current.at === 'table' || current.at === 'desk')
       tickets.group.updateMatrixWorld(true);
     const obj = objectAt(n);
+    if (targetOf(obj)?.id === 'x100') fuji?.warm();
     pressAt = { x: n.clientX, y: n.clientY, obj, id: n.pointerId };
     if (targetOf(obj) || under(obj, e.passport.group)) return;
     const r = n.rect,
@@ -1133,7 +1181,7 @@ export async function start(
         cam,
       );
       const hit = ray
-        .intersectObjects([e.room.root, e.passport.group, e.binder.group, tickets.group], true)
+        .intersectObjects(pickables, true)
         .find(
           (h) => h.object.visible || h.object === e.passport.hit || h.object === e.bhit || h.object === tickets.hit,
         );
@@ -1165,6 +1213,17 @@ export async function start(
     });
   return (event: Input) => {
     switch (event.type) {
+      case 'fuji':
+        onOut();
+        lcdSize = undefined;
+        fuji?.hold(event.open, cam, size);
+        invalidate();
+        break;
+      case 'lcd':
+        if (fuji) fuji.display(event.image);
+        else event.image.close();
+        invalidate();
+        break;
       case 'clock':
         if (current.at === 'desk') {
           lastClockTap = event.lastTap;
@@ -1220,7 +1279,7 @@ export async function start(
       case 'page':
         e[event.book].go(event.k);
         applyingInput = true;
-        store.set(event.book === 'binder' ? { bspread: event.k } : { spread: event.k });
+        store.set(event.book === 'binder' ? { bspread: event.k } : { spread: event.k, turning: true });
         applyingInput = false;
         invalidate();
         break;

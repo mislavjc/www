@@ -228,6 +228,7 @@ export const sdkKey = (k: string) => SDK[k] ?? k.toLowerCase();
 const fromEvent = (e: KeyboardEvent) =>
   e.key === 'Escape' ? 'Esc' : e.key === 'ArrowLeft' ? '←' : e.key === 'ArrowRight' ? '→' : e.key.toUpperCase();
 function live(place: Place) {
+  if (room.get().sheet) return [];
   const list = prompts(place);
   // seated at a site, only the way out; arrows only inside a held thing (prompts() lists them only there)
   return place.at === 'screen' ? list.filter((p) => p.keys.includes('Esc')) : list;

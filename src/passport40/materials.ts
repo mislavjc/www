@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { pageLoader } from './ktx2';
 import { BASE } from './config';
 import { PIVOT_Y } from './book';
+import { STAMP_PAGE_HEIGHT, STAMP_PAGE_WIDTH, stampMarks } from './stamps';
+import { supportsStamp } from '../photos';
 
 // images decode off the main thread (createImageBitmap), so the cover and desk landing never stall a frame
 const loader = new THREE.ImageBitmapLoader().setOptions({
@@ -57,6 +59,7 @@ export interface Mats {
   coverEdge: THREE.MeshStandardMaterial;
   pageEdge: THREE.MeshStandardMaterial;
   page: (id: string, side: 'r' | 'l') => THREE.MeshStandardMaterial;
+  highlights: Map<string, THREE.Vector4>;
 }
 
 const NAVY = new THREE.Color('#101A2C'),
@@ -94,6 +97,7 @@ export function prepareCover(mobile: boolean) {
   void tex('paper_n.webp', false, true).catch(() => {});
 }
 export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): Mats {
+  const highlights = new Map<string, THREE.Vector4>();
   const silver = finish !== 'gold';
   const base = silver ? BLACK : NAVY;
   const sheen = new THREE.Color(silver ? '#5d5c62' : '#5a6a88');
@@ -156,17 +160,43 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
       // the gutter: paper near the stitch sits in its own shade
       const flip = side === 'l';
       const own = PAGE_LEAF[id] ?? -9;
+      const highlight = new THREE.Vector4(0, 0, 0, 0);
+      const marks = stampMarks(id, supportsStamp);
+      const centers = new Float32Array(12);
+      centers.set(marks.flat());
+      highlights.set(id, highlight);
       mat.onBeforeCompile = (sh) => {
+        sh.uniforms.uStamp = { value: highlight };
+        sh.uniforms.uCenters = { value: centers };
+        sh.uniforms.uCount = { value: marks.length };
         sh.uniforms.uTurnLeaf = TURN.leaf;
         sh.uniforms.uTurnMid = TURN.mid;
         sh.uniforms.uTurnTip = TURN.tip;
         sh.uniforms.uOwn = { value: own };
         sh.fragmentShader =
-          'uniform float uTurnLeaf; uniform vec2 uTurnMid; uniform vec2 uTurnTip; uniform float uOwn;\n' +
+          'uniform vec4 uStamp; uniform vec2 uCenters[6]; uniform int uCount; uniform float uTurnLeaf; uniform vec2 uTurnMid; uniform vec2 uTurnTip; uniform float uOwn;\n' +
           sh.fragmentShader.replace(
             '#include <alphamap_fragment>',
             `#include <alphamap_fragment>
           #ifdef USE_MAP
+            vec2 page = vec2(vMapUv.x, 1.0 - vMapUv.y) * vec2(${STAMP_PAGE_WIDTH}.0, ${STAMP_PAGE_HEIGHT}.0);
+            for (int i = 0; i < uCount; i++) {
+              vec2 p = page - uCenters[i];
+              float r = length(p);
+              if (r < 16.0) {
+                vec2 q = abs(p);
+                bool body = q.x < 9.5 && q.y < 6.5 || q.x < 4.5 && p.y < -6.0 && p.y > -9.0;
+                bool ink = body && (r > 5.0 || r < 3.0);
+                diffuseColor.rgb = mix(ink ? vec3(0.01,0.04,0.12) : vec3(1.0), diffuseColor.rgb, smoothstep(14.0,16.0,r));
+              }
+            }
+            if (uStamp.x > 0.0) {
+              vec2 d = page - uStamp.xy;
+              vec2 local = mat2(uStamp.z, -uStamp.w, uStamp.w, uStamp.z) * d;
+              vec2 edge = abs(local) - vec2(59.0, 71.0);
+              float lift = 1.0 - smoothstep(-3.0, 1.0, max(edge.x, edge.y));
+              diffuseColor.rgb *= 1.0 + 0.35 * lift;
+            }
             float gu = ${flip ? '1.0 - vMapUv.x' : 'vMapUv.x'};
             diffuseColor.rgb *= 1.0 - 0.20 * exp(-gu * 17.6) - 0.06 * exp(-gu * 4.4);
             // the turning leaf blocks part of the room above this point (2D, cosine weighted): a soft shadow that
@@ -192,7 +222,7 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
     }
     return mat;
   };
-  return { coverOut, coverIn: page('ic', 'l'), backOut, coverEdge, pageEdge, page };
+  return { coverOut, coverIn: page('ic', 'l'), backOut, coverEdge, pageEdge, page, highlights };
 }
 
 // page artwork: compressed, fetched nearest-first and kept for return visits

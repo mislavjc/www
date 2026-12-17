@@ -13,7 +13,7 @@ const passportPages = pager(
       get: () => room.get().spread,
       set: (k) => {
         engine!.passport.go(k);
-        room.set({ spread: k });
+        room.set({ spread: k, turning: true });
       },
       turnMs: 420,
     },
