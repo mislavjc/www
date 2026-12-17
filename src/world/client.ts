@@ -177,7 +177,10 @@ export function mountRoom(canvas: HTMLCanvasElement, local: boolean, retry: () =
         monitor.sync(event.quad);
         const prev = domRefs.tagAt;
         domRefs.tagAt = event.tag;
-        if (event.tag && (!prev || Math.abs(prev.x - event.tag.x) > 0.5 || Math.abs(prev.y - event.tag.y) > 0.5))
+        if (
+          event.tag &&
+          (prev?.id !== event.tag.id || Math.abs(prev.x - event.tag.x) > 0.5 || Math.abs(prev.y - event.tag.y) > 0.5)
+        )
           domRefs.tagMoved?.();
         if (event.control) {
           const el = domRefs[event.control.id];

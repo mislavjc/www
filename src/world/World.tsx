@@ -903,7 +903,7 @@ export async function start(
       v.set((box.min.x + box.max.x) / 2, box.max.y, (box.min.z + box.max.z) / 2).project(cam);
       const x = THREE.MathUtils.clamp(((v.x + 1) / 2) * size.width, 70, size.width - 70),
         y = Math.max(46, ((1 - v.y) / 2) * size.height);
-      tag = { x, y };
+      tag = { id: hov.id, x, y };
     }
     const at = nav.get().at;
     if (at === 'passport') place2d('pp', v.copy(passport.group.position).add(_near), 14);

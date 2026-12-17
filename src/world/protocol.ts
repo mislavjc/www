@@ -60,7 +60,7 @@ export type Output =
   | { type: 'night'; value: boolean }
   | {
       type: 'frame';
-      tag: Point | null;
+      tag: (Point & { id: string }) | null;
       control?: { id: 'pp' | 'bp'; transform: string };
       quad: Point[] | null;
       interactive: boolean;

@@ -11,7 +11,7 @@ export function useRoom<T>(sel: (s: ReturnType<typeof room.get>) => T): T {
 // DOM nodes the render loop writes to directly (label position), set by the UI layer
 // the scene tag's point (canvas px, set by the frame loop) and the hook that re-places the tag when it moves
 export const domRefs: {
-  tagAt: { x: number; y: number } | null;
+  tagAt: { id: string; x: number; y: number } | null;
   tagMoved: (() => void) | null;
   pp: HTMLElement | null;
   bp: HTMLElement | null;

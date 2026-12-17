@@ -26,10 +26,11 @@ const ContactSheet = lazy(() => import('./ContactSheet'));
 // the scene's hover label: one shared tooltip, anchored to the point over the hovered object the frame loop projects
 const tagTip = createTooltipController<string>();
 const tagAnchor = {
+  point: { x: 0, y: 0 },
   getBoundingClientRect() {
     const c = document.querySelector('#root canvas')?.getBoundingClientRect(),
-      p = domRefs.tagAt;
-    return new DOMRect((c?.left ?? 0) + (p?.x ?? 0), (c?.top ?? 0) + (p?.y ?? 0), 0, 0);
+      p = tagAnchor.point;
+    return new DOMRect((c?.left ?? 0) + p.x, (c?.top ?? 0) + p.y, 0, 0);
   },
 };
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -104,6 +105,8 @@ function SceneTooltip({ targets, disabled }: { targets: Target[]; disabled: bool
       return;
     }
     const show = () => {
+      if (domRefs.tagAt?.id !== tagId) return;
+      tagAnchor.point = domRefs.tagAt;
       void tagTip.open({ payload: tagId, anchor: tagAnchor });
     };
     domRefs.tagMoved = show;
