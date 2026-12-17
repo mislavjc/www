@@ -21,11 +21,15 @@ test('two taps across the clock face change the rendered wall and repeat restore
   await page.touchscreen.tap(24, 251);
   await expect(page.getByRole('tooltip')).toContainText('Double-tap');
   await expect(page.locator('html[data-night]')).toBeAttached();
-  await page.touchscreen.tap(11, 249);
-  await page.touchscreen.tap(36, 253);
+  await Promise.all([
+    page.touchscreen.tap(11, 249),
+    page.touchscreen.tap(36, 253),
+  ]);
   await expect.poll(wall).toBeGreaterThan(80);
-  await page.touchscreen.tap(24, 251);
-  await page.touchscreen.tap(24, 251);
+  await Promise.all([
+    page.touchscreen.tap(24, 251),
+    page.touchscreen.tap(24, 251),
+  ]);
   await expect.poll(wall).toBeLessThan(60);
   await expect(page).toHaveURL(/\/\?mode=night$/);
   expect(await page.evaluate(() => visualViewport?.scale)).toBe(1);
