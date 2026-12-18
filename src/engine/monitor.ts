@@ -149,7 +149,11 @@ export class Monitor {
       if (mode === 'snap') this.el.style.opacity = '0';
     }
     this.el.className = 'scr';
-    this.unmount = mountScreen(this.el, () => this.changed());
+    this.unmount = mountScreen(
+      this.el,
+      () => this.changed(),
+      (site) => this.dispatch({ type: 'screenLight', site }),
+    );
     this.setInteractive(false);
   }
   private changed() {

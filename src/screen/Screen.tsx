@@ -160,7 +160,7 @@ function Pages({ active, onChange, reloads }: { active: ProjectId; onChange: () 
   );
 }
 
-function Screen({ onChange }: { onChange: () => void }) {
+function Screen({ onChange, onTab }: { onChange: () => void; onTab: (site: ProjectId) => void }) {
   const tab = useTab();
   const phone = usePhoneScreen();
   const covered = usePlace().at === 'screen' && phone;
@@ -169,6 +169,7 @@ function Screen({ onChange }: { onChange: () => void }) {
     if (!covered) setDeskTab(tab);
   }, [covered, tab]);
   const active = covered ? deskTab : tab;
+  useLayoutEffect(() => onTab(active), [active, onTab]);
   useLayoutEffect(() => {
     onChange();
   });
@@ -220,7 +221,7 @@ const CSS = `
 .scr-live{display:block;width:100%;height:100%;border:0;background:#fff}
 .scr-cap img{display:block;width:100%;height:auto}
 `;
-export function mountScreen(el: HTMLElement, onChange: () => void) {
+export function mountScreen(el: HTMLElement, onChange: () => void, onTab: (site: ProjectId) => void) {
   const st = document.createElement('style');
   st.textContent = CSS;
   document.head.appendChild(st);
@@ -230,7 +231,7 @@ export function mountScreen(el: HTMLElement, onChange: () => void) {
   const shortcut = (event: KeyboardEvent) => safariShortcut(event, el);
   el.addEventListener('keydown', shortcut);
   const root = createRoot(el);
-  root.render(<Screen onChange={onChange} />);
+  root.render(<Screen onChange={onChange} onTab={onTab} />);
   return () => {
     el.removeEventListener('scroll', onChange, true);
     el.removeEventListener('load', onChange, true);

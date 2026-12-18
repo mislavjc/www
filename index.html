@@ -174,8 +174,8 @@ html.bare{scrollbar-gutter:auto;overflow:hidden}html.bare .stage{flex:none;min-h
     po.toggleAttribute('data-touch-land', touchLand);
     var night = d.documentElement.hasAttribute('data-night');
     var k = view + '-' + framing + (night ? '-night' : '');
-    var archive = view === 'desk' || view === 'table' || (view === 'passport' && framing === 'port');
-    var src = '/poster/' + k + '.webp?' + (archive ? 'archive' : view === 'shows' ? 'passport-side' : 'retro3');
+    var lit = view === 'desk' || view === 'table' || (view === 'passport' && framing === 'port');
+    var src = '/poster/' + k + '.webp?' + (lit ? 'screen-light' : view === 'shows' ? 'passport-side' : 'retro3');
     if (image.getAttribute('src') === src) return;
     po.querySelector('output').textContent = '';
     if (detail) detail.remove();

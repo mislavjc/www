@@ -72,6 +72,11 @@ URLs in `index.html`. Check the error pages at `/404` and `/500` after building.
 stills use the desk at 2400×1000 and 540×1200, captured at 2× with the same flags except
 `screen=css3d&nodof&dpr=2` and `#screen-layer` hidden. Check the screen corners if the camera changes.
 
+The desk light follows the displayed project, not the URL or live iframe pixels. To refresh a `screenLight.ts`
+profile, resize the project capture (`public/sites/` or `src/screen/gallery.webp`) to 90×50, take rows
+10–41 and average `(channel / 255) ** 2.2` over each 30-pixel-wide third, left to right, in RGB order.
+Constellator is rendered locally without a capture and shares Photography’s neutral profile.
+
 `bun run build` packs the GLB into a content-hashed gzip stream under `/_app/` and writes its URL to the
 `room-model` meta tag. The room worker starts fetching it before importing the renderer.
 The original GLB remains the development and compatibility fallback. Verify that the
