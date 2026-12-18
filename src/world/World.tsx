@@ -24,6 +24,7 @@ import { buildBaked, BAKED_NAMES, SLEEVE_Q, ROOM, nightMaps } from '../engine/ba
 import { nightness, patchDayNight, uNight, updateDeskSun } from '../engine/daylight';
 import { blobShadow } from '../engine/shadow';
 import { deskTools } from '../engine/deskTools';
+import { screenLight } from '../engine/screenLight';
 import { Records } from '../engine/records';
 import { Passport40 as Passport, setPageNight } from '../engine/passport40';
 import { prepareCover, pageArt } from '../passport40/materials';
@@ -467,6 +468,7 @@ export async function start(
     new HDRLoader().loadAsync(BAKED ? ROOM + 'probe-desk-day.hdr' : '/assets/probe-desk.hdr'),
   ]);
   const tools = deskTools(reduced);
+  const light = screenLight(init.place.at === 'screen' ? init.place.tab : 'photography');
   const tickets = ticketStack(() => aspect);
   const [gltf, probe] = await assets;
   const x100 = gltf.scene.getObjectByName('cam_x100vi');
@@ -614,6 +616,7 @@ export async function start(
         signal,
       );
       x.ready = Promise.all([x.ready, x.daynight.ready]);
+      light.install(room, tools.material);
     }
 
     return x;
@@ -1281,6 +1284,9 @@ export async function start(
         store.set(event.book === 'binder' ? { bspread: event.k } : { spread: event.k, turning: true });
         applyingInput = false;
         invalidate();
+        break;
+      case 'screenLight':
+        if (light.update(event.site)) invalidate();
         break;
       case 'night':
         e.daynight?.set(event.value);

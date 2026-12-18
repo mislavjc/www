@@ -1,4 +1,4 @@
-import type { Place } from '../nav';
+import type { Place, Site } from '../nav';
 import type { Target } from '../store';
 import type { perf } from '../perf';
 
@@ -51,6 +51,7 @@ export type Input =
   | { type: 'place'; place: Place }
   | { type: 'page'; book: 'passport' | 'binder'; k: number }
   | { type: 'invalidate'; hover: string | null }
+  | { type: 'screenLight'; site: Site }
   | { type: 'night' | 'step'; value: number };
 export type Output =
   | { type: 'fujiError' }
