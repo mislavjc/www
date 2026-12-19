@@ -1,5 +1,8 @@
 import * as THREE from 'three';
 import { clock } from './clock';
+import { uNight } from './daylight';
+import { FujiLight } from './fujiLight';
+import { batchBody, FujiFinish } from './fujiFinish';
 import { standardOf } from './guards';
 import { ShadowPatch } from './shadowpatch';
 import { roomLoader } from '../world/model';
@@ -14,6 +17,12 @@ const width = 0.0634,
 const ease = (t: number) => t * t * (3 - 2 * t);
 
 export class Fuji {
+  private materials = new Map<THREE.MeshStandardMaterial, THREE.Color>();
+  private grade = -1;
+  private light = -1;
+  private receiver = new FujiLight();
+  private finish = new FujiFinish(this.receiver.pose);
+  private wrist = new THREE.Euler();
   private home: THREE.Vector3;
   private rotation: THREE.Quaternion;
   private progress = 0;
@@ -42,12 +51,13 @@ export class Fuji {
   ) {
     this.home = body.position.clone();
     this.rotation = body.quaternion.clone();
-    this.shadow = new ShadowPatch([table], new THREE.Vector3(0.035, 0.002, 0.025));
+    this.shadow = new ShadowPatch([table], new THREE.Vector3(0.035, 0.002, 0.025), this.receiver);
     this.shadow.setBox(
       0,
       new THREE.Box3(new THREE.Vector3(-0.61, 0.739, -2.176), new THREE.Vector3(-0.435, 0.741, -1.955)),
     );
     this.distant = [...body.children];
+    for (const mat of new Set(this.distant.flatMap(standardOf))) this.finish.transition(mat, false);
     this.screen.position.set(0.02029, 0.02845, -rear);
     this.screen.rotation.y = Math.PI;
     this.screen.visible = false;
@@ -57,15 +67,20 @@ export class Fuji {
     body.add(this.screen);
   }
   warm() {
+    this.receiver.warm(this.invalidate);
     if (this.loading || this.detail) return;
     this.loading = true;
     void roomLoader()
       .loadAsync(x100vi)
       .then(({ scene }) => {
+        batchBody(scene);
         scene.scale.setScalar(0.001);
+        scene.raycast = () => false;
         scene.traverse((o) => {
-          o.raycast = () => {};
           for (const mat of standardOf(o)) {
+            if (this.materials.has(mat)) continue;
+            this.materials.set(mat, mat.color.clone());
+            this.finish.install(mat, o.name);
             mat.emissive.copy(mat.color).multiplyScalar(0.23);
             mat.emissiveMap = mat.map;
             if (mat.map) mat.map.anisotropy = 4;
@@ -130,30 +145,49 @@ export class Fuji {
     return this.progress === 1 && !!this.target;
   }
   update(cam: THREE.PerspectiveCamera, size: Size) {
-    if (!this.lifted) return false;
     const now = clock.now();
     const dt = Math.max(0, now - this.time);
     this.time = now;
+    const active = this.lifted;
     this.progress = this.reduced
       ? this.target
       : this.target
         ? Math.min(1, this.progress + dt / 780)
         : Math.max(0, this.progress - dt / 620);
-    const t = this.progress;
+    const t = this.progress * (0.67 + 0.33 * THREE.MathUtils.smoothstep(this.progress, 0, 0.42));
     this.shadow.set(0, THREE.MathUtils.smoothstep(t, 0, 0.21));
     const body = this.body;
-    if (this.detail) {
-      this.detail.visible = t > 0;
-      for (const part of this.distant) part.visible = !this.detail.visible;
+    if (this.detail && this.finish.blend.value < 1) {
+      const blend = THREE.MathUtils.smoothstep(this.progress, 0, 0.14);
+      this.finish.blend.value = blend;
+      this.detail.visible = blend > 0;
+      for (const part of this.distant) part.visible = blend < 1;
     }
-    this.screen.visible = t > 0;
-    if (t === 0 && this.target) return true;
-    if (t === 0) {
+    if (this.detail?.visible) {
+      const near = 1 - THREE.MathUtils.smoothstep(t, 0.11, 0.56);
+      const lamp = near * uNight.value;
+      if (this.grade !== near || this.light !== lamp) {
+        this.grade = near;
+        this.light = lamp;
+        for (const [mat, base] of this.materials) {
+          mat.color.copy(base);
+          mat.color.r *= 1 - lamp * 0.34;
+          mat.emissive.copy(base).multiplyScalar(0.23 - near * 0.035 - lamp * 0.126);
+          mat.emissive.r *= 1 - lamp * 0.48;
+          mat.emissive.g *= 1 - lamp * 0.38;
+          mat.emissive.b *= 1 + lamp * 0.2;
+        }
+      }
+    }
+    if (!t) {
       body.position.copy(this.home);
       body.quaternion.copy(this.rotation);
-      this.clear();
-      return false;
+      this.receiver.update(body);
+      this.screen.visible = false;
+      if (active && !this.target) this.clear();
+      return !!this.target;
     }
+    this.screen.visible = true;
     const m = cam.projectionMatrix.elements;
     const available = Math.max(size.height * 0.66, size.height - 74);
     this.focus = Math.max(0.066 * m[0], (0.044 * m[5] * size.height) / available);
@@ -167,15 +201,19 @@ export class Fuji {
     const k = ease(t);
     const distance = -start.z * Math.pow(depth / -start.z, k);
     start.divideScalar(-start.z).lerp(end, k);
-    start.y += 0.095 * Math.sin(Math.PI * k);
+    const hold = Math.sin(Math.PI * k);
+    start.y += 0.111 * hold;
     this.turn.copy(cam.quaternion).multiply(reverse);
     body.quaternion.slerpQuaternions(this.rotation, this.turn, THREE.MathUtils.smoothstep(t, 0.08, 0.88));
+    this.wrist.set(-0.075 * hold, 0, -0.068 * hold);
+    body.quaternion.multiply(this.turn.setFromEuler(this.wrist));
     body.position
       .copy(start)
       .multiplyScalar(distance)
       .applyMatrix4(cam.matrixWorld)
       .sub(end.copy(center).applyQuaternion(body.quaternion));
-    return t !== this.target;
+    this.receiver.update(body);
+    return this.progress !== this.target;
   }
   bounds(cam: THREE.PerspectiveCamera, size: Size) {
     this.screen.updateWorldMatrix(true, false);
