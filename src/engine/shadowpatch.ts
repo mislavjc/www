@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { standardOf } from './guards';
+import { projection, type FujiLight } from './fujiLight';
 
 // A record lifted off the shelf leaves its Cycles shadow behind on the wall and the board. This fills that shadow in
 // on the GPU: inside the record's box, the baked lightmap is replaced by a blend of the lightmap just left and just
@@ -15,6 +16,7 @@ export class ShadowPatch {
   constructor(
     meshes: THREE.Mesh[],
     private feather = new THREE.Vector3(0.012, 0.02, 0.03),
+    fuji?: FujiLight,
   ) {
     const U = {
       uPatchMin: { value: this.min },
@@ -33,6 +35,7 @@ export class ShadowPatch {
       mat.onBeforeCompile = (sh, r) => {
         prev?.call(mat, sh, r);
         Object.assign(sh.uniforms, U);
+        if (fuji) Object.assign(sh.uniforms, fuji.uniforms);
         sh.vertexShader =
           'varying vec3 vPW;\n' +
           sh.vertexShader.replace(
@@ -40,12 +43,21 @@ export class ShadowPatch {
             '#include <worldpos_vertex>\nvPW = (modelMatrix * vec4(transformed, 1.0)).xyz;',
           );
         sh.fragmentShader =
+          (fuji ? projection : '') +
           `varying vec3 vPW; uniform bool uPatchActive; uniform vec3 uPatchMin[${N}]; uniform vec3 uPatchMax[${N}]; uniform float uPatchK[${N}]; uniform vec3 uPatchF;\n` +
           sh.fragmentShader.replace(
             '#include <emissivemap_fragment>',
             `
 #ifdef USE_EMISSIVEMAP
   #include <room_light>
+  ${
+    fuji
+      ? `if (uGap.z > 0. || !uPatchActive) {
+    vec2 dx=dFdx(vEmissiveMapUv), dy=dFdy(vEmissiveMapUv);
+    if (abs(vPW.y-0.74)<0.0015) bakedLight=litDesk(bakedLight,vEmissiveMapUv,dx,dy,vPW,uNight,uNightK);
+  } else`
+      : ''
+  }
   if (uPatchActive) {
     vec3 dpx = dFdx(vPW), dpy = dFdy(vPW);
     vec2 dux = dFdx(vEmissiveMapUv), duy = dFdy(vEmissiveMapUv);

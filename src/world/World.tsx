@@ -1185,7 +1185,12 @@ export async function start(
       const hit = ray
         .intersectObjects(pickables, true)
         .find(
-          (h) => h.object.visible || h.object === e.passport.hit || h.object === e.bhit || h.object === tickets.hit,
+          (h) =>
+            h.object.visible ||
+            (x100 && under(h.object, x100)) ||
+            h.object === e.passport.hit ||
+            h.object === e.bhit ||
+            h.object === tickets.hit,
         );
       if (!hit || (!targetOf(hit.object) && !under(hit.object, e.passport.group))) continue;
       pressAt = { x: n.clientX, y: n.clientY, obj: hit.object, id: n.pointerId };
