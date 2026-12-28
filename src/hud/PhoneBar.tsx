@@ -56,7 +56,8 @@ export function PhoneBar({ live }: { live: boolean }) {
             : 'record';
   const record = targets.find((t) => t.id === (place.at === 'record' ? `rec${place.n}` : hover));
   const print = place.at === 'print' ? PHOTO(place.n) : null;
-  const open = list.find((p) => p.kind === 'in');
+  const entries = list.filter((p) => p.kind === 'in');
+  const open = entries[0];
   const step = (d: number) => {
     if (shelf) pickRecord(d);
     else {
@@ -78,21 +79,27 @@ export function PhoneBar({ live }: { live: boolean }) {
           </ToolbarButton>
         )}
         {loading ? (
-          <output className="phone-wait">{live ? 'Moving…' : 'Loading room…'}</output>
+          <div className="phone-wait">
+            <output>{live ? 'Moving…' : 'Loading room…'}</output>
+            {browsing &&
+              entries.map((p) => (
+                <span key={p.id} className="phone-prompt" aria-hidden>
+                  {p.label}
+                </span>
+              ))}
+          </div>
         ) : browsing ? (
-          list
-            .filter((p) => p.kind === 'in')
-            .map((p) => (
-              <ToolbarButton
-                key={p.id}
-                {...keyHint(p.key)}
-                className="phone-prompt"
-                data-pid={p.id}
-                onClick={() => runPrompt(p)}
-              >
-                {p.label}
-              </ToolbarButton>
-            ))
+          entries.map((p) => (
+            <ToolbarButton
+              key={p.id}
+              {...keyHint(p.key)}
+              className="phone-prompt"
+              data-pid={p.id}
+              onClick={() => runPrompt(p)}
+            >
+              {p.label}
+            </ToolbarButton>
+          ))
         ) : (
           <>
             <ToolbarButton

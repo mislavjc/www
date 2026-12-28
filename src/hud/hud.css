@@ -253,12 +253,17 @@
 .phone-hud {
   padding: 0 max(10px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
     max(10px, env(safe-area-inset-left));
+  justify-content: flex-start;
 }
+/* centred by transform on whole pixels, so a wider or narrower set of controls never moves the row in layout */
 .phone-row {
   --paper: rgb(252 251 248 / 94%);
   --press: rgb(0 0 0 / 7%);
   --inset: 5px;
   position: relative;
+  left: 50%;
+  translate: -50% 0;
+  translate: round(-50%, 1px) 0;
   isolation: isolate;
   display: flex;
   align-items: center;
@@ -277,7 +282,9 @@
 .phone-row::before {
   content: '';
   position: absolute;
-  inset: var(--inset) 0;
+  inset: 50% 0 auto;
+  height: calc(100% - 2 * var(--inset));
+  translate: 0 -50%;
   z-index: -1;
   background: var(--paper);
   border-radius: 11px;
@@ -363,7 +370,7 @@ html[data-night] .phone-row::before {
   justify-content: center;
 }
 .phone-prompt + .phone-prompt::before,
-.phone-back::after {
+.phone-back + *::before {
   content: '';
   position: absolute;
   width: var(--hl);
@@ -374,8 +381,8 @@ html[data-night] .phone-row::before {
 .phone-prompt + .phone-prompt::before {
   left: 0;
 }
-.phone-back::after {
-  right: 0;
+.phone-back + *::before {
+  left: calc(-1 * var(--hl));
   height: 14px;
 }
 .phone-row .phone-back {
@@ -389,8 +396,7 @@ html[data-night] .phone-row::before {
 .phone-hud:is([data-at='shelf'], [data-at='record']) .phone-back {
   width: 70px;
 }
-.phone-detail,
-.phone-wait {
+.phone-detail {
   flex: 0 1 auto;
   width: 144px;
   min-width: 0;
@@ -425,8 +431,39 @@ html[data-night] .phone-row::before {
 .phone-hud:is([data-at='photos'], [data-at='passport']) .phone-detail {
   width: 46px;
 }
-.phone-row .phone-wait {
-  width: 132px;
+/* on the way somewhere the row is already as wide as the controls it will hold there */
+.phone-wait {
+  position: relative;
+  flex: 0 1 auto;
+  width: 232px;
+  min-width: 0;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.phone-wait output {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+}
+.phone-wait .phone-prompt {
+  visibility: hidden;
+  min-width: 44px;
+}
+.phone-hud[data-at='table'] .phone-wait {
+  width: auto;
+}
+.phone-hud:is([data-at='photos'], [data-at='passport']) .phone-wait {
+  width: 134px;
+}
+.phone-hud[data-at='shows'] .phone-wait {
+  width: 254px;
+}
+@media (max-width: 370px) {
+  .phone-hud[data-at='shows'] .phone-wait {
+    width: 224px;
+  }
 }
 .phone-detail b,
 .phone-detail small {
@@ -437,7 +474,7 @@ html[data-night] .phone-row::before {
   font-weight: 500;
 }
 .phone-detail small,
-.phone-wait {
+.phone-wait output {
   color: inherit;
   opacity: 0.77;
   font-size: 11px;
