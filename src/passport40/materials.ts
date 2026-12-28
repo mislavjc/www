@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { pageLoader } from './ktx2';
 import { BASE } from './config';
-import { PIVOT_Y } from './book';
+import { H, PIVOT_Y, W } from './book';
 import { STAMP_PAGE_HEIGHT, STAMP_PAGE_WIDTH, stampMarks } from './stamps';
 import { supportsStamp } from '../photos';
 
@@ -80,10 +80,8 @@ import { PAGE_LIFT } from './config';
 const PAPER = new THREE.Color('#E9E6DE').multiply(
   new THREE.Color().setRGB(PAGE_LIFT[0], PAGE_LIFT[1], PAGE_LIFT[2], THREE.LinearSRGBColorSpace),
 );
-// the leaf that is turning, shared by every page shader: its angle and index (-1 when none)
-export const TURN = { leaf: { value: -1 }, mid: { value: new THREE.Vector2() }, tip: { value: new THREE.Vector2() } };
-const PAGE_LEAF: Record<string, number> = { ic: 0, ib: 7 };
-for (let i = 1; i <= 12; i++) PAGE_LEAF['p' + i] = Math.ceil(i / 2); // paper albedo under the room light; texture art is multiplied by it
+const PAGE_LEAF: Record<string, number> = { ic: 0, ib: 8 };
+for (let i = 1; i <= 14; i++) PAGE_LEAF['p' + i] = Math.ceil(i / 2);
 function coverArt(finish: Finish, mobile: boolean) {
   const m = mobile ? '@m' : '';
   return Promise.all([
@@ -96,7 +94,8 @@ export function prepareCover(mobile: boolean) {
   void coverArt('silver', mobile).catch(() => {});
   void tex('paper_n.webp', false, true).catch(() => {});
 }
-export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): Mats {
+// spans: where each leaf stands (its middle and free edge in book space), for the shadow it drops on the next page
+export function makeMats(finish: Finish, mobile: boolean, spans: THREE.Vector4[], onLoad: () => void): Mats {
   const highlights = new Map<string, THREE.Vector4>();
   const silver = finish !== 'gold';
   const base = silver ? BLACK : NAVY;
@@ -138,7 +137,7 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
   const grain = tex('paper_n.webp', false, true).then(
     (n) => {
       const nn = n.clone();
-      nn.repeat.set(1.15, 1.65);
+      nn.repeat.set(3.4, 4.85);
       nn.needsUpdate = true;
       return nn;
     },
@@ -157,9 +156,8 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
         map: BLANK,
         normalMap: FLAT,
       });
-      // the gutter: paper near the stitch sits in its own shade
       const flip = side === 'l';
-      const own = PAGE_LEAF[id] ?? -9;
+      const over = spans[PAGE_LEAF[id] + (flip ? 1 : -1)];
       const highlight = new THREE.Vector4(0, 0, 0, 0);
       const marks = stampMarks(id, supportsStamp);
       const centers = new Float32Array(12);
@@ -169,12 +167,15 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
         sh.uniforms.uStamp = { value: highlight };
         sh.uniforms.uCenters = { value: centers };
         sh.uniforms.uCount = { value: marks.length };
-        sh.uniforms.uTurnLeaf = TURN.leaf;
-        sh.uniforms.uTurnMid = TURN.mid;
-        sh.uniforms.uTurnTip = TURN.tip;
-        sh.uniforms.uOwn = { value: own };
+        sh.uniforms.uOver = { value: over };
+        sh.vertexShader =
+          'varying vec3 vBook; varying vec3 vBookNormal;\n' +
+          sh.vertexShader.replace(
+            '#include <project_vertex>',
+            'vBook = transformed; vBookNormal = objectNormal;\n#include <project_vertex>',
+          );
         sh.fragmentShader =
-          'uniform vec4 uStamp; uniform vec2 uCenters[6]; uniform int uCount; uniform float uTurnLeaf; uniform vec2 uTurnMid; uniform vec2 uTurnTip; uniform float uOwn;\n' +
+          'uniform vec4 uStamp; uniform vec2 uCenters[6]; uniform int uCount; uniform vec4 uOver; varying vec3 vBook; varying vec3 vBookNormal;\n' +
           sh.fragmentShader.replace(
             '#include <alphamap_fragment>',
             `#include <alphamap_fragment>
@@ -197,23 +198,28 @@ export function makeMats(finish: Finish, mobile: boolean, onLoad: () => void): M
               float lift = 1.0 - smoothstep(-3.0, 1.0, max(edge.x, edge.y));
               diffuseColor.rgb *= 1.0 + 0.35 * lift;
             }
+            // the window is up and to the left. The paper's angle to it is the bent leaf's own, in book space, so the
+            // shading carries through a turn and lands on the resting value. A leaf raised to the window already takes
+            // more, and bluer, light from the probe: it is held back to stay cream
+            vec3 n = normalize(vBookNormal);
             float gu = ${flip ? '1.0 - vMapUv.x' : 'vMapUv.x'};
-            diffuseColor.rgb *= 1.0 - 0.20 * exp(-gu * 17.6) - 0.06 * exp(-gu * 4.4);
-            // the turning leaf blocks part of the room above this point (2D, cosine weighted): a soft shadow that
-            // sweeps across as it falls and sharpens as it lands
-            if (uTurnLeaf >= 0.0 && abs(uTurnLeaf - uOwn) > 0.5) {
-              vec2 pt = vec2(${flip ? '-' : ''}gu * 0.088, 0.0016);
-              vec2 A = vec2(0.0, ${PIVOT_Y.toFixed(5)}) - pt, B = uTurnMid - pt, C = uTurnTip - pt;
-              float ta = atan(A.x, max(A.y, 2e-4)), tb = atan(B.x, max(B.y, 2e-4)), tc = atan(C.x, max(C.y, 2e-4));
-              float lo = min(ta, min(tb, tc)), hi = max(ta, max(tb, tc));
-              float occ = clamp((sin(hi) - sin(lo)) * 0.5, 0.0, 1.0);
-              diffuseColor.rgb *= 1.0 - 0.5 * occ;
-            }
+            float light = 0.85 - 0.14 * vBook.x / ${W} - 0.12 * vBook.z / ${H};
+            light += 0.35 * min(dot(n, vec3(-0.62, 0.68, -0.39)) - 0.68, 0.0);
+            vec3 raised = 1.0 - max(-n.x, 0.0) * vec3(0.14, 0.21, 0.32);
+            light *= 1.0 - 0.45 * exp(-gu * 41.0) - 0.19 * exp(-gu * 7.0);
+            light += ${flip ? '-0.07' : '0.09'} * (1.0 - exp(-gu * 30.0)) * exp(-25.0 * (gu - 0.17) * (gu - 0.17)) * max(n.y, 0.0);
+            // the next leaf over this face blocks part of the room (2D, cosine weighted): a soft shadow that sweeps
+            // across as it falls and sharpens as it lands. At rest it lies on the other stack and blocks nothing
+            mat2 face = mat2(n.y, n.x, -n.x, n.y);
+            vec2 A = face * (vec2(0.0, ${PIVOT_Y.toFixed(5)}) - vBook.xy), B = face * (uOver.xy - vBook.xy), C = face * (uOver.zw - vBook.xy);
+            float ta = atan(A.x, max(A.y, 2e-4)), tb = atan(B.x, max(B.y, 2e-4)), tc = atan(C.x, max(C.y, 2e-4));
+            float occ = 0.5 * (sin(max(ta, max(tb, tc))) - sin(min(ta, min(tb, tc))));
+            diffuseColor.rgb *= raised * light * (1.0 - 0.72 * occ);
           #endif`,
           );
       };
       mat.customProgramCacheKey = () => 'page' + side;
-      mat.normalScale.set(0.62, 0.62);
+      mat.normalScale.set(0.55, 0.55);
       const mm = mat;
       void grain.then((n) => {
         mm.normalMap = n;

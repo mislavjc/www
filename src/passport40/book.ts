@@ -182,6 +182,7 @@ export function bendMaterial<T extends THREE.Material>(mat: T, U: LeafUniforms):
   return mat;
 }
 
+const _p = new THREE.Vector3();
 export class LeafGeo {
   geo: THREE.BufferGeometry;
   U: LeafUniforms;
@@ -190,6 +191,7 @@ export class LeafGeo {
   h: number;
   th: number;
   sg: number;
+  span = new THREE.Vector4(); // the leaf's middle and free edge (x, y) in book space
   aR: number;
   aL: number;
   stiff: number;
@@ -410,6 +412,11 @@ export class LeafGeo {
     U.uSlap.value = slap;
     const [x, y] = this.csg(p.theta);
     (U.uCsg.value as THREE.Vector2).set(x, y);
+    const mid = this.point(p, this.w / 2, 0, _p);
+    this.span.set(mid.x, mid.y, 0, 0);
+    const tip = this.point(p, this.w, 0, _p);
+    this.span.z = tip.x;
+    this.span.w = tip.y;
     return p;
   }
   // mid-surface point (book space) of leaf coords (u, z) for a shape: mirrors the shader
