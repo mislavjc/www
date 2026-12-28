@@ -424,8 +424,8 @@ html[data-night] .phone-row::before {
   .phone-row .ticket-share span[aria-hidden] {
     display: none;
   }
-  .phone-hud[data-at='shows'] .phone-back {
-    padding-inline: 5px;
+  .phone-row .phone-back {
+    padding-inline: 6px;
   }
 }
 .phone-hud:is([data-at='photos'], [data-at='passport']) .phone-detail {
@@ -491,7 +491,6 @@ html[data-night] .phone-row::before {
     padding-inline: max(10px, env(safe-area-inset-left)) max(10px, env(safe-area-inset-right));
   }
   .phone-hud:is([data-at='print'], [data-at='table']) .phone-back {
-    padding-inline: 6px;
     gap: 2px;
   }
   .phone-hud[data-at='table'] .phone-back svg {
