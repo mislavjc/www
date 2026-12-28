@@ -6,6 +6,7 @@ import { REST_YAW } from '../passport40/config';
 import { stampBounds, stampOnPage } from '../passport40/stamps';
 import { supportsStamp } from '../photos';
 import { clock } from './clock';
+import { blobShadow } from './shadow';
 
 // WWW-40's passport (round 8: silver cover, ~0.5 s curl turns, KTX2 pages streamed nearest-first, GPU-bent leaves)
 // placed in the room. book.ts / materials.ts / config.ts are WWW-40's files unchanged; this adapter replaces their
@@ -21,8 +22,8 @@ const WAIT_MS = 1200;
 // frame, which flattens the off-white paper toward the table and greys the stamp inks. The paper and its print go
 // through WWW-40's own curve (linear to the knee, a soft shoulder above), scaled by the room's exposure so day and
 // night still move them with the room, and white-balanced against the room's warm probe. Calibrated to WWW-40's
-// round 9 stills (paper ~#E1DACE).
-const DAY = new THREE.Vector3(2.396, 2.822, 3.187);
+// round 9 stills (paper ~#E1DACE), then brought down to a warm cream so the light across the paper has room to show.
+const DAY = new THREE.Vector3(1.414, 1.552, 1.53);
 // night: the pages stay on the day probe (see pinEnv), so the night grade only undoes the room's +1.4 stops and warms
 // the paper toward the lamp. Lit by the night probe itself the inks lost their hue (it has almost no blue: green
 // stamps went orange)
@@ -30,7 +31,7 @@ export const PAGE_GRADE = {
   day: DAY,
   night: DAY.clone()
     .multiplyScalar(2 ** -1.4)
-    .multiply(new THREE.Vector3(0.69, 0.52, 0.29)),
+    .multiply(new THREE.Vector3(0.71, 0.56, 0.35)),
 };
 export const pageGrade = { value: PAGE_GRADE.day.clone() };
 // day/night: the room's exposure rises 1.4 stops at night and the probe turns to the lamp, so the pages get their own
@@ -78,6 +79,8 @@ export class Passport40 {
   get wanted() {
     return this.pending ?? this.spread;
   }
+  // nothing that moves is in the bake: a soft contact shadow keeps the passport on the table
+  private shadow = blobShadow(0.108, 0.148, 0.77);
   private leaves: LeafGeo[];
   private back: LeafGeo;
   private states: LeafState[];
@@ -106,18 +109,19 @@ export class Passport40 {
     envBoost = 2.2,
   ) {
     this.group.name = 'passport';
-    this.group.add(this.book);
+    this.group.add(this.shadow, this.book);
     let done!: () => void;
     this.ready = new Promise<void>((r) => {
       done = r;
     });
-    const mats = makeMats('silver', mobile, () => {
+    this.leaves = LEAVES.map((s) => new LeafGeo(s, !mobile));
+    this.back = new LeafGeo({ kind: 'cover', front: 'ib', back: 'back', index: BACK }, !mobile);
+    const spans = [...this.leaves, this.back].map((l) => l.span);
+    const mats = makeMats('silver', mobile, spans, () => {
       done();
       onLoad();
     });
     this.highlights = mats.highlights;
-    this.leaves = LEAVES.map((s) => new LeafGeo(s, !mobile));
-    this.back = new LeafGeo({ kind: 'cover', front: 'ib', back: 'back', index: BACK }, !mobile);
     this.states = LEAVES.map(() => restState());
     const leafMats = this.leaves.map((l) =>
       (l.spec.kind === 'cover'
@@ -315,6 +319,13 @@ export class Passport40 {
     this.book.rotation.y = yaw;
     _off.set((-W / 2) * (1 - o), 0, 0).applyAxisAngle(_Y, yaw);
     this.book.position.set(_off.x, lift, _off.z);
+    // the shadow reaches as far as the cover hangs over the table, a touch away from the window
+    const reach = THREE.MathUtils.clamp(-this.leaves[0].span.z / W, 0, 1);
+    _off.set((W / 2) * (1 - reach), 0, 0).applyAxisAngle(_Y, yaw);
+    this.shadow.position.x = this.book.position.x + _off.x + 0.0008;
+    this.shadow.position.z = this.book.position.z + _off.z + 0.0016;
+    this.shadow.rotation.z = yaw;
+    this.shadow.scale.x = 1 + reach;
     // book space: closed it spans x 0..W, open -W..W
     this.hit.scale.x = W * (1 + o);
     this.hit.position.x = (W * (1 - o)) / 2;

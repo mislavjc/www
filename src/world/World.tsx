@@ -22,7 +22,6 @@ import { Rig, basePose, framePose, CYCLES, type Pose } from '../engine/rig';
 import { buildPlaceholder, type Room } from '../engine/room';
 import { buildBaked, BAKED_NAMES, SLEEVE_Q, ROOM, nightMaps } from '../engine/baked';
 import { nightness, patchDayNight, uNight, updateDeskSun } from '../engine/daylight';
-import { blobShadow } from '../engine/shadow';
 import { deskTools } from '../engine/deskTools';
 import { screenLight } from '../engine/screenLight';
 import { Records } from '../engine/records';
@@ -514,10 +513,6 @@ export async function start(
     // right of the monitor's foot, inside the landscape desk frame (WWW-6's spot_passport sits below it); book space (+x pages, -z top) turned so it reads from the chair, a few degrees off square
     passport.group.position.set(-0.5, 0.7405, -1.5);
     passport.group.rotation.y = -Math.PI / 2 + 0.16;
-    // nothing that moves is in the bake: a soft contact shadow keeps the passport on the table
-    const shadow = blobShadow(0.105, 0.145, 0.55);
-    shadow.rotation.z = passport.book.rotation.y;
-    passport.group.add(shadow);
     // WWW-40's photo binder on spot_photos, turned like the passport (+x sleeves, -z head, read from the chair)
     const binder = new Binder(gl, coarse);
     binder.onArt = () => invalidate();
@@ -892,13 +887,6 @@ export async function start(
     const bm = e.binder.step(bdt, cam);
     // a turn waiting on its pages shows in the controls (the turn is kept, never dropped)
     if (passport.busy !== store.get().turning) store.set({ turning: passport.busy });
-    if (pp) {
-      const sh = passport.group.getObjectByName('contact-shadow');
-      if (sh) {
-        sh.scale.x = 1 + passport.openness;
-        sh.rotation.z = passport.book.rotation.y;
-      }
-    }
     if (rec || pp || bm) gl.shadowMap.needsUpdate = true;
     const hov = store.hovered();
     outline.selected = hov ? [hov.outline ?? hov.object] : [];
