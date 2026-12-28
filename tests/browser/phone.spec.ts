@@ -253,11 +253,11 @@ test('Notes stays beside Top when the narrow footer becomes interactive', async 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
-for (const width of [390, 320]) {
-  test(`the phone toolbar never shifts between places at ${width}px`, async ({
+for (const screen of [390, 320]) {
+  test(`the phone toolbar never shifts between places at ${screen}px`, async ({
     page,
   }) => {
-    await page.setViewportSize({ width, height: 844 });
+    await page.setViewportSize({ width: screen, height: 844 });
     test.setTimeout(180_000);
     await page.route('**/__site/photography/api/photos', (route) =>
       route.fulfill({
