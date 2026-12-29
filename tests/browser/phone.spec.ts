@@ -253,6 +253,96 @@ test('Notes stays beside Top when the narrow footer becomes interactive', async 
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
 
+for (const screen of [390, 320]) {
+  test(`the phone toolbar never shifts between places at ${screen}px`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: screen, height: 844 });
+    test.setTimeout(180_000);
+    await page.route('**/__site/photography/api/photos', (route) =>
+      route.fulfill({
+        json: [{ id: trails.JPN[0], w: 640, h: 480, date: '2026-01-01' }],
+      }),
+    );
+    await page.route('**/variants/grid/webp/**', (route) =>
+      route.fulfill({ path: 'public/binder3d/prints/01@m.webp' }),
+    );
+    await page.addInitScript(() => {
+      const shifts: string[] = [];
+      Object.assign(window, { shifts });
+      if (PerformanceObserver.supportedEntryTypes.includes('layout-shift'))
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries() as (PerformanceEntry & {
+            value: number;
+          })[])
+            if (entry.value) shifts.push(`${location.pathname} ${entry.value}`);
+        }).observe({ type: 'layout-shift', buffered: true });
+    });
+    await page.goto('/?mode=day');
+    await expect(page.locator('html.live')).toBeVisible();
+    await page.evaluate(() => document.fonts.ready);
+    await page
+      .locator('#stage')
+      .evaluate((el) => el.scrollIntoView({ behavior: 'instant' }));
+    const go = (path: string) =>
+      page.evaluate((to) => {
+        const { __app } = window as unknown as {
+          __app: { go: (path: string) => void };
+        };
+        __app.go(to);
+        return new Promise<{ x: number; width: number }[]>((resolve) => {
+          const seen: { x: number; width: number }[] = [];
+          const sample = () => {
+            const row = document.querySelector('.phone-row');
+            if (row) {
+              const { x, width } = row.getBoundingClientRect();
+              seen.push({ x, width });
+            }
+            if (!row?.querySelector('.phone-wait')) return resolve(seen);
+            requestAnimationFrame(sample);
+          };
+          requestAnimationFrame(() => requestAnimationFrame(sample));
+        });
+      }, path);
+    for (const path of [
+      '/table',
+      '/passport',
+      '/table',
+      '/photographs',
+      '/photographs/3',
+      '/photographs',
+      '/table',
+      '/shows',
+      '/table',
+      '/',
+      '/top-artists',
+      '/top-artists/3',
+      '/top-artists',
+      '/',
+      '/passport',
+      '/',
+    ]) {
+      const [first, ...rest] = await go(path);
+      for (const box of rest) {
+        expect(box.x, path).toBeCloseTo(first.x, 0);
+        expect(Math.abs(box.width - first.width), path).toBeLessThan(1);
+      }
+    }
+    await go('/ferry');
+    await button(page, 'Back to the desk').press('Enter');
+    await expect(page.locator('.phone-row')).toBeVisible();
+    await button(page, 'Pick up the Fujifilm camera').press('Enter');
+    await expect(page.locator('.fuji-lcd a')).toHaveCount(1);
+    await button(page, 'Put camera back').press('Enter');
+    await expect(page.locator('.fuji-tools')).toHaveCount(0);
+    expect(
+      await page.evaluate(
+        () => (window as unknown as { shifts: string[] }).shifts,
+      ),
+    ).toEqual([]);
+  });
+}
+
 test('compact phone controls keep separate touch targets and exposed tickets are tappable', async ({
   page,
 }) => {
