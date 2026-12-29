@@ -8,12 +8,12 @@ import { nav, usePlace } from '../nav';
 // monitor's HTML-in-canvas element: Chrome paints same-origin frames into the canvas and forwards input to them.
 // A service worker (public/__site-sw.js) keeps each site's requests on its proxy; it must be active before a frame loads.
 export const LIVE: Partial<Record<ProjectId, string>> = {
+  stoop: 'stoop.run',
   ferry: 'ferry.mislavjc.com',
   rack: 'rack.mislavjc.com',
   stamped: 'stamped.today',
   doseg: 'doseg.hr',
   photography: 'photos.mislavjc.com',
-  cadro: 'cadro.us',
   acj: 'acj-aims.hr',
   logokod: import.meta.env.VITE_PR_PREVIEW === 'true' ? undefined : 'logokod.hr',
 };
@@ -189,6 +189,8 @@ export function watchPhoneSite(frame: HTMLIFrameElement, id: ProjectId, ready: (
     raf = 0;
     const body = current?.body;
     if (current !== frame.contentDocument || !body?.getClientRects().length || !body.innerText.trim()) return;
+    // Stoop renders a loading skeleton first; the still already shows what replaces it
+    if (body.querySelector(':scope > .animate-pulse')) return;
     revealed = true;
     changes.disconnect();
     ready(true);

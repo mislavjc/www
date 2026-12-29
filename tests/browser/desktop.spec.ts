@@ -34,7 +34,7 @@ test('the monitor hint follows the displayed project through Fuji playback', asy
     await expect(page.getByRole('tooltip')).toHaveText(`Projects${name}`);
   };
   await monitor('Photography');
-  for (const project of ['Ferry', 'Rack']) {
+  for (const project of ['Stoop', 'Ferry', 'Rack']) {
     await canvas.click();
     await expect(page.locator('[data-at="screen"]')).toBeVisible();
     await page.locator(`#project-tab-${project.toLowerCase()}`).press('Enter');
@@ -61,7 +61,7 @@ test('sentence previews fade out beside the last trigger on every frame', async 
   const card = page.locator('.card');
   const word = (id: string) =>
     page.locator(`[data-slot="hover-card-trigger"][data-id="${id}"]`);
-  for (const id of ['preview', 'ferry', 'rack', 'passport']) {
+  for (const id of ['preview', 'stoop', 'ferry', 'rack', 'passport']) {
     const trigger = word(id);
     await trigger.hover();
     await expect(trigger).toHaveAttribute('data-open', '');
@@ -241,7 +241,7 @@ test('Project tabs move focus separately from selection and keep visited frames'
         nodes.slice(0, 9).map((node) => node.getAttribute('href')),
       ),
   ).toEqual(SITES.map((id) => `/${id}`));
-  const doseg = tabs.nth(3);
+  const doseg = tabs.nth(4);
   const frame = page.locator('iframe[src="/__site/doseg/"]');
   await expect(frame).toBeVisible();
   const doc = await frame.contentFrame().getByText('Doseg').elementHandle();
@@ -253,7 +253,6 @@ test('Project tabs move focus separately from selection and keep visited frames'
   await page.keyboard.press('ArrowLeft');
   await expect(tabs.last()).toBeFocused();
   await expect(doseg).toHaveAttribute('aria-selected', 'true');
-  await page.keyboard.press('ArrowLeft');
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL(/\/constellator\?/);
   await expect(frame).toBeHidden();
@@ -261,18 +260,25 @@ test('Project tabs move focus separately from selection and keep visited frames'
   await page.keyboard.press('ArrowRight');
   await expect(tabs.nth(1)).toBeFocused();
   await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/stoop\?/);
+  await expect(
+    page.frameLocator('iframe[title="stoop"]').getByRole('heading'),
+  ).toHaveText('stoop');
+  await tabs.nth(1).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
   await expect(page).toHaveURL(/\/ferry\?/);
   await expect(
     page.frameLocator('iframe[title^="Ferry"]').getByRole('heading'),
   ).toHaveText('Ferry');
-  await tabs.nth(1).focus();
+  await tabs.nth(2).focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Space');
   await expect(page).toHaveURL(/\/rack\?/);
   await expect(
     page.frameLocator('iframe[title="Rack"]').getByRole('heading'),
   ).toHaveText('Rack');
-  await tabs.nth(2).focus();
+  await tabs.nth(3).focus();
   await page.keyboard.press('ArrowRight');
   await page.keyboard.press('Space');
   await expect(page).toHaveURL(/\/doseg\?/);

@@ -9,6 +9,7 @@ describe('Projects camera', () => {
   it('lists Ferry second after Photography across the room, search and text pages', () => {
     assert.deepEqual(SITES, [
       'photography',
+      'stoop',
       'ferry',
       'rack',
       'doseg',
@@ -16,7 +17,6 @@ describe('Projects camera', () => {
       'logokod',
       'acj',
       'constellator',
-      'cadro',
     ]);
     assert.deepEqual(parse(new URL('https://mislavjc.com/projects')), {
       at: 'screen',

@@ -32,6 +32,8 @@ const PLAUSIBLE_EVENT = 'https://plausible.io/api/event';
 
 const REDIRECTS: Record<string, string> = {
   '/projects': '/photography',
+  '/cadro': '/photography',
+  '/cadro/': '/photography',
   '/opengraph-image': '/og-image.jpg',
 };
 

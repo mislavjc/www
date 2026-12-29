@@ -72,7 +72,7 @@ function Live({ id, active, onChange, src }: { id: ProjectId; active: boolean; o
   const [doc, setDoc] = useState<Document | null>(null);
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
-  const linkCapture = id === 'ferry' || id === 'rack';
+  const linkCapture = id === 'stoop' || id === 'ferry' || id === 'rack';
   useEffect(() => {
     if (place !== 'screen' || !active || ok) return;
     let cancelled = false;

@@ -94,6 +94,46 @@ it('keeps Rack covers on the archive host without admitting third-party hosts', 
   );
 });
 
+describe('Stoop', () => {
+  it('refuses writes before they reach stoop.run, also when they escape the prefix', async () => {
+    let calls = 0;
+    const fetcher = (async () => {
+      calls++;
+      return new Response('ok');
+    }) as typeof fetch;
+    for (const method of ['POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'])
+      for (const req of [
+        request('/__site/stoop/api/anon/projects', { method }),
+        request('/api/projects/demo/deploy', {
+          method,
+          headers: { referer: `${ORIGIN}/__site/stoop/` },
+        }),
+      ]) {
+        const site = siteOf(req)!;
+        assert.equal(site.id, 'stoop');
+        assert.equal((await proxy(req, site, fetcher)).status, 405);
+      }
+    assert.equal(calls, 0);
+    const page = request('/__site/stoop/about');
+    assert.equal((await proxy(page, siteOf(page)!, fetcher)).status, 200);
+    assert.equal(calls, 1);
+  });
+
+  it('never serves a deployed site from this origin', () => {
+    assert.equal(
+      upstreamUrl('stoop', '/__host/someone.stoop.run/').url,
+      'https://stoop.run/__host/someone.stoop.run/',
+    );
+  });
+
+  it('sends its actions to stoop.run before its own scripts run', () => {
+    const page = '<head><script src="/app.js"></script></head>';
+    const html = rewriteHtml(page, 'stoop');
+    assert.ok(html.indexOf('https://stoop.run') < html.indexOf('/app.js'));
+    assert.ok(!rewriteHtml(page, 'rack').includes('stoop.run'));
+  });
+});
+
 describe('Ferry', () => {
   it('keeps the CSP, navigation, artwork and downloads inside the Ferry prefix', () => {
     const html = rewriteHtml(
@@ -217,18 +257,18 @@ describe('header rewrites', () => {
     assert.equal(
       rewriteLocation(
         '/login?next=1',
-        'https://cadro.us/app',
-        'cadro',
-        'https://cadro.us',
+        'https://www.acj-aims.hr/app',
+        'acj',
+        'https://www.acj-aims.hr',
       ),
-      '/__site/cadro/login?next=1',
+      '/__site/acj/login?next=1',
     );
     assert.equal(
       rewriteLocation(
         'https://github.com/x',
-        'https://cadro.us/',
-        'cadro',
-        'https://cadro.us',
+        'https://www.acj-aims.hr/',
+        'acj',
+        'https://www.acj-aims.hr',
       ),
       'https://github.com/x',
     );
@@ -305,8 +345,8 @@ describe('proxy', () => {
       throw new Error('down');
     }) as typeof fetch;
     const res = await proxy(
-      request('/__site/cadro/'),
-      { id: 'cadro', path: '/' },
+      request('/__site/acj/'),
+      { id: 'acj', path: '/' },
       fetcher,
     );
     assert.equal(res.status, 502);
@@ -314,6 +354,14 @@ describe('proxy', () => {
 });
 
 describe('worker', () => {
+  it('sends old Cadro links to the projects', async () => {
+    for (const path of ['/cadro', '/cadro/']) {
+      const res = await worker.fetch(request(path), env());
+      assert.equal(res.status, 301);
+      assert.equal(res.headers.get('location'), `${ORIGIN}/photography`);
+    }
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
   });

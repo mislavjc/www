@@ -7,15 +7,17 @@
 //   - requests that escape the prefix (root-relative assets, client-side routing) come back by Referer here and by the
 //     service worker (public/__site-sw.js) in the browser
 //   - the site's own subdomains go through /__site/<id>/__host/<host>/*
+//   - Stoop is read-only here: anyone can deploy to it without an account, so writes are refused, its actions open
+//     stoop.run in a new tab, and its subdomains (other people's uploads) are never served from this origin
 // The ids are the app's (src/screen/live.ts).
 
 export const SITES = {
+  stoop: 'https://stoop.run',
   ferry: 'https://ferry.mislavjc.com',
   rack: 'https://rack.mislavjc.com',
   stamped: 'https://stamped.today',
   doseg: 'https://doseg.hr',
   photography: 'https://photos.mislavjc.com',
-  cadro: 'https://cadro.us',
   acj: 'https://www.acj-aims.hr',
   logokod:
     'https://logokod-web-website-production-xrgbc7v6snblwf52.mislavjc.workers.dev',
@@ -79,6 +81,22 @@ export function siteOf(request: Request): { id: SiteId; path: string } | null {
     : null;
 }
 
+// Stoop's buttons, forms and drops start real deployments and sign-ins, which belong on stoop.run itself. Runs before
+// its own listeners; /about, its copy button and links between pages stay in the frame.
+const STOOP_ACTIONS = `<script>(()=>{
+const stop=(e)=>{e.preventDefault();e.stopImmediatePropagation()};
+const leave=(e,path)=>{stop(e);open('https://stoop.run'+path,'_blank','noopener')};
+addEventListener('click',(e)=>{
+const el=e.target.closest&&e.target.closest('button,input,a[href^="/login"]');
+if(!el)return;
+const label=(el.getAttribute('aria-label')||el.textContent).trim();
+if(/^(about$|copy|copied)/i.test(label))return;
+leave(e,/^sign up/i.test(label)?'/login?mode=sign-up':/^sign in/i.test(label)?'/login':'/');
+},true);
+addEventListener('submit',(e)=>leave(e,'/login'),true);
+for(const type of ['dragenter','dragover','drop'])addEventListener(type,(e)=>{stop(e);if(e.dataTransfer)e.dataTransfer.dropEffect='none'},true);
+})()</script>`;
+
 /** The site's HTML, kept on the proxy: its own absolute links become relative, and the prefix drops before boot. */
 export function rewriteHtml(html: string, id: SiteId): string {
   const host = bareHost(SITES[id]);
@@ -102,7 +120,10 @@ export function rewriteHtml(html: string, id: SiteId): string {
   const boot =
     "<script>history.replaceState(history.state,'',(location.pathname.replace(/^\\/__site\\/[a-z]+/,'')||'/')+location.search+location.hash)</script>";
   return html
-    .replace(/<head[^>]*>/i, (head) => head + boot)
+    .replace(
+      /<head[^>]*>/i,
+      (head) => head + boot + (id === 'stoop' ? STOOP_ACTIONS : ''),
+    )
     .replace(
       new RegExp(
         `(\\shref=["'])https?://(www\\.)?${escapeRegExp(host)}(?=[/"'])`,
@@ -135,7 +156,11 @@ export function upstreamUrl(
   let rest = path;
   const sub = /^\/__host\/([a-z0-9.-]+)(\/.*)$/.exec(path);
   const domain = bareHost(origin);
-  if (sub && (sub[1] === domain || sub[1].endsWith(`.${domain}`))) {
+  if (
+    sub &&
+    id !== 'stoop' &&
+    (sub[1] === domain || sub[1].endsWith(`.${domain}`))
+  ) {
     origin = `https://${sub[1]}`;
     rest = sub[2];
   }
@@ -147,6 +172,15 @@ export async function proxy(
   { id, path }: { id: SiteId; path: string },
   fetcher: typeof fetch = fetch,
 ): Promise<Response> {
+  if (id === 'stoop' && !['GET', 'HEAD'].includes(request.method))
+    return new Response('Open https://stoop.run to do this.', {
+      status: 405,
+      headers: {
+        allow: 'GET, HEAD',
+        'content-type': 'text/plain',
+        'cache-control': 'no-store',
+      },
+    });
   const { origin, url } = upstreamUrl(id, path);
   const headers = new Headers();
   request.headers.forEach((value, key) => {

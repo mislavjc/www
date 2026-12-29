@@ -130,6 +130,15 @@ export const projects = [
     type: 'web' as const,
   },
   {
+    name: 'Stoop',
+    description:
+      'Drop a .zip, .html or .htm and get a live site. Free, no account, public for 24 hours.',
+    url: 'https://stoop.run',
+    favicon: '/sites/fav/stoop.svg',
+    highlight: false as const,
+    type: 'web' as const,
+  },
+  {
     name: 'Ferry',
     description:
       'Organize your library, convert DRM-free EPUBs to AZW3 and send books to your Kindle over USB on Mac.',
@@ -194,15 +203,6 @@ export const projects = [
     favicon: '⭐',
     highlight: false as const,
     type: 'cli' as const,
-  },
-  {
-    name: 'Cadro',
-    description:
-      'Add clean borders to images with precise controls and live preview.',
-    url: 'https://cadro.us',
-    favicon: '🖼️',
-    highlight: false as const,
-    type: 'web' as const,
   },
 ];
 
