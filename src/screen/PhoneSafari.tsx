@@ -12,13 +12,13 @@ import { Photography } from './Photography';
 
 const previewSrc = (id: ProjectId) => `/sites/m/${id}-preview.webp`;
 const MURL: Record<ProjectId, string> = {
+  stoop: 'stoop.run',
   ferry: 'ferry.mislavjc.com',
   rack: 'rack.mislavjc.com',
   stamped: 'stamped.today',
   doseg: 'doseg.hr',
   constellator: 'mislavjc.com/constellator',
   photography: 'photos.mislavjc.com',
-  cadro: 'cadro.us',
   acj: 'acj-aims.hr',
   logokod: 'logokod.hr',
 };

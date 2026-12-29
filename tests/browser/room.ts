@@ -47,6 +47,17 @@ export const test = base.extend({
             'ferry',
           ),
         });
+      if (url.pathname === '/__site/stoop/')
+        return route.fulfill({
+          contentType: 'text/html',
+          body: rewriteHtml(
+            `<html><head></head><body><h1>stoop</h1>
+            <button onclick="fetch('/api/anon/projects',{method:'POST'})">Guestbook</button>
+            <button onclick="history.pushState(null,'','/login')">Sign in</button>
+            <button onclick="history.pushState(null,'','/about')">About</button></body></html>`,
+            'stoop',
+          ),
+        });
       if (url.pathname === '/__site/rack/')
         return route.fulfill({
           contentType: 'text/html',

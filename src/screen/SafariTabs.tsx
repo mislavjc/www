@@ -19,6 +19,7 @@ const W = 1600;
 const H = 900;
 
 export const site: Record<ProjectId, { title: string; url: string; fav: string }> = {
+  stoop: { title: 'stoop', url: 'stoop.run', fav: '/sites/fav/stoop.svg' },
   ferry: {
     title: 'Ferry — Send books to your Kindle over USB on Mac',
     url: 'ferry.mislavjc.com',
@@ -49,7 +50,6 @@ export const site: Record<ProjectId, { title: string; url: string; fav: string }
     url: 'photography.mislavjc.com',
     fav: '/sites/fav/photography.png',
   },
-  cadro: { title: 'Cadro', url: 'cadro.us', fav: '/sites/fav/cadro.png' },
   logokod: {
     title: 'Logokod: označavanje, kodiranje i automatizacija linija',
     url: 'logokod.hr',

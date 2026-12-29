@@ -76,3 +76,49 @@ it('routes nested assets and links from a Logokod client back to its own proxy',
     assert.equal(await pending, `/__site/logokod${path}`);
   }
 });
+
+it('gives Stoop modules the URL the page asked for, so its entry runs once', async () => {
+  const origin = 'https://preview.example';
+  let handle!: (event: object) => void;
+  runInNewContext(script, {
+    URL,
+    Headers,
+    Response,
+    location: { origin },
+    self: {
+      addEventListener(type: string, listener: typeof handle) {
+        if (type === 'fetch') handle = listener;
+      },
+    },
+    caches: { open: async () => ({ put() {}, match() {} }) },
+    fetch: async (target: string) =>
+      Object.defineProperty(new Response('export {}'), 'url', {
+        value: origin + target,
+      }),
+  });
+  let pending!: Promise<unknown>;
+  handle({
+    request: { url: `${origin}/__site/stoop/`, mode: 'navigate' },
+    resultingClientId: 'frame',
+    waitUntil(p: Promise<unknown>) {
+      pending = p;
+    },
+  });
+  await pending;
+  handle({
+    clientId: 'frame',
+    request: {
+      url: `${origin}/assets/index.js`,
+      method: 'GET',
+      destination: 'script',
+      headers: {},
+    },
+    respondWith(p: Promise<unknown>) {
+      pending = p;
+    },
+  });
+  const res = (await pending) as Response;
+  // an empty response URL makes the browser use the request's
+  assert.equal(res.url, '');
+  assert.equal(await res.text(), 'export {}');
+});

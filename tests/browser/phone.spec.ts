@@ -447,7 +447,36 @@ test('Ferry has a linked capture when live projects are unavailable', async ({
         .evaluate((image: HTMLImageElement) => image.naturalWidth),
     )
     .toBeGreaterThan(0);
-  await expect(page.locator('.pb-count')).toHaveText('2 of 9');
+  await expect(page.locator('.pb-count')).toHaveText('3 of 9');
+});
+
+test('Stoop browses live but deploys and signs in on its own site', async ({
+  page,
+  context,
+}) => {
+  await context.route('https://stoop.run/**', (route) =>
+    route.fulfill({ contentType: 'text/html', body: '<h1>Stoop</h1>' }),
+  );
+  const writes: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'GET') writes.push(request.url());
+  });
+  await page.goto('/stoop?mode=day');
+  const stoop = page.frameLocator('iframe[title="stoop"]:not([inert])');
+  for (const [name, url] of [
+    ['Guestbook', 'https://stoop.run/'],
+    ['Sign in', 'https://stoop.run/login'],
+  ]) {
+    const popup = page.waitForEvent('popup');
+    await stoop.getByRole('button', { name }).tap();
+    const opened = await popup;
+    await expect(opened).toHaveURL(url);
+    await opened.close();
+    await expect(page.locator('.pb-pill')).toHaveText('stoop.run');
+  }
+  await stoop.getByRole('button', { name: 'About' }).tap();
+  await expect(page.locator('.pb-pill')).toHaveText('stoop.run/about');
+  expect(writes.filter((url) => url.includes('/api/anon'))).toEqual([]);
 });
 
 test('Projects, site switching and passport', async ({ page }) => {
@@ -456,8 +485,13 @@ test('Projects, site switching and passport', async ({ page }) => {
   await button(page, 'Projects').tap();
   await openPhoto(page);
   await button(page, 'Next tab').tap();
-  await expect(page).toHaveURL(/\/ferry/);
+  await expect(page).toHaveURL(/\/stoop/);
   await expect(page.locator('.pb-count')).toHaveText('2 of 9');
+  const stoop = page.frameLocator('iframe[title="stoop"]:not([inert])');
+  await expect(stoop.getByRole('heading')).toHaveText('stoop');
+  await button(page, 'Next tab').tap();
+  await expect(page).toHaveURL(/\/ferry/);
+  await expect(page.locator('.pb-count')).toHaveText('3 of 9');
   const ferry = page.frameLocator('iframe[src="/__site/ferry/"]:not([inert])');
   await ferry.getByRole('link', { name: 'Changelog' }).tap();
   await expect(ferry.getByRole('heading')).toHaveText('Changelog');
@@ -466,7 +500,7 @@ test('Projects, site switching and passport', async ({ page }) => {
   );
   await button(page, 'Next tab').tap();
   await expect(page).toHaveURL(/\/rack/);
-  await expect(page.locator('.pb-count')).toHaveText('3 of 9');
+  await expect(page.locator('.pb-count')).toHaveText('4 of 9');
   const rack = page.frameLocator('iframe[title="Rack"]:not([inert])');
   await rack.getByText('Amazing Stories').tap();
   await expect(page.locator('.pb-pill')).toHaveText(
@@ -487,6 +521,8 @@ test('Projects, site switching and passport', async ({ page }) => {
   await button(page, 'Previous tab').tap();
   await expect(page).toHaveURL(/\/ferry/);
   await expect(ferry.getByRole('heading')).toHaveText('Ferry');
+  await button(page, 'Previous tab').tap();
+  await expect(page).toHaveURL(/\/stoop/);
   await button(page, 'Previous tab').tap();
   await expect(page).toHaveURL(/\/photography/);
   await openPhoto(page);

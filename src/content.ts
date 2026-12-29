@@ -100,6 +100,13 @@ export const items: Item[] = [
     '2025 · photos, design and code · Next.js, Cloudflare R2, Effect',
   ),
   site(
+    'stoop',
+    'Stoop',
+    'https://stoop.run',
+    'Drop a .zip, .html or .htm and get a live site. Public for 24 hours, or sign up to keep it.',
+    'Free, no account',
+  ),
+  site(
     'ferry',
     'Ferry',
     'https://ferry.mislavjc.com',
@@ -147,13 +154,6 @@ export const items: Item[] = [
     'https://github.com/mislavjc/constellator',
     'A CLI that turns your GitHub stars into a clean, categorized Awesome list, sorted by AI in four passes.',
     '2025 · solo · TypeScript, Ink, Effect, AI SDK',
-  ),
-  site(
-    'cadro',
-    'Cadro',
-    'https://cadro.us',
-    'Add clean borders to images, with precise controls and a live preview.',
-    '2025 · solo, design and code · Next.js, React, Tailwind CSS',
   ),
 
   {
